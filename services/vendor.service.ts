@@ -302,7 +302,21 @@ function toSellerProfile(s: VendorStoreRead): SellerProfile {
 
 /* ---------- Vendor application ---------- */
 
+/**
+ * What a business does on ODOS. Mirrors `offerings` on both
+ * `vendor_applications` and `stores`; the API rejects anything else.
+ */
+export type BusinessOffering = "products" | "services";
+
+/** Falls back to products, exactly as the API does for a missing or unknown value. */
+const normaliseOfferings = (raw: string[] | undefined): BusinessOffering[] => {
+  const known = (raw ?? []).filter((v): v is BusinessOffering => v === "products" || v === "services");
+  return known.length ? known : ["products"];
+};
+
 export type VendorApplicationInput = {
+  /** ["products"], ["services"] or both. */
+  offerings: BusinessOffering[];
   businessName: string;
   businessCategory: string;
   businessDescription: string;
@@ -335,6 +349,7 @@ export type VendorApplicationInput = {
 export type VendorApplication = {
   id: string;
   status: string;
+  offerings: BusinessOffering[];
   businessName: string;
   storeName: string;
   createdAt: string;
@@ -343,6 +358,7 @@ export type VendorApplication = {
 type VendorApplicationRead = {
   id: string;
   status: string;
+  offerings?: string[];
   business_name: string;
   store_name: string;
   created_at: string;
@@ -415,6 +431,7 @@ export const vendorService = {
       ? {
           id: row.id,
           status: row.status,
+          offerings: normaliseOfferings(row.offerings),
           businessName: row.business_name,
           storeName: row.store_name,
           createdAt: row.created_at,
@@ -424,6 +441,10 @@ export const vendorService = {
 
   apply(input: VendorApplicationInput) {
     const form = new FormData();
+    // What they are applying to run. The API takes a comma-separated list
+    // because the application is multipart, which has no array type, and
+    // defaults to products when absent.
+    form.append("offerings", input.offerings.join(","));
     form.append("business_name", input.businessName.trim());
     form.append("business_category", input.businessCategory);
     form.append("business_description", input.businessDescription.trim());

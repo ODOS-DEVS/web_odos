@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, MapPin, Store } from "lucide-react";
+import { ChevronLeft, ChevronRight, Layers, MapPin, Store, Wrench } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
@@ -14,6 +14,7 @@ import { RegionCitySelect } from "@/components/ui/region-city-select";
 import { cn } from "@/libs/cn";
 import { useMarkets } from "@/hooks/use-catalog";
 import { useApplyAsVendor } from "@/hooks/use-vendor-application";
+import type { BusinessOffering } from "@/services/vendor.service";
 
 /**
  * A Ghana Card number is printed on the card as `GHA-123456789-0`: the fixed `GHA` prefix, nine
@@ -37,6 +38,41 @@ const formatGhanaCard = (value: string): string => {
 };
 
 const isCompleteGhanaCard = (value: string) => ghanaCardDigits(value).length === GHANA_CARD_DIGITS;
+
+/**
+ * The three ways to trade on ODOS, in the applicant's words.
+ *
+ * `offerings` is the API's own vocabulary and is sent verbatim, so there is no
+ * mapping to drift. "Both" is a union rather than a third kind of business,
+ * which is why a salon selling products and doing hair is one account and one
+ * store rather than two.
+ */
+const BUSINESS_TYPES = [
+  {
+    id: "products",
+    offerings: ["products"] as BusinessOffering[],
+    icon: Store,
+    label: "Sell products",
+    description: "I sell physical or digital products through an ODOS store.",
+    examples: "Fashion, electronics, furniture, beauty products, groceries",
+  },
+  {
+    id: "services",
+    offerings: ["services"] as BusinessOffering[],
+    icon: Wrench,
+    label: "Offer services",
+    description: "Customers find, contact and book me for work I do.",
+    examples: "Electricians, plumbers, photographers, tailors, tutors, caterers",
+  },
+  {
+    id: "both",
+    offerings: ["products", "services"] as BusinessOffering[],
+    icon: Layers,
+    label: "Both",
+    description: "I sell products and offer services from the same business.",
+    examples: "A salon selling products and styling hair; a shop that also repairs",
+  },
+] as const;
 
 const BUSINESS_CATEGORIES = [
   "Fashion & Accessories",
@@ -106,6 +142,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
   const submit = useApplyAsVendor();
   const markets = useMarkets();
 
+  const [offerings, setOfferings] = useState<BusinessOffering[]>(["products"]);
   const [businessName, setBusinessName] = useState("");
   const [businessCategory, setBusinessCategory] = useState<(typeof BUSINESS_CATEGORIES)[number] | null>(null);
   const [businessDescription, setBusinessDescription] = useState("");
@@ -150,6 +187,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
     if (!canSubmit) return;
     submit.mutate(
       {
+        offerings,
         businessName,
         businessCategory,
         businessDescription,
@@ -199,6 +237,43 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         <Badge tone="accent" className="shrink-0">
           Not Applied
         </Badge>
+      </div>
+
+      {/* First, because it decides what the rest of the form should ask for.
+          Until now every application was product-shaped, so a plumber had to
+          register as a shop and was approved into one. */}
+      <div className="mt-6">
+        <h3 className="text-sm font-semibold">What do you want to do on ODOS?</h3>
+        <p className="mt-1 text-sm text-muted">
+          This decides how customers find and engage you. You can add the other one later.
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          {BUSINESS_TYPES.map((type) => {
+            const selected =
+              offerings.length === type.offerings.length &&
+              type.offerings.every((value) => offerings.includes(value));
+            return (
+              <button
+                key={type.id}
+                type="button"
+                onClick={() => setOfferings([...type.offerings])}
+                aria-pressed={selected}
+                className={cn(
+                  "press rounded-2xl border p-4 text-left transition-colors",
+                  selected ? "border-accent bg-accent-soft" : "border-line hover:border-foreground/40",
+                )}
+              >
+                <type.icon
+                  className={cn("size-5", selected ? "text-accent" : "text-muted")}
+                  aria-hidden
+                />
+                <p className="mt-2 text-sm font-semibold">{type.label}</p>
+                <p className="mt-1 text-xs leading-5 text-muted">{type.description}</p>
+                <p className="mt-2 text-[11px] leading-4 text-muted">{type.examples}</p>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="mt-6 space-y-5">
