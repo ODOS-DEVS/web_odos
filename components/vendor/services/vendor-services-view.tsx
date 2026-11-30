@@ -4,10 +4,11 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CalendarClock, Eye, EyeOff, Pencil, Plus, Wrench, X } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { inputClass } from "@/components/ui/field";
 import { Media } from "@/components/ui/media";
+import { QueryError } from "@/components/ui/query-error";
 import { PageHeader, Panel, PanelHeader, SkeletonRows } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
 import { formatMoney } from "@/libs/format";
@@ -15,6 +16,8 @@ import {
   useCreateService,
   useMyServices,
   useServiceCategories,
+  useEnableServices,
+  useServicesEligibility,
   useSetServiceStatus,
   useUpdateService,
 } from "@/hooks/use-services";
@@ -272,20 +275,66 @@ function ServiceForm({ service, onDone }: { service?: ServiceSummary; onDone: ()
 export function VendorServicesView() {
   const query = useMyServices();
   const setStatus = useSetServiceStatus();
+  const eligibility = useServicesEligibility();
+  const enable = useEnableServices();
   const [editing, setEditing] = useState<ServiceSummary | null>(null);
   const [creating, setCreating] = useState(false);
   const [scheduling, setScheduling] = useState<ServiceSummary | null>(null);
 
-  // The services API is not deployed everywhere yet; say so rather than showing a broken page.
-  if (query.isError) {
+  // Every provider endpoint answers a store without services switched on with
+  // a 403, and this page used to turn that into "the marketplace isn't live on
+  // this environment". That was wrong and it was a dead end: the marketplace
+  // is live, the shop simply has services off, and nothing anywhere let a
+  // vendor turn them on. `eligibility` is the one route that answers instead
+  // of refusing, so the two cases can finally be told apart.
+  if (query.isError && eligibility.data && !eligibility.data.servicesEnabled) {
     return (
       <div className="space-y-5">
         <PageHeader title="Services" description="List the work you do and take bookings through ODOS." />
         <EmptyState
           icon={<Wrench className="size-10 text-muted" aria-hidden />}
           iconBadge
-          title="Services aren't enabled yet"
-          description="The ODOS services marketplace isn't live on this environment. Your products are unaffected."
+          title="Start offering services"
+          description={
+            eligibility.data.hasStore
+              ? "Your shop is set up for products. Switch services on to list the work you do and take bookings — your products carry on exactly as they are."
+              : "You need a store before you can list services."
+          }
+          action={
+            eligibility.data.hasStore ? (
+              <Button
+                type="button"
+                onClick={() =>
+                  enable.mutate(undefined, {
+                    onSuccess: () => toast.success("Services are on. Create your first listing."),
+                    onError: (error) =>
+                      toast.error(
+                        error instanceof Error ? error.message : "We couldn't switch services on.",
+                      ),
+                  })
+                }
+                disabled={enable.isPending}
+              >
+                {enable.isPending ? "Switching on…" : "Switch services on"}
+              </Button>
+            ) : (
+              <ButtonLink href="/seller/store">Set up your store</ButtonLink>
+            )
+          }
+        />
+      </div>
+    );
+  }
+
+  // A genuine outage, or eligibility itself failed: do not guess at a reason.
+  if (query.isError) {
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Services" description="List the work you do and take bookings through ODOS." />
+        <QueryError
+          title="We couldn't load your services"
+          error={query.error}
+          onRetry={() => void query.refetch()}
         />
       </div>
     );

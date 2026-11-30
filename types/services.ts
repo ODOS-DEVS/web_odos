@@ -279,3 +279,17 @@ export const WEEKDAY_LABELS = [
  * the API refuses it from a provider. Mirrors `set_service_status`.
  */
 export type VendorServiceStatus = "draft" | "pending_review" | "paused" | "archived";
+
+/**
+ * Whether a vendor's store can list services yet.
+ *
+ * `servicesEnabled` is what every provider endpoint actually gates on.
+ * `verification` is a separate, store-level review that does not block
+ * drafting: a provider can never publish a listing themselves either way, so
+ * an admin sees every one before the public does.
+ */
+export type ProviderServicesState = {
+  hasStore: boolean;
+  servicesEnabled: boolean;
+  verification: "unverified" | "pending" | "verified";
+};

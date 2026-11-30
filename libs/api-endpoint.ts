@@ -126,6 +126,11 @@ export const SERVICE_ENDPOINTS = {
   quotationAccept: (quotationId: string) => `/quotations/${enc(quotationId)}/accept`,
   quotationDecline: (quotationId: string) => `/quotations/${enc(quotationId)}/decline`,
   vendorServices: "/vendor/services",
+  /** Why a vendor cannot list services yet. Never 403s, unlike every other
+   *  provider route, so the page can tell "switched off" from "unavailable". */
+  vendorServicesEligibility: "/vendor/services/eligibility",
+  /** The vendor switching services on for their own store. */
+  vendorServicesEnable: "/vendor/services/enable",
   vendorService: (serviceId: string) => `/vendor/services/${enc(serviceId)}`,
   vendorServiceStatus: (serviceId: string) => `/vendor/services/${enc(serviceId)}/status`,
   vendorServiceAvailability: (serviceId: string) => `/vendor/services/${enc(serviceId)}/availability`,

@@ -41,6 +41,36 @@ export function useService(serviceId: string) {
 
 /* ---------- Provider side ---------- */
 
+/**
+ * Whether this vendor can list services yet.
+ *
+ * Deliberately separate from `useMyServices`: that one 403s when services are
+ * switched off, and a refusal cannot say whether that is the shop's setting
+ * or the marketplace being unavailable.
+ */
+export function useServicesEligibility() {
+  return useQuery({
+    queryKey: ["services", "eligibility"],
+    queryFn: () => servicesService.eligibility(),
+    enabled: Boolean(useSession()),
+    retry: false,
+  });
+}
+
+/** Switching services on for this vendor's own store. */
+export function useEnableServices() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => servicesService.enable(),
+    onSuccess: (state) => {
+      queryClient.setQueryData(["services", "eligibility"], state);
+      // The list 403'd until a moment ago; refetch now that it will answer.
+      queryClient.invalidateQueries({ queryKey: ["services", "mine"] });
+      queryClient.invalidateQueries({ queryKey: ["vendor", "store"] });
+    },
+  });
+}
+
 export function useMyServices() {
   return useQuery({
     queryKey: keys.mine,

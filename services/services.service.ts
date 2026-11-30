@@ -16,6 +16,7 @@ import type {
   ServiceInput,
   ServicePackage,
   ServiceSummary,
+  ProviderServicesState,
 } from "@/types/services";
 import { apiFetch } from "./http";
 
@@ -180,6 +181,41 @@ export const servicesService = {
   },
 
   /* -- Provider side -- */
+
+  /**
+   * Whether this vendor can list services, and why not.
+   *
+   * Every other provider route answers a store without services switched on
+   * with a 403, which a client cannot tell apart from the marketplace being
+   * down -- and the page used to show "not live on this environment" for what
+   * was really "your shop hasn't turned this on".
+   */
+  async eligibility(): Promise<ProviderServicesState> {
+    const row = await apiFetch<{
+      has_store: boolean;
+      services_enabled: boolean;
+      verification: string;
+    }>(SERVICE_ENDPOINTS.vendorServicesEligibility);
+    return {
+      hasStore: row.has_store,
+      servicesEnabled: row.services_enabled,
+      verification: row.verification as ProviderServicesState["verification"],
+    };
+  },
+
+  /** Switch services on for this vendor's own store. Idempotent. */
+  async enable(): Promise<ProviderServicesState> {
+    const row = await apiFetch<{
+      has_store: boolean;
+      services_enabled: boolean;
+      verification: string;
+    }>(SERVICE_ENDPOINTS.vendorServicesEnable, { method: "POST", revalidate: false });
+    return {
+      hasStore: row.has_store,
+      servicesEnabled: row.services_enabled,
+      verification: row.verification as ProviderServicesState["verification"],
+    };
+  },
 
   async mine(): Promise<ServiceSummary[]> {
     const rows = await apiFetch<SummaryRead[]>(SERVICE_ENDPOINTS.vendorServices, { revalidate: false });
