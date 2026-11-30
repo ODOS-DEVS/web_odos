@@ -1,3 +1,4 @@
+import type { BusinessOffering } from "@/services/vendor.service";
 import {
   BarChart3,
   Bell,
@@ -34,6 +35,15 @@ export type VendorNavItem = {
   count?: VendorNavCountKey;
   /** Matches nested routes too, e.g. /seller/orders/123. */
   nested?: boolean;
+  /**
+   * The business this belongs to. Absent means it serves both.
+   *
+   * Tagged from what each page is actually built on, not from what it sounds
+   * like: `/seller/customers` is derived entirely from product orders, so it
+   * is permanently empty for a service-only vendor and is marked "products"
+   * until a service customer directory exists.
+   */
+  requires?: BusinessOffering;
 };
 
 export type VendorNavGroup = { label: string; items: VendorNavItem[] };
@@ -49,35 +59,35 @@ export const VENDOR_NAV: VendorNavGroup[] = [
   {
     label: "Selling",
     items: [
-      { href: "/seller/orders", label: "Orders", icon: ShoppingBag, count: "orders", nested: true },
-      { href: "/seller/products", label: "Products", icon: Package, nested: true },
-      { href: "/seller/inventory", label: "Inventory", icon: Warehouse, count: "lowStock" },
-      { href: "/seller/returns", label: "Returns", icon: RotateCcw, count: "returns" },
+      { href: "/seller/orders", label: "Orders", icon: ShoppingBag, count: "orders", nested: true , requires: "products"},
+      { href: "/seller/products", label: "Products", icon: Package, nested: true , requires: "products"},
+      { href: "/seller/inventory", label: "Inventory", icon: Warehouse, count: "lowStock" , requires: "products"},
+      { href: "/seller/returns", label: "Returns", icon: RotateCcw, count: "returns" , requires: "products"},
     ],
   },
   {
     label: "Services",
     items: [
-      { href: "/seller/services", label: "Service listings", icon: Wrench, nested: true },
-      { href: "/seller/bookings", label: "Bookings", icon: CalendarClock, count: "bookings" },
+      { href: "/seller/services", label: "Service listings", icon: Wrench, nested: true , requires: "services"},
+      { href: "/seller/bookings", label: "Bookings", icon: CalendarClock, count: "bookings" , requires: "services"},
     ],
   },
   {
     label: "Marketing",
     items: [
-      { href: "/seller/vouchers", label: "Vouchers", icon: Ticket },
-      { href: "/seller/campaigns", label: "Campaigns", icon: Megaphone },
-      { href: "/seller/flash-sales", label: "Flash sales", icon: Zap },
-      { href: "/seller/sections", label: "Storefront", icon: LayoutGrid },
+      { href: "/seller/vouchers", label: "Vouchers", icon: Ticket , requires: "products"},
+      { href: "/seller/campaigns", label: "Campaigns", icon: Megaphone , requires: "products"},
+      { href: "/seller/flash-sales", label: "Flash sales", icon: Zap , requires: "products"},
+      { href: "/seller/sections", label: "Storefront", icon: LayoutGrid , requires: "products"},
     ],
   },
   {
     label: "Customers",
     items: [
-      { href: "/seller/customers", label: "Customers", icon: Users },
+      { href: "/seller/customers", label: "Customers", icon: Users , requires: "products"},
       { href: "/seller/chats", label: "Messages", icon: MessageSquare, count: "chats" },
       { href: "/seller/reviews", label: "Reviews", icon: Star },
-  { href: "/seller/negotiations", label: "Negotiations", icon: Handshake },
+  { href: "/seller/negotiations", label: "Negotiations", icon: Handshake , requires: "products"},
     ],
   },
   {
@@ -85,14 +95,42 @@ export const VENDOR_NAV: VendorNavGroup[] = [
     items: [
       { href: "/seller/wallet", label: "Earnings", icon: CreditCard },
       { href: "/seller/store", label: "Store profile", icon: Store },
-      { href: "/seller/delivery", label: "Delivery", icon: Truck },
+      { href: "/seller/delivery", label: "Delivery", icon: Truck , requires: "products"},
       { href: "/seller/notifications", label: "Notifications", icon: Bell, count: "notifications" },
       { href: "/seller/settings", label: "Settings", icon: Settings },
     ],
   },
 ];
 
+/**
+ * The navigation for one business, with everything it does not do removed.
+ *
+ * A plumber has no inventory, no returns and no flash sales; a shop has no
+ * bookings calendar. Showing either an always-empty section is how a
+ * dashboard stops feeling like it was built for them.
+ *
+ * Groups left with nothing are dropped rather than rendered as a bare
+ * heading.
+ */
+export function visibleVendorNav(offerings: BusinessOffering[]): VendorNavGroup[] {
+  const does = new Set(offerings.length ? offerings : ["products"]);
+  return VENDOR_NAV.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !item.requires || does.has(item.requires)),
+  })).filter((group) => group.items.length > 0);
+}
+
 const ALL_ITEMS = VENDOR_NAV.flatMap((group) => group.items);
+
+/**
+ * The nav item a path belongs to, longest match first so `/seller/orders/123`
+ * resolves to Orders rather than to the dashboard at `/seller`.
+ */
+export function vendorNavItemFor(pathname: string): VendorNavItem | undefined {
+  return [...ALL_ITEMS]
+    .sort((a, b) => b.href.length - a.href.length)
+    .find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+}
 
 export function isVendorNavItemActive(item: VendorNavItem, pathname: string) {
   if (pathname === item.href) return true;

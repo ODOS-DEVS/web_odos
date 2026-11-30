@@ -1,3 +1,5 @@
+import type { BusinessOffering } from "@/services/vendor.service";
+
 /**
  * Every state a vendor product can be in. Only `active` is visible on the storefront.
  *
@@ -226,6 +228,10 @@ export type VendorDashboard = {
 };
 
 export type SellerProfile = {
+  /** What this shop trades in: products, services, or both. */
+  offerings: BusinessOffering[];
+  /** The store-level provider review, independent of the shop's own status. */
+  providerVerification: "unverified" | "pending" | "verified";
   storeName: string;
   slug: string;
   description: string;

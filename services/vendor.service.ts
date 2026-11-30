@@ -158,6 +158,8 @@ type VendorDashboardRead = {
 };
 
 type VendorStoreRead = {
+  offerings?: string[];
+  provider_verification?: string;
   id: string;
   name: string;
   slug: string;
@@ -283,6 +285,10 @@ function toVendorOrder(o: VendorOrderRead): VendorOrder {
 
 function toSellerProfile(s: VendorStoreRead): SellerProfile {
   return {
+    // Products is the fallback for a store written before offerings existed,
+    // matching the column's own default rather than guessing.
+    offerings: normaliseOfferings(s.offerings),
+    providerVerification: (s.provider_verification ?? "unverified") as SellerProfile["providerVerification"],
     storeName: s.name,
     slug: s.slug,
     description: s.description,

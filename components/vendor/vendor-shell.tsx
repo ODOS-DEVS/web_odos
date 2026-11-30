@@ -13,14 +13,19 @@ import { useMounted } from "@/hooks/use-mounted";
 import { useSession } from "@/hooks/use-auth";
 import { useVendorStatus, useVendorStore } from "@/hooks/use-vendor";
 import { useVendorPortalCounts } from "@/hooks/use-vendor-portal";
-import { VENDOR_NAV, isVendorNavItemActive, vendorPageTitle, type VendorNavCountKey } from "./vendor-nav";
+import { isVendorNavItemActive, vendorPageTitle, visibleVendorNav, type VendorNavCountKey } from "./vendor-nav";
 
 function NavList({ counts, onNavigate }: { counts: Record<VendorNavCountKey, number>; onNavigate?: () => void }) {
   const pathname = usePathname();
+  const { data: profile } = useVendorStore();
+  // Until the store answers, assume products: it is what every store was
+  // before business types existed, and it is the larger menu, so nothing
+  // appears to vanish once the real answer arrives.
+  const groups = visibleVendorNav(profile?.offerings ?? ["products"]);
 
   return (
     <nav className="space-y-6" aria-label="Seller Center">
-      {VENDOR_NAV.map((group) => (
+      {groups.map((group) => (
         <div key={group.label}>
           <p className="px-3 text-[11px] font-semibold tracking-wide text-muted uppercase">{group.label}</p>
           <ul className="mt-2 space-y-0.5">

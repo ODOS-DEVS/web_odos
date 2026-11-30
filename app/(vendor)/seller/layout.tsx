@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
+import { VendorSectionGuard } from "@/components/vendor/vendor-section-guard";
 import { VendorShell } from "@/components/vendor/vendor-shell";
 
 /**
@@ -12,5 +13,11 @@ export const metadata: Metadata = {
 };
 
 export default function SellerLayout({ children }: { children: ReactNode }) {
-  return <VendorShell>{children}</VendorShell>;
+  return (
+    <VendorShell>
+      {/* Inside the shell, so a page this business does not run keeps the
+          sidebar and a way back rather than replacing the whole workspace. */}
+      <VendorSectionGuard>{children}</VendorSectionGuard>
+    </VendorShell>
+  );
 }
