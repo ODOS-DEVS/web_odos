@@ -29,6 +29,25 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   suspended: "danger",
 };
 
+/** Where a listing is in its lifecycle, in the provider's words. */
+const LISTING_LABEL: Record<string, string> = {
+  draft: "Draft",
+  pending_review: "In review",
+  active: "Live",
+  paused: "Paused",
+  archived: "Archived",
+  rejected: "Needs changes",
+};
+
+const LISTING_TONE: Record<string, BadgeTone> = {
+  draft: "neutral",
+  pending_review: "warning",
+  active: "success",
+  paused: "neutral",
+  archived: "neutral",
+  rejected: "danger",
+};
+
 /** Only the two the API accepts for pricing a service listing. */
 const PRICING_MODELS = [
   { value: "fixed", label: "Fixed price" },
@@ -319,6 +338,12 @@ export function VendorServicesView() {
                     {service.durationMinutes ? ` · ${service.durationMinutes} min` : ""}
                   </p>
                 </div>
+                {/* Lifecycle first: a provider's first question about their own
+                    listing is whether customers can see it, and the list used
+                    to answer only "instant or by request". */}
+                <Badge tone={LISTING_TONE[service.status] ?? "neutral"}>
+                  {LISTING_LABEL[service.status] ?? service.status.replace(/_/g, " ")}
+                </Badge>
                 <Badge tone={STATUS_TONE[service.bookingType] ?? "neutral"}>
                   {service.bookingType === "instant" ? "Instant booking" : "By request"}
                 </Badge>
@@ -342,16 +367,16 @@ export function VendorServicesView() {
                   disabled={setStatus.isPending}
                   onClick={() =>
                     setStatus.mutate(
-                      { id: service.id, status: "draft" },
+                      { id: service.id, status: "paused" },
                       {
-                        onSuccess: () => toast.success("Service hidden"),
+                        onSuccess: () => toast.success("Service paused — it's off your storefront"),
                         onError: (e) => toast.error(e instanceof Error ? e.message : "We couldn't change that."),
                       },
                     )
                   }
                 >
                   <EyeOff className="size-3.5" aria-hidden />
-                  <span className="sr-only">Unpublish {service.title}</span>
+                  <span className="sr-only">Pause {service.title}</span>
                 </Button>
                 <Button
                   type="button"
@@ -360,16 +385,25 @@ export function VendorServicesView() {
                   disabled={setStatus.isPending}
                   onClick={() =>
                     setStatus.mutate(
-                      { id: service.id, status: "published" },
+                      // Providers cannot approve their own listing: the API
+                      // accepts pending_review and an admin turns that into
+                      // `active`. A paused listing that was approved once goes
+                      // straight back to active, which is handled server-side.
+                      { id: service.id, status: "pending_review" },
                       {
-                        onSuccess: () => toast.success("Service published"),
+                        onSuccess: () =>
+                          toast.success(
+                            service.status === "paused"
+                              ? "Back on your storefront"
+                              : "Sent for review — we'll publish it once it's approved",
+                          ),
                         onError: (e) => toast.error(e instanceof Error ? e.message : "We couldn't change that."),
                       },
                     )
                   }
                 >
                   <Eye className="size-3.5" aria-hidden />
-                  <span className="sr-only">Publish {service.title}</span>
+                  <span className="sr-only">Submit {service.title} for review</span>
                 </Button>
               </li>
             ))}

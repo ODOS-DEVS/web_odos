@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Loader2, MapPin, ShieldCheck, Wrench } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Loader2, MapPin, ShieldCheck, Star, Wrench } from "lucide-react";
+import { LeaveReviewDialog } from "@/components/services/leave-review-dialog";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -11,7 +13,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { QueryError } from "@/components/ui/query-error";
 import { formatDateTime, formatMoney } from "@/libs/format";
 import { BOOKING_STATUS_LABELS } from "@/libs/service-bookings";
-import { useBookingHold, useConfirmWork, useMyBookings, useTransitionBooking } from "@/hooks/use-services";
+import { forgetPendingPayment } from "@/libs/pending-payment";
+import {
+  useBookingHold,
+  useConfirmWork,
+  useMyBookings,
+  useTransitionBooking,
+  useVerifyBookingPayment,
+} from "@/hooks/use-services";
 import type { Booking } from "@/types/services";
 
 const TONE: Record<string, BadgeTone> = {
@@ -34,6 +43,68 @@ function untilLabel(iso: string) {
   if (hours < 1) return `in ${Math.max(1, Math.floor(ms / 60_000))} minutes`;
   if (hours < 48) return `in ${hours} hour${hours === 1 ? "" : "s"}`;
   return `in ${Math.floor(hours / 24)} days`;
+}
+
+/**
+ * Settles a booking payment the shopper has just come back from.
+ *
+ * `/payment/return` forwards here with `?booking=<reference>` and, until now,
+ * nothing read it: the reference arrived, was dropped, and the booking sat at
+ * "awaiting payment" until a webhook landed and the shopper happened to
+ * reload. They had paid and the screen said otherwise.
+ *
+ * The gateway is the authority, so this asks the API to verify rather than
+ * assuming the redirect means success — someone who abandoned the checkout
+ * comes back through the same URL. The parameter is stripped afterwards so a
+ * refresh does not re-run it, and the stash is cleared so the next return is
+ * not misrouted by a stale entry.
+ */
+function ReturnedFromPayment() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const reference = params.get("booking");
+  const verify = useVerifyBookingPayment();
+  const started = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!reference || started.current === reference) return;
+    started.current = reference;
+
+    verify.mutate(reference, {
+      onSettled: () => {
+        forgetPendingPayment();
+        const next = new URLSearchParams(params.toString());
+        next.delete("booking");
+        router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
+      },
+    });
+  }, [reference, verify, params, pathname, router]);
+
+  if (!reference) return null;
+
+  if (verify.isPending) {
+    return (
+      <p className="flex items-center gap-2 rounded-2xl border border-line bg-surface-muted p-4 text-sm">
+        <Loader2 className="size-4 animate-spin text-muted" aria-hidden />
+        Confirming your payment with the provider…
+      </p>
+    );
+  }
+
+  if (verify.isError) {
+    return (
+      <p className="flex gap-3 rounded-2xl border border-warning/40 bg-warning-soft/30 p-4 text-sm">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+        <span>
+          We couldn&apos;t confirm that payment just now. If it went through, the booking below
+          will update on its own shortly — please don&apos;t pay again.
+        </span>
+      </p>
+    );
+  }
+
+  return null;
 }
 
 /**
@@ -147,6 +218,12 @@ function EscrowPanel({ booking }: { booking: Booking }) {
 
 function BookingRow({ booking }: { booking: Booking }) {
   const unpaid = booking.status === "pending_payment" || booking.amountPaid <= 0;
+  const [reviewing, setReviewing] = useState(false);
+
+  // The API takes one review per booking and only once the work is completed.
+  // Both conditions are checked here so the button is never offered for a call
+  // that would come straight back as a 400.
+  const canReview = booking.status === "completed" && !booking.hasReview;
 
   return (
     <li className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
@@ -184,7 +261,27 @@ function BookingRow({ booking }: { booking: Booking }) {
         <ButtonLink href={`/services/${booking.serviceId}`} variant="ghost" size="sm">
           View the service
         </ButtonLink>
+        {canReview && (
+          <Button type="button" variant="outline" size="sm" onClick={() => setReviewing(true)}>
+            <Star className="size-4" aria-hidden />
+            Leave a review
+          </Button>
+        )}
+        {booking.status === "completed" && booking.hasReview && (
+          <span className="inline-flex items-center gap-1.5 self-center text-xs text-muted">
+            <Star className="size-3.5 fill-warning text-warning" aria-hidden />
+            You reviewed this
+          </span>
+        )}
       </div>
+
+      {canReview && (
+        <LeaveReviewDialog
+          booking={booking}
+          open={reviewing}
+          onClose={() => setReviewing(false)}
+        />
+      )}
     </li>
   );
 }
@@ -231,6 +328,7 @@ export function BookingsTab() {
 
   return (
     <div className="space-y-4">
+      <ReturnedFromPayment />
       <p className="text-sm text-muted">
         {data.length} booking{data.length === 1 ? "" : "s"}. ODOS holds each payment until the work is confirmed —{" "}
         <Link href="/help" className="press font-medium text-accent">

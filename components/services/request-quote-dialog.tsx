@@ -1,0 +1,206 @@
+"use client";
+
+import { createPortal } from "react-dom";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { inputClass } from "@/components/ui/field";
+import { useScrollLockedEscape } from "@/hooks/use-scroll-locked-escape";
+import { useRequestQuotation } from "@/hooks/use-services";
+import { useSession } from "@/hooks/use-auth";
+import { cn } from "@/libs/cn";
+import { LOCATION_MODES } from "@/libs/service-bookings";
+import { ApiError } from "@/services/http";
+import type { ServiceDetail } from "@/types/services";
+
+/** The API rejects a brief under ten characters, so the form says so up front. */
+const MIN_BRIEF = 10;
+
+/**
+ * Asking a provider what a job would cost.
+ *
+ * Quote-priced services have no amount to charge, so they cannot go through
+ * checkout. Until now the website sent these customers into the vendor chat
+ * instead, which loses everything a quotation gives you: a tracked reference,
+ * an expiry, and an accept button that turns the agreed figure into a booking
+ * at that exact price. The mobile app already used the real flow; this is the
+ * web half.
+ *
+ * Only the brief is required. Date and place are genuinely optional on the
+ * API, and a provider can quote without them — asking for more than is needed
+ * is how an enquiry form stops being filled in.
+ */
+export function RequestQuoteDialog({
+  service,
+  open,
+  onClose,
+}: {
+  service: ServiceDetail;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const session = useSession();
+  const request = useRequestQuotation();
+
+  const [brief, setBrief] = useState("");
+  const [preferredDate, setPreferredDate] = useState("");
+  const [locationMode, setLocationMode] = useState("");
+  const [locationCity, setLocationCity] = useState("");
+
+  useScrollLockedEscape(open, onClose);
+
+  // Only the modes this provider actually offers; a service that is online
+  // only should not invite someone to ask for a home visit.
+  const offered = LOCATION_MODES.filter(
+    (mode) => service.locationModes.length === 0 || service.locationModes.includes(mode.value),
+  );
+
+  const trimmed = brief.trim();
+  const canSubmit = !request.isPending && trimmed.length >= MIN_BRIEF;
+
+  const submit = () => {
+    if (!session) {
+      router.push(`/login?next=/services/${service.id}`);
+      return;
+    }
+    request.mutate(
+      {
+        serviceId: service.id,
+        brief: trimmed,
+        preferredDate: preferredDate || null,
+        locationMode: locationMode || null,
+        locationCity: locationCity.trim() || null,
+      },
+      {
+        onSuccess: (quotation) => {
+          onClose();
+          setBrief("");
+          toast.success(
+            `Sent. ${service.title} will reply with a price — we'll keep it under ${quotation.reference} in your account.`,
+          );
+          router.push("/account?tab=quotes");
+        },
+        onError: (error) =>
+          toast.error(
+            error instanceof ApiError ? error.message : "We couldn't send that request.",
+          ),
+      },
+    );
+  };
+
+  if (!open || typeof document === "undefined") return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={onClose}
+        className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]"
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="request-quote-heading"
+        className="rise-in relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface p-6 shadow-2xl"
+      >
+        <h2 id="request-quote-heading" className="text-lg font-semibold">
+          Ask for a price
+        </h2>
+        <p className="mt-1.5 text-sm leading-6 text-muted">
+          Tell {service.title} what you need. They&apos;ll send back a price you can accept or
+          turn down — nothing is booked and nothing is charged until you accept.
+        </p>
+
+        <div className="mt-5 space-y-4">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium">What do you need done?</span>
+            <textarea
+              className={cn(inputClass, "h-28 resize-y py-3")}
+              maxLength={4000}
+              value={brief}
+              onChange={(event) => setBrief(event.target.value)}
+              placeholder="The more detail you give, the more accurate the price. Size, condition, how many, anything unusual."
+            />
+            <span className="mt-1 block text-xs text-muted">
+              {trimmed.length < MIN_BRIEF
+                ? `At least ${MIN_BRIEF} characters — ${MIN_BRIEF - trimmed.length} to go.`
+                : `${trimmed.length} characters.`}
+            </span>
+          </label>
+
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium">
+              When would you like it? <span className="font-normal text-muted">(optional)</span>
+            </span>
+            <input
+              type="date"
+              className={inputClass}
+              value={preferredDate}
+              min={new Date().toISOString().slice(0, 10)}
+              onChange={(event) => setPreferredDate(event.target.value)}
+            />
+          </label>
+
+          {offered.length > 0 && (
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium">
+                Where? <span className="font-normal text-muted">(optional)</span>
+              </span>
+              <select
+                className={inputClass}
+                value={locationMode}
+                onChange={(event) => setLocationMode(event.target.value)}
+              >
+                <option value="">No preference</option>
+                {offered.map((mode) => (
+                  <option key={mode.value} value={mode.value}>
+                    {mode.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {/* Only worth asking once they've said someone is travelling. */}
+          {(locationMode === "customer" || locationMode === "agreed") && (
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium">
+                Which town or area? <span className="font-normal text-muted">(optional)</span>
+              </span>
+              <input
+                className={inputClass}
+                maxLength={120}
+                value={locationCity}
+                onChange={(event) => setLocationCity(event.target.value)}
+                placeholder="e.g. Madina"
+              />
+              <span className="mt-1 block text-xs text-muted">
+                Travel can change the price, so this helps them quote accurately.
+              </span>
+            </label>
+          )}
+        </div>
+
+        <div className="mt-6 flex flex-col gap-2.5">
+          <Button type="button" size="lg" className="w-full" onClick={submit} disabled={!canSubmit}>
+            {request.isPending ? "Sending…" : session ? "Send my request" : "Log in to send"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="w-full"
+            onClick={onClose}
+            disabled={request.isPending}
+          >
+            Cancel
+          </Button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

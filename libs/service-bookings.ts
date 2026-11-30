@@ -63,3 +63,36 @@ export const OPEN_BOOKING_STATUSES: BookingStatus[] = [
 ];
 
 export const isBookingOpen = (status: BookingStatus) => OPEN_BOOKING_STATUSES.includes(status);
+
+/**
+ * Where the work happens. Mirrors `LOCATION_MODES` in `app/models/service.py`;
+ * the API rejects anything outside this set.
+ */
+export const LOCATION_MODES = [
+  { value: "provider", label: "At the provider's place" },
+  { value: "customer", label: "They come to me" },
+  { value: "remote", label: "Online" },
+  { value: "agreed", label: "We'll agree on somewhere" },
+] as const;
+
+export const locationModeLabel = (mode: string | null | undefined) =>
+  LOCATION_MODES.find((option) => option.value === mode)?.label ?? null;
+
+/** Quotation states, in the customer's words rather than the column's. */
+/**
+ * The six values the database allows, from the check constraint on
+ * `service_quotations.status`. Note it is "sent", not "quoted" — reading the
+ * API rather than guessing is the difference between the accept button
+ * appearing and never appearing at all.
+ */
+export const QUOTATION_STATUS_LABELS: Record<string, string> = {
+  requested: "Waiting for a price",
+  sent: "Price received",
+  accepted: "Accepted",
+  declined: "Declined",
+  expired: "Expired",
+  withdrawn: "Withdrawn by the provider",
+};
+
+export const quotationStatusLabel = (status: string) =>
+  QUOTATION_STATUS_LABELS[status] ?? status.replace(/_/g, " ");

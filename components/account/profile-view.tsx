@@ -14,6 +14,7 @@ import { SavedStoresPanel } from "@/components/account/saved-stores-panel";
 import { ReturnsTab } from "@/components/account/returns-tab";
 import { ReviewsTab } from "@/components/account/reviews-tab";
 import { BookingsTab } from "@/components/account/bookings-tab";
+import { QuotesTab } from "@/components/account/quotes-tab";
 import { VendorTab } from "@/components/account/vendor-tab";
 import { VouchersTab } from "@/components/account/vouchers-tab";
 import { WalletTab } from "@/components/account/wallet-tab";
@@ -38,6 +39,7 @@ const TABS = [
   { id: "wallet", label: "Wallet" },
   { id: "loyalty", label: "Rewards" },
   { id: "bookings", label: "Bookings" },
+  { id: "quotes", label: "Quotes" },
   { id: "returns", label: "Returns" },
   { id: "chats", label: "Chats" },
   { id: "reviews", label: "Reviews" },
@@ -357,6 +359,7 @@ function ProfileTabs() {
         {activeTab === "wallet" && <WalletTab />}
         {activeTab === "address" && <AddressTab />}
         {activeTab === "bookings" && <BookingsTab />}
+        {activeTab === "quotes" && <QuotesTab />}
         {activeTab === "returns" && <ReturnsTab />}
         {activeTab === "reviews" && <ReviewsTab />}
         {activeTab === "vouchers" && <VouchersTab />}

@@ -10,7 +10,13 @@ import {
 } from "@/services/services.service";
 import { serviceQueries } from "@/services/queries";
 import { useSession } from "./use-auth";
-import type { AvailabilityException, AvailabilityRule, BookingDraft, ServiceInput } from "@/types/services";
+import type {
+  AvailabilityException,
+  AvailabilityRule,
+  BookingDraft,
+  ServiceInput,
+  VendorServiceStatus,
+} from "@/types/services";
 
 const keys = {
   mine: ["services", "mine"] as const,
@@ -69,7 +75,8 @@ export function useUpdateService() {
 export function useSetServiceStatus() {
   const invalidate = useServiceInvalidation();
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) => servicesService.setStatus(id, status),
+    mutationFn: ({ id, status }: { id: string; status: VendorServiceStatus }) =>
+      servicesService.setStatus(id, status),
     onSuccess: invalidate,
   });
 }
@@ -101,12 +108,98 @@ export function useMyBookings() {
   });
 }
 
+/**
+ * The quotes this customer has asked for.
+ *
+ * Previously unreachable: `bookingsService.myQuotations` and a query key both
+ * existed, but nothing on the web ever called them, so a customer who
+ * requested a quote on the app could not see the answer on the website.
+ */
+export function useMyQuotations() {
+  const session = useSession();
+  return useQuery({
+    queryKey: bookingKeys.myQuotes,
+    queryFn: () => bookingsService.myQuotations(),
+    enabled: Boolean(session),
+  });
+}
+
+/** Describe a job and ask what it would cost. */
+export function useRequestQuotation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      serviceId,
+      ...input
+    }: {
+      serviceId: string;
+      brief: string;
+      preferredDate?: string | null;
+      locationMode?: string | null;
+      locationCity?: string | null;
+    }) => bookingsService.requestQuotation(serviceId, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: bookingKeys.myQuotes }),
+  });
+}
+
+/**
+ * Accepting turns the quote into a booking, so the bookings list is
+ * invalidated too — the new booking is the thing the customer will look for
+ * next, and it would otherwise not appear until something else refetched.
+ */
+export function useAcceptQuotation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      quotationId,
+      ...input
+    }: {
+      quotationId: string;
+      startAt?: string | null;
+      locationAddress?: string | null;
+      customerNote?: string | null;
+    }) => bookingsService.acceptQuotation(quotationId, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: bookingKeys.myQuotes });
+      queryClient.invalidateQueries({ queryKey: ["services", "bookings"] });
+    },
+  });
+}
+
+export function useDeclineQuotation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (quotationId: string) => bookingsService.declineQuotation(quotationId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: bookingKeys.myQuotes }),
+  });
+}
+
 export function useProviderQuotations() {
   return useQuery({
     queryKey: bookingKeys.providerQuotes,
     queryFn: () => bookingsService.quotationsForProvider(),
     enabled: Boolean(useSession()),
     retry: false,
+  });
+}
+
+/**
+ * Leaving the one review a completed booking allows.
+ *
+ * Invalidates the bookings list so the prompt disappears, and the service
+ * itself because the API recomputes its rating and review count from the
+ * reviews table on every write.
+ */
+export function useLeaveReview(serviceId?: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, rating, comment }: { id: string; rating: number; comment?: string | null }) =>
+      bookingFlowService.leaveReview(id, { rating, comment }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["services", "bookings"] });
+      if (serviceId) queryClient.invalidateQueries({ queryKey: ["services", "detail", serviceId] });
+      queryClient.invalidateQueries({ queryKey: ["services", "list"] });
+    },
   });
 }
 

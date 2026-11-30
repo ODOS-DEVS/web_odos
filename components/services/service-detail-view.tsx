@@ -1,14 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Clock, MapPin, MessageSquare, ShieldCheck, Star, Wrench } from "lucide-react";
+import { ArrowLeft, Clock, FileText, MapPin, MessageSquare, ShieldCheck, Star, Wrench } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Media } from "@/components/ui/media";
 import { formatMoney } from "@/libs/format";
 import { BookingPanel } from "./booking-panel";
+import { RequestQuoteDialog } from "./request-quote-dialog";
 import { useService } from "@/hooks/use-services";
 import { useStores } from "@/hooks/use-catalog";
 import { formatServicePrice } from "./services-view";
@@ -17,6 +19,7 @@ import { formatServicePrice } from "./services-view";
 export function ServiceDetailView({ id }: { id: string }) {
   const { data: service, isPending, isError } = useService(id);
   const stores = useStores();
+  const [requestingQuote, setRequestingQuote] = useState(false);
 
   if (isPending) {
     return (
@@ -40,8 +43,19 @@ export function ServiceDetailView({ id }: { id: string }) {
   }
 
   const store = stores.data?.find((s) => s.id === service.storeId);
-  // A quote-priced service has no amount to charge yet, so it goes through enquiry, not checkout.
-  const bookable = service.pricingModel !== "quote";
+  // `bookingType` alone decides how a service is engaged, and it splits the
+  // four types cleanly in two. The API's rules, which these mirror exactly:
+  //
+  //   instant, request       -> booked directly  (service_booking_service)
+  //   quote, consultation    -> via a quotation  (service_quotation_service)
+  //
+  // `pricingModel` was in this decision and should not have been: it only
+  // describes what the price looks like, so a quote-priced service that is
+  // booked by slot was offered neither path. A consultation was worse — it
+  // was offered direct booking, which the API refuses with "This service is
+  // not booked directly."
+  const byQuotation = service.bookingType === "quote" || service.bookingType === "consultation";
+  const bookable = service.bookingType === "instant" || service.bookingType === "request";
   const gallery = service.images.length ? service.images : service.imageUrl ? [service.imageUrl] : [];
 
   return (
@@ -185,8 +199,23 @@ export function ServiceDetailView({ id }: { id: string }) {
               )}
             </dl>
 
-            {/* Enquiries go through the existing vendor chat rather than a second messaging system. */}
-            {store ? (
+            {/* A quote-priced service goes through the real quotation flow, which
+                produces a tracked price the customer can accept into a booking.
+                It used to open the vendor chat, which loses the reference, the
+                expiry and the accepted amount. Everything else still just
+                messages the provider. */}
+            {byQuotation ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                className="mt-4 w-full"
+                onClick={() => setRequestingQuote(true)}
+              >
+                <FileText className="size-4" aria-hidden />
+                Request a quote
+              </Button>
+            ) : store ? (
               <ButtonLink
                 href={`/stores/${store.slug}/chat`}
                 variant={bookable ? "outline" : "primary"}
@@ -194,12 +223,24 @@ export function ServiceDetailView({ id }: { id: string }) {
                 className="mt-4 w-full"
               >
                 <MessageSquare className="size-4" aria-hidden />
-                {service.pricingModel === "quote" ? "Request a quote" : "Message the provider"}
+                Message the provider
               </ButtonLink>
             ) : (
               <p className="mt-4 rounded-xl bg-surface-muted p-3 text-xs text-muted">
                 Provider contact details are loading.
               </p>
+            )}
+
+            {byQuotation && store && (
+              <ButtonLink
+                href={`/stores/${store.slug}/chat`}
+                variant="outline"
+                size="lg"
+                className="mt-2 w-full"
+              >
+                <MessageSquare className="size-4" aria-hidden />
+                Ask a question first
+              </ButtonLink>
             )}
           </div>
 
@@ -229,6 +270,14 @@ export function ServiceDetailView({ id }: { id: string }) {
           )}
         </aside>
       </div>
+
+      {byQuotation && (
+        <RequestQuoteDialog
+          service={service}
+          open={requestingQuote}
+          onClose={() => setRequestingQuote(false)}
+        />
+      )}
     </Container>
   );
 }

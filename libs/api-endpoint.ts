@@ -120,6 +120,11 @@ export const SERVICE_ENDPOINTS = {
   bookings: "/bookings",
   booking: (bookingId: string) => `/bookings/${enc(bookingId)}`,
   quotations: "/quotations",
+  /** A customer describing a job and asking what it would cost. */
+  serviceQuotationRequest: (serviceId: string) => `/services/${enc(serviceId)}/quotations`,
+  /** Accepting turns the quote into a real booking and returns it. */
+  quotationAccept: (quotationId: string) => `/quotations/${enc(quotationId)}/accept`,
+  quotationDecline: (quotationId: string) => `/quotations/${enc(quotationId)}/decline`,
   vendorServices: "/vendor/services",
   vendorService: (serviceId: string) => `/vendor/services/${enc(serviceId)}`,
   vendorServiceStatus: (serviceId: string) => `/vendor/services/${enc(serviceId)}/status`,

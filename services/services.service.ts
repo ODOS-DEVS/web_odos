@@ -1,6 +1,7 @@
 import { SERVICE_ENDPOINTS } from "@/libs/api-endpoint";
 import { toBookingStatus } from "@/libs/service-bookings";
 import type {
+  VendorServiceStatus,
   AvailabilityException,
   AvailabilityRule,
   Booking,
@@ -47,6 +48,7 @@ type SummaryRead = {
   rating?: number | null;
   review_count?: number;
   image_url?: string | null;
+  status?: string;
 };
 
 type DetailRead = SummaryRead & {
@@ -99,6 +101,7 @@ const toSummary = (s: SummaryRead): ServiceSummary => ({
   rating: s.rating ?? null,
   reviewCount: s.review_count ?? 0,
   imageUrl: s.image_url ?? null,
+  status: s.status ?? "active",
 });
 
 const toPackage = (p: NonNullable<DetailRead["packages"]>[number]): ServicePackage => ({
@@ -194,8 +197,22 @@ export const servicesService = {
     }),
 
   /** Publish / unpublish. The API owns which transitions are legal. */
-  setStatus: (serviceId: string, status: string) =>
-    apiFetch<unknown>(SERVICE_ENDPOINTS.vendorServiceStatus(serviceId), { method: "POST", body: { status } }),
+  /**
+   * Move a listing between draft, review, paused and archived.
+   *
+   * `status` is a query parameter, not a body. It was being sent as JSON,
+   * which FastAPI answered with a 422 for a missing query argument — so no
+   * vendor could publish or hide a service from the website at all.
+   *
+   * The accepted values are `draft`, `pending_review`, `paused` and
+   * `archived`; a provider cannot set `active` because approval is the
+   * admin's to give. See `set_service_status` in service_controller.py.
+   */
+  setStatus: (serviceId: string, status: VendorServiceStatus) =>
+    apiFetch<unknown>(SERVICE_ENDPOINTS.vendorServiceStatus(serviceId), {
+      method: "POST",
+      query: { status },
+    }),
 };
 
 function toWire(input: Partial<ServiceInput>) {
@@ -221,6 +238,7 @@ function toWire(input: Partial<ServiceInput>) {
 type BookingRead = {
   id: string;
   booking_number: string;
+  has_review?: boolean;
   service_id: string;
   store_id: string;
   status: string;
@@ -260,6 +278,7 @@ type QuotationRead = {
 };
 
 const toBooking = (b: BookingRead): Booking => ({
+  hasReview: Boolean(b.has_review),
   id: b.id,
   bookingNumber: b.booking_number,
   serviceId: b.service_id,
@@ -326,6 +345,62 @@ export const bookingsService = {
   async quotationsForProvider(): Promise<Quotation[]> {
     const rows = await apiFetch<QuotationRead[]>(SERVICE_ENDPOINTS.vendorQuotations, { revalidate: false });
     return rows.map(toQuotation);
+  },
+
+  /**
+   * Ask a provider what a job would cost.
+   *
+   * Deliberately carries no price: the whole point is that the customer does
+   * not know it yet, and the provider answers with one.
+   */
+  async requestQuotation(
+    serviceId: string,
+    input: {
+      brief: string;
+      preferredDate?: string | null;
+      locationMode?: string | null;
+      locationCity?: string | null;
+    },
+  ): Promise<Quotation> {
+    const row = await apiFetch<QuotationRead>(
+      SERVICE_ENDPOINTS.serviceQuotationRequest(serviceId),
+      {
+        method: "POST",
+        revalidate: false,
+        body: {
+          brief: input.brief,
+          preferred_date: input.preferredDate ?? null,
+          location_mode: input.locationMode ?? null,
+          location_city: input.locationCity ?? null,
+        },
+      },
+    );
+    return toQuotation(row);
+  },
+
+  /** Accepting a quote creates the booking, which is what comes back. */
+  async acceptQuotation(
+    quotationId: string,
+    input: { startAt?: string | null; locationAddress?: string | null; customerNote?: string | null } = {},
+  ): Promise<Booking> {
+    const row = await apiFetch<BookingRead>(SERVICE_ENDPOINTS.quotationAccept(quotationId), {
+      method: "POST",
+      revalidate: false,
+      body: {
+        start_at: input.startAt ?? null,
+        location_address: input.locationAddress ?? null,
+        customer_note: input.customerNote ?? null,
+      },
+    });
+    return toBooking(row);
+  },
+
+  async declineQuotation(quotationId: string): Promise<Quotation> {
+    const row = await apiFetch<QuotationRead>(SERVICE_ENDPOINTS.quotationDecline(quotationId), {
+      method: "POST",
+      revalidate: false,
+    });
+    return toQuotation(row);
   },
 
   async myQuotations(): Promise<Quotation[]> {
@@ -428,10 +503,30 @@ export const bookingFlowService = {
   },
 
   /** Opens a gateway checkout for the full booking amount. Returns where to send the customer. */
+  /**
+   * Opens the gateway for a booking.
+   *
+   * `callback_url` is required, not merely tidy. The backend falls back to
+   * `odosmobileexpo://payments/return` when none is given — a deep link into
+   * the phone app, which a desktop browser cannot open — so a web shopper who
+   * paid for a booking was being redirected nowhere. Orders already passed
+   * one; bookings did not.
+   *
+   * The backend appends `reference`, `bookingId` and `kind=booking` to
+   * whatever is passed, so the landing page can settle the payment without
+   * consulting this browser's storage. That matters when someone starts on a
+   * laptop and approves the charge on their phone: the stash is on the other
+   * device, but the URL travels with them.
+   */
   async checkout(bookingId: string): Promise<{ checkoutUrl: string | null; reference: string | null }> {
+    const origin = typeof window === "undefined" ? "" : window.location.origin;
     const row = await apiFetch<{ checkout_url?: string | null; reference?: string | null }>(
       `${SERVICE_ENDPOINTS.booking(bookingId)}/checkout`,
-      { method: "POST", revalidate: false },
+      {
+        method: "POST",
+        revalidate: false,
+        query: origin ? { callback_url: `${origin}/payment/return` } : undefined,
+      },
     );
     return { checkoutUrl: row.checkout_url ?? null, reference: row.reference ?? null };
   },
@@ -444,6 +539,18 @@ export const bookingFlowService = {
     apiFetch<unknown>(`/bookings/payments/${encodeURIComponent(reference)}/verify`, {
       method: "POST",
       revalidate: false,
+    }),
+
+  /**
+   * The customer's one review, which the API accepts only on a completed
+   * booking and only once. `hasReview` on the booking is what stops the UI
+   * offering it a second time.
+   */
+  leaveReview: (bookingId: string, input: { rating: number; comment?: string | null }) =>
+    apiFetch<unknown>(`${SERVICE_ENDPOINTS.booking(bookingId)}/review`, {
+      method: "POST",
+      revalidate: false,
+      body: { rating: input.rating, comment: input.comment?.trim() || null },
     }),
 
   /** The customer releasing the held payment once the work is actually done. */

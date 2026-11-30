@@ -22,7 +22,23 @@ export type ServiceCategory = {
 export type ServicePricingModel = "fixed" | "hourly" | "quote" | string;
 
 /** `request` needs the provider to accept; `instant` books a slot outright. */
-export type ServiceBookingType = "request" | "instant" | string;
+/**
+ * How a service is booked. Mirrors `BOOKING_TYPES` in app/models/service.py.
+ *
+ * `quote` and `consultation` were missing here, which mattered: the API gates
+ * the quotation endpoints on `booking_type === "quote"`, so anything keying off
+ * the pricing model instead asks the wrong question.
+ */
+export type ServiceBookingType =
+  /** Pick a slot, pay, confirmed. */
+  | "instant"
+  /** Pick a slot, the provider accepts or declines. */
+  | "request"
+  /** Describe the job, the provider quotes, the customer accepts. */
+  | "quote"
+  /** Talk first — no slot and no money up front. */
+  | "consultation"
+  | string;
 
 export type ServiceSummary = {
   id: string;
@@ -40,6 +56,8 @@ export type ServiceSummary = {
   rating: number | null;
   reviewCount: number;
   imageUrl: string | null;
+  /** Lifecycle, for the provider's own list. Public lists only ever carry "active". */
+  status: string;
 };
 
 export type ServicePackage = {
@@ -118,6 +136,8 @@ export type BookingStatus =
 export type Booking = {
   id: string;
   bookingNumber: string;
+  /** The customer gets one review per booking, and only once it is completed. */
+  hasReview: boolean;
   serviceId: string;
   storeId: string;
   status: BookingStatus;
@@ -137,7 +157,15 @@ export type Booking = {
   paymentDeadlineAt: string | null;
 };
 
-export type QuotationStatus = "requested" | "quoted" | "accepted" | "declined" | "expired" | string;
+/** Mirrors the `ck_quotations_status` check constraint. */
+export type QuotationStatus =
+  | "requested"
+  | "sent"
+  | "accepted"
+  | "declined"
+  | "expired"
+  | "withdrawn"
+  | string;
 
 export type Quotation = {
   id: string;
@@ -243,3 +271,11 @@ export const WEEKDAY_LABELS = [
   "Saturday",
   "Sunday",
 ] as const;
+
+/**
+ * The statuses a provider may set on their own listing.
+ *
+ * `active` is deliberately absent: it is what an admin sets on approval, and
+ * the API refuses it from a provider. Mirrors `set_service_status`.
+ */
+export type VendorServiceStatus = "draft" | "pending_review" | "paused" | "archived";
