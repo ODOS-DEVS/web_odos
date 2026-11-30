@@ -7,6 +7,7 @@ import { useSession } from "./use-auth";
 import { useChatThreads } from "./use-chats";
 import { useNotifications } from "./use-notifications";
 import { useProviderBookings } from "./use-services";
+import { useVendorStore } from "./use-vendor";
 import { countVendorOrdersByQueue } from "@/libs/vendor-orders";
 import type { VendorNavCountKey } from "@/components/vendor/vendor-nav";
 
@@ -24,7 +25,12 @@ export function useVendorPortalCounts(): Record<VendorNavCountKey, number> {
   const { unreadCount: chats } = useChatThreads();
   // Service bookings waiting on the provider. The services API is not deployed everywhere, so a
   // failure here resolves to zero rather than breaking the sidebar.
-  const bookings = useProviderBookings();
+  //
+  // Only asked for when the shop actually offers services: the nav hides the
+  // Bookings item otherwise, so the count has nothing to label, and the
+  // provider routes answer a product-only shop with a 403 by design.
+  const store = useVendorStore();
+  const bookings = useProviderBookings((store.data?.offerings ?? []).includes("services"));
   const { unreadCount: notifications } = useNotifications();
 
   const rows = orders.data ?? [];

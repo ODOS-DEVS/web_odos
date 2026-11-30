@@ -71,11 +71,20 @@ export function useEnableServices() {
   });
 }
 
-export function useMyServices() {
+/**
+ * The provider's own listings.
+ *
+ * `enabled` is for callers that already know this shop does not offer services:
+ * `_provider_store` refuses the call, so asking only buys a 403. Pass `false`
+ * rather than letting a product-only dashboard fire it.
+ */
+export function useMyServices(enabled = true) {
+  // Never behind the short-circuit: a hook has to run on every render.
+  const signedIn = Boolean(useSession());
   return useQuery({
     queryKey: keys.mine,
     queryFn: () => servicesService.mine(),
-    enabled: Boolean(useSession()),
+    enabled: enabled && signedIn,
     retry: false,
   });
 }
@@ -120,11 +129,14 @@ const bookingKeys = {
   myQuotes: ["services", "quotations", "mine"] as const,
 };
 
-export function useProviderBookings() {
+/** See `useMyServices` on why a caller may want to switch this off. */
+export function useProviderBookings(enabled = true) {
+  // Never behind the short-circuit: a hook has to run on every render.
+  const signedIn = Boolean(useSession());
   return useQuery({
     queryKey: bookingKeys.provider,
     queryFn: () => bookingsService.forProvider(),
-    enabled: Boolean(useSession()),
+    enabled: enabled && signedIn,
     retry: false,
   });
 }
@@ -204,11 +216,14 @@ export function useDeclineQuotation() {
   });
 }
 
-export function useProviderQuotations() {
+/** See `useMyServices` on why a caller may want to switch this off. */
+export function useProviderQuotations(enabled = true) {
+  // Never behind the short-circuit: a hook has to run on every render.
+  const signedIn = Boolean(useSession());
   return useQuery({
     queryKey: bookingKeys.providerQuotes,
     queryFn: () => bookingsService.quotationsForProvider(),
-    enabled: Boolean(useSession()),
+    enabled: enabled && signedIn,
     retry: false,
   });
 }
