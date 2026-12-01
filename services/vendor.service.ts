@@ -324,7 +324,11 @@ export type VendorApplicationInput = {
   /** ["products"], ["services"] or both. */
   offerings: BusinessOffering[];
   businessName: string;
-  businessCategory: string;
+  /**
+   * The product taxonomy. Null for a services-only business, which is never
+   * asked: the API fills the column from their primary trade instead.
+   */
+  businessCategory: string | null;
   businessDescription: string;
   phoneNumber: string;
   region: string;
@@ -344,6 +348,21 @@ export type VendorApplicationInput = {
   logo?: File | null;
   banner?: File | null;
   shopPhoto?: File | null;
+
+  /* -- Asked only of a business that offers services -- */
+
+  /** Slugs from the real `service_categories` taxonomy; the first is the primary trade. */
+  serviceCategoryIds?: string[];
+  /** Towns and areas they travel to, as typed. */
+  serviceAreas?: string[];
+  /** Subset of `provider | customer | remote | agreed`. */
+  serviceLocationModes?: string[];
+  yearsExperience?: number | null;
+  qualifications?: string[];
+  /** `null` where the question does not apply; `false` is a real answer. */
+  hasPhysicalPremises?: boolean | null;
+  /** Photographs of finished work — a provider's shop front. */
+  portfolio?: File[];
 };
 
 /**
@@ -452,7 +471,10 @@ export const vendorService = {
     // defaults to products when absent.
     form.append("offerings", input.offerings.join(","));
     form.append("business_name", input.businessName.trim());
-    form.append("business_category", input.businessCategory);
+    // Omitted entirely rather than sent blank for a services-only business:
+    // the API requires it of anyone selling products and derives it from the
+    // primary trade otherwise, and an empty string is neither.
+    if (input.businessCategory) form.append("business_category", input.businessCategory);
     form.append("business_description", input.businessDescription.trim());
     form.append("phone_number", input.phoneNumber.trim());
     form.append("region", input.region);
@@ -463,9 +485,28 @@ export const vendorService = {
     if (input.marketId) form.append("market_id", input.marketId);
     if (input.whatsappNumber?.trim()) form.append("whatsapp_number", input.whatsappNumber.trim());
     form.append("ghana_card_number", input.ghanaCardNumber.trim());
+    // The service half. Areas and qualifications go newline-separated, not
+    // comma: both routinely contain commas ("Accra, Greater Accra", "Certified
+    // electrician, GhIE") and splitting on one would cut a real answer in two.
+    if (input.serviceCategoryIds?.length) {
+      form.append("service_category_ids", input.serviceCategoryIds.join(","));
+    }
+    if (input.serviceLocationModes?.length) {
+      form.append("service_location_modes", input.serviceLocationModes.join(","));
+    }
+    if (input.serviceAreas?.length) form.append("service_areas", input.serviceAreas.join("\n"));
+    if (input.qualifications?.length) form.append("qualifications", input.qualifications.join("\n"));
+    if (typeof input.yearsExperience === "number") {
+      form.append("years_experience", String(input.yearsExperience));
+    }
+    if (typeof input.hasPhysicalPremises === "boolean") {
+      form.append("has_physical_premises", String(input.hasPhysicalPremises));
+    }
+
     if (input.logo) form.append("logo_image", input.logo);
     if (input.banner) form.append("banner_image", input.banner);
     if (input.shopPhoto) form.append("shop_image", input.shopPhoto);
+    for (const file of input.portfolio ?? []) form.append("portfolio_images", file);
     return apiFetch<unknown>(VENDOR_ENDPOINTS.applications, { method: "POST", body: form, revalidate: false });
   },
 

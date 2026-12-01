@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, Layers, MapPin, Store, Wrench } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImagePlus, Layers, MapPin, Store, Wrench, X } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
@@ -14,6 +14,8 @@ import { RegionCitySelect } from "@/components/ui/region-city-select";
 import { cn } from "@/libs/cn";
 import { useMarkets } from "@/hooks/use-catalog";
 import { useApplyAsVendor } from "@/hooks/use-vendor-application";
+import { ChipListInput } from "@/components/ui/chip-list-input";
+import { ServiceCategoryPicker } from "@/components/account/service-category-picker";
 import type { BusinessOffering } from "@/services/vendor.service";
 
 /**
@@ -85,6 +87,24 @@ const BUSINESS_CATEGORIES = [
   "General Merchandising",
 ] as const;
 
+/**
+ * Where the work happens. Mirrors `LOCATION_MODES` in the backend's
+ * `app/models/service.py` — the API rejects anything outside this set, and a
+ * listing created later inherits terms the booking flow already understands.
+ */
+const LOCATION_MODES = [
+  { value: "customer", label: "I travel to the customer", hint: "Plumbing, cleaning, repairs at their place" },
+  { value: "provider", label: "They come to me", hint: "A salon, a studio, a workshop" },
+  { value: "remote", label: "Online", hint: "Tutoring, design, consulting" },
+  { value: "agreed", label: "We agree each time", hint: "Depends on the job" },
+] as const;
+
+/** Mirrors the caps the API enforces, so the form cannot offer more than it can send. */
+const MAX_SERVICE_CATEGORIES = 5;
+const MAX_SERVICE_AREAS = 20;
+const MAX_QUALIFICATIONS = 10;
+const MAX_PORTFOLIO_IMAGES = 6;
+
 type ApplicationStatus = "none" | "pending" | "approved" | "rejected";
 
 const STATUS_LABEL: Record<ApplicationStatus, string> = {
@@ -138,6 +158,91 @@ function UploadSlot({
   );
 }
 
+/**
+ * Photographs of finished work — what a provider has instead of a shop front.
+ *
+ * Several at once, because one photo of a finished job proves very little and
+ * the verification team is looking at these to decide whether someone does the
+ * work they say they do.
+ */
+function PortfolioPicker({
+  files,
+  onChange,
+  max,
+}: {
+  files: { file: File; preview: string }[];
+  onChange: (next: { file: File; preview: string }[]) => void;
+  max: number;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const full = files.length >= max;
+
+  const onPick = (event: ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(event.target.files ?? []).slice(0, max - files.length);
+    event.target.value = "";
+    if (!picked.length) return;
+
+    // Read them all before setting state once: appending per file would make
+    // each reader race the last one's result.
+    Promise.all(
+      picked.map(
+        (file) =>
+          new Promise<{ file: File; preview: string }>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve({ file, preview: reader.result as string });
+            reader.readAsDataURL(file);
+          }),
+      ),
+    ).then((read) => onChange([...files, ...read]));
+  };
+
+  return (
+    <div>
+      <div className="grid grid-cols-3 gap-3">
+        {files.map((item, index) => (
+          <div key={item.preview.slice(-40) + index} className="relative overflow-hidden rounded-xl border border-line">
+            {/* A data: URL from the file the applicant just picked — nothing to optimise. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={item.preview} alt={`Your work, photo ${index + 1}`} className="aspect-square w-full object-cover" />
+            <button
+              type="button"
+              onClick={() => onChange(files.filter((_, position) => position !== index))}
+              aria-label={`Remove photo ${index + 1}`}
+              className="press absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-foreground/70 text-background"
+            >
+              <X className="size-3.5" aria-hidden />
+            </button>
+          </div>
+        ))}
+
+        {!full && (
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="press grid aspect-square place-items-center rounded-xl border border-dashed border-line text-muted hover:border-foreground"
+          >
+            <span className="flex flex-col items-center gap-1 text-xs">
+              <ImagePlus className="size-5" aria-hidden />
+              Add photo
+            </span>
+          </button>
+        )}
+      </div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={onPick}
+      />
+      <p className="mt-1.5 text-xs text-muted">
+        {files.length} of {max}
+      </p>
+    </div>
+  );
+}
+
 function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; onSubmitted: () => void }) {
   const submit = useApplyAsVendor();
   const markets = useMarkets();
@@ -163,6 +268,26 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
   const [banner, setBanner] = useState<{ file: File; preview: string } | null>(null);
   const [shopPhoto, setShopPhoto] = useState<{ file: File; preview: string } | null>(null);
 
+  // Asked only of a business that offers services.
+  const [serviceCategoryIds, setServiceCategoryIds] = useState<string[]>([]);
+  const [serviceAreas, setServiceAreas] = useState<string[]>([]);
+  const [locationModes, setLocationModes] = useState<string[]>([]);
+  const [yearsExperience, setYearsExperience] = useState("");
+  const [qualifications, setQualifications] = useState<string[]>([]);
+  // Null until answered. False is a real answer -- a mobile trade has nowhere
+  // for a customer to visit -- so it cannot be the starting value.
+  const [hasPremises, setHasPremises] = useState<boolean | null>(null);
+  const [portfolio, setPortfolio] = useState<{ file: File; preview: string }[]>([]);
+
+  const sellsProducts = offerings.includes("products");
+  const offersServices = offerings.includes("services");
+
+  // Someone who travels has to say how far. Where they only work from their
+  // own premises or online, coverage is not a question worth asking.
+  const travels = locationModes.includes("customer") || locationModes.includes("agreed");
+  // A shop always has an address. A provider only has one if they said so.
+  const needsAddress = sellsProducts || hasPremises === true;
+
   /** Reads a data URL for the preview while keeping the original file for the upload. */
   const pickImage = (setter: (value: { file: File; preview: string }) => void) => (file: File) => {
     const reader = new FileReader();
@@ -170,17 +295,24 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
     reader.readAsDataURL(file);
   };
 
-  const canSubmit =
+  // Mirrors what the API enforces, clause for clause. The server validates
+  // all of it again -- this only avoids a round trip to be told so.
+  const canSubmit = Boolean(
     businessName.trim() &&
-    businessCategory &&
-    businessDescription.trim() &&
-    phoneNumber.trim() &&
-    storeName.trim() &&
-    storeDescription.trim() &&
-    city.trim() &&
-    isCompleteGhanaCard(ghanaCardNumber) &&
-    locationInput.trim() &&
-    preferredMarket;
+      businessDescription.trim() &&
+      phoneNumber.trim() &&
+      storeName.trim() &&
+      storeDescription.trim() &&
+      city.trim() &&
+      isCompleteGhanaCard(ghanaCardNumber) &&
+      (!sellsProducts || (businessCategory && preferredMarket)) &&
+      (!needsAddress || locationInput.trim()) &&
+      (!offersServices ||
+        (serviceCategoryIds.length > 0 &&
+          locationModes.length > 0 &&
+          hasPremises !== null &&
+          (!travels || serviceAreas.length > 0))),
+  );
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -189,19 +321,33 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
       {
         offerings,
         businessName,
-        businessCategory,
+        // A services-only business is never asked which shelf it belongs on.
+        businessCategory: sellsProducts ? businessCategory : null,
         businessDescription,
         phoneNumber,
         region,
         city,
         storeName,
         storeDescription,
-        storeLocation: locationInput,
-        marketId: preferredMarket,
+        storeLocation: needsAddress ? locationInput : "",
+        marketId: sellsProducts ? preferredMarket : null,
         ghanaCardNumber,
         logo: logo?.file ?? null,
         banner: banner?.file ?? null,
-        shopPhoto: shopPhoto?.file ?? null,
+        shopPhoto: sellsProducts ? (shopPhoto?.file ?? null) : null,
+        ...(offersServices
+          ? {
+              serviceCategoryIds,
+              serviceLocationModes: locationModes,
+              // Only sent when it was asked, so an answer left over from a
+              // changed mind does not travel with the application.
+              serviceAreas: travels ? serviceAreas : [],
+              qualifications,
+              yearsExperience: yearsExperience.trim() ? Number(yearsExperience) : null,
+              hasPhysicalPremises: hasPremises,
+              portfolio: portfolio.map((item) => item.file),
+            }
+          : {}),
       },
       {
         onSuccess: () => {
@@ -286,16 +432,18 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
           value={businessName}
           onChange={(e) => setBusinessName(e.target.value)}
         />
-        <div>
-          <p className="mb-1.5 text-sm font-medium">Business Category *</p>
-          <div className="flex flex-wrap gap-2">
-            {BUSINESS_CATEGORIES.map((category) => (
-              <TogglePill key={category} selected={businessCategory === category} onClick={() => setBusinessCategory(category)}>
-                {category}
-              </TogglePill>
-            ))}
+        {sellsProducts && (
+          <div>
+            <p className="mb-1.5 text-sm font-medium">Business Category *</p>
+            <div className="flex flex-wrap gap-2">
+              {BUSINESS_CATEGORIES.map((category) => (
+                <TogglePill key={category} selected={businessCategory === category} onClick={() => setBusinessCategory(category)}>
+                  {category}
+                </TogglePill>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
         <div>
           <label htmlFor="businessDescription" className="mb-1.5 block text-sm font-medium">
             Business Description *
@@ -304,7 +452,11 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
             id="businessDescription"
             rows={3}
             required
-            placeholder="Tell ODOS what you sell and how your business operates."
+            placeholder={
+              offersServices && !sellsProducts
+                ? "Tell ODOS what work you do, who you do it for, and how you work."
+                : "Tell ODOS what you sell and how your business operates."
+            }
             value={businessDescription}
             onChange={(e) => setBusinessDescription(e.target.value)}
             className={cn(inputClass, "h-auto min-h-24 resize-none py-3")}
@@ -322,10 +474,10 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
       </div>
 
       <div className="mt-8 space-y-5 border-t border-line pt-6">
-        <h3 className="text-sm font-semibold">Store setup</h3>
+        <h3 className="text-sm font-semibold">{sellsProducts ? "Store setup" : "Your public profile"}</h3>
         <Field
           id="storeName"
-          label="Store Name *"
+          label={sellsProducts ? "Store Name *" : "Trading name *"}
           placeholder="eg. The name customers will see"
           required
           value={storeName}
@@ -333,13 +485,17 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         />
         <div>
           <label htmlFor="storeDescription" className="mb-1.5 block text-sm font-medium">
-            Store Description *
+            {sellsProducts ? "Store Description *" : "Short introduction *"}
           </label>
           <textarea
             id="storeDescription"
             rows={3}
             required
-            placeholder="eg. Optional short summary"
+            placeholder={
+              sellsProducts
+                ? "eg. Optional short summary"
+                : "eg. One or two lines a customer reads before they contact you"
+            }
             value={storeDescription}
             onChange={(e) => setStoreDescription(e.target.value)}
             className={cn(inputClass, "h-auto min-h-24 resize-none py-3")}
@@ -384,9 +540,127 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         />
       </div>
 
+      {offersServices && (
+        <div className="mt-8 space-y-6 border-t border-line pt-6">
+          <div>
+            <h3 className="text-sm font-semibold">About the work you do</h3>
+            <p className="mt-0.5 text-xs text-muted">
+              This is what customers search by, and what the ODOS verification team reviews. Be
+              specific — a provider nobody can categorise is a provider nobody finds.
+            </p>
+          </div>
+
+          <div>
+            <p className="mb-1.5 text-sm font-medium">What do you do? *</p>
+            <ServiceCategoryPicker
+              selected={serviceCategoryIds}
+              onChange={setServiceCategoryIds}
+              max={MAX_SERVICE_CATEGORIES}
+            />
+          </div>
+
+          <div>
+            <p className="mb-1.5 text-sm font-medium">Where does the work happen? *</p>
+            <p className="mb-2 text-xs text-muted">Choose every one that applies.</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {LOCATION_MODES.map((mode) => {
+                const selected = locationModes.includes(mode.value);
+                return (
+                  <button
+                    key={mode.value}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() =>
+                      setLocationModes(
+                        selected
+                          ? locationModes.filter((value) => value !== mode.value)
+                          : [...locationModes, mode.value],
+                      )
+                    }
+                    className={cn(
+                      "press rounded-xl border p-3 text-left transition-colors",
+                      selected ? "border-accent bg-accent-soft" : "border-line hover:border-foreground/40",
+                    )}
+                  >
+                    <p className="text-sm font-medium">{mode.label}</p>
+                    <p className="mt-0.5 text-xs text-muted">{mode.hint}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Only worth asking of someone who travels. Demanding coverage from
+              a salon that never leaves its chair just teaches people to type
+              anything into a required box. */}
+          {travels && (
+            <ChipListInput
+              id="serviceAreas"
+              label="Areas you travel to"
+              required
+              hint="Towns, suburbs or neighbourhoods. Customers outside these won't be shown to you."
+              placeholder="eg. Madina, East Legon, Tema"
+              values={serviceAreas}
+              onChange={setServiceAreas}
+              max={MAX_SERVICE_AREAS}
+            />
+          )}
+
+          <div>
+            <p className="mb-1.5 text-sm font-medium">Can customers visit you? *</p>
+            <p className="mb-2 text-xs text-muted">
+              A shop, salon, studio or workshop with an address. &ldquo;No&rdquo; is a perfectly
+              normal answer for a trade that works on the move.
+            </p>
+            <div className="flex gap-2">
+              <TogglePill selected={hasPremises === true} onClick={() => setHasPremises(true)}>
+                Yes, I have a place
+              </TogglePill>
+              <TogglePill selected={hasPremises === false} onClick={() => setHasPremises(false)}>
+                No, I work on the move
+              </TogglePill>
+            </div>
+          </div>
+
+          <Field
+            id="yearsExperience"
+            label="Years doing this work"
+            type="number"
+            min={0}
+            max={70}
+            inputMode="numeric"
+            placeholder="eg. 8"
+            hint={<span className="text-muted">Shown on your profile. Leave blank if you&apos;d rather not say.</span>}
+            value={yearsExperience}
+            onChange={(e) => setYearsExperience(e.target.value)}
+          />
+
+          <ChipListInput
+            id="qualifications"
+            label="Certifications, licences or training"
+            hint="Anything that backs up your work. Add them one at a time — the verification team reads these."
+            placeholder="eg. Certified electrician (GhIE)"
+            values={qualifications}
+            onChange={setQualifications}
+            max={MAX_QUALIFICATIONS}
+            maxLength={200}
+          />
+
+          <div>
+            <p className="text-sm font-medium">Photos of your work</p>
+            <p className="mt-0.5 mb-3 text-xs text-muted">
+              Up to {MAX_PORTFOLIO_IMAGES}. Finished jobs convince customers far better than a logo —
+              this is a provider&apos;s shop front.
+            </p>
+            <PortfolioPicker files={portfolio} onChange={setPortfolio} max={MAX_PORTFOLIO_IMAGES} />
+          </div>
+        </div>
+      )}
+
+      {needsAddress && (
       <div className="mt-8 space-y-4 border-t border-line pt-6">
         <div>
-          <h3 className="text-sm font-semibold">Where is your store</h3>
+          <h3 className="text-sm font-semibold">{sellsProducts ? "Where is your store" : "Where customers find you"}</h3>
           <p className="mt-0.5 text-xs text-muted">
             Pinpoint your GhanaPost GPS (eg. GA-143-2301), describe the landmark, or use the buttons below — you never need
             to enter map pins, ODOS handles that for you.
@@ -416,30 +690,53 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
           Tip: if &quot;Find on map&quot; marks your GPS code, stand at your shop and tap &quot;I&apos;m at my store&quot;.
         </p>
       </div>
+      )}
 
-      <div className="mt-8 border-t border-line pt-6">
-        <p className="mb-2 text-sm font-medium">Preferred Market *</p>
-        <div className="flex flex-wrap gap-2">
-          {(markets.data ?? []).map((market) => (
-            <TogglePill key={market.id} selected={preferredMarket === market.id} onClick={() => setPreferredMarket(market.id)}>
-              {market.name}
-            </TogglePill>
-          ))}
+      {/* Markets are physical marketplaces that stock goods. A provider who
+          travels to the job does not trade from one. */}
+      {sellsProducts && (
+        <div className="mt-8 border-t border-line pt-6">
+          <p className="mb-2 text-sm font-medium">Preferred Market *</p>
+          <div className="flex flex-wrap gap-2">
+            {(markets.data ?? []).map((market) => (
+              <TogglePill key={market.id} selected={preferredMarket === market.id} onClick={() => setPreferredMarket(market.id)}>
+                {market.name}
+              </TogglePill>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="mt-8 border-t border-line pt-6">
-        <h3 className="text-sm font-semibold">Store visuals</h3>
-        <p className="mt-0.5 text-xs text-muted">Upload a clean store logo and banner so your storefront feels trustworthy from day one.</p>
-        <div className="mt-4 grid grid-cols-3 gap-3">
-          <UploadSlot label="Store logo" buttonLabel="Upload logo" preview={logo?.preview ?? null} onPick={pickImage(setLogo)} />
-          <UploadSlot label="Store Banner" buttonLabel="Upload Banner" preview={banner?.preview ?? null} onPick={pickImage(setBanner)} />
+        <h3 className="text-sm font-semibold">{sellsProducts ? "Store visuals" : "How your profile looks"}</h3>
+        <p className="mt-0.5 text-xs text-muted">
+          {sellsProducts
+            ? "Upload a clean store logo and banner so your storefront feels trustworthy from day one."
+            : "A clear logo and banner so your profile looks like a real business from day one."}
+        </p>
+        <div className={cn("mt-4 grid gap-3", sellsProducts ? "grid-cols-3" : "grid-cols-2")}>
           <UploadSlot
-            label="Store Phone"
-            buttonLabel="Upload Shop Photo"
-            preview={shopPhoto?.preview ?? null}
-            onPick={pickImage(setShopPhoto)}
+            label={sellsProducts ? "Store logo" : "Logo or photo of you"}
+            buttonLabel="Upload logo"
+            preview={logo?.preview ?? null}
+            onPick={pickImage(setLogo)}
           />
+          <UploadSlot
+            label={sellsProducts ? "Store Banner" : "Cover image"}
+            buttonLabel="Upload Banner"
+            preview={banner?.preview ?? null}
+            onPick={pickImage(setBanner)}
+          />
+          {/* A photograph of the shop front, which a mobile trade has not got.
+              They upload photos of finished work instead, further up. */}
+          {sellsProducts && (
+            <UploadSlot
+              label="Shop photo"
+              buttonLabel="Upload Shop Photo"
+              preview={shopPhoto?.preview ?? null}
+              onPick={pickImage(setShopPhoto)}
+            />
+          )}
         </div>
       </div>
 
