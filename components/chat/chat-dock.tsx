@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronDown, MessageCircle, X } from "lucide-react";
 import { ChatConversation } from "@/components/chat/chat-view";
@@ -51,11 +51,26 @@ function DockThreadRow({ thread, onOpen }: { thread: ChatThread; onOpen: () => v
  * button, opening to the threads and then to one conversation, without leaving the page the shopper
  * is on. Signed-out visitors never see it, and it stays out of the way of the full chat pages.
  */
-export function ChatDock() {
+/** See `AssistantDock` — `open`/`onOpenChange` let `SupportDock` drive this panel. */
+export function ChatDock({
+  open: controlledOpen,
+  onOpenChange,
+}: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+} = {}) {
   const session = useSession();
   const pathname = usePathname();
   const { threads, unreadCount, isPending } = useChatThreads();
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : uncontrolledOpen;
+  // Stable, because effects below depend on it — a new function each render
+  // would re-register their listeners on every keystroke elsewhere.
+  const setOpen = useCallback(
+    (next: boolean) => (isControlled ? onOpenChange?.(next) : setUncontrolledOpen(next)),
+    [isControlled, onOpenChange],
+  );
   const [openThreadId, setOpenThreadId] = useState<string | null>(null);
   const dockRef = useRef<HTMLDivElement>(null);
 
@@ -71,9 +86,10 @@ export function ChatDock() {
 
     document.addEventListener("pointerdown", closeOutside);
     return () => document.removeEventListener("pointerdown", closeOutside);
-  }, [open]);
+  }, [open, setOpen]);
 
   if (!session || HIDDEN_ON.some((pattern) => pattern.test(pathname))) return null;
+  if (isControlled && !open) return null;
 
   const activeThread = threads.find((t) => t.id === openThreadId) ?? null;
 

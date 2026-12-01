@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
-import { ChatDock } from "@/components/chat/chat-dock";
-import { AssistantDock } from "@/components/assistant/assistant-dock";
+import { SupportDock } from "@/components/layout/support-dock";
 import { PendingPaymentResumer } from "@/components/checkout/pending-payment-resumer";
 
 // Each page warms its own slice of the query cache (see the `HydrationBoundary` in the pages below),
@@ -25,12 +24,11 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
       <div className="no-print">
         <SiteFooter />
       </div>
-      {/* Pinned to the viewport, so it rides along on every storefront page. */}
+      {/* Pinned to the viewport, so it rides along on every storefront page.
+          One launcher for both: two stacked buttons meant two permanent
+          obstructions in the same corner. */}
       <div className="no-print">
-        <ChatDock />
-        {/* Stacked above the chat dock: vendor conversations and the ODOS Assistant are
-            different things, so they get different buttons. */}
-        <AssistantDock />
+        <SupportDock />
       </div>
       {/* Renders nothing; watches for a payment the shopper left unfinished. */}
       <PendingPaymentResumer />

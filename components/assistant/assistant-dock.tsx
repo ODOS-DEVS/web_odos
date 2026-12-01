@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { Maximize2, Sparkles, X } from "lucide-react";
 import { AssistantConversation } from "./assistant-conversation";
@@ -21,12 +21,37 @@ import { useScrollLockedEscape } from "@/hooks/use-scroll-locked-escape";
  */
 const HIDDEN_ON = [/^\/assistant$/, /^\/stores\/[^/]+\/chat$/, /^\/checkout/];
 
-export function AssistantDock() {
-  const [open, setOpen] = useState(false);
+/**
+ * `open`/`onOpenChange` let a parent drive this panel. `SupportDock` does, so
+ * one floating button can offer both the assistant and messages — a second
+ * launcher of its own would put two buttons back on the screen.
+ *
+ * Uncontrolled it behaves exactly as before, which keeps it usable on its own.
+ */
+export function AssistantDock({
+  open: controlledOpen,
+  onOpenChange,
+}: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+} = {}) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : uncontrolledOpen;
+  // Stable, because effects below depend on it — a new function each render
+  // would re-register their listeners on every keystroke elsewhere.
+  const setOpen = useCallback(
+    (next: boolean) => (isControlled ? onOpenChange?.(next) : setUncontrolledOpen(next)),
+    [isControlled, onOpenChange],
+  );
+
   const pathname = usePathname();
   useScrollLockedEscape(open, () => setOpen(false));
 
   if (HIDDEN_ON.some((pattern) => pattern.test(pathname))) return null;
+
+  // Controlled: the parent owns the button, so render only the panel.
+  if (isControlled && !open) return null;
 
   if (!open) {
     return (
