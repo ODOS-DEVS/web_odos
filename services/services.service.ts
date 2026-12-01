@@ -9,6 +9,7 @@ import type {
   BookingQuote,
   BookingSlot,
   ProviderServicesState,
+  PublicTeamMember,
   Quotation,
   ServiceAddon,
   ServiceCategory,
@@ -726,6 +727,24 @@ export const availabilityService = {
  * one provider cannot reach another's staff even with a valid member id.
  */
 export const teamService = {
+  /** The team a provider has chosen to show. Public — no login, no contact details. */
+  async publicTeam(storeId: string): Promise<PublicTeamMember[]> {
+    const rows = await apiFetch<{
+      id: string;
+      full_name: string;
+      role_title?: string | null;
+      avatar_url?: string | null;
+      specialties?: string[] | null;
+    }[]>(SERVICE_ENDPOINTS.storeTeam(storeId), { revalidate: false });
+    return rows.map((row) => ({
+      id: row.id,
+      fullName: row.full_name,
+      roleTitle: row.role_title ?? null,
+      avatarUrl: row.avatar_url ?? null,
+      specialties: row.specialties ?? [],
+    }));
+  },
+
   async list(): Promise<TeamMember[]> {
     const rows = await apiFetch<TeamMemberRead[]>(SERVICE_ENDPOINTS.vendorTeam, { revalidate: false });
     return rows.map(toTeamMember);

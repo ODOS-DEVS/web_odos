@@ -124,7 +124,25 @@ export function useSetServiceStatus() {
 
 /* ---------- The provider's team ---------- */
 
-const teamKeys = { mine: ["services", "team", "mine"] as const };
+const teamKeys = {
+  mine: ["services", "team", "mine"] as const,
+  public: (storeId: string) => ["services", "team", "public", storeId] as const,
+};
+
+/**
+ * The team a provider shows on their profile.
+ *
+ * Public, so no session is needed. Most providers have no team, and an empty
+ * list is the normal answer rather than an error.
+ */
+export function usePublicTeam(storeId: string | undefined) {
+  return useQuery({
+    queryKey: teamKeys.public(storeId ?? ""),
+    queryFn: () => teamService.publicTeam(storeId!),
+    enabled: Boolean(storeId),
+    retry: false,
+  });
+}
 
 /** See `useMyServices` on why a product-only shop should pass `false`. */
 export function useProviderTeam(enabled = true) {

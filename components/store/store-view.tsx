@@ -15,6 +15,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { useProducts, useStoreBySlug, useStoreSections } from "@/hooks/use-catalog";
 import { useServices } from "@/hooks/use-services";
 import { ServiceCard } from "@/components/services/services-view";
+import { StoreProviderPanel } from "@/components/store/store-provider-panel";
 import { SegmentedControl } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
 import { StoreSectionNav } from "@/components/store/store-section-nav";
@@ -69,6 +70,11 @@ export function StoreView({ slug }: { slug: string }) {
       <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
         <div className="min-w-0 space-y-14">
           <StoreOffers store={store} products={list} />
+
+          {/* A service business is judged on who they are, not on a shelf, so
+              this sits above the listings rather than under them. Renders
+              nothing for a shop, or for a provider who filled none of it in. */}
+          {store.offerings.includes("services") && <StoreProviderPanel store={store} />}
 
           {flash.length > 0 && (
             <section>

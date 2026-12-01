@@ -139,6 +139,8 @@ export const SERVICE_ENDPOINTS = {
   vendorQuotations: "/vendor/services/quotations/all",
   vendorQuotationSend: (quotationId: string) => `/vendor/services/quotations/${enc(quotationId)}/send`,
   /** The people who do the work. Provider-only; a product shop gets 403. */
+  /** The team a provider chose to show. Public: no contact details in the payload. */
+  storeTeam: (storeId: string) => `/services/stores/${enc(storeId)}/team`,
   vendorTeam: "/vendor/services/team/members",
   vendorTeamMember: (memberId: string) => `/vendor/services/team/members/${enc(memberId)}`,
   /** Who is going. Omit `member_id` to clear the assignment. */
