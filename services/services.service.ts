@@ -1,7 +1,6 @@
 import { SERVICE_ENDPOINTS } from "@/libs/api-endpoint";
 import { toBookingStatus } from "@/libs/service-bookings";
 import type {
-  VendorServiceStatus,
   AvailabilityException,
   AvailabilityRule,
   Booking,
@@ -9,6 +8,7 @@ import type {
   BookingHold,
   BookingQuote,
   BookingSlot,
+  ProviderServicesState,
   Quotation,
   ServiceAddon,
   ServiceCategory,
@@ -16,7 +16,9 @@ import type {
   ServiceInput,
   ServicePackage,
   ServiceSummary,
-  ProviderServicesState,
+  TeamMember,
+  TeamMemberInput,
+  VendorServiceStatus,
 } from "@/types/services";
 import { apiFetch } from "./http";
 
@@ -292,6 +294,13 @@ type BookingRead = {
   amount_paid: number;
   payment_status: string;
   payment_deadline_at?: string | null;
+  assigned_member?: {
+    id: string;
+    full_name: string;
+    role_title?: string | null;
+    avatar_url?: string | null;
+    specialties?: string[] | null;
+  } | null;
 };
 
 type QuotationRead = {
@@ -313,8 +322,57 @@ type QuotationRead = {
   created_at: string;
 };
 
+type TeamMemberRead = {
+  id: string;
+  full_name: string;
+  role_title?: string | null;
+  phone_number?: string | null;
+  email?: string | null;
+  avatar_url?: string | null;
+  specialties?: string[] | null;
+  is_public?: boolean;
+  is_active?: boolean;
+  sort_order?: number;
+};
+
+const toTeamMember = (m: TeamMemberRead): TeamMember => ({
+  id: m.id,
+  fullName: m.full_name,
+  roleTitle: m.role_title ?? null,
+  phoneNumber: m.phone_number ?? null,
+  email: m.email ?? null,
+  avatarUrl: m.avatar_url ?? null,
+  specialties: m.specialties ?? [],
+  isPublic: Boolean(m.is_public),
+  isActive: m.is_active !== false,
+  sortOrder: m.sort_order ?? 0,
+});
+
+const fromTeamMember = (input: TeamMemberInput) => ({
+  full_name: input.fullName.trim(),
+  role_title: input.roleTitle ?? null,
+  phone_number: input.phoneNumber ?? null,
+  email: input.email ?? null,
+  avatar_url: input.avatarUrl ?? null,
+  specialties: input.specialties ?? [],
+  is_public: input.isPublic ?? false,
+  is_active: input.isActive ?? true,
+  sort_order: input.sortOrder ?? 0,
+});
+
 const toBooking = (b: BookingRead): Booking => ({
   hasReview: Boolean(b.has_review),
+  // Absent on a backend that predates the team feature, and null whenever the
+  // provider has not said who is going — both mean the same thing here.
+  assignedMember: b.assigned_member
+    ? {
+        id: b.assigned_member.id,
+        fullName: b.assigned_member.full_name,
+        roleTitle: b.assigned_member.role_title ?? null,
+        avatarUrl: b.assigned_member.avatar_url ?? null,
+        specialties: b.assigned_member.specialties ?? [],
+      }
+    : null,
   id: b.id,
   bookingNumber: b.booking_number,
   serviceId: b.service_id,
@@ -659,4 +717,59 @@ export const availabilityService = {
       },
       revalidate: false,
     }),
+};
+
+/**
+ * The provider's own team.
+ *
+ * Every call is provider-scoped on the API: a product-only shop gets 403, and
+ * one provider cannot reach another's staff even with a valid member id.
+ */
+export const teamService = {
+  async list(): Promise<TeamMember[]> {
+    const rows = await apiFetch<TeamMemberRead[]>(SERVICE_ENDPOINTS.vendorTeam, { revalidate: false });
+    return rows.map(toTeamMember);
+  },
+
+  async create(input: TeamMemberInput): Promise<TeamMember> {
+    return toTeamMember(
+      await apiFetch<TeamMemberRead>(SERVICE_ENDPOINTS.vendorTeam, {
+        method: "POST",
+        body: fromTeamMember(input),
+        revalidate: false,
+      }),
+    );
+  },
+
+  async update(memberId: string, input: TeamMemberInput): Promise<TeamMember> {
+    return toTeamMember(
+      await apiFetch<TeamMemberRead>(SERVICE_ENDPOINTS.vendorTeamMember(memberId), {
+        method: "PATCH",
+        body: fromTeamMember(input),
+        revalidate: false,
+      }),
+    );
+  },
+
+  /**
+   * Takes someone off the team. The API deactivates rather than deletes
+   * anyone with work against their name, so past bookings keep saying who
+   * did them — which is why this resolves to void rather than a deleted flag.
+   */
+  async remove(memberId: string): Promise<void> {
+    await apiFetch<void>(SERVICE_ENDPOINTS.vendorTeamMember(memberId), {
+      method: "DELETE",
+      revalidate: false,
+    });
+  },
+
+  /** Says who is going. `null` clears it. */
+  async assign(bookingId: string, memberId: string | null): Promise<Booking> {
+    return toBooking(
+      await apiFetch<BookingRead>(SERVICE_ENDPOINTS.bookingAssignee(bookingId, memberId), {
+        method: "POST",
+        revalidate: false,
+      }),
+    );
+  },
 };

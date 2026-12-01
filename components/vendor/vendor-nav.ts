@@ -70,6 +70,7 @@ export const VENDOR_NAV: VendorNavGroup[] = [
     items: [
       { href: "/seller/services", label: "Service listings", icon: Wrench, nested: true , requires: "services"},
       { href: "/seller/bookings", label: "Bookings", icon: CalendarClock, count: "bookings" , requires: "services"},
+      { href: "/seller/team", label: "Team", icon: Users, requires: "services" },
     ],
   },
   {

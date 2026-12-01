@@ -6,6 +6,7 @@ import {
   bookingFlowService,
   bookingsService,
   servicesService,
+  teamService,
   type ServiceListParams,
 } from "@/services/services.service";
 import { serviceQueries } from "@/services/queries";
@@ -15,6 +16,7 @@ import type {
   AvailabilityRule,
   BookingDraft,
   ServiceInput,
+  TeamMemberInput,
   VendorServiceStatus,
 } from "@/types/services";
 
@@ -116,6 +118,58 @@ export function useSetServiceStatus() {
   return useMutation({
     mutationFn: ({ id, status }: { id: string; status: VendorServiceStatus }) =>
       servicesService.setStatus(id, status),
+    onSuccess: invalidate,
+  });
+}
+
+/* ---------- The provider's team ---------- */
+
+const teamKeys = { mine: ["services", "team", "mine"] as const };
+
+/** See `useMyServices` on why a product-only shop should pass `false`. */
+export function useProviderTeam(enabled = true) {
+  // Never behind the short-circuit: a hook has to run on every render.
+  const signedIn = Boolean(useSession());
+  return useQuery({
+    queryKey: teamKeys.mine,
+    queryFn: () => teamService.list(),
+    enabled: enabled && signedIn,
+    retry: false,
+  });
+}
+
+function useTeamInvalidation() {
+  const queryClient = useQueryClient();
+  return () => {
+    queryClient.invalidateQueries({ queryKey: teamKeys.mine });
+    // An assignment changes what the bookings list shows.
+    queryClient.invalidateQueries({ queryKey: bookingKeys.provider });
+  };
+}
+
+export function useCreateTeamMember() {
+  const invalidate = useTeamInvalidation();
+  return useMutation({ mutationFn: (input: TeamMemberInput) => teamService.create(input), onSuccess: invalidate });
+}
+
+export function useUpdateTeamMember() {
+  const invalidate = useTeamInvalidation();
+  return useMutation({
+    mutationFn: ({ id, ...input }: { id: string } & TeamMemberInput) => teamService.update(id, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useRemoveTeamMember() {
+  const invalidate = useTeamInvalidation();
+  return useMutation({ mutationFn: (id: string) => teamService.remove(id), onSuccess: invalidate });
+}
+
+export function useAssignBookingMember() {
+  const invalidate = useTeamInvalidation();
+  return useMutation({
+    mutationFn: ({ bookingId, memberId }: { bookingId: string; memberId: string | null }) =>
+      teamService.assign(bookingId, memberId),
     onSuccess: invalidate,
   });
 }

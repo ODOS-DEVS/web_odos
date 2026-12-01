@@ -138,6 +138,14 @@ export const SERVICE_ENDPOINTS = {
   vendorServiceBookings: "/vendor/services/bookings/all",
   vendorQuotations: "/vendor/services/quotations/all",
   vendorQuotationSend: (quotationId: string) => `/vendor/services/quotations/${enc(quotationId)}/send`,
+  /** The people who do the work. Provider-only; a product shop gets 403. */
+  vendorTeam: "/vendor/services/team/members",
+  vendorTeamMember: (memberId: string) => `/vendor/services/team/members/${enc(memberId)}`,
+  /** Who is going. Omit `member_id` to clear the assignment. */
+  bookingAssignee: (bookingId: string, memberId: string | null) =>
+    memberId
+      ? `/vendor/services/bookings/${enc(bookingId)}/assignee?member_id=${enc(memberId)}`
+      : `/vendor/services/bookings/${enc(bookingId)}/assignee`,
   bookingTransition: (bookingId: string) => `/bookings/${enc(bookingId)}/transition`,
 } as const;
 

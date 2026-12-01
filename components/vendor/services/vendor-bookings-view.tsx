@@ -7,6 +7,7 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { inputClass } from "@/components/ui/field";
+import { cn } from "@/libs/cn";
 import { PageHeader, Panel, PanelHeader, SegmentedControl, SkeletonRows } from "@/components/vendor/vendor-ui";
 import { formatDateTime, formatMoney } from "@/libs/format";
 import {
@@ -15,8 +16,15 @@ import {
   isBookingOpen,
   providerActions,
 } from "@/libs/service-bookings";
-import { useProviderBookings, useProviderQuotations, useSendQuote, useTransitionBooking } from "@/hooks/use-services";
-import type { Booking, Quotation } from "@/types/services";
+import {
+  useAssignBookingMember,
+  useProviderBookings,
+  useProviderQuotations,
+  useProviderTeam,
+  useSendQuote,
+  useTransitionBooking,
+} from "@/hooks/use-services";
+import type { Booking, Quotation, TeamMember } from "@/types/services";
 
 const STATUS_TONE: Record<string, BadgeTone> = {
   pending_provider: "warning",
@@ -30,7 +38,49 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   disputed: "danger",
 };
 
-function BookingRow({ booking }: { booking: Booking }) {
+/**
+ * Who is going.
+ *
+ * Only shown once the provider has someone to pick: a one-person trade has no
+ * use for the control, and an empty dropdown is a worse answer than no
+ * dropdown. Inactive members are left out — the API refuses them anyway, so
+ * offering one would only produce an error.
+ */
+function AssigneePicker({ booking, team }: { booking: Booking; team: TeamMember[] }) {
+  const assign = useAssignBookingMember();
+  const assignable = team.filter((member) => member.isActive);
+  if (assignable.length === 0) return null;
+
+  return (
+    <label className="flex items-center gap-2 text-xs text-muted">
+      <span className="shrink-0">Who is going</span>
+      <select
+        value={booking.assignedMember?.id ?? ""}
+        disabled={assign.isPending}
+        onChange={(event) =>
+          assign.mutate(
+            { bookingId: booking.id, memberId: event.target.value || null },
+            {
+              onError: (error) =>
+                toast.error(error instanceof Error ? error.message : "We couldn't save that"),
+            },
+          )
+        }
+        className={cn(inputClass, "h-9 w-auto min-w-40 py-0 text-xs")}
+      >
+        <option value="">Not decided yet</option>
+        {assignable.map((member) => (
+          <option key={member.id} value={member.id}>
+            {member.fullName}
+            {member.roleTitle ? ` — ${member.roleTitle}` : ""}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] }) {
   const transition = useTransitionBooking();
   // Only transitions the API lets a *provider* make — see libs/service-bookings.ts.
   const actions = providerActions(booking.status);
@@ -66,6 +116,10 @@ function BookingRow({ booking }: { booking: Booking }) {
             <span className="text-xs text-success">{formatMoney(booking.amountPaid)} paid</span>
           )}
         </div>
+      </div>
+
+      <div className="mt-3">
+        <AssigneePicker booking={booking} team={team} />
       </div>
 
       {actions.length > 0 && (
@@ -210,6 +264,9 @@ function QuotationRow({ quotation }: { quotation: Quotation }) {
 /** Provider view of service bookings and quotation requests. */
 export function VendorBookingsView() {
   const bookings = useProviderBookings();
+  // Needed to offer an assignee. A provider with no team gets an empty list
+  // and the picker hides itself.
+  const team = useProviderTeam();
   const quotations = useProviderQuotations();
   const [queue, setQueue] = useState<"open" | "done" | "quotes">("open");
 
@@ -283,7 +340,7 @@ export function VendorBookingsView() {
           <PanelHeader title={queue === "open" ? `Open bookings (${open.length})` : `Closed (${done.length})`} />
           <ul className="divide-y divide-line">
             {list.map((booking) => (
-              <BookingRow key={booking.id} booking={booking} />
+              <BookingRow key={booking.id} booking={booking} team={team.data ?? []} />
             ))}
           </ul>
         </Panel>

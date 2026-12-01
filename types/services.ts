@@ -119,6 +119,51 @@ export type ServiceInput = {
   cancellationPolicy?: string | null;
 };
 
+/* ---------- The provider's team ---------- */
+
+/**
+ * Someone who does the work for a provider.
+ *
+ * Not a user account: most staff in these businesses have no ODOS login, and
+ * requiring one before a provider can write down who works for them would
+ * mean nobody uses this.
+ */
+export type TeamMember = {
+  id: string;
+  fullName: string;
+  roleTitle: string | null;
+  phoneNumber: string | null;
+  email: string | null;
+  avatarUrl: string | null;
+  specialties: string[];
+  /** Shown on the public profile. Off unless the provider asks for it. */
+  isPublic: boolean;
+  /** Someone who has left is deactivated, so past bookings still say who did the work. */
+  isActive: boolean;
+  sortOrder: number;
+};
+
+export type TeamMemberInput = {
+  fullName: string;
+  roleTitle?: string | null;
+  phoneNumber?: string | null;
+  email?: string | null;
+  avatarUrl?: string | null;
+  specialties?: string[];
+  isPublic?: boolean;
+  isActive?: boolean;
+  sortOrder?: number;
+};
+
+/** What a customer may see: no contact details — they reach the business, not the person. */
+export type PublicTeamMember = {
+  id: string;
+  fullName: string;
+  roleTitle: string | null;
+  avatarUrl: string | null;
+  specialties: string[];
+};
+
 /* ---------- Bookings and quotations ---------- */
 
 /** The nine states a booking moves through. Mirrors `TRANSITIONS` in the backend state machine. */
@@ -155,6 +200,8 @@ export type Booking = {
   amountPaid: number;
   paymentStatus: string;
   paymentDeadlineAt: string | null;
+  /** Who the provider assigned. Null is normal, and the only state a one-person trade has. */
+  assignedMember: PublicTeamMember | null;
 };
 
 /** Mirrors the `ck_quotations_status` check constraint. */
