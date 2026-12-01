@@ -6,6 +6,7 @@ import { CreditCard, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { LogoBadge } from "@/components/checkout/logo-badge";
 import { Badge } from "@/components/ui/badge";
+import { cardExpiryState } from "@/libs/card-expiry";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
@@ -248,6 +249,8 @@ function AddMethodForm({ onDone }: { onDone: () => void }) {
 
 function MethodRow({ method }: { method: SavedPaymentMethod }) {
   const { remove, setDefault } = usePaymentMethods();
+  // Cards only: a mobile money number does not expire.
+  const expiryState = method.kind === "card" ? cardExpiryState(method.expiry) : "unknown";
 
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
@@ -256,8 +259,17 @@ function MethodRow({ method }: { method: SavedPaymentMethod }) {
         <div className="flex items-center gap-2">
           <p className="truncate font-semibold">{method.label}</p>
           {method.isDefault && <Badge tone="neutral">Default</Badge>}
+          {/* A card that expired two years ago is noise in a list someone is
+              choosing from. Saying so beats listing it silently. */}
+          {expiryState === "expired" && <Badge tone="danger">Expired</Badge>}
+          {expiryState === "expiring" && <Badge tone="warning">Expiring soon</Badge>}
         </div>
         <p className="truncate text-xs text-muted">{subtitleForMethod(method)}</p>
+        {expiryState === "expired" && (
+          <p className="mt-0.5 text-xs text-muted">
+            Remove it and add the replacement — this card can&apos;t be used at checkout.
+          </p>
+        )}
       </div>
       {!method.isDefault && (
         <button
