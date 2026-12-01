@@ -40,7 +40,23 @@ export function AuthForm({ mode, next = "/" }: { mode: "login" | "signup"; next?
   };
 
   const error = mutation.error;
-  const message = error instanceof ApiError ? error.message : error ? "Something went wrong. Please try again." : null;
+  const status = error instanceof ApiError ? error.status : null;
+  // The API's wording is good for most failures and is deliberately vague
+  // about whether an account exists. Only the cases where the user needs a
+  // *route out* rather than an explanation are rewritten here.
+  const message = !error
+    ? null
+    : status === 401 || status === 400
+      ? error instanceof ApiError
+        ? error.message
+        : "Check your email and password and try again."
+      : status === 403
+        ? "This account can't sign in right now. Contact ODOS support if you think that's wrong."
+        : status === 429
+          ? "Too many attempts. Wait a moment before trying again."
+          : status && status >= 500
+            ? "ODOS is having trouble right now. Please try again in a minute."
+            : "We couldn't reach ODOS just then. Check your connection and try again.";
   const suffix = next !== "/" ? `?next=${encodeURIComponent(next)}` : "";
 
   return (
@@ -71,9 +87,19 @@ export function AuthForm({ mode, next = "/" }: { mode: "login" | "signup"; next?
           <Field id="phone" label="Phone number" hint="Optional" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
         )}
         <div>
-          <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
-            Password
-          </label>
+          <div className="mb-1.5 flex items-baseline justify-between gap-3">
+            <label htmlFor="password" className="block text-sm font-medium">
+              Password
+            </label>
+            {isLogin && (
+              <Link
+                href="/forgot-password"
+                className="press text-xs font-medium text-accent hover:underline"
+              >
+                Forgot password?
+              </Link>
+            )}
+          </div>
           <div className="relative">
             <input
               id="password"

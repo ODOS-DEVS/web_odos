@@ -1,0 +1,111 @@
+/**
+ * What makes an acceptable ODOS password, in one place.
+ *
+ * The backend is the authority — `ResetPasswordRequest` and `UserCreate` both
+ * validate server-side, and bcrypt's 72-byte input limit is why the maximum is
+ * what it is rather than an arbitrary choice. This exists so the form can say
+ * the same thing *before* a round trip, not instead of one.
+ */
+
+/** Bcrypt silently truncates past 72 bytes, so anything longer is a password the user cannot reproduce. */
+export const PASSWORD_MAX = 72;
+
+/**
+ * Twelve, not eight.
+ *
+ * Length is the only property that reliably resists an offline guess, and
+ * character-class rules mostly produce `Password1!` — a predictable shape that
+ * is weaker than three unpredictable words. So the rule is length plus a check
+ * against the passwords attackers try first, and nothing else.
+ */
+export const PASSWORD_MIN = 12;
+
+/**
+ * The shapes credential-stuffing lists are built from. Not a serious breach
+ * corpus — that belongs server-side against a real dataset — but it catches
+ * the handful of patterns a person types when they are not really choosing.
+ */
+const WEAK_PATTERNS = [
+  /^password/i,
+  /^letmein/i,
+  /^welcome/i,
+  /^qwerty/i,
+  /^abc123/i,
+  /^admin/i,
+  /^odos/i,
+  /^(.)\1+$/,
+  /^0?1234567890/,
+];
+
+export type PasswordVerdict = {
+  /** Long enough and not an obvious guess — the two things actually enforced. */
+  acceptable: boolean;
+  /** 0–4, for the meter. Advisory: a 2 that meets the rules can still be submitted. */
+  score: 0 | 1 | 2 | 3 | 4;
+  label: string;
+  /** The single most useful next step, or null when there is nothing to say. */
+  hint: string | null;
+};
+
+export function assessPassword(password: string, context: { email?: string; name?: string } = {}): PasswordVerdict {
+  const value = password ?? "";
+
+  if (!value) return { acceptable: false, score: 0, label: "Enter a password", hint: null };
+
+  if (new TextEncoder().encode(value).length > PASSWORD_MAX) {
+    return {
+      acceptable: false,
+      score: 0,
+      label: "Too long",
+      hint: `Passwords are limited to ${PASSWORD_MAX} characters.`,
+    };
+  }
+
+  if (value.length < PASSWORD_MIN) {
+    return {
+      acceptable: false,
+      score: value.length >= 8 ? 1 : 0,
+      label: "Too short",
+      hint: `${PASSWORD_MIN - value.length} more character${PASSWORD_MIN - value.length === 1 ? "" : "s"} to go.`,
+    };
+  }
+
+  if (WEAK_PATTERNS.some((pattern) => pattern.test(value))) {
+    return {
+      acceptable: false,
+      score: 0,
+      label: "Too easy to guess",
+      hint: "This is one of the first passwords an attacker tries. Pick something else.",
+    };
+  }
+
+  // A password containing the account's own email or name is the first thing
+  // guessed after the common list, and the user is the only one who can see
+  // that they have done it.
+  const ownWords = [context.email?.split("@")[0], ...(context.name ?? "").split(/\s+/)]
+    .map((word) => (word ?? "").trim().toLowerCase())
+    .filter((word) => word.length >= 4);
+  if (ownWords.some((word) => value.toLowerCase().includes(word))) {
+    return {
+      acceptable: false,
+      score: 1,
+      label: "Too personal",
+      hint: "Avoid using your name or email address in your password.",
+    };
+  }
+
+  // Advisory from here down: everything below is acceptable, the meter just
+  // encourages better. Variety and length both count, length more.
+  let score = 2;
+  if (value.length >= 16) score += 1;
+  const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((pattern) => pattern.test(value)).length;
+  if (classes >= 3 || value.length >= 20) score += 1;
+
+  const capped = Math.min(score, 4) as 0 | 1 | 2 | 3 | 4;
+  return {
+    acceptable: true,
+    score: capped,
+    label: capped >= 4 ? "Strong" : capped === 3 ? "Good" : "Acceptable",
+    hint: capped < 3 ? "A longer password, or a few unrelated words, would be stronger." : null,
+  };
+}

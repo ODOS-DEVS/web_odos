@@ -51,6 +51,35 @@ export function useSignup() {
   });
 }
 
+/* ---------- Password recovery ---------- */
+
+export function useForgotPassword() {
+  return useMutation({ mutationFn: (email: string) => authService.forgotPassword(email) });
+}
+
+export function useVerifyResetCode() {
+  return useMutation({
+    mutationFn: ({ email, code }: { email: string; code: string }) => authService.verifyResetCode(email, code),
+  });
+}
+
+/**
+ * Finishing a reset ends every session for that account, this one included.
+ * Clearing locally keeps the browser honest about that rather than holding a
+ * token the API will now refuse.
+ */
+export function useResetPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ email, resetToken, newPassword }: { email: string; resetToken: string; newPassword: string }) =>
+      authService.resetPassword(email, resetToken, newPassword),
+    onSuccess: () => {
+      clearSession();
+      queryClient.clear();
+    },
+  });
+}
+
 /** Saves profile changes. The signed-in user is stored in the session, so it moves with the update. */
 export function useUpdateProfile() {
   const queryClient = useQueryClient();

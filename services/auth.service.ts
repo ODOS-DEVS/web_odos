@@ -50,6 +50,33 @@ export const authService = {
 
   resendVerificationCode: () => apiFetch<MessageResponse>(IDENTITY_ENDPOINTS.resendVerificationCode, { method: "POST" }),
 
+  /**
+   * Step 1 of recovery. Always succeeds from the caller's point of view: the API
+   * answers the same way whether or not the address is registered, so this
+   * cannot be used to find out who has an ODOS account.
+   */
   forgotPassword: (email: string) =>
     apiFetch<MessageResponse>(AUTH_ENDPOINTS.forgotPassword, { method: "POST", body: { email } }),
+
+  /**
+   * Step 2. Exchanges the emailed six-digit code for a single-use reset token.
+   * The code never reaches the password form — only this token does, so a
+   * shoulder-surfed code is useless once it has been spent here.
+   */
+  verifyResetCode: (email: string, code: string) =>
+    apiFetch<{ message: string; reset_token: string }>(AUTH_ENDPOINTS.verifyResetCode, {
+      method: "POST",
+      body: { email, code },
+    }),
+
+  /**
+   * Step 3. The API bumps `token_version` on success, which invalidates every
+   * existing session for the account — including this browser's, which is why
+   * the page sends the user to log in rather than pretending they are still in.
+   */
+  resetPassword: (email: string, resetToken: string, newPassword: string) =>
+    apiFetch<MessageResponse>(AUTH_ENDPOINTS.resetPassword, {
+      method: "POST",
+      body: { email, reset_token: resetToken, new_password: newPassword },
+    }),
 };
