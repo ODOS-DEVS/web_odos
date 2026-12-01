@@ -59,3 +59,16 @@ export function useStoreMap() {
   const map = useMemo(() => new Map<string, Store>((query.data ?? []).map((s) => [s.id, s])), [query.data]);
   return { ...query, map };
 }
+
+/**
+ * The "for you" rail. Works signed out, where the API returns popular picks
+ * and flags them as not personalised.
+ */
+export function useRecommendedForYou(limit = 12) {
+  return useQuery(catalogQueries.recommendedForYou(limit));
+}
+
+/** Products related to one product, ranked by the API. */
+export function useSimilarProducts(productId: string | undefined, limit = 8) {
+  return useQuery({ ...catalogQueries.similarProducts(productId ?? "", limit), enabled: Boolean(productId) });
+}

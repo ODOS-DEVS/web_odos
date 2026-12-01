@@ -19,7 +19,8 @@ import { Rating } from "@/components/ui/rating";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { relatedProducts } from "@/libs/catalog";
 import { discountPercent } from "@/libs/format";
-import { useProduct, useProductReviews, useProducts, useStoreMap } from "@/hooks/use-catalog";
+import type { Product } from "@/types/catalog";
+import { useProduct, useProductReviews, useProducts, useSimilarProducts, useStoreMap } from "@/hooks/use-catalog";
 import { useRecordProductView } from "@/hooks/use-feed";
 
 const LONG_DESCRIPTION_LENGTH = 420;
@@ -77,6 +78,10 @@ export function ProductView({ id }: { id: string }) {
   // website consumes a browsing history it never writes to.
   useRecordProductView(id, product.data?.categoryName);
   const { map: stores } = useStoreMap();
+  // Above the early returns, because hooks must run in the same order every
+  // render. Keyed on the route's id rather than the loaded product, so it
+  // does not wait for the product query to resolve first.
+  const similar = useSimilarProducts(id);
 
   if (product.isError) return <Container className="py-12"><QueryError error={product.error} onRetry={() => product.refetch()} title="We couldn’t load this product" /></Container>;
   if (!product.data) return <Container className="py-12"><div className="h-[32rem] animate-pulse rounded-3xl bg-surface-muted" aria-busy="true" /></Container>;
@@ -84,7 +89,12 @@ export function ProductView({ id }: { id: string }) {
   const p = product.data;
   const store = p.storeId ? stores.get(p.storeId) : undefined;
   const off = discountPercent(p.price, p.compareAtPrice);
-  const related = relatedProducts(all.data ?? [], p);
+  // The API ranks these on real co-purchase and view signals. The local
+  // filter below is the fallback, not the plan: it only matches "same store
+  // or shares a category" among products this page happens to have loaded.
+  const related = similar.data?.products.length
+    ? similar.data.products.filter((candidate: Product) => candidate.id !== p.id)
+    : relatedProducts(all.data ?? [], p);
   const categorySlug = p.categorySlugs[0];
   const displayName = conciseProductName(p.name);
 
@@ -214,7 +224,7 @@ export function ProductView({ id }: { id: string }) {
       {related.length > 0 && (
         <section className="mt-20" aria-labelledby="related-heading">
           <SectionHeading
-            title="You might also like"
+            title={similar.data?.products.length ? similar.data.title : "You might also like"}
             href={store ? `/stores/${store.slug}` : undefined}
             hrefLabel={store ? `More from ${store.name}` : undefined}
           />

@@ -94,6 +94,30 @@ export const queryKeys = {
  * `prefetchQuery` calls in pages, so what the server prefetched is exactly what the hook reads.
  */
 export const catalogQueries = {
+  /**
+   * Recommendations are per-user, so the key carries no user id by design:
+   * the whole cache is cleared on login and logout, and keying on the token
+   * would leak one shopper's picks into another's cache on a shared device.
+   */
+  recommendedForYou: (limit = 12) =>
+    queryOptions({
+      queryKey: ["recommendations", "for-you", limit],
+      queryFn: () => catalogService.recommendedForYou(limit),
+      // Long enough that a refresh does not reshuffle the homepage under
+      // someone mid-scroll, short enough to follow their interests within a
+      // session.
+      staleTime: 10 * 60 * 1000,
+      retry: 1,
+    }),
+
+  similarProducts: (productId: string, limit = 8) =>
+    queryOptions({
+      queryKey: ["recommendations", "similar", productId, limit],
+      queryFn: () => catalogService.similarProducts(productId, limit),
+      staleTime: 30 * 60 * 1000,
+      retry: 1,
+    }),
+
   categories: () =>
     queryOptions({
       queryKey: queryKeys.categories,

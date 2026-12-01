@@ -1,4 +1,4 @@
-import { CATALOG_ENDPOINTS } from "@/libs/api-endpoint";
+import { CATALOG_ENDPOINTS, FEED_ENDPOINTS } from "@/libs/api-endpoint";
 import type { CategoryRead, MarketRead, MerchandisingCampaignRead, ProductRead, PromoBannerRead, StoreRead, StoreSectionDetailRead, StoreSectionRead, DealsHubRead } from "@/types/api";
 import type { Campaign, CampaignDetail, Category, Market, Product, PromoBanner, Store, StoreSection, StoreSectionDetail, DealsHub, FlashEvent } from "@/types/catalog";
 import { apiFetch } from "./http";
@@ -22,7 +22,53 @@ export type StoreListParams = { market_slug?: string; category?: string; audienc
 
 export type { StoreSection } from "@/types/catalog";
 
+/** What the recommendation endpoints return: a titled rail plus its products. */
+export type RecommendationFeed = {
+  title: string;
+  subtitle: string | null;
+  /** False when the API fell back to popular picks — the UI should not claim otherwise. */
+  personalized: boolean;
+  products: Product[];
+};
+
+type RecommendationFeedRead = {
+  title: string;
+  subtitle?: string | null;
+  personalized?: boolean;
+  products: ProductRead[];
+};
+
+const toRecommendationFeed = (feed: RecommendationFeedRead): RecommendationFeed => ({
+  title: feed.title,
+  subtitle: feed.subtitle ?? null,
+  personalized: Boolean(feed.personalized),
+  products: (feed.products ?? []).map(toProduct),
+});
+
 export const catalogService = {
+  /**
+   * The personalised rail. Works signed out — the API falls back to popular
+   * picks and says so through `personalized`, which is why the heading comes
+   * from the response rather than being hardcoded here.
+   */
+  async recommendedForYou(limit = 12): Promise<RecommendationFeed> {
+    return toRecommendationFeed(
+      await apiFetch<RecommendationFeedRead>(`${FEED_ENDPOINTS.recommendationsForYou}?limit=${limit}`, {
+        revalidate: false,
+      }),
+    );
+  },
+
+  /** Products related to one product, ranked by the API rather than guessed from the loaded page. */
+  async similarProducts(productId: string, limit = 8): Promise<RecommendationFeed> {
+    return toRecommendationFeed(
+      await apiFetch<RecommendationFeedRead>(
+        `${FEED_ENDPOINTS.recommendationsSimilar(productId)}?limit=${limit}`,
+        { revalidate: false },
+      ),
+    );
+  },
+
   async categories(): Promise<Category[]> {
     const rows = await apiFetch<CategoryRead[]>(CATALOG_ENDPOINTS.categories);
     return rows.map(toCategory).sort((a, b) => a.name.localeCompare(b.name));
