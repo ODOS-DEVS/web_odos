@@ -540,6 +540,16 @@ export type AddressRead = {
   gps_code?: string | null;
   city: string;
   region: string;
+  // Optional throughout: a backend that predates these sends none of them,
+  // and an address saved by hand answers none of them.
+  area?: string | null;
+  house_number?: string | null;
+  landmark?: string | null;
+  delivery_instructions?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  formatted_address?: string | null;
+  place_id?: string | null;
   is_default: boolean;
   created_at: string;
   updated_at: string;
@@ -554,6 +564,16 @@ export type AddressCreate = {
   city: string;
   region: string;
   is_default?: boolean;
+  // Optional throughout: a backend that predates these sends none of them,
+  // and an address saved by hand answers none of them.
+  area?: string | null;
+  house_number?: string | null;
+  landmark?: string | null;
+  delivery_instructions?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  formatted_address?: string | null;
+  place_id?: string | null;
 };
 
 /* ---------- Returns ---------- */

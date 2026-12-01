@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { RegionCitySelect } from "@/components/ui/region-city-select";
+import { LocationPicker, type PickedLocation } from "@/components/ui/location-picker";
 import { useAddresses } from "@/hooks/use-addresses";
 import type { AddressInput } from "@/services/account.service";
 import type { SavedAddress } from "@/types/account";
@@ -14,15 +15,76 @@ import { useQueryParam } from "@/hooks/use-query-param";
 
 type Draft = AddressInput;
 
-const EMPTY_DRAFT: Draft = { label: "Home", fullName: "", phone: "", street: "", city: "", region: "Greater Accra" };
+const EMPTY_DRAFT: Draft = {
+  label: "Home",
+  fullName: "",
+  phone: "",
+  street: "",
+  city: "",
+  region: "Greater Accra",
+  area: "",
+  houseNumber: "",
+  landmark: "",
+  deliveryInstructions: "",
+  gpsCode: "",
+};
 
 function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; onCancel: () => void; onDone: (draft: Draft) => void }) {
   const [draft, setDraft] = useState<Draft>(initial ?? EMPTY_DRAFT);
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
+  // The confirmed pin, if there is one. Editing an address restores it so the
+  // map shows where they already chose rather than starting blank.
+  const [pin, setPin] = useState<PickedLocation | null>(
+    initial?.latitude != null && initial?.longitude != null
+      ? {
+          latitude: initial.latitude,
+          longitude: initial.longitude,
+          formattedAddress: initial.formattedAddress,
+          placeId: initial.placeId,
+          suggested: { area: null, city: null, region: null, street: null },
+        }
+      : null,
+  );
+
+  /**
+   * Fill in blanks from the matched place — and only blanks.
+   *
+   * Overwriting what someone typed with a geocoder's idea of their address is
+   * the failure the brief calls out: both can be right and they are often not
+   * the same, and the person who lives there is the better source.
+   */
+  const applySuggestion = (suggested: PickedLocation["suggested"]) => {
+    setDraft((current) => ({
+      ...current,
+      street: current.street.trim() || suggested.street || current.street,
+      area: (current.area ?? "").trim() || suggested.area || current.area,
+      city: current.city.trim() || suggested.city || current.city,
+      region: current.region.trim() || suggested.region || current.region,
+    }));
+    toast.success("Filled in what was blank — anything you typed was kept");
+  };
+
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onDone({ ...draft, label: draft.label.trim() || "Address", fullName: draft.fullName.trim(), phone: draft.phone.trim(), street: draft.street.trim(), city: draft.city.trim() });
+    onDone({
+      ...draft,
+      label: draft.label.trim() || "Address",
+      fullName: draft.fullName.trim(),
+      phone: draft.phone.trim(),
+      street: draft.street.trim(),
+      city: draft.city.trim(),
+      area: (draft.area ?? "").trim() || null,
+      houseNumber: (draft.houseNumber ?? "").trim() || null,
+      landmark: (draft.landmark ?? "").trim() || null,
+      deliveryInstructions: (draft.deliveryInstructions ?? "").trim() || null,
+      gpsCode: (draft.gpsCode ?? "").trim() || null,
+      // Null when there is no pin, which is a perfectly good address.
+      latitude: pin?.latitude ?? null,
+      longitude: pin?.longitude ?? null,
+      formattedAddress: pin?.formattedAddress ?? null,
+      placeId: pin?.placeId ?? null,
+    });
   };
 
   return (
@@ -41,6 +103,52 @@ function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; on
           onRegionChange={(value) => set("region", value)}
           onCityChange={(value) => set("city", value)}
         />
+        <Field
+          id="address-area"
+          label="Area or neighbourhood"
+          hint="Optional"
+          placeholder="eg. East Legon"
+          value={draft.area ?? ""}
+          onChange={(e) => set("area", e.target.value)}
+        />
+        <Field
+          id="address-house"
+          label="House or building number"
+          hint="Optional"
+          placeholder="eg. 12B"
+          value={draft.houseNumber ?? ""}
+          onChange={(e) => set("houseNumber", e.target.value)}
+        />
+        <Field
+          id="address-landmark"
+          label="Landmark"
+          hint="How a rider will actually find you"
+          placeholder="eg. Opposite the filling station"
+          value={draft.landmark ?? ""}
+          onChange={(e) => set("landmark", e.target.value)}
+          className="sm:col-span-2"
+        />
+        <Field
+          id="address-gps"
+          label="GhanaPost GPS"
+          hint="Optional"
+          placeholder="eg. GA-143-2301"
+          value={draft.gpsCode ?? ""}
+          onChange={(e) => set("gpsCode", e.target.value)}
+        />
+        <Field
+          id="address-instructions"
+          label="Delivery instructions"
+          hint="Optional"
+          placeholder="eg. Call on arrival, blue gate"
+          value={draft.deliveryInstructions ?? ""}
+          onChange={(e) => set("deliveryInstructions", e.target.value)}
+          className="sm:col-span-2"
+        />
+      </div>
+
+      <div className="mt-5 border-t border-line pt-5">
+        <LocationPicker value={pin} onChange={setPin} onApplySuggestion={applySuggestion} />
       </div>
 
       <div className="mt-5 flex gap-2.5">
@@ -69,8 +177,19 @@ function AddressRow({ address, onEdit }: { address: SavedAddress; onEdit: () => 
       <div className="mt-4 space-y-1">
         <p className="text-sm font-medium">{address.fullName}</p>
         <p className="text-sm text-muted">
-          {address.street}, {address.city}, {address.region}
+          {[address.houseNumber, address.street, address.area, address.city, address.region]
+            .filter(Boolean)
+            .join(", ")}
         </p>
+        {address.landmark && (
+          <p className="mt-0.5 text-sm text-muted">{address.landmark}</p>
+        )}
+        {address.latitude != null && (
+          <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted">
+            <MapPin className="size-3.5" aria-hidden />
+            Pinned on the map
+          </p>
+        )}
         <p className="text-sm text-muted">{address.phone}</p>
       </div>
 

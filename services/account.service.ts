@@ -14,14 +14,45 @@ function toAddress(a: AddressRead): SavedAddress {
     city: a.city,
     region: a.region,
     gpsCode: a.gps_code ?? null,
+    area: a.area ?? null,
+    houseNumber: a.house_number ?? null,
+    landmark: a.landmark ?? null,
+    deliveryInstructions: a.delivery_instructions ?? null,
+    latitude: a.latitude ?? null,
+    longitude: a.longitude ?? null,
+    formattedAddress: a.formatted_address ?? null,
+    placeId: a.place_id ?? null,
     isDefault: a.is_default,
   };
 }
 
 /** What a form supplies: the GPS code and the default flag are both optional on the way in. */
-export type AddressInput = Omit<SavedAddress, "id" | "gpsCode" | "isDefault"> & {
+export type AddressInput = Omit<
+  SavedAddress,
+  | "id"
+  | "gpsCode"
+  | "isDefault"
+  | "area"
+  | "houseNumber"
+  | "landmark"
+  | "deliveryInstructions"
+  | "latitude"
+  | "longitude"
+  | "formattedAddress"
+  | "placeId"
+> & {
   gpsCode?: string | null;
   isDefault?: boolean;
+  // All optional: an address saves with none of them, which is the manual
+  // fallback the brief requires for anyone without a usable map.
+  area?: string | null;
+  houseNumber?: string | null;
+  landmark?: string | null;
+  deliveryInstructions?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  formattedAddress?: string | null;
+  placeId?: string | null;
 };
 
 function toPayload(input: AddressInput): AddressCreate {
@@ -33,6 +64,14 @@ function toPayload(input: AddressInput): AddressCreate {
     city: input.city,
     region: input.region,
     gps_code: input.gpsCode || null,
+    area: input.area || null,
+    house_number: input.houseNumber || null,
+    landmark: input.landmark || null,
+    delivery_instructions: input.deliveryInstructions || null,
+    latitude: input.latitude ?? null,
+    longitude: input.longitude ?? null,
+    formatted_address: input.formattedAddress || null,
+    place_id: input.placeId || null,
     is_default: input.isDefault ?? false,
   };
 }

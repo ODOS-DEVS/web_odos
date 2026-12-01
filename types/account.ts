@@ -10,6 +10,21 @@ export type SavedAddress = {
   region: string;
   /** Ghana Post GPS code, when the shopper gave one. */
   gpsCode: string | null;
+
+  /* -- Detail a rider actually needs -- */
+  area: string | null;
+  houseNumber: string | null;
+  /** "Opposite the filling station". Kept apart from the map fields: a landmark is
+   *  a direction, and it is true whether or not any geocoder knows the place. */
+  landmark: string | null;
+  deliveryInstructions: string | null;
+
+  /* -- What the map matched, only ever from a result the shopper confirmed -- */
+  latitude: number | null;
+  longitude: number | null;
+  formattedAddress: string | null;
+  placeId: string | null;
+
   isDefault: boolean;
 };
 
