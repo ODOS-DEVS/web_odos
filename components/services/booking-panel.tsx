@@ -113,10 +113,16 @@ export function BookingPanel({ service }: { service: ServiceDetail }) {
 
   const quoteTotal = quote.data?.totalAmount ?? service.basePrice;
 
+  // Every fieldset below carries min-w-0. A fieldset's default
+  // min-inline-size is min-content, which no amount of overflow-x-auto on a
+  // child can override: the date strip kept forcing its fieldset to full
+  // intrinsic width and took the whole page with it, which is where the 96px
+  // of horizontal scroll on this page came from.
+
   return (
     <div className="rounded-2xl border border-line bg-surface p-5">
       {service.packages.length > 0 && (
-        <fieldset className="mb-4">
+        <fieldset className="mb-4 min-w-0">
           <legend className="mb-2 text-sm font-semibold">Choose a package</legend>
           <div className="space-y-2">
             {service.packages.map((pkg) => (
@@ -146,7 +152,7 @@ export function BookingPanel({ service }: { service: ServiceDetail }) {
       )}
 
       {service.addons.length > 0 && (
-        <fieldset className="mb-4">
+        <fieldset className="mb-4 min-w-0">
           <legend className="mb-2 text-sm font-semibold">Add extras</legend>
           <div className="space-y-2">
             {service.addons.map((addon) => (
@@ -175,7 +181,7 @@ export function BookingPanel({ service }: { service: ServiceDetail }) {
         </fieldset>
       )}
 
-      <fieldset className="mb-4">
+      <fieldset className="mb-4 min-w-0">
         <legend className="mb-2 text-sm font-semibold">
           {needsSlot ? "Pick a time" : "Preferred date"}
           {!needsSlot && <span className="ml-1.5 text-xs font-normal text-muted">the provider confirms</span>}

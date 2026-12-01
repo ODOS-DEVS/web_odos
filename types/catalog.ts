@@ -42,7 +42,29 @@ export type Store = {
    * separate flag here that could drift. Carries no detail about how they were verified.
    */
   isVerified: boolean;
+
+  /* -- The public face of a service provider -- */
+
+  /** `["products"]`, `["services"]` or both. What this business actually trades in. */
+  offerings: BusinessOffering[];
+  /**
+   * `unverified | pending | verified` — about their *trade credentials*, which is a
+   * different question from `isVerified` (the vendor account). A plumber can be an
+   * approved vendor whose certificates nobody has checked yet.
+   */
+  providerVerification: ProviderVerification;
+  providerHeadline: string | null;
+  providerBio: string | null;
+  providerYearsExperience: number | null;
+  providerCredentials: string[];
+  providerServiceAreas: string[];
+  /** Subset of `provider | customer | remote | agreed`. */
+  providerLocationModes: string[];
+  providerPortfolioUrls: string[];
 };
+
+export type BusinessOffering = "products" | "services";
+export type ProviderVerification = "unverified" | "pending" | "verified";
 
 /** A shelf a shop arranged, with the products currently on it. */
 export type StoreSection = {

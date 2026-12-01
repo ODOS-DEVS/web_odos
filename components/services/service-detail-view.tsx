@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Clock, FileText, MapPin, MessageSquare, ShieldCheck, Star, Wrench } from "lucide-react";
+import { ArrowLeft, Clock, FileText, MessageSquare, Star, Wrench } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -11,6 +11,7 @@ import { Media } from "@/components/ui/media";
 import { formatMoney } from "@/libs/format";
 import { BookingPanel } from "./booking-panel";
 import { RequestQuoteDialog } from "./request-quote-dialog";
+import { ProviderCard } from "./provider-card";
 import { useService } from "@/hooks/use-services";
 import { useStores } from "@/hooks/use-catalog";
 import { formatServicePrice } from "./services-view";
@@ -165,7 +166,12 @@ export function ServiceDetailView({ id }: { id: string }) {
           )}
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+        {/* min-w-0: a grid item defaults to min-width:auto, so it refuses to
+            shrink below its widest content. The booking panel's date strip is
+            an overflow-x-auto row, and without this the aside grew to the
+            strip's full intrinsic width and took the whole page with it --
+            96px of horizontal scroll on a phone. */}
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
           {bookable && <BookingPanel service={service} />}
 
           <div className="rounded-2xl border border-line bg-surface p-5">
@@ -244,30 +250,8 @@ export function ServiceDetailView({ id }: { id: string }) {
             )}
           </div>
 
-          {store && (
-            <div className="rounded-2xl border border-line bg-surface p-5">
-              <h2 className="text-sm font-semibold">About the provider</h2>
-              <Link href={`/stores/${store.slug}`} className="press mt-3 flex items-center gap-3">
-                <Media src={store.logoUrl} name={store.name} sizes="48px" className="size-12 shrink-0 rounded-xl" />
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium">{store.name}</span>
-                  <span className="block truncate text-xs text-muted">
-                    {[store.city, store.region].filter(Boolean).join(", ") || "ODOS provider"}
-                  </span>
-                </span>
-              </Link>
-              {store.rating > 0 && (
-                <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
-                  <ShieldCheck className="size-3.5 text-success" aria-hidden />
-                  {store.rating.toFixed(1)} average across their ODOS work
-                </p>
-              )}
-              <p className="mt-3 flex items-start gap-1.5 text-xs text-muted">
-                <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                Always agree the scope and price in writing before work starts.
-              </p>
-            </div>
-          )}
+          {store && <ProviderCard store={store} />}
+
         </aside>
       </div>
 

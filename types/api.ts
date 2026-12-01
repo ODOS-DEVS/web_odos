@@ -201,6 +201,17 @@ export type StoreRead = {
   delivery_badge?: string | null;
   delivery_fee_from?: number | null;
   is_verified?: boolean;
+  // The provider profile. Optional throughout: a backend that predates these
+  // sends none of them, and a shop answers none of them.
+  offerings?: string[] | null;
+  provider_verification?: string | null;
+  provider_headline?: string | null;
+  provider_bio?: string | null;
+  provider_years_experience?: number | null;
+  provider_credentials?: string[] | null;
+  provider_service_areas?: string[] | null;
+  provider_location_modes?: string[] | null;
+  provider_portfolio_urls?: string[] | null;
 };
 
 export type StoreSectionRead = {

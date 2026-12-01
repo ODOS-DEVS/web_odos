@@ -1,5 +1,5 @@
 import type { CategoryRead, MarketRead, MerchandisingCampaignRead, ProductRead, ProductReviewRead, PromoBannerRead, StoreRead, StoreSectionRead, StoreVoucherRead } from "@/types/api";
-import type { Campaign, Category, Market, Product, ProductTag, PromoBanner, Review, Store, StoreSection, Voucher } from "@/types/catalog";
+import type { BusinessOffering, Campaign, Category, Market, Product, ProductTag, PromoBanner, Review, Store, StoreSection, Voucher } from "@/types/catalog";
 import type { OrderItemRead, OrderPackageRead, OrderRead, ReturnRequestRead } from "@/types/api";
 import type { FulfilmentStatus, Order, OrderItem, OrderPackage } from "@/types/order";
 import type { ReturnRequest, ReturnRequestType } from "@/types/returns";
@@ -93,7 +93,29 @@ export function toStore(s: StoreRead): Store {
     vacationMessage: s.vacation_message ?? null,
     marketSlug: s.market_slug ?? null,
     isVerified: Boolean(s.is_verified),
+    // Null means a store written before business types existed, which was a
+    // shop. An empty list would mean "trades in nothing", which is different.
+    offerings: normaliseOfferings(s.offerings),
+    providerVerification:
+      s.provider_verification === "verified" || s.provider_verification === "pending"
+        ? s.provider_verification
+        : "unverified",
+    providerHeadline: s.provider_headline ?? null,
+    providerBio: s.provider_bio ?? null,
+    providerYearsExperience: s.provider_years_experience ?? null,
+    providerCredentials: s.provider_credentials ?? [],
+    providerServiceAreas: s.provider_service_areas ?? [],
+    providerLocationModes: s.provider_location_modes ?? [],
+    providerPortfolioUrls: s.provider_portfolio_urls ?? [],
   };
+}
+
+/** Anything unrecognised falls to products — the safe direction, and what every store was. */
+function normaliseOfferings(raw: string[] | null | undefined): BusinessOffering[] {
+  const known = (raw ?? []).filter(
+    (value): value is BusinessOffering => value === "products" || value === "services",
+  );
+  return known.length > 0 ? known : ["products"];
 }
 
 export function toStoreSection(s: StoreSectionRead): StoreSection {
