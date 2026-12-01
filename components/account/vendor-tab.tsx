@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, ImagePlus, Layers, MapPin, Store, Wrench, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImagePlus, Layers, Store, Wrench, X } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
@@ -16,6 +16,7 @@ import { useMarkets } from "@/hooks/use-catalog";
 import { useApplyAsVendor } from "@/hooks/use-vendor-application";
 import { ChipListInput } from "@/components/ui/chip-list-input";
 import { ServiceCategoryPicker } from "@/components/account/service-category-picker";
+import { LocationPicker, type PickedLocation } from "@/components/ui/location-picker";
 import type { BusinessOffering } from "@/services/vendor.service";
 
 /**
@@ -262,6 +263,9 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
   const [ghanaCardNumber, setGhanaCardNumber] = useState("");
 
   const [locationInput, setLocationInput] = useState("");
+  // Optional throughout: a remote-only provider, or anyone the geocoder
+  // cannot find, submits without it.
+  const [storePin, setStorePin] = useState<PickedLocation | null>(null);
   const [preferredMarket, setPreferredMarket] = useState<string | null>(null);
 
   const [logo, setLogo] = useState<{ file: File; preview: string } | null>(null);
@@ -330,6 +334,8 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         storeName,
         storeDescription,
         storeLocation: needsAddress ? locationInput : "",
+        storeLatitude: storePin?.latitude ?? null,
+        storeLongitude: storePin?.longitude ?? null,
         marketId: sellsProducts ? preferredMarket : null,
         ghanaCardNumber,
         logo: logo?.file ?? null,
@@ -662,33 +668,29 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         <div>
           <h3 className="text-sm font-semibold">{sellsProducts ? "Where is your store" : "Where customers find you"}</h3>
           <p className="mt-0.5 text-xs text-muted">
-            Pinpoint your GhanaPost GPS (eg. GA-143-2301), describe the landmark, or use the buttons below — you never need
-            to enter map pins, ODOS handles that for you.
+            Describe it in your own words, then find it on the map if you can. ODOS reviewers and riders both
+            use this.
           </p>
         </div>
         <Field
           id="location"
-          label="GhanaPost GPS or Landmark *"
+          label="GhanaPost GPS, address or landmark *"
           placeholder="eg. GA-143-2301 or Accra Mall (King Road)"
           required
           value={locationInput}
           onChange={(e) => setLocationInput(e.target.value)}
         />
-        <Button type="button" variant="accent" size="lg" className="w-full" onClick={() => toast("Finding your location on the map…")}>
-          Find on map
-        </Button>
-        <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => toast("Using your current location…")}>
-          I&apos;m at my store
-        </Button>
-        <div className="grid aspect-video place-items-center rounded-xl bg-surface-muted">
-          <div className="flex flex-col items-center gap-1.5 text-muted">
-            <MapPin className="size-6" aria-hidden />
-            <span className="text-xs">Map preview</span>
-          </div>
-        </div>
-        <p className="text-center text-xs text-muted">
-          Tip: if &quot;Find on map&quot; marks your GPS code, stand at your shop and tap &quot;I&apos;m at my store&quot;.
-        </p>
+
+        {/* Was three pieces of theatre: a "Find on map" button that fired a
+            toast, an "I'm at my store" button that did the same, and an empty
+            grey box captioned "Map preview". The backend has always had
+            store_latitude/store_longitude and received neither. This is the
+            same picker the address form uses, sending real coordinates.
+
+            What the applicant typed above is never replaced by a match —
+            it is the answer a reviewer reads, and a business name or
+            landmark is often more useful than a geocoded street. */}
+        <LocationPicker value={storePin} onChange={setStorePin} />
       </div>
       )}
 

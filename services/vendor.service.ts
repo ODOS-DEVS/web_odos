@@ -336,6 +336,13 @@ export type VendorApplicationInput = {
   storeName: string;
   storeDescription: string;
   storeLocation: string;
+  /**
+   * Only ever from a map result the applicant confirmed. The columns have
+   * existed on the API since the beginning and the website sent neither,
+   * because its map buttons were decorative.
+   */
+  storeLatitude?: number | null;
+  storeLongitude?: number | null;
   /** The market's id, not its name. */
   marketId: string | null;
   whatsappNumber?: string | null;
@@ -482,6 +489,11 @@ export const vendorService = {
     form.append("store_name", input.storeName.trim());
     form.append("store_description", input.storeDescription.trim());
     form.append("store_location", input.storeLocation.trim());
+    // Sent as strings: the endpoint is multipart and parses them itself
+    // (`_parse_optional_float`), so an absent pin means an absent field
+    // rather than the string "null".
+    if (typeof input.storeLatitude === "number") form.append("store_latitude", String(input.storeLatitude));
+    if (typeof input.storeLongitude === "number") form.append("store_longitude", String(input.storeLongitude));
     if (input.marketId) form.append("market_id", input.marketId);
     if (input.whatsappNumber?.trim()) form.append("whatsapp_number", input.whatsappNumber.trim());
     form.append("ghana_card_number", input.ghanaCardNumber.trim());
