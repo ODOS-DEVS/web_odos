@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { GoogleSignIn } from "@/components/auth/google-sign-in";
-import { useLogin, useSignup } from "@/hooks/use-auth";
+import { useLogin } from "@/hooks/use-auth";
 import { ApiError } from "@/services/http";
 
 /** Log in / sign up against the real API. `next` is a same-site path to return to afterwards. */
@@ -16,8 +16,7 @@ export function AuthForm({ mode, next = "/" }: { mode: "login" | "signup"; next?
   const isLogin = mode === "login";
   const router = useRouter();
   const login = useLogin();
-  const signup = useSignup();
-  const mutation = isLogin ? login : signup;
+  const mutation = login;
 
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState("");
@@ -35,8 +34,7 @@ export function AuthForm({ mode, next = "/" }: { mode: "login" | "signup"; next?
       },
     };
 
-    if (isLogin) login.mutate({ email: email.trim(), password }, done);
-    else signup.mutate({ full_name: name.trim(), email: email.trim(), password, phone_number: phone.trim() || undefined }, done);
+    login.mutate({ email: email.trim().toLowerCase(), password }, done);
   };
 
   const error = mutation.error;

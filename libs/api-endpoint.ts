@@ -41,6 +41,13 @@ export const IDENTITY_ENDPOINTS = {
   me: "/auth/me",
   verifyEmail: "/auth/verify-email",
   resendVerificationCode: "/auth/resend-verification-code",
+  /**
+   * Verifying without a session. An unverified account cannot log in, so the
+   * authenticated `verifyEmail` above is unreachable exactly when it is
+   * needed. Returns a real session on success.
+   */
+  confirmEmailVerification: "/auth/verify-email/confirm",
+  resendEmailVerificationPublic: "/auth/verify-email/resend",
   phoneSendCode: "/auth/phone/send-code",
   phoneVerify: "/auth/phone/verify",
   phoneVerified: "/auth/phone/verified",

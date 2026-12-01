@@ -45,6 +45,20 @@ export const authService = {
     return result.phones ?? [];
   },
 
+  /** Verifies and signs in, for an account that cannot log in yet. */
+  confirmEmailVerification: (email: string, code: string) =>
+    apiFetch<AuthToken>(IDENTITY_ENDPOINTS.confirmEmailVerification, {
+      method: "POST",
+      body: { email, code },
+    }),
+
+  /** Resend for a signed-out account. Answers neutrally whether or not the address is registered. */
+  resendEmailVerificationPublic: (email: string) =>
+    apiFetch<MessageResponse>(IDENTITY_ENDPOINTS.resendEmailVerificationPublic, {
+      method: "POST",
+      body: { email },
+    }),
+
   verifyEmail: (code: string) =>
     apiFetch<UserRead>(IDENTITY_ENDPOINTS.verifyEmail, { method: "POST", body: { code } }),
 

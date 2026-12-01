@@ -40,15 +40,33 @@ export function useGoogleLogin() {
   });
 }
 
-/** Signup returns the new user without a token, so log in straight away with the same credentials. */
+/**
+ * Creates the account and stops there.
+ *
+ * It used to log straight in with the same credentials, which no longer works
+ * and should not: the API refuses an unverified account, and the whole point
+ * of verification is that signing up is not yet being signed in. The caller
+ * sends them to the verification page.
+ */
 export function useSignup() {
-  const login = useLogin();
+  return useMutation({ mutationFn: (input: UserCreate) => authService.signup(input) });
+}
+
+/** Verifies the emailed code and lands the session it returns. */
+export function useConfirmEmailVerification() {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: UserCreate) => {
-      await authService.signup(input);
-      return login.mutateAsync({ email: input.email, password: input.password });
+    mutationFn: ({ email, code }: { email: string; code: string }) =>
+      authService.confirmEmailVerification(email, code),
+    onSuccess: ({ access_token, expires_in, user }) => {
+      setSession(access_token, expires_in, user);
+      queryClient.setQueryData(queryKeys.me, user);
     },
   });
+}
+
+export function useResendEmailVerification() {
+  return useMutation({ mutationFn: (email: string) => authService.resendEmailVerificationPublic(email) });
 }
 
 /* ---------- Password recovery ---------- */
