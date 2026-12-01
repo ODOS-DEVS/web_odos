@@ -57,7 +57,12 @@ const HIDDEN_TAB_IDS = [] as const;
 
 type TabId = (typeof TABS)[number]["id"] | (typeof HIDDEN_TAB_IDS)[number];
 
-const GENDERS = ["Prefer not to say", "Male", "Female"] as const;
+/**
+ * The two values the API accepts. A record holding anything else — set before
+ * this was narrowed — is kept and shown rather than silently rewritten; see
+ * the select below.
+ */
+const GENDERS = ["Male", "Female"] as const;
 
 /** Splits a single `full_name` into first/last for the editable fields; recombined on submit. */
 function splitName(fullName: string) {
@@ -184,14 +189,18 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
               Gender
             </label>
             <select id="gender" name="gender" value={gender} onChange={(e) => setGender(e.target.value)} className={inputClass}>
-              <option value="" disabled>
-                Select
-              </option>
+              <option value="">Prefer not to say</option>
               {GENDERS.map((g) => (
                 <option key={g} value={g}>
                   {g}
                 </option>
               ))}
+              {/* A value this list no longer offers, set before it was
+                  narrowed. Shown so saving an unrelated field does not
+                  quietly rewrite it, and selectable until they change it. */}
+              {gender && !GENDERS.includes(gender as (typeof GENDERS)[number]) && (
+                <option value={gender}>{gender}</option>
+              )}
             </select>
           </div>
           <RegionCitySelect idPrefix="profile" region={region} city={city} onRegionChange={setRegion} onCityChange={setCity} />

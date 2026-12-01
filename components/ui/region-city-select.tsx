@@ -155,11 +155,18 @@ export function RegionCitySelect({
           id={regionId}
           name="region"
           required={required}
-          value={matchGhanaRegion(region) ?? ""}
+          // Falls back to the raw value rather than "" so a custom region
+          // already on the record stays visible instead of looking unset.
+          value={matchGhanaRegion(region) ?? region ?? ""}
           options={GHANA_REGIONS}
           placeholder="Select a region"
-          searchPlaceholder="Search regions..."
+          searchPlaceholder="Search or type a region..."
           emptyMessage="No region found."
+          // Same reasoning as the town field below: the sixteen official
+          // regions cover the country, but people describe where they live in
+          // their own words, and a form that refuses an answer it does not
+          // recognise teaches them to pick something wrong instead.
+          allowCustom
           onChange={onRegion}
         />
       </div>
