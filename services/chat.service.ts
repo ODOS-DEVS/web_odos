@@ -1,5 +1,5 @@
 import { CHAT_ENDPOINTS } from "@/libs/api-endpoint";
-import type { ChatMessage, ChatThread } from "@/types/chat";
+import type { ChatMessage, ChatSubjectInput, ChatThread } from "@/types/chat";
 import { titleFromSlugLike } from "@/libs/format";
 import { apiFetch } from "./http";
 
@@ -11,6 +11,9 @@ type ChatThreadRead = {
   store?: ChatStoreSummaryRead | null;
   counterpart?: ChatCounterpartRead | null;
   subject?: string | null;
+  /** What the conversation is about. Only one is ever set — the API clears the other. */
+  product?: { id?: string | null; title?: string | null; image_url?: string | null } | null;
+  service?: { id?: string | null; title?: string | null; image_url?: string | null } | null;
   last_message_text?: string | null;
   last_message_at?: string | null;
   unread_count?: number;
@@ -38,6 +41,12 @@ function toThread(t: ChatThreadRead): ChatThread {
     counterpartName: counterpartName ?? "ODOS",
     counterpartAvatarUrl: t.counterpart?.avatar_url ?? t.store?.image_url ?? null,
     subject: t.subject ?? null,
+    // The API only ever sets one of these, so the first match is the subject.
+    about: t.service?.title
+      ? { kind: "service" as const, id: t.service.id ?? null, title: t.service.title, imageUrl: t.service.image_url ?? null }
+      : t.product?.title
+        ? { kind: "product" as const, id: t.product.id ?? null, title: t.product.title, imageUrl: t.product.image_url ?? null }
+        : null,
     lastMessage: t.last_message_text ?? null,
     lastMessageAt: t.last_message_at ?? null,
     unreadCount: t.unread_count ?? 0,
@@ -66,11 +75,25 @@ export const chatService = {
       .sort((a, b) => Date.parse(b.lastMessageAt ?? b.updatedAt) - Date.parse(a.lastMessageAt ?? a.updatedAt));
   },
 
-  /** Opens (or reuses) the thread with a vendor. Safe to call every time the chat page loads. */
-  async ensureStoreThread(storeId: string, product?: { id: string; title: string; imageUrl: string | null }): Promise<ChatThread> {
-    const body = product
-      ? { product_id: product.id, product_title: product.title, product_image_url: product.imageUrl }
-      : {};
+  /**
+   * Opens (or reuses) the thread with a vendor. Safe to call every time the chat page loads.
+   *
+   * `about` records what the customer came to ask about. There is one thread per
+   * store, so naming a subject replaces the previous one — the API clears the
+   * other kind, since a conversation showing both a toaster and a plumbing job
+   * tells the vendor neither.
+   *
+   * For a service only the id is sent: the server reads the title and picture
+   * off the listing. The product path still sends all three because that is
+   * the contract the shipped mobile app relies on.
+   */
+  async ensureStoreThread(storeId: string, about?: ChatSubjectInput): Promise<ChatThread> {
+    const body =
+      about?.kind === "service"
+        ? { service_id: about.id }
+        : about?.kind === "product"
+          ? { product_id: about.id, product_title: about.title, product_image_url: about.imageUrl }
+          : {};
     return toThread(await apiFetch<ChatThreadRead>(CHAT_ENDPOINTS.storeThread(storeId), { method: "POST", body }));
   },
 

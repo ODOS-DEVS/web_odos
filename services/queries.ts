@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import type { ChatSubjectInput } from "@/types/chat";
 import { accountService } from "./account.service";
 import { authService } from "./auth.service";
 import {
@@ -249,10 +250,14 @@ export const chatQueries = {
       queryFn: () => chatService.threads(),
       staleTime: 15_000,
     }),
-  storeThread: (storeId: string) =>
+  storeThread: (storeId: string, about?: ChatSubjectInput) =>
     queryOptions({
-      queryKey: queryKeys.chatStoreThread(storeId),
-      queryFn: () => chatService.ensureStoreThread(storeId),
+      // The subject is part of the key: opening the same store's thread from a
+      // different listing has to re-send it, and serving the previous
+      // subject's cached result would silently drop what the customer asked
+      // about.
+      queryKey: [...queryKeys.chatStoreThread(storeId), about?.kind ?? "none", about?.id ?? ""],
+      queryFn: () => chatService.ensureStoreThread(storeId, about),
       // The thread id does not change once it exists, so there is nothing to go stale.
       staleTime: Infinity,
     }),

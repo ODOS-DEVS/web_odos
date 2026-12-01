@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ChatSubjectInput } from "@/types/chat";
 import { chatService } from "@/services/chat.service";
 import { chatQueries, queryKeys } from "@/services/queries";
 import { useSession } from "./use-auth";
@@ -29,10 +30,10 @@ export function useChatThreads() {
  * Opens the conversation with a vendor. "Ensure" is idempotent on the API, so this runs on every
  * mount and either creates the thread or hands back the existing one.
  */
-export function useStoreThread(storeId: string | undefined) {
+export function useStoreThread(storeId: string | undefined, about?: ChatSubjectInput) {
   const session = useSession();
   return useQuery({
-    ...chatQueries.storeThread(storeId ?? ""),
+    ...chatQueries.storeThread(storeId ?? "", about),
     enabled: Boolean(session && storeId),
   });
 }

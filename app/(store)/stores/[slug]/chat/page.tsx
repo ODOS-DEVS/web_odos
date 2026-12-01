@@ -18,11 +18,17 @@ export async function generateMetadata({ params }: PageProps<"/stores/[slug]/cha
   return { title: `Chat with ${store.name}` };
 }
 
-export default async function StoreChatPage({ params }: PageProps<"/stores/[slug]/chat">) {
+export default async function StoreChatPage({ params, searchParams }: PageProps<"/stores/[slug]/chat">) {
   const { slug } = await params;
   const store = await loadStore(slug);
   if (!store) notFound();
 
+  // `?service=` records which listing the enquiry is about, so the provider
+  // does not have to open by asking what it is regarding. Only the id travels
+  // — the API reads the title and picture off the listing itself.
+  const { service } = await searchParams;
+  const serviceId = typeof service === "string" && service.trim() ? service.trim() : undefined;
+
   // The thread and its messages are private, so they are fetched client-side after login.
-  return <ChatView store={store} />;
+  return <ChatView store={store} serviceId={serviceId} />;
 }

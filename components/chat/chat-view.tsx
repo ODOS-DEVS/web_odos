@@ -5,7 +5,7 @@ import { useMemo, useState, type FormEvent, useRef } from "react";
 import { toast } from "sonner";
 import { ChevronLeft, Mic, Paperclip, Send, X } from "lucide-react";
 import type { Store } from "@/types/catalog";
-import type { ChatMessage } from "@/types/chat";
+import type { ChatMessage, ChatSubject } from "@/types/chat";
 import { RequireLogin } from "@/components/auth/require-login";
 import { Container } from "@/components/ui/container";
 import { Media } from "@/components/ui/media";
@@ -52,12 +52,15 @@ function formatPeerName(name: string) {
 export function ChatConversation({
   peer,
   threadId,
+  about,
   isOpening = false,
   onBack,
   className,
 }: {
   peer: ChatPeer;
   threadId: string | undefined;
+  /** What this conversation is about, shown above the messages. */
+  about?: ChatSubject | null;
   /** True while the thread id is still being resolved. */
   isOpening?: boolean;
   onBack?: () => void;
@@ -115,6 +118,21 @@ export function ChatConversation({
           <p className="text-xs text-muted">Usually replies within a few hours</p>
         </div>
       </div>
+
+      {/* Both sides see what the conversation is about. The customer gets
+          confirmation that their question is attached to the right job; the
+          provider gets the answer to "regarding what?" without asking. */}
+      {about && (
+        <div className="flex items-center gap-3 border-b border-line bg-surface-muted px-5 py-3">
+          <Media src={about.imageUrl} name={about.title} sizes="36px" className="size-9 shrink-0 rounded-lg" />
+          <div className="min-w-0">
+            <p className="text-xs text-muted">
+              About this {about.kind === "service" ? "service" : "product"}
+            </p>
+            <p className="truncate text-sm font-medium">{about.title}</p>
+          </div>
+        </div>
+      )}
 
       <ul className="flex-1 space-y-3 overflow-y-auto px-5 py-6">
         {loading ? (
@@ -228,13 +246,25 @@ export function ChatConversation({
 }
 
 /** The conversation with a vendor, opening (or reusing) the thread for that store first. */
-export function ChatThread({ store, onBack, className }: { store: Store; onBack?: () => void; className?: string }) {
-  const thread = useStoreThread(store.id);
+export function ChatThread({
+  store,
+  serviceId,
+  onBack,
+  className,
+}: {
+  store: Store;
+  /** The listing this enquiry is about, when the customer arrived from one. */
+  serviceId?: string;
+  onBack?: () => void;
+  className?: string;
+}) {
+  const thread = useStoreThread(store.id, serviceId ? { kind: "service", id: serviceId } : undefined);
 
   return (
     <ChatConversation
       peer={{ name: store.name, logoUrl: store.logoUrl, slug: store.slug }}
       threadId={thread.data?.id}
+      about={thread.data?.about ?? null}
       isOpening={thread.isPending}
       onBack={onBack}
       className={className}
@@ -242,11 +272,17 @@ export function ChatThread({ store, onBack, className }: { store: Store; onBack?
   );
 }
 
-export function ChatView({ store }: { store: Store }) {
+export function ChatView({ store, serviceId }: { store: Store; serviceId?: string }) {
+  // Carried through the login round trip, so someone who signs in from here
+  // still arrives in a thread that knows which job they were asking about.
+  const next = serviceId
+    ? `/stores/${store.slug}/chat?service=${encodeURIComponent(serviceId)}`
+    : `/stores/${store.slug}/chat`;
+
   return (
     <Container className="py-8 sm:py-12">
-      <RequireLogin next={`/stores/${store.slug}/chat`} message={`Log in to chat with ${store.name}.`}>
-        <ChatThread store={store} />
+      <RequireLogin next={next} message={`Log in to chat with ${store.name}.`}>
+        <ChatThread store={store} serviceId={serviceId} />
       </RequireLogin>
     </Container>
   );

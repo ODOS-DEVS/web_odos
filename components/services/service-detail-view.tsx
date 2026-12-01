@@ -223,7 +223,7 @@ export function ServiceDetailView({ id }: { id: string }) {
               </Button>
             ) : store ? (
               <ButtonLink
-                href={`/stores/${store.slug}/chat`}
+                href={`/stores/${store.slug}/chat?service=${encodeURIComponent(service.id)}`}
                 variant={bookable ? "outline" : "primary"}
                 size="lg"
                 className="mt-4 w-full"
@@ -239,7 +239,7 @@ export function ServiceDetailView({ id }: { id: string }) {
 
             {byQuotation && store && (
               <ButtonLink
-                href={`/stores/${store.slug}/chat`}
+                href={`/stores/${store.slug}/chat?service=${encodeURIComponent(service.id)}`}
                 variant="outline"
                 size="lg"
                 className="mt-2 w-full"

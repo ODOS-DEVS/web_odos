@@ -102,6 +102,7 @@ export function ChatDock() {
         <ChatConversation
           peer={{ name: activeThread.counterpartName, logoUrl: activeThread.counterpartAvatarUrl, slug: null }}
           threadId={activeThread.id}
+          about={activeThread.about}
           onBack={() => setOpenThreadId(null)}
           // Shorter than the full-page conversation so the dock stays a dock.
           className="h-[26rem] rounded-none border-0"

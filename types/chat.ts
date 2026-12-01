@@ -5,6 +5,21 @@ export type ChatStoreSummary = {
   imageUrl: string | null;
 };
 
+export type ChatSubjectKind = "product" | "service";
+
+/** What a conversation is about. The API sets one kind at a time. */
+export type ChatSubject = {
+  kind: ChatSubjectKind;
+  id: string | null;
+  title: string;
+  imageUrl: string | null;
+};
+
+/** What the caller asks to attach when opening a thread. */
+export type ChatSubjectInput =
+  | { kind: "service"; id: string }
+  | { kind: "product"; id: string; title: string; imageUrl: string | null };
+
 export type ChatThread = {
   id: string;
   store: ChatStoreSummary | null;
@@ -12,6 +27,11 @@ export type ChatThread = {
   counterpartName: string;
   counterpartAvatarUrl: string | null;
   subject: string | null;
+  /**
+   * What this conversation is about — the product or the service listing the
+   * customer opened it from. Null for a general "hello, are you open" thread.
+   */
+  about: ChatSubject | null;
   lastMessage: string | null;
   lastMessageAt: string | null;
   unreadCount: number;
