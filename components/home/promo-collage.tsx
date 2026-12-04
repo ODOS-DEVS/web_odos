@@ -20,10 +20,12 @@ function toTile(product: Product, index: number): Tile {
   return {
     id: product.id,
     href: `/products/${product.id}`,
-    // Only a real markdown is called one. A full-price product topping the
-    // collage up says "NEW IN" instead -- labelling it a deal would be a
-    // discount the shopper cannot actually get.
-    eyebrow: off ? `${off}% OFF` : "NEW IN",
+    // "TODAY'S BEST DEAL" per the approved design. Still only on a real
+    // markdown: a full-price product topping the collage up says "NEW IN",
+    // because calling it a deal would promise a discount that does not exist.
+    // The saving is not lost -- the struck-through original price below shows
+    // it, and shows the actual amount rather than a percentage.
+    eyebrow: off ? "TODAY'S BEST DEAL" : "NEW IN",
     cta: off ? "Shop this deal" : "Shop now",
     title: product.name,
     price: formatMoney(product.price),
