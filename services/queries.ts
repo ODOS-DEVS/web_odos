@@ -63,6 +63,7 @@ export const queryKeys = {
   vendorAnalytics: (period: string) => ["vendor", "analytics", period] as const,
   vendorDashboard: ["vendor", "dashboard"] as const,
   vendorReturns: ["vendor", "returns"] as const,
+  vendorRefunds: ["vendor", "refunds"] as const,
   vendorReviews: ["vendor", "reviews"] as const,
   vendorVouchers: ["vendor", "vouchers"] as const,
   vendorWallet: ["vendor", "wallet"] as const,

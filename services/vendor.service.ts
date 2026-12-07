@@ -5,14 +5,14 @@ const humaniseStatus = (status: string) =>
   status.replace(/[_-]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 import type {
   SellerProfile,
-  VendorCancelReason,
   VendorAnalytics,
   VendorAnalyticsPeriod,
-  VendorDashboard,
+  VendorCancelReason,
   VendorCustomer,
+  VendorDashboard,
   VendorOrder,
-  VendorProduct,
   VendorOrderStatus,
+  VendorProduct,
   VendorProductSelfServiceStatus,
   VendorProductStatus,
 } from "@/types/vendor";

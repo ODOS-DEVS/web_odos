@@ -4,6 +4,7 @@ import type {
   VendorPayoutDetailsInput,
   VendorPayoutInstitution,
   VendorProductPerformance,
+  VendorRefund,
   VendorReturn,
   VendorReview,
   VendorVoucher,
@@ -268,7 +269,55 @@ function voucherToWire(input: VendorVoucherInput) {
 
 /* ---------- Service ---------- */
 
+type VendorRefundRead = {
+  id: string;
+  reference: string;
+  order_id: string;
+  order_number: string;
+  customer_name?: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  reason_code?: string | null;
+  reason_note?: string | null;
+  whole_order?: boolean;
+  created_at: string;
+  hours_remaining?: number | null;
+  settled_at?: string | null;
+};
+
+function toVendorRefund(r: VendorRefundRead): VendorRefund {
+  return {
+    id: r.id,
+    reference: r.reference,
+    orderId: r.order_id,
+    orderNumber: r.order_number,
+    customerName: r.customer_name ?? null,
+    amount: r.amount,
+    status: r.status,
+    reasonCode: r.reason_code ?? null,
+    reasonNote: r.reason_note ?? null,
+    wholeOrder: Boolean(r.whole_order),
+    createdAt: r.created_at,
+    hoursRemaining: r.hours_remaining ?? null,
+    settledAt: r.settled_at ?? null,
+  };
+}
+
 export const vendorOpsService = {
+  /** Refunds raised against this vendor's orders, newest first. */
+  async refunds(): Promise<VendorRefund[]> {
+    const rows = await apiFetch<VendorRefundRead[]>(VENDOR_ENDPOINTS.refunds, { revalidate: false });
+    return rows.map(toVendorRefund);
+  },
+
+  /** Pay a refund into the shopper's wallet now, rather than waiting out the window. */
+  async settleRefund(refundId: string): Promise<VendorRefund> {
+    return toVendorRefund(
+      await apiFetch<VendorRefundRead>(VENDOR_ENDPOINTS.refundSettle(refundId), { method: "POST" }),
+    );
+  },
+
   /* -- Returns -- */
 
   async returns(): Promise<VendorReturn[]> {

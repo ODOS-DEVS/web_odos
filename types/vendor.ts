@@ -1,3 +1,22 @@
+/** A refund against one of this vendor's orders. */
+export type VendorRefund = {
+  id: string;
+  reference: string;
+  orderId: string;
+  orderNumber: string;
+  customerName: string | null;
+  amount: number;
+  status: string;
+  reasonCode: string | null;
+  reasonNote: string | null;
+  /** True when it covers the whole order rather than just this vendor's part. */
+  wholeOrder: boolean;
+  createdAt: string;
+  /** Hours left before ODOS settles it. Negative once the window has passed. */
+  hoursRemaining: number | null;
+  settledAt: string | null;
+};
+
 import type { BusinessOffering } from "@/services/vendor.service";
 
 /**

@@ -1,10 +1,11 @@
 import type { BusinessOffering } from "@/services/vendor.service";
 import {
+  Banknote,
   BarChart3,
   Bell,
-  Handshake,
   CalendarClock,
   CreditCard,
+  Handshake,
   LayoutDashboard,
   LayoutGrid,
   Megaphone,
@@ -63,6 +64,9 @@ export const VENDOR_NAV: VendorNavGroup[] = [
       { href: "/seller/products", label: "Products", icon: Package, nested: true , requires: "products"},
       { href: "/seller/inventory", label: "Inventory", icon: Warehouse, count: "lowStock" , requires: "products"},
       { href: "/seller/returns", label: "Returns", icon: RotateCcw, count: "returns" , requires: "products"},
+      // Separate from Returns on purpose: a return is a request about goods, a refund
+      // is money already owed. They come from different tables and need different actions.
+      { href: "/seller/refunds", label: "Refunds", icon: Banknote, requires: "products" },
     ],
   },
   {
