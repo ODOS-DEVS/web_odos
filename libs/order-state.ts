@@ -273,6 +273,21 @@ export function isOrderLive(order: Order): boolean {
 }
 
 /** Whether the order has arrived, from the lifecycle first. */
+/**
+ * Has this order actually been paid for?
+ *
+ * Both "paid" and "success" are written by different parts of the API, and `paidAt` is
+ * set alongside either — so any of the three is enough, and all three absent means no.
+ *
+ * A receipt is a record of a payment. Issuing one for an order that was never paid is a
+ * document that says "Total paid" about money nobody received.
+ */
+export function isOrderPaid(order: Pick<Order, "paymentStatus" | "paidAt">): boolean {
+  if (order.paidAt) return true;
+  const status = (order.paymentStatus ?? "").trim().toLowerCase();
+  return status === "paid" || status === "success";
+}
+
 export function isOrderDelivered(order: Order): boolean {
   const lifecycle = (order.lifecycle || "").trim().toLowerCase();
   if (["cancelled", "expired", "payment_failed"].includes(lifecycle)) return false;

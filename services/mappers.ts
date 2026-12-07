@@ -346,6 +346,7 @@ export function toOrder(o: OrderRead): Order {
       createdAt: r.created_at,
     })),
     paymentStatus: o.payment_status,
+    paidAt: o.paid_at ?? null,
     paymentLabel: o.payment_label,
     deliveryMethod: o.delivery_method,
     subtotal: o.subtotal_amount,
