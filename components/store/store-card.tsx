@@ -39,12 +39,15 @@ export function StoreCard({ store, priority }: { store: Store; priority?: boolea
             <span className="absolute top-3 right-3 rounded-md bg-surface px-2.5 py-1 text-xs font-semibold shadow-sm">On vacation</span>
           )}
 
+          {/* Fills its badge, like the logo on the store header and in every other list.
+              `object-contain` plus padding left the logo floating inside the badge, and in
+              dark mode the gap it left read as a frame around logos that carry their own
+              light background. The ring is the only edge that should be visible. */}
           <Media
             src={store.logoUrl}
             name={store.name}
             sizes="48px"
-            className="absolute bottom-3 left-3 size-12 rounded-xl bg-surface shadow-md ring-2 ring-surface"
-            imgClassName="object-contain p-1"
+            className="absolute bottom-3 left-3 size-12 rounded-xl bg-surface shadow-md ring-1 ring-surface"
           />
         </div>
       </div>
