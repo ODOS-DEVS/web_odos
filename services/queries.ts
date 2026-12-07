@@ -58,6 +58,7 @@ export const queryKeys = {
   vendorStore: ["vendor", "store"] as const,
   vendorProducts: ["vendor", "products"] as const,
   vendorOrders: ["vendor", "orders"] as const,
+  vendorOrder: (orderId: string) => ["vendor", "orders", orderId] as const,
   vendorCustomers: ["vendor", "customers"] as const,
   vendorAnalytics: (period: string) => ["vendor", "analytics", period] as const,
   vendorDashboard: ["vendor", "dashboard"] as const,
@@ -320,6 +321,13 @@ export const vendorQueries = {
       queryKey: queryKeys.vendorOrders,
       queryFn: () => vendorService.orders(),
       staleTime: 15_000,
+    }),
+  /** One order by id — works for orders the list has moved past. */
+  order: (orderId: string) =>
+    queryOptions({
+      queryKey: queryKeys.vendorOrder(orderId),
+      queryFn: () => vendorService.order(orderId),
+      staleTime: MINUTE,
     }),
   customers: () =>
     queryOptions({

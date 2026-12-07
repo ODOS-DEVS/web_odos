@@ -43,6 +43,17 @@ export function useVendorOrders() {
   return useQuery({ ...vendorQueries.orders(), enabled: useVendorGate() });
 }
 
+/**
+ * One order by id.
+ *
+ * Not `useVendorOrders().find(...)`: that list is filtered and paginated, so an order
+ * that has been delivered, cancelled or taken into a return is simply not in it. A
+ * notification pointing at one of those landed on "order not found".
+ */
+export function useVendorOrder(orderId: string) {
+  return useQuery({ ...vendorQueries.order(orderId), enabled: useVendorGate() && Boolean(orderId) });
+}
+
 export function useVendorCustomers() {
   return useQuery({ ...vendorQueries.customers(), enabled: useVendorGate() });
 }

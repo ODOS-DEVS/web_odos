@@ -314,6 +314,7 @@ export const VENDOR_ENDPOINTS = {
   productStatus: (productId: string) => `/vendor/products/${enc(productId)}/status`,
   productStock: (productId: string) => `/vendor/products/${enc(productId)}/stock`,
   orders: "/vendor/orders",
+  /** One order by id. The list is filtered and paginated; this is not. */
   order: (orderId: string) => `/vendor/orders/${enc(orderId)}`,
   orderStatus: (orderId: string) => `/vendor/orders/${enc(orderId)}/status`,
   orderAcknowledge: (orderId: string) => `/vendor/orders/${enc(orderId)}/acknowledge`,
