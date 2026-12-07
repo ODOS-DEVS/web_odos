@@ -42,12 +42,14 @@ export function StoreCard({ store, priority }: { store: Store; priority?: boolea
           {/* Fills its badge, like the logo on the store header and in every other list.
               `object-contain` plus padding left the logo floating inside the badge, and in
               dark mode the gap it left read as a frame around logos that carry their own
-              light background. The ring is the only edge that should be visible. */}
+              light background. No ring either: the shadow alone lifts the badge off the
+              banner, and any border drawn around a logo that reaches its own edge reads as
+              a seam on top of the artwork. */}
           <Media
             src={store.logoUrl}
             name={store.name}
             sizes="48px"
-            className="absolute bottom-3 left-3 size-12 rounded-xl bg-surface shadow-md ring-1 ring-surface"
+            className="absolute bottom-3 left-3 size-12 rounded-xl bg-surface shadow-md"
           />
         </div>
       </div>
