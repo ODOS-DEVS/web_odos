@@ -337,7 +337,12 @@ export function toOrder(o: OrderRead): Order {
     discount: o.discount_amount,
     total: o.total_amount,
     packages,
-    timeline: (o.timeline ?? []).map((e) => ({ at: e.occurred_at, label: e.note?.trim() || humanise(e.status) })),
+    timeline: (o.timeline ?? []).map((e) => ({
+      at: e.occurred_at,
+      label: e.note?.trim() || humanise(e.status),
+      status: e.status,
+      actorRole: e.actor_role,
+    })),
     deliveryRating: o.delivery_rating ?? null,
     deliveryProblem: o.delivery_problem_reason ?? null,
     rescheduleRequestedAt: o.reschedule_requested_at ?? null,

@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { toast } from "sonner";
 import { AlertTriangle, PackageCheck, Truck } from "lucide-react";
-import type { OrderPackage } from "@/types/order";
+import type { OrderPackage, TrackingEvent } from "@/types/order";
 import type { Store } from "@/types/catalog";
 import { useConfirmDelivery } from "@/hooks/use-orders";
 import { formatMoney } from "@/libs/format";
-import { packageTotal } from "@/libs/orders";
+import { packageTotal, stepEvidence } from "@/libs/orders";
 import { Button } from "@/components/ui/button";
 import { Media } from "@/components/ui/media";
 import { StatusBadge } from "./status-badge";
@@ -19,11 +19,17 @@ export function PackageCard({
   store,
   index,
   orderId,
+  timeline,
+  packageCount,
 }: {
   pkg: OrderPackage;
   store?: Store;
   index: number;
   orderId: string;
+  /** The order's recorded events — what the progress bar ticks from. */
+  timeline: readonly TrackingEvent[];
+  /** Events are recorded per order, so they only describe this package when it is the only one. */
+  packageCount: number;
 }) {
   const confirm = useConfirmDelivery(orderId);
   // Each vendor delivers separately, so a bag that has been dispatched can be confirmed on its own
@@ -50,7 +56,7 @@ export function PackageCard({
       </header>
 
       <div className="space-y-5 p-4 sm:p-5">
-        <StatusTimeline status={pkg.status} />
+        <StatusTimeline status={pkg.status} evidence={stepEvidence(pkg, timeline, { packageCount })} />
 
         {confirmable && (
           <Button
