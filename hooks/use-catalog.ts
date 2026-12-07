@@ -33,6 +33,19 @@ export const useStoreSection = (storeId: string | undefined, sectionSlug: string
 
 export const useProducts = (params: ProductListParams = {}) => useQuery(catalogQueries.products(params));
 
+/**
+ * One store's full catalogue, filtered by the API rather than in the browser.
+ *
+ * The unparameterised product list is capped at 100 rows across the whole catalogue, so
+ * narrowing that list client-side silently loses products once the catalogue outgrows the
+ * page — which it has. Idle until a store is known.
+ */
+export const useStoreProducts = (storeId: string | undefined) =>
+  useQuery({
+    ...catalogQueries.products(storeId ? { store_id: storeId } : {}),
+    enabled: Boolean(storeId),
+  });
+
 export const useProduct = (id: string) => useQuery(catalogQueries.product(id));
 
 /** Server-side catalogue search. Idle until there is something to search for. */

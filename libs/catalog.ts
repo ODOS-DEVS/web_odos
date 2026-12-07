@@ -2,7 +2,7 @@
  * Pure helpers over catalogue data already fetched through TanStack Query. No data access lives here:
  * services fetch, hooks cache, and these functions filter/sort/lookup in memory.
  */
-import type { Product, ProductTag, Store } from "@/types/catalog";
+import type { Category, Product, ProductTag, Store } from "@/types/catalog";
 
 export type ProductSort = "featured" | "price-asc" | "price-desc" | "rating";
 
@@ -20,6 +20,40 @@ export type ProductFilters = {
   freeDelivery?: boolean;
   sort?: ProductSort;
 };
+
+/**
+ * Which stores the market page offers, and which one it is showing.
+ *
+ * Both the server prefetch and the client view need this answer, and they have to agree:
+ * if the server warms one store's products while the view renders another, the page paints
+ * the wrong catalogue and then swaps it after hydration.
+ *
+ * Store category is matched by *name* because that is what the store record carries, while
+ * the filter in the URL is a slug — hence needing the category list to translate.
+ */
+export function selectMarketStores(
+  stores: Store[],
+  categories: Category[],
+  filters: { category?: string; store?: string; market?: string },
+): { visible: Store[]; selected: Store | undefined } {
+  const activeCategory = categories.find((category) => category.slug === filters.category);
+
+  const visible = stores.filter((store) => {
+    if (activeCategory && store.category !== activeCategory.name) return false;
+    if (filters.market && store.marketSlug !== filters.market) return false;
+    return true;
+  });
+
+  // An explicit ?store= wins; otherwise show the first one rather than an empty page.
+  //
+  // A store that is not in the chosen market cannot be selected — the page would otherwise
+  // silently show a different vendor's catalogue under the name you clicked. Both the avatar
+  // strip and the sidebar filter are built from `visible`, so that combination should not
+  // arise from the UI; it can still arrive in a hand-edited or stale URL.
+  const selected = (filters.store ? visible.find((store) => store.slug === filters.store) : undefined) ?? visible[0];
+
+  return { visible, selected };
+}
 
 export const isFreeDeliveryStore = (store: Store | undefined) => Boolean(store?.deliveryBadge && /free/i.test(store.deliveryBadge));
 
