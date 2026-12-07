@@ -9,6 +9,7 @@ import { inputClass } from "@/components/ui/field";
 import { Media } from "@/components/ui/media";
 import { useMyReviewForItem, useMyReviews } from "@/hooks/use-my-reviews";
 import { useOrders } from "@/hooks/use-orders";
+import { deliveredAtFrom } from "@/libs/orders";
 import { cn } from "@/libs/cn";
 import { formatDate } from "@/libs/format";
 import type { Order } from "@/types/order";
@@ -32,7 +33,7 @@ function reviewableItems(orders: Order[]): ReviewableItem[] {
   for (const order of orders) {
     for (const pkg of order.packages) {
       if (pkg.status !== "delivered") continue;
-      const deliveredAt = order.timeline.find((t) => t.label === "Delivered")?.at ?? order.placedAt;
+      const deliveredAt = deliveredAtFrom(order.timeline) ?? order.placedAt;
       for (const item of pkg.items) {
         items.push({
           orderItemId: item.id,

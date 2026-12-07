@@ -19,6 +19,16 @@ export type FulfilmentStatus =
 export type TrackingEvent = {
   at: string;
   label: string;
+  /**
+   * The raw status the API recorded, kept so code can match on it.
+   *
+   * `label` is display copy — a vendor's free-text note overrides it — so anything that
+   * searched the label for a word like "Delivered" silently stopped matching the moment
+   * someone typed a note. Two places were doing exactly that to find a delivery date.
+   */
+  status: string;
+  /** customer | vendor | admin | system. Who moved it, for the detail line. */
+  actorRole: string;
 };
 
 export type OrderItem = {

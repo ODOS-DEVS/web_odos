@@ -88,7 +88,15 @@ function OrderDetail({ id }: { id: string }) {
           <OrderStateNotice order={o} />
 
           {o.packages.map((pkg, index) => (
-            <PackageCard key={pkg.id} pkg={pkg} store={pkg.storeId ? stores.get(pkg.storeId) : undefined} index={index} orderId={o.id} />
+            <PackageCard
+              key={pkg.id}
+              pkg={pkg}
+              store={pkg.storeId ? stores.get(pkg.storeId) : undefined}
+              index={index}
+              orderId={o.id}
+              timeline={o.timeline}
+              packageCount={o.packages.length}
+            />
           ))}
         </div>
 

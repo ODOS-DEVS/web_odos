@@ -14,6 +14,7 @@ import { TogglePill } from "@/components/ui/toggle-pill";
 import { useQueryParam } from "@/hooks/use-query-param";
 import { useOrders } from "@/hooks/use-orders";
 import { useReturnRequestForItem, useReturns } from "@/hooks/use-returns";
+import { deliveredAtFrom } from "@/libs/orders";
 import { cn } from "@/libs/cn";
 import { formatDate, formatMoney } from "@/libs/format";
 import type { Order } from "@/types/order";
@@ -24,7 +25,7 @@ function returnEligibleItems(orders: Order[]): ReturnEligibleItem[] {
   for (const order of orders) {
     for (const pkg of order.packages) {
       if (pkg.status !== "delivered") continue;
-      const deliveredAt = order.timeline.find((t) => t.label === "Delivered")?.at ?? order.placedAt;
+      const deliveredAt = deliveredAtFrom(order.timeline) ?? order.placedAt;
       for (const item of pkg.items) {
         items.push({
           id: item.id,
