@@ -4,6 +4,18 @@ import type { Campaign, CampaignDetail, Category, Market, Product, PromoBanner, 
 import { apiFetch } from "./http";
 import { toCampaign, toCategory, toMarket, toProduct, toPromoBanner, toStore, toStoreSection, toVoucher } from "./mappers";
 
+/** The endpoint's maximum. Asking for more is a 422, not a clamp. */
+const PRODUCT_PAGE_SIZE = 100;
+
+/**
+ * How many pages `products()` will follow before giving up: 2,000 products.
+ *
+ * Not a performance tuning knob — it is the point at which loading the whole catalogue into
+ * the browser to filter it stops being reasonable, and the list views need real pagination.
+ * The catalogue was 199 when this was written.
+ */
+const PRODUCT_PAGE_BUDGET = 20;
+
 /** Query params accepted by GET /catalog/products (the API caps `limit` at 100). */
 export type ProductListParams = {
   audience?: string;
@@ -99,9 +111,41 @@ export const catalogService = {
     return { ...toStoreSection(row), store: toStore(row.store) };
   },
 
+  /**
+   * Every product matching `params`, not just the first page.
+   *
+   * The endpoint caps `limit` at 100 and rejects anything larger with a 422, so a single
+   * request silently returned a slice of a catalogue that has outgrown it. Views then
+   * narrowed that slice in the browser, which is how a store with 79 products could render
+   * a handful and thirteen stores could render none at all.
+   *
+   * Callers that genuinely want one page still pass an explicit `limit`, and get exactly that.
+   */
   async products(params: ProductListParams = {}): Promise<Product[]> {
-    const rows = await apiFetch<ProductRead[]>(CATALOG_ENDPOINTS.products, { query: { limit: 100, ...params } });
-    return rows.map(toProduct);
+    if (params.limit !== undefined || params.offset !== undefined) {
+      const rows = await apiFetch<ProductRead[]>(CATALOG_ENDPOINTS.products, { query: { ...params } });
+      return rows.map(toProduct);
+    }
+
+    const collected: ProductRead[] = [];
+
+    for (let page = 0; page < PRODUCT_PAGE_BUDGET; page += 1) {
+      const rows = await apiFetch<ProductRead[]>(CATALOG_ENDPOINTS.products, {
+        query: { ...params, limit: PRODUCT_PAGE_SIZE, offset: page * PRODUCT_PAGE_SIZE },
+      });
+      collected.push(...rows);
+
+      // A short page is the last page — the endpoint reports no total to compare against.
+      if (rows.length < PRODUCT_PAGE_SIZE) return collected.map(toProduct);
+    }
+
+    // Reaching the budget means the catalogue outgrew "fetch it all and filter in the browser".
+    // Loud rather than silent: quiet truncation is the bug this function exists to fix.
+    console.warn(
+      `[catalog] Stopped after ${PRODUCT_PAGE_BUDGET * PRODUCT_PAGE_SIZE} products; results are incomplete. ` +
+        "Move this view onto paged loading.",
+    );
+    return collected.map(toProduct);
   },
 
   /**
