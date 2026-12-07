@@ -7,6 +7,29 @@ import type { VendorPayoutDetailsInput, VendorReturn, VendorReview, VendorVouche
 
 /* ---------- Returns ---------- */
 
+/** Refunds raised against this vendor's orders. */
+export function useVendorRefunds() {
+  return useQuery({ queryKey: queryKeys.vendorRefunds, queryFn: () => vendorOpsService.refunds() });
+}
+
+/**
+ * Pay a refund into the shopper's wallet now.
+ *
+ * Not an approval — a vendor cannot refuse a refund. This is the chance to settle it
+ * today rather than let the window run down, which is the part the shopper notices.
+ */
+export function useSettleVendorRefund() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (refundId: string) => vendorOpsService.settleRefund(refundId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.vendorRefunds });
+      // The money leaves the vendor's settlement, so the wallet is stale too.
+      queryClient.invalidateQueries({ queryKey: queryKeys.vendorWallet });
+    },
+  });
+}
+
 export function useVendorReturns() {
   return useQuery({ queryKey: queryKeys.vendorReturns, queryFn: () => vendorOpsService.returns() });
 }

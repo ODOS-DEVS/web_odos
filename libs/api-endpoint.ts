@@ -334,6 +334,8 @@ export const VENDOR_ENDPOINTS = {
   productsPerformance: (days: number) => `/vendor/products/performance?days=${days}`,
   inventoryMovements: (limit: number) => `/vendor/inventory-movements?limit=${limit}`,
   returns: "/vendor/returns",
+  refunds: "/vendor/refunds",
+  refundSettle: (refundId: string) => `/vendor/refunds/${enc(refundId)}/settle`,
   return: (returnId: string) => `/vendor/returns/${enc(returnId)}`,
   reviews: "/vendor/reviews",
   reviewReply: (reviewId: string) => `/vendor/reviews/${enc(reviewId)}/reply`,
