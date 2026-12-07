@@ -102,6 +102,8 @@ export type Order = {
   vendorStage: string;
   paymentStatus: string;
   paymentLabel: string;
+  /** When the money actually arrived. Null until it has. */
+  paidAt: string | null;
   deliveryMethod: string;
   subtotal: number;
   shipping: number;

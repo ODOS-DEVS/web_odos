@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Printer, ReceiptText } from "lucide-react";
+import { ArrowLeft, Check, Printer, ReceiptText } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryError } from "@/components/ui/query-error";
 import { formatDate, formatDateTime, formatMoney } from "@/libs/format";
+import { isOrderPaid } from "@/libs/order-state";
 import { STATUS_LABEL } from "@/libs/orders";
 import { useOrder } from "@/hooks/use-orders";
 import CONFIG from "@/utils/config";
@@ -49,7 +50,28 @@ export function ReceiptView({ id }: { id: string }) {
     );
   }
 
+  // A receipt records a payment. Without one there is nothing to receipt, and the page
+  // would otherwise print "Total paid" over money nobody received.
+  if (!isOrderPaid(order)) {
+    return (
+      <Container className="py-10">
+        <EmptyState
+          icon={<ReceiptText className="size-10 text-muted" aria-hidden />}
+          title="No receipt for this order yet"
+          description={
+            order.paymentStatus.trim().toLowerCase() === "failed"
+              ? "This order's payment didn't go through, so nothing was charged and there is nothing to receipt."
+              : "A receipt is issued once payment is confirmed. We'll have one here as soon as it is."
+          }
+          action={<ButtonLink href={`/orders/${order.id}`}>Back to order</ButtonLink>}
+        />
+      </Container>
+    );
+  }
+
   const items = order.packages.flatMap((p) => p.items);
+  const packageTotalOf = (pkg: (typeof order.packages)[number]) =>
+    pkg.itemsSubtotal - pkg.discountShare + pkg.deliveryFee;
 
   return (
     <Container className="max-w-3xl py-8 print:max-w-none print:py-0">
@@ -74,18 +96,28 @@ export function ReceiptView({ id }: { id: string }) {
           </div>
           <dl className="text-sm sm:text-right">
             <div className="flex gap-2 sm:justify-end">
-              <dt className="text-muted">Order</dt>
-              <dd className="font-semibold">{order.number}</dd>
+              <dt className="text-muted">Receipt for</dt>
+              <dd className="font-semibold tabular-nums">{order.number}</dd>
             </div>
             <div className="mt-1 flex gap-2 sm:justify-end">
               <dt className="text-muted">Placed</dt>
-              <dd>
+              <dd className="tabular-nums">
                 <time dateTime={order.placedAt}>{formatDateTime(order.placedAt)}</time>
               </dd>
             </div>
-            <div className="mt-1 flex gap-2 sm:justify-end">
-              <dt className="text-muted">Status</dt>
-              <dd>{STATUS_LABEL[order.status]}</dd>
+            {order.paidAt && (
+              <div className="mt-1 flex gap-2 sm:justify-end">
+                <dt className="text-muted">Paid</dt>
+                <dd className="tabular-nums">
+                  <time dateTime={order.paidAt}>{formatDateTime(order.paidAt)}</time>
+                </dd>
+              </div>
+            )}
+            <div className="mt-2 flex sm:justify-end">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
+                <Check className="size-3.5" strokeWidth={3} aria-hidden />
+                Paid in full
+              </span>
             </div>
           </dl>
         </header>
@@ -105,13 +137,24 @@ export function ReceiptView({ id }: { id: string }) {
           </div>
           <div>
             <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Payment</h2>
-            <p className="mt-2 text-sm leading-6">
-              {order.paymentLabel}
-              <br />
-              <span className="text-muted">{order.paymentStatus.replace(/[_-]+/g, " ")}</span>
-              <br />
-              <span className="text-muted">{order.deliveryMethod.replace(/[_-]+/g, " ")}</span>
-            </p>
+            {/* Labelled rows rather than three stacked lines: the old block read
+                "Test payment method / failed / economy", three unrelated facts with
+                nothing saying which was which — and one of them was the delivery
+                speed, which is not a payment detail at all. */}
+            <dl className="mt-2 space-y-1 text-sm leading-6">
+              <div className="flex gap-2">
+                <dt className="min-w-20 text-muted">Method</dt>
+                <dd>{order.paymentLabel}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="min-w-20 text-muted">Delivery</dt>
+                <dd className="capitalize">{order.deliveryMethod.replace(/[_-]+/g, " ")}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="min-w-20 text-muted">Order status</dt>
+                <dd>{STATUS_LABEL[order.status]}</dd>
+              </div>
+            </dl>
           </div>
         </section>
 
@@ -167,19 +210,33 @@ export function ReceiptView({ id }: { id: string }) {
               <dt>Total paid</dt>
               <dd className="tabular-nums">{formatMoney(order.total)}</dd>
             </div>
+            {order.paidAt && (
+              <p className="pt-1 text-right text-xs text-muted">
+                Received <time dateTime={order.paidAt}>{formatDateTime(order.paidAt)}</time>
+              </p>
+            )}
           </dl>
         </section>
 
         {order.packages.length > 1 && (
           <section className="mt-6 border-t border-line pt-5">
-            <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Bags</h2>
-            <ul className="mt-2 space-y-1 text-sm text-muted">
+            <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">
+              Paid to each vendor
+            </h2>
+            {/* What each vendor was paid, since each packs and delivers separately —
+                more use on a receipt than a status word that will be stale by the
+                time anyone reads it. */}
+            <dl className="mt-2 space-y-1.5 text-sm">
               {order.packages.map((pkg) => (
-                <li key={pkg.id}>
-                  Bag {pkg.number} · {pkg.storeName} · {STATUS_LABEL[pkg.status]}
-                </li>
+                <div key={pkg.id} className="flex justify-between gap-6">
+                  <dt className="min-w-0">
+                    <span className="truncate">{pkg.storeName}</span>
+                    <span className="ml-2 text-xs text-muted">Bag {pkg.number}</span>
+                  </dt>
+                  <dd className="shrink-0 tabular-nums">{formatMoney(packageTotalOf(pkg))}</dd>
+                </div>
               ))}
-            </ul>
+            </dl>
           </section>
         )}
 
