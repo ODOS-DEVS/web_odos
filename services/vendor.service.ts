@@ -18,6 +18,16 @@ import type {
 } from "@/types/vendor";
 import { apiFetch } from "./http";
 
+/** The endpoint's maximum. Asking for more is clamped, not honoured. */
+const VENDOR_PAGE_SIZE = 100;
+
+/**
+ * How many pages to follow: 2,000 products. Not a tuning knob — it is the point
+ * at which loading a vendor's whole catalogue at once stops being reasonable and
+ * the seller centre needs paging of its own.
+ */
+const VENDOR_PAGE_BUDGET = 20;
+
 /* ---------- Wire shapes ---------- */
 
 type VendorProductRead = {
@@ -528,9 +538,36 @@ export const vendorService = {
     return toSellerProfile(await apiFetch<VendorStoreRead>(VENDOR_ENDPOINTS.store, { revalidate: false }));
   },
 
+  /**
+   * Every product this vendor owns, not just the first page.
+   *
+   * `/vendor/products` paginates and defaults to 30 a page. Asking once and
+   * rendering the answer as "your products" meant a shop with 79 of them saw 30,
+   * with no sign the rest existed — the seller centre is where a vendor edits
+   * stock and prices, so the missing ones were unmanageable rather than merely
+   * unlisted.
+   */
   async products(): Promise<VendorProduct[]> {
-    const rows = await apiFetch<VendorProductRead[]>(VENDOR_ENDPOINTS.products, { revalidate: false });
-    return rows.map(toVendorProduct).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+    const collected: VendorProductRead[] = [];
+
+    for (let page = 0; page < VENDOR_PAGE_BUDGET; page += 1) {
+      const rows = await apiFetch<VendorProductRead[]>(VENDOR_ENDPOINTS.products, {
+        query: { limit: VENDOR_PAGE_SIZE, offset: page * VENDOR_PAGE_SIZE },
+        revalidate: false,
+      });
+      collected.push(...rows);
+      if (rows.length < VENDOR_PAGE_SIZE) break;
+
+      if (page === VENDOR_PAGE_BUDGET - 1) {
+        // Loud rather than silently short: a vendor who cannot see a product
+        // cannot sell it, and quiet truncation is the bug being fixed here.
+        console.warn(
+          `[vendor] Stopped after ${VENDOR_PAGE_BUDGET * VENDOR_PAGE_SIZE} products; the list is incomplete.`,
+        );
+      }
+    }
+
+    return collected.map(toVendorProduct).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   },
 
   async orders(): Promise<VendorOrder[]> {
