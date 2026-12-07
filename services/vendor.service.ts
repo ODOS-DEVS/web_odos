@@ -538,6 +538,18 @@ export const vendorService = {
     return rows.map(toVendorOrder).sort((a, b) => Date.parse(b.placedAt) - Date.parse(a.placedAt));
   },
 
+  /**
+   * One order, fetched by id rather than hunted for in the list.
+   *
+   * The list endpoint is filtered and paginated, so an order that has been delivered,
+   * cancelled or taken into a return is not in it. Searching the list for a specific
+   * order therefore failed exactly when a notification pointed at one — the vendor tapped
+   * "return requested" and landed on "order not found".
+   */
+  async order(orderId: string): Promise<VendorOrder> {
+    return toVendorOrder(await apiFetch<VendorOrderRead>(VENDOR_ENDPOINTS.order(orderId), { revalidate: false }));
+  },
+
   async customers(): Promise<VendorCustomer[]> {
     const rows = await apiFetch<VendorCustomerRead[]>(VENDOR_ENDPOINTS.customers, { revalidate: false });
     return rows.map((c) => ({
