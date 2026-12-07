@@ -107,8 +107,24 @@ export function NotificationItem({
     ? "flex gap-3 border-t border-line px-4 py-4"
     : "flex gap-4 rounded-3xl border border-line bg-surface p-5 sm:items-center sm:px-6";
 
+  // No destination, but still readable. This used to render as a plain article with no
+  // click handler at all, so a notification the backend sent without a route could never
+  // be marked read by tapping it — it sat unread forever and nothing happened when you
+  // tried. Dismissing it is the only action available, so that is what clicking does.
   if (!href) {
-    return <article className={cn(shell, isUnread && !compact && "border-accent/40")}>{body}</article>;
+    if (!isUnread) {
+      return <article className={cn(shell, "text-left")}>{body}</article>;
+    }
+    return (
+      <button
+        type="button"
+        onClick={markOnOpen}
+        aria-label={`Mark as read: ${notification.title}`}
+        className={cn(shell, "press w-full text-left hover:border-foreground", !compact && "border-accent/40")}
+      >
+        {body}
+      </button>
+    );
   }
 
   return (
