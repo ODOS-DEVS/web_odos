@@ -42,6 +42,15 @@ export type Store = {
    * separate flag here that could drift. Carries no detail about how they were verified.
    */
   isVerified: boolean;
+  /**
+   * `unverified | pending | verified` — whether ODOS read this business's
+   * certificate and accepted it. This is what the verified badge now follows.
+   *
+   * `isVerified` above only says the vendor's application was approved, which is
+   * true of every shop a shopper can see, so it distinguished nothing. It is
+   * still on the wire because the live mobile app renders it.
+   */
+  verificationStatus: "unverified" | "pending" | "verified";
 
   /* -- The public face of a service provider -- */
 

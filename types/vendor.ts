@@ -251,6 +251,15 @@ export type SellerProfile = {
   offerings: BusinessOffering[];
   /** The store-level provider review, independent of the shop's own status. */
   providerVerification: "unverified" | "pending" | "verified";
+  /**
+   * Whether ODOS checked this is a registered business: someone read its
+   * business certificate. Not the same question as `providerVerification`
+   * above, which is about the person behind a service.
+   */
+  verificationStatus: "unverified" | "pending" | "verified";
+  verifiedAt: string | null;
+  /** Whether a certificate is on file. Never the document itself. */
+  hasBusinessCertificate: boolean;
   storeName: string;
   slug: string;
   description: string;
@@ -469,6 +478,10 @@ export type VendorStoreProfile = {
   vacationMessage: string | null;
   businessHours: BusinessHours | null;
   audienceSlugs: string[];
+  /** Whether ODOS checked this is a registered business. See `SellerProfile`. */
+  verificationStatus: "unverified" | "pending" | "verified";
+  verifiedAt: string | null;
+  hasBusinessCertificate: boolean;
 };
 
 /**

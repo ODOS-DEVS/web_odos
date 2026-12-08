@@ -135,6 +135,11 @@ type VendorStoreRead = {
   is_on_vacation?: boolean;
   vacation_message?: string | null;
   business_hours?: BusinessHours | null;
+  /** unverified | pending | verified. Whether ODOS checked this is a registered business. */
+  verification_status?: string | null;
+  verified_at?: string | null;
+  /** Whether a certificate is on file — never the document itself. */
+  has_business_certificate?: boolean | null;
 };
 
 type DeliverySettingsRead = {
@@ -234,6 +239,9 @@ export const vendorStoreService = {
       vacationMessage: s.vacation_message ?? null,
       businessHours: s.business_hours ?? null,
       audienceSlugs: s.audience_slugs ?? [],
+      verificationStatus: (s.verification_status ?? "unverified") as VendorStoreProfile["verificationStatus"],
+      verifiedAt: s.verified_at ?? null,
+      hasBusinessCertificate: Boolean(s.has_business_certificate),
     };
   },
 

@@ -271,3 +271,20 @@ export function sellerCenterTarget(status: VendorStatus): { href: string; label:
 export function useSellerCenterTarget() {
   return sellerCenterTarget(useVendorStatus().status);
 }
+
+/**
+ * Submit a business certificate for review.
+ *
+ * Does not grant the badge — the shop moves to "pending" and an admin reads the
+ * document. The store cache is replaced with the server's answer rather than an
+ * optimistic guess, because what the vendor needs to see next is the real state.
+ */
+export function useUploadBusinessCertificate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => vendorService.uploadBusinessCertificate(file),
+    onSuccess: (profile) => {
+      queryClient.setQueryData(queryKeys.vendorStore, profile);
+    },
+  });
+}

@@ -201,6 +201,8 @@ export type StoreRead = {
   delivery_badge?: string | null;
   delivery_fee_from?: number | null;
   is_verified?: boolean;
+  /** unverified | pending | verified — whether ODOS read this business's certificate. */
+  verification_status?: string | null;
   // The provider profile. Optional throughout: a backend that predates these
   // sends none of them, and a shop answers none of them.
   offerings?: string[] | null;

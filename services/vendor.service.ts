@@ -185,6 +185,11 @@ type VendorStoreRead = {
   is_on_vacation?: boolean;
   whatsapp_url?: string | null;
   website_url?: string | null;
+  /** unverified | pending | verified. Whether ODOS checked this is a registered business. */
+  verification_status?: string | null;
+  verified_at?: string | null;
+  /** Whether a certificate is on file — never the document itself. */
+  has_business_certificate?: boolean | null;
 };
 
 type VendorCustomerRead = {
@@ -313,6 +318,11 @@ function toSellerProfile(s: VendorStoreRead): SellerProfile {
     isOnVacation: Boolean(s.is_on_vacation),
     whatsappUrl: s.whatsapp_url ?? null,
     websiteUrl: s.website_url ?? null,
+    // Distinct from `providerVerification` above, which is about the person
+    // behind a service. This is about the business: a certificate someone read.
+    verificationStatus: (s.verification_status ?? "unverified") as SellerProfile["verificationStatus"],
+    verifiedAt: s.verified_at ?? null,
+    hasBusinessCertificate: Boolean(s.has_business_certificate),
   };
 }
 
@@ -571,6 +581,24 @@ export const vendorService = {
   },
 
   /* -- Reads -- */
+
+  /**
+   * Submit a business certificate for review.
+   *
+   * Does not grant the badge — it puts the shop in the queue. The document goes
+   * to private storage server-side; nothing here ever holds a URL to it.
+   */
+  async uploadBusinessCertificate(file: File): Promise<SellerProfile> {
+    const body = new FormData();
+    body.append("certificate", file);
+    return toSellerProfile(
+      await apiFetch<VendorStoreRead>(VENDOR_ENDPOINTS.businessCertificate, {
+        method: "POST",
+        body,
+        revalidate: false,
+      }),
+    );
+  },
 
   async store(): Promise<SellerProfile> {
     return toSellerProfile(await apiFetch<VendorStoreRead>(VENDOR_ENDPOINTS.store, { revalidate: false }));
