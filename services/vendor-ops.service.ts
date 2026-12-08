@@ -311,15 +311,6 @@ export const vendorOpsService = {
     return rows.map(toVendorRefund);
   },
 
-  /** Pay a refund into the shopper's wallet now, rather than waiting out the window. */
-  async settleRefund(refundId: string): Promise<VendorRefund> {
-    return toVendorRefund(
-      await apiFetch<VendorRefundRead>(VENDOR_ENDPOINTS.refundSettle(refundId), { method: "POST" }),
-    );
-  },
-
-  /* -- Returns -- */
-
   async returns(): Promise<VendorReturn[]> {
     const rows = await apiFetch<VendorReturnRead[]>(VENDOR_ENDPOINTS.returns, { revalidate: false });
     return rows.map(toReturn).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
