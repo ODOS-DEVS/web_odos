@@ -63,7 +63,7 @@ export function StoreCard({ store, priority }: { store: Store; priority?: boolea
             >
               {store.name}
             </Link>
-            {store.isVerified && <VerifiedBadge size="sm" />}
+            {store.verificationStatus === "verified" && <VerifiedBadge size="sm" />}
           </h3>
           {store.rating > 0 && (
             <p className="flex shrink-0 items-center gap-1 text-xs min-[360px]:text-sm" aria-label={`Rated ${store.rating.toFixed(1)} out of 5`}>

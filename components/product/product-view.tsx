@@ -125,7 +125,7 @@ export function ProductView({ id }: { id: string }) {
             >
               <Media src={store.logoUrl} name={store.name} sizes="32px" className="size-8 shrink-0 rounded-full" />
               <span className="truncate font-medium">{store.name}</span>
-              {store.isVerified && <VerifiedBadge size="sm" />}
+              {store.verificationStatus === "verified" && <VerifiedBadge size="sm" />}
               {store.rating > 0 && <Rating value={store.rating} />}
             </Link>
           )}

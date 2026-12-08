@@ -8,6 +8,7 @@ import { inputClass } from "@/components/ui/field";
 import { QueryError } from "@/components/ui/query-error";
 import { RegionCitySelect } from "@/components/ui/region-city-select";
 import { StoreLocationFields } from "@/components/vendor/store/store-location-fields";
+import { StoreVerificationCard } from "@/components/vendor/store/verification-card";
 import { PageHeader, Panel, PanelHeader } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
 import { useCategories } from "@/hooks/use-catalog";
@@ -170,6 +171,11 @@ export function StoreProfileView() {
           </a>
         }
       />
+
+      {/* Above the profile fields: an unverified vendor needs the badge and its
+          limits first, and the withdrawal limit especially should not be met as a
+          refusal at the moment they try to take out money they have earned. */}
+      <StoreVerificationCard profile={store} />
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">

@@ -46,7 +46,7 @@ export function StoreHeader({ store }: { store: Store }) {
                 orphaning onto its own line on a narrow screen. */}
             <h1 className="max-w-full text-xl leading-tight font-semibold min-[360px]:text-2xl min-[400px]:text-3xl sm:text-4xl">
               {store.name}
-              {store.isVerified && <VerifiedBadge size="lg" className="ml-1.5" />}
+              {store.verificationStatus === "verified" && <VerifiedBadge size="lg" className="ml-1.5" />}
             </h1>
             <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-1 text-xs font-semibold min-[400px]:px-2.5 min-[400px]:text-sm">
               <Star className="size-3.5 fill-current text-warning" aria-hidden />
@@ -54,7 +54,7 @@ export function StoreHeader({ store }: { store: Store }) {
             </span>
           </div>
           <p className="mt-1 text-[13px] leading-5 text-muted min-[400px]:text-base sm:text-lg">{[store.category, place].filter(Boolean).join(" · ")}</p>
-          {store.isVerified && <VerifiedNote className="mt-2.5" />}
+          {store.verificationStatus === "verified" && <VerifiedNote className="mt-2.5" />}
         </div>
 
         {/* In-app chat stays available even when the vendor has not published external contact details. */}

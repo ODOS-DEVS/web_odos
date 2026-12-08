@@ -93,6 +93,7 @@ export function toStore(s: StoreRead): Store {
     vacationMessage: s.vacation_message ?? null,
     marketSlug: s.market_slug ?? null,
     isVerified: Boolean(s.is_verified),
+    verificationStatus: (s.verification_status ?? "unverified") as Store["verificationStatus"],
     // Null means a store written before business types existed, which was a
     // shop. An empty list would mean "trades in nothing", which is different.
     offerings: normaliseOfferings(s.offerings),

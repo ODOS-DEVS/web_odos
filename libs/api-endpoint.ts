@@ -309,6 +309,8 @@ export const VENDOR_ENDPOINTS = {
    */
   applicationCategories: "/vendor/applications/categories",
   store: "/vendor/store",
+  /** Submit a business certificate for review. Multipart; the document is stored privately. */
+  businessCertificate: "/vendor/store/certificate",
   /** Headline business counters in one call — order counts by status, stock health, balances. */
   dashboard: "/vendor/dashboard",
   /** `period` is validated server-side and must be exactly "7d", "30d" or "90d". */

@@ -27,7 +27,7 @@ export function SavedStoreCard({
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-sm font-semibold">{store.name}</span>
-            {store.isVerified && <VerifiedBadge size="sm" />}
+            {store.verificationStatus === "verified" && <VerifiedBadge size="sm" />}
           </span>
           {store.category && <span className="mt-0.5 block truncate text-xs text-muted">{store.category}</span>}
           <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
