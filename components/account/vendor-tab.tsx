@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, ImagePlus, Layers, Store, Wrench, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileUp, ImagePlus, Layers, Store, Wrench, X } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
@@ -332,6 +332,8 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
 
   // The one identity detail ODOS verifies a vendor against. Held in the printed format.
   const [ghanaCardNumber, setGhanaCardNumber] = useState("");
+  const [businessRegistrationNumber, setBusinessRegistrationNumber] = useState("");
+  const [businessCertificate, setBusinessCertificate] = useState<File | null>(null);
 
   const [locationInput, setLocationInput] = useState("");
   // Optional throughout: a remote-only provider, or anyone the geocoder
@@ -409,6 +411,8 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         storeLongitude: storePin?.longitude ?? null,
         marketId: sellsProducts ? preferredMarket : null,
         ghanaCardNumber,
+        businessRegistrationNumber,
+        businessCertificate,
         logo: logo?.file ?? null,
         banner: banner?.file ?? null,
         shopPhoto: sellsProducts ? (shopPhoto?.file ?? null) : null,
@@ -597,6 +601,72 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
           </p>
         </div>
         <GhanaCardField value={ghanaCardNumber} onChange={setGhanaCardNumber} />
+
+        <Field
+          label="Business registration number"
+          id="businessRegistrationNumber"
+          name="businessRegistrationNumber"
+          placeholder="e.g. CS123456789"
+          autoComplete="off"
+          maxLength={120}
+          value={businessRegistrationNumber}
+          onChange={(e) => setBusinessRegistrationNumber(e.target.value.toUpperCase())}
+          hint="Optional. Leave it blank if you are not registered."
+        />
+
+        {/* The evidence behind the number above. Optional at this stage, and the
+            copy says what it buys rather than implying it is required: plenty of
+            real traders in Ghana are unregistered, and the API accepts an
+            application without one. */}
+        <div>
+          <p className="text-sm font-medium">Business certificate</p>
+          <p className="mt-0.5 text-xs text-muted">
+            Optional, and only ODOS sees it. Supplying it is what lets us verify your shop, which
+            earns the verified badge and lifts the limits on new shops.
+          </p>
+          <label
+            htmlFor="businessCertificate"
+            className="press mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line p-4 hover:border-foreground"
+          >
+            <FileUp className="size-5 shrink-0 text-muted" aria-hidden />
+            <span className="min-w-0 flex-1 text-sm">
+              {businessCertificate ? (
+                <span className="block truncate font-medium">{businessCertificate.name}</span>
+              ) : (
+                <span className="text-muted">Choose a file — PDF, JPG, PNG or WEBP, up to 10MB</span>
+              )}
+            </span>
+            {businessCertificate ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setBusinessCertificate(null);
+                }}
+                className="press shrink-0 text-xs font-medium text-muted underline-offset-4 hover:underline"
+              >
+                Remove
+              </button>
+            ) : null}
+          </label>
+          <input
+            id="businessCertificate"
+            name="businessCertificate"
+            type="file"
+            accept=".pdf,image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0] ?? null;
+              // Checked here as well as server-side, so a slow upload is not how
+              // someone discovers the file was always too big.
+              if (file && file.size > 10 * 1024 * 1024) {
+                toast.error(`That file is ${(file.size / 1024 / 1024).toFixed(1)}MB. The limit is 10MB.`);
+                return;
+              }
+              setBusinessCertificate(file);
+            }}
+          />
+        </div>
       </div>
 
       {offersServices && (

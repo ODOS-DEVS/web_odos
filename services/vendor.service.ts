@@ -390,6 +390,15 @@ export type VendorApplicationInput = {
   hasPhysicalPremises?: boolean | null;
   /** Photographs of finished work — a provider's shop front. */
   portfolio?: File[];
+  /** Optional. The registered number; the certificate below is the evidence. */
+  businessRegistrationNumber?: string;
+  /**
+   * The business certificate itself, read by a reviewer before they decide.
+   *
+   * Stored privately server-side and never given a public URL, so nothing here
+   * ever holds a link to it.
+   */
+  businessCertificate?: File | null;
 };
 
 /**
@@ -555,6 +564,14 @@ export const vendorService = {
     if (input.marketId) form.append("market_id", input.marketId);
     if (input.whatsappNumber?.trim()) form.append("whatsapp_number", input.whatsappNumber.trim());
     form.append("ghana_card_number", input.ghanaCardNumber.trim());
+    // Both optional, and omitted rather than sent blank: the API treats an
+    // absent certificate as absent, and plenty of real traders are unregistered.
+    if (input.businessRegistrationNumber?.trim()) {
+      form.append("business_registration_number", input.businessRegistrationNumber.trim());
+    }
+    if (input.businessCertificate) {
+      form.append("business_certificate", input.businessCertificate);
+    }
     // The service half. Areas and qualifications go newline-separated, not
     // comma: both routinely contain commas ("Accra, Greater Accra", "Certified
     // electrician, GhIE") and splitting on one would cut a real answer in two.
