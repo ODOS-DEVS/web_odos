@@ -819,6 +819,9 @@ export function VendorTab() {
         ? "rejected"
         : "none";
   const status: ApplicationStatus = submitted ? "pending" : baseStatus;
+  // Cleared server-side the moment an application is resubmitted, so this is
+  // never the reason some earlier attempt was turned down.
+  const rejectionReason = user?.vendor_rejection_reason?.trim() || null;
 
   return (
     <div className="space-y-5">
@@ -830,16 +833,16 @@ export function VendorTab() {
           <p className="font-semibold">Become a Vendor</p>
           <p className="mt-0.5 text-sm text-muted">Apply once and manage your store from the same ODOS account after approval.</p>
         </div>
-        {status === "none" && (
+        {status === "none" || status === "rejected" ? (
           <button
             type="button"
             onClick={() => setApplying(true)}
             className="press flex shrink-0 items-center gap-1 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-foreground"
           >
-            Apply
+            {status === "rejected" ? "Apply again" : "Apply"}
             <ChevronRight className="size-4" aria-hidden />
           </button>
-        )}
+        ) : null}
         {status === "approved" && (
           <Link
             href="/seller"
@@ -855,6 +858,20 @@ export function VendorTab() {
           </Badge>
         ) : null}
       </div>
+
+      {status === "rejected" && !applying ? (
+        <div className="rounded-2xl border border-warning/40 bg-warning-soft/30 p-5 sm:p-6">
+          <p className="text-sm font-semibold">What needs changing</p>
+          <p className="mt-1.5 text-sm text-muted">
+            {rejectionReason ??
+              "Our team asked for changes but didn’t leave a note — write to us and we’ll tell you exactly what we need."}
+          </p>
+          <p className="mt-3 text-xs text-muted">
+            Applying again reopens the form with your answers still in it, so you only need to
+            change what’s mentioned here.
+          </p>
+        </div>
+      ) : null}
 
       {applying && (
         <VendorApplicationForm
