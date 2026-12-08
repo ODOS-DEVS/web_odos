@@ -40,7 +40,86 @@ const formatGhanaCard = (value: string): string => {
   return `GHA-${digits.slice(0, 9)}-${digits.slice(9)}`;
 };
 
+/** What the input shows: the digits, with the check-digit hyphen once there is one. */
+const visibleGhanaCardDigits = (value: string): string => {
+  const digits = ghanaCardDigits(value);
+  if (digits.length <= 9) return digits;
+  return `${digits.slice(0, 9)}-${digits.slice(9)}`;
+};
+
 const isCompleteGhanaCard = (value: string) => ghanaCardDigits(value).length === GHANA_CARD_DIGITS;
+
+/**
+ * The ten digits of a Ghana Card, with the fixed parts already on screen.
+ *
+ * The field used to take the whole string and strip anything that was not a
+ * digit. The placeholder read `GHA-123456789-0`, so people typed G, then H,
+ * then A — and nothing appeared, because none of them are digits. The field
+ * looked broken until you happened to press a number, and more than one person
+ * reported it as dead.
+ *
+ * Now `GHA-` sits in the field as a label rather than something to type, the
+ * middle hyphen appears on its own after nine digits, and the only thing anyone
+ * enters is the number printed on the card. Paste still works: a pasted
+ * `GHA-123456789-0` keeps its digits and drops the rest.
+ */
+function GhanaCardField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const digits = ghanaCardDigits(value);
+  const incomplete = digits.length > 0 && digits.length < GHANA_CARD_DIGITS;
+
+  return (
+    <div>
+      <div className="mb-1.5 flex items-baseline justify-between gap-3">
+        <label htmlFor="ghanaCardNumber" className="text-sm font-medium">
+          Ghana Card number *
+        </label>
+        <span className="text-xs text-muted">as printed on your card</span>
+      </div>
+
+      <div
+        className={cn(
+          "flex h-12 w-full items-center rounded-xl border bg-surface transition-colors duration-150",
+          "focus-within:border-foreground hover:border-foreground/40",
+          incomplete ? "border-danger focus-within:border-danger" : "border-line",
+        )}
+      >
+        <span className="select-none pl-4 pr-1 text-base text-muted tabular-nums sm:text-sm" aria-hidden>
+          GHA-
+        </span>
+        <input
+          id="ghanaCardNumber"
+          name="ghanaCardNumber"
+          inputMode="numeric"
+          autoComplete="off"
+          required
+          // Nine digits, the hyphen, then the check digit — 11 characters on screen.
+          maxLength={GHANA_CARD_DIGITS + 1}
+          aria-invalid={incomplete ? true : undefined}
+          aria-describedby={incomplete ? "ghanaCardNumber-error" : undefined}
+          placeholder="123456789-0"
+          className="h-full min-w-0 flex-1 bg-transparent pr-4 text-base tabular-nums outline-none placeholder:text-muted/70 sm:text-sm"
+          value={visibleGhanaCardDigits(value)}
+          onChange={(e) => onChange(formatGhanaCard(e.target.value))}
+        />
+      </div>
+
+      {incomplete && (
+        <p id="ghanaCardNumber-error" role="alert" className="mt-1.5 text-xs text-danger">
+          {GHANA_CARD_DIGITS - digits.length} more{" "}
+          {GHANA_CARD_DIGITS - digits.length === 1 ? "digit" : "digits"} to go — a Ghana Card
+          number has ten.
+        </p>
+      )}
+    </div>
+  );
+}
+
 
 /**
  * The three ways to trade on ODOS, in the applicant's words.
@@ -528,22 +607,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
             ask for a photo of your card.
           </p>
         </div>
-        <Field
-          id="ghanaCardNumber"
-          label="Ghana Card number *"
-          placeholder="GHA-123456789-0"
-          hint={<span className="text-muted">as printed on your card</span>}
-          inputMode="numeric"
-          autoComplete="off"
-          required
-          value={ghanaCardNumber}
-          onChange={(e) => setGhanaCardNumber(formatGhanaCard(e.target.value))}
-          error={
-            ghanaCardNumber && !isCompleteGhanaCard(ghanaCardNumber)
-              ? "A Ghana Card number has ten digits, like GHA-123456789-0."
-              : undefined
-          }
-        />
+        <GhanaCardField value={ghanaCardNumber} onChange={setGhanaCardNumber} />
       </div>
 
       {offersServices && (
