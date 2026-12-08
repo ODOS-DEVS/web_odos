@@ -55,6 +55,7 @@ export const queryKeys = {
   addresses: ["account", "addresses"] as const,
   paymentMethods: ["account", "payment-methods"] as const,
   myVendorApplication: ["vendor", "application", "me"] as const,
+  vendorApplicationCategories: ["vendor", "application", "categories"] as const,
   vendorStore: ["vendor", "store"] as const,
   vendorProducts: ["vendor", "products"] as const,
   vendorOrders: ["vendor", "orders"] as const,
@@ -347,6 +348,14 @@ export const vendorQueries = {
       queryKey: queryKeys.vendorDashboard,
       queryFn: () => vendorService.dashboard(),
       staleTime: 30_000,
+    }),
+  applicationCategories: () =>
+    queryOptions({
+      queryKey: queryKeys.vendorApplicationCategories,
+      queryFn: () => vendorService.applicationCategories(),
+      // The taxonomy only changes when an admin edits it, which is rare; the
+      // form is read far more often than that.
+      staleTime: 300_000,
     }),
   myApplication: () =>
     queryOptions({

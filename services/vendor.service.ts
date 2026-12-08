@@ -397,6 +397,23 @@ export type VendorApplication = {
   createdAt: string;
 };
 
+/** Wire shape of `/vendor/applications/categories`. */
+type BusinessCategoryRead = {
+  slug: string;
+  title: string;
+  subtitle: string;
+  is_active: boolean;
+};
+
+/** A category the application form can offer. */
+export type BusinessCategory = {
+  slug: string;
+  title: string;
+  subtitle: string;
+  /** `false` means an admin has switched it off; approval reopens it. */
+  isActive: boolean;
+};
+
 type VendorApplicationRead = {
   id: string;
   status: string;
@@ -466,6 +483,27 @@ const asLines = (values: string[]) => values.join("\n");
 
 export const vendorService = {
   /* -- Application -- */
+
+  /**
+   * What the applicant may say they sell.
+   *
+   * The form used to carry eight labels of its own -- "Electronics", "Home &
+   * Living" -- that matched no category in the catalogue, so a vendor was filed
+   * under a heading no shopper could browse to. These come from the taxonomy
+   * itself, including the categories an admin has switched off: a dormant one is
+   * exactly the aisle a new shop might reopen, and approval switches it on.
+   */
+  async applicationCategories(): Promise<BusinessCategory[]> {
+    const rows = await apiFetch<BusinessCategoryRead[]>(VENDOR_ENDPOINTS.applicationCategories, {
+      revalidate: false,
+    });
+    return (rows ?? []).map((row) => ({
+      slug: row.slug,
+      title: row.title,
+      subtitle: row.subtitle,
+      isActive: row.is_active,
+    }));
+  },
 
   async myApplication(): Promise<VendorApplication | null> {
     const row = await apiFetch<VendorApplicationRead | null>(VENDOR_ENDPOINTS.myApplication, { revalidate: false });

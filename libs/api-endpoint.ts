@@ -303,6 +303,11 @@ export const SAVED_STORE_ENDPOINTS = {
 export const VENDOR_ENDPOINTS = {
   applications: "/vendor/applications",
   myApplication: "/vendor/applications/me",
+  /**
+   * The categories the application form offers. Wider than
+   * `/catalog/categories`, which hides the rows an admin has switched off.
+   */
+  applicationCategories: "/vendor/applications/categories",
   store: "/vendor/store",
   /** Headline business counters in one call — order counts by status, stock health, balances. */
   dashboard: "/vendor/dashboard",

@@ -11,6 +11,17 @@ export function useMyVendorApplication() {
   return useQuery({ ...vendorQueries.myApplication(), enabled: Boolean(session) });
 }
 
+/**
+ * The categories the application form may offer.
+ *
+ * Signed in rather than public: which categories an admin has switched off is
+ * operational detail a shopper has no reason to see.
+ */
+export function useBusinessCategories() {
+  const session = useSession();
+  return useQuery({ ...vendorQueries.applicationCategories(), enabled: Boolean(session) });
+}
+
 export function useApplyAsVendor() {
   const queryClient = useQueryClient();
   return useMutation({

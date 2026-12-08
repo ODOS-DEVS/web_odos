@@ -15,6 +15,7 @@ import { cn } from "@/libs/cn";
 import { useMarkets } from "@/hooks/use-catalog";
 import { useApplyAsVendor } from "@/hooks/use-vendor-application";
 import { ChipListInput } from "@/components/ui/chip-list-input";
+import { BusinessCategorySelect } from "@/components/account/business-category-select";
 import { ServiceCategoryPicker } from "@/components/account/service-category-picker";
 import { LocationPicker, type PickedLocation } from "@/components/ui/location-picker";
 import type { BusinessOffering } from "@/services/vendor.service";
@@ -154,17 +155,6 @@ const BUSINESS_TYPES = [
     description: "I sell products and offer services from the same business.",
     examples: "A salon selling products and styling hair; a shop that also repairs",
   },
-] as const;
-
-const BUSINESS_CATEGORIES = [
-  "Fashion & Accessories",
-  "Beauty & Personal Care",
-  "Electronics",
-  "Home & Living",
-  "Food & Grocery",
-  "Sports & Fitness",
-  "Kids & Family",
-  "General Merchandising",
 ] as const;
 
 /**
@@ -329,7 +319,9 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
 
   const [offerings, setOfferings] = useState<BusinessOffering[]>(["products"]);
   const [businessName, setBusinessName] = useState("");
-  const [businessCategory, setBusinessCategory] = useState<(typeof BUSINESS_CATEGORIES)[number] | null>(null);
+  // A category slug from the catalogue. The API resolves it to the title that
+  // admin screens and `stores.category` read.
+  const [businessCategory, setBusinessCategory] = useState<string | null>(null);
   const [businessDescription, setBusinessDescription] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
 
@@ -520,13 +512,10 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         {sellsProducts && (
           <div>
             <p className="mb-1.5 text-sm font-medium">Business Category *</p>
-            <div className="flex flex-wrap gap-2">
-              {BUSINESS_CATEGORIES.map((category) => (
-                <TogglePill key={category} selected={businessCategory === category} onClick={() => setBusinessCategory(category)}>
-                  {category}
-                </TogglePill>
-              ))}
-            </div>
+            <BusinessCategorySelect value={businessCategory} onChange={setBusinessCategory} required />
+            <p className="mt-1.5 text-xs text-muted">
+              Where shoppers will find your shop when they browse.
+            </p>
           </div>
         )}
         <div>
