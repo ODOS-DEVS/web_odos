@@ -154,7 +154,11 @@ function CheckoutForm() {
         onSuccess: ({ order: placed, message }) => {
           clear();
           toast.success(message || "Order placed");
-          router.push(`/orders/${placed.id}`);
+          // The result screen, not the order page. Jumping straight to the
+          // order showed a receipt for something the shopper never watched
+          // happen -- "all I see is I have bought it". There it sees the same
+          // chain as a card payment, with the seller's step still open.
+          router.push(`/checkout/success?order=${encodeURIComponent(placed.id)}`);
         },
         onError: failed,
       });

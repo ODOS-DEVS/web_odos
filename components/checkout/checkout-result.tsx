@@ -18,13 +18,28 @@ import {
 } from "@/libs/pending-payment";
 import { closePaymentWindow } from "@/libs/payment-window";
 import { formatMoney } from "@/libs/format";
-import { paymentQueries } from "@/services/queries";
+import { orderQueries, paymentQueries } from "@/services/queries";
+import { PurchaseProgress } from "@/components/checkout/purchase-progress";
+import { purchaseStepsForOrder } from "@/libs/purchase-progress";
 
 /**
  * Where the hosted payment page sends the shopper back. It asks the API whether the payment really
  * went through (never trusting the redirect alone), and only then empties the cart.
  */
-export function CheckoutResult({ reference: referenceFromUrl }: { reference?: string }) {
+export function CheckoutResult({
+  reference: referenceFromUrl,
+  orderId: settledOrderId,
+}: {
+  reference?: string;
+  /**
+   * A wallet purchase, which settled server-side and has no provider reference.
+   *
+   * There is nothing to verify, so the order itself is read instead. It still
+   * shows the same chain of custody: the payment is already confirmed by the
+   * time this renders, so two steps are ticked and the seller's is open.
+   */
+  orderId?: string;
+}) {
   const { clear } = useCart();
   const router = useRouter();
   const cancelOrder = useCancelOrder();
@@ -56,6 +71,16 @@ export function CheckoutResult({ reference: referenceFromUrl }: { reference?: st
   );
 
   const verification = useQuery({ ...paymentQueries.verify(reference ?? ""), enabled: Boolean(reference) });
+
+  // Only one of the two ever runs: a reference means a provider payment to
+  // verify, an order id means one already settled from the wallet.
+  const settledOrder = useQuery({
+    ...orderQueries.detail(settledOrderId ?? ""),
+    enabled: Boolean(settledOrderId) && !reference,
+    // The seller's acceptance lands within minutes, and this is the screen
+    // someone is watching while it does.
+    refetchInterval: 15_000,
+  });
 
   const paid = verification.data?.paid;
   useEffect(() => {
@@ -94,7 +119,43 @@ export function CheckoutResult({ reference: referenceFromUrl }: { reference?: st
   );
 
   let body;
-  if (!reference && !hydrated) {
+  // A wallet purchase: already paid, nothing to confirm. It still gets the
+  // chain rather than a bare receipt, because the seller's step is open and
+  // that is the thing the shopper is actually waiting on next.
+  if (settledOrderId && !reference) {
+    const order = settledOrder.data;
+    body = order ? (
+      <>
+        <span className="rise-in grid size-20 place-items-center rounded-full bg-success-soft">
+          <CheckCircle2 className="size-10 text-success" aria-hidden />
+        </span>
+        <h1 className="rise-in mt-6 text-3xl font-semibold sm:text-4xl">Thank you, your order is in</h1>
+        <p className="rise-in mt-3 max-w-md text-muted">
+          Order <span className="font-medium text-foreground">{order.number}</span> ·{" "}
+          {formatMoney(order.total)}, paid from your ODOS wallet. Each vendor will confirm and
+          pack their part, and you can follow every package separately.
+        </p>
+        <div className="rise-in mt-8 flex w-full justify-center">
+          <PurchaseProgress steps={purchaseStepsForOrder(order)} />
+        </div>
+      </>
+    ) : settledOrder.isError ? (
+      <>
+        <AlertTriangle className="size-10 text-warning" aria-hidden />
+        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">We couldn’t load your order</h1>
+        <p className="mt-3 max-w-md text-muted">
+          Your payment went through. The order is in your orders list — this page just couldn’t
+          fetch it.
+        </p>
+      </>
+    ) : (
+      <>
+        <Loader2 className="size-10 animate-spin text-muted" aria-hidden />
+        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Finishing your order…</h1>
+        <p className="mt-3 max-w-md text-muted">One moment.</p>
+      </>
+    );
+  } else if (!reference && !hydrated) {
     body = (
       <>
         <Loader2 className="size-10 animate-spin text-muted" aria-hidden />
@@ -144,6 +205,12 @@ export function CheckoutResult({ reference: referenceFromUrl }: { reference?: st
           Order <span className="font-medium text-foreground">{order.number}</span> · {formatMoney(order.total)}. Each vendor will confirm and pack
           their part, and you can follow every package separately.
         </p>
+        {/* Kept on screen after success rather than swapped for a tick. The
+            seller's step is still open here, and showing it is how someone
+            learns the sequence continues instead of ending at payment. */}
+        <div className="rise-in mt-8 flex w-full justify-center">
+          <PurchaseProgress steps={purchaseStepsForOrder(order)} />
+        </div>
       </>
     );
   } else if (verification.data.pending) {
@@ -155,6 +222,9 @@ export function CheckoutResult({ reference: referenceFromUrl }: { reference?: st
           Approve the prompt on your phone to finish paying. This page updates itself the moment it
           comes through — you don’t need to do anything else here.
         </p>
+        <div className="mt-8 flex w-full justify-center">
+          <PurchaseProgress steps={purchaseStepsForOrder(verification.data.order)} />
+        </div>
       </>
     );
   } else {
@@ -163,6 +233,12 @@ export function CheckoutResult({ reference: referenceFromUrl }: { reference?: st
         <AlertTriangle className="size-10 text-warning" aria-hidden />
         <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Payment not completed</h1>
         <p className="mt-3 max-w-md text-muted">{verification.data.message || "Your payment didn’t go through, and you haven’t been charged."}</p>
+        {/* `failed` so the open steps read as stopped rather than spinning. A
+            step that still looks in progress on a dead payment is the one
+            thing here that would actively mislead. */}
+        <div className="mt-8 flex w-full justify-center">
+          <PurchaseProgress steps={purchaseStepsForOrder(verification.data.order)} failed />
+        </div>
       </>
     );
   }
