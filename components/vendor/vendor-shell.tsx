@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { VendorDelayedOrdersBanner } from "@/components/vendor/vendor-delayed-orders-banner";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeftRight, LockKeyhole, Menu, PanelsTopLeft, Store, X } from "lucide-react";
@@ -182,6 +183,9 @@ export function VendorShell({ children }: { children: ReactNode }) {
         </header>
 
         <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {/* Above the page, not inside it: an order waiting on this vendor matters
+              whichever screen they happen to be on. */}
+          <VendorDelayedOrdersBanner />
           {children}
         </main>
       </div>
