@@ -17,7 +17,7 @@ import { Container } from "@/components/ui/container";
 import { QueryError } from "@/components/ui/query-error";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { useCategories, useDealProducts, useProducts, useStores } from "@/hooks/use-catalog";
-import { HOME_PRODUCT_QUERY, newestFirst } from "@/libs/catalog";
+import { HOME_FLASH_QUERY, HOME_PRODUCT_QUERY, newestFirst } from "@/libs/catalog";
 
 /** Home page content. Every section reads from the query cache the server prefetched, and hides itself when empty. */
 export function HomeSections() {
@@ -26,11 +26,15 @@ export function HomeSections() {
   // Must match the server prefetch exactly; a different key is a cache miss
   // and the whole catalogue gets fetched again on the client.
   const products = useProducts(HOME_PRODUCT_QUERY);
+  const flashProducts = useProducts(HOME_FLASH_QUERY);
   const deals = useDealProducts();
 
   const storeMap = new Map((stores.data ?? []).map((s) => [s.id, s]));
   const all = products.data ?? [];
-  const flash = deals.data?.length ? deals.data : all.filter((p) => p.tags.includes("flash"));
+  // Deals first, then the flash placement asked for directly. Neither depends
+  // on what happens to be inside `all`, which is a bounded slice for the rows
+  // that want recent products.
+  const flash = deals.data?.length ? deals.data : (flashProducts.data ?? []);
   const hasEndDate = flash.some((p) => p.flashSale?.endsAt);
   const popular = all.filter((p) => p.tags.includes("popular"));
   const newest = newestFirst(all).slice(0, 4);
