@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BadgeCheck, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,8 +19,27 @@ const message = (error: unknown, fallback: string) =>
  * The account's phone can only be set by verifying it — `PATCH /auth/me` rejects an unverified
  * number outright — so this owns the field rather than the surrounding profile form.
  */
-export function PhoneVerification({ phone, onPhoneChange }: { phone: string; onPhoneChange: (phone: string) => void }) {
+export function PhoneVerification({
+  phone,
+  onPhoneChange,
+  onVerifiedChange,
+}: {
+  phone: string;
+  onPhoneChange: (phone: string) => void;
+  /**
+   * Whether the number on screen is verified, reported up as it changes.
+   *
+   * The sign-up step above this needed it to stop offering "Skip for now" to
+   * someone who had just verified, and reading it from a second copy of the
+   * hook would have meant two sources for one answer.
+   */
+  onVerifiedChange?: (verified: boolean) => void;
+}) {
   const { validationError, isVerified, codeSent, canResendIn, sendCode, verify } = usePhoneVerification(phone);
+
+  useEffect(() => {
+    onVerifiedChange?.(isVerified);
+  }, [isVerified, onVerifiedChange]);
   const [code, setCode] = useState("");
 
   const onSend = () =>

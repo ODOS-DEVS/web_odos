@@ -52,7 +52,6 @@ export type UserRead = {
   created_at: string;
   updated_at: string;
   /** Not yet on the backend — mock-only until the API adds them, so treat as possibly absent. */
-  other_names?: string | null;
   social_sharing_enabled?: boolean;
 };
 
@@ -78,7 +77,6 @@ export type UserUpdate = {
   personalization_enabled?: boolean | null;
   analytics_enabled?: boolean | null;
   /** Not yet on the backend — mock-only until the API adds them. */
-  other_names?: string | null;
   social_sharing_enabled?: boolean | null;
 };
 
