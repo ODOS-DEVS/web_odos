@@ -17,7 +17,7 @@ import { Price } from "@/components/ui/price";
 import { QueryError } from "@/components/ui/query-error";
 import { Rating } from "@/components/ui/rating";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { relatedProducts } from "@/libs/catalog";
+import { relatedFallbackQuery, relatedProducts } from "@/libs/catalog";
 import { discountPercent } from "@/libs/format";
 import type { Product } from "@/types/catalog";
 import { useProduct, useProductReviews, useProducts, useSimilarProducts, useStoreMap } from "@/hooks/use-catalog";
@@ -73,7 +73,15 @@ function ProductDescription({ description }: { description: string }) {
 export function ProductView({ id }: { id: string }) {
   const product = useProduct(id);
   const reviews = useProductReviews(id);
-  const all = useProducts();
+  // Same key as the server prefetch. A bare useProducts() here would miss that
+  // cache and pull the whole catalogue down again on the client -- paying the
+  // cost twice to show four related items.
+  //
+  // Derived from the query rather than from `p`, which is only narrowed below
+  // the early returns and cannot be read from a hook. The product is hydrated
+  // from the server render, so `product.data` is already set on the first
+  // client render and the key matches the prefetch straight away.
+  const all = useProducts(relatedFallbackQuery(product.data ?? {}));
   // Feeds the `recently_viewed` home-feed section and the recommendation model. Without this the
   // website consumes a browsing history it never writes to.
   useRecordProductView(id, product.data?.categoryName);
