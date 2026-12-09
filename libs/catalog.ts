@@ -1,4 +1,26 @@
 /**
+ * What the home page asks the catalogue for.
+ *
+ * It used to ask for everything. All 190 products were fetched, dehydrated into
+ * the HTML and shipped on every visit -- 433KB of a 753KB document -- so that
+ * the page could render 25 cards and client-side filter the rest.
+ *
+ * `max_age_days` is not a filter here so much as a sort: the default listing is
+ * ordered by `sort_order, title`, so a plain `limit` would have made "New
+ * arrivals" the newest of the alphabetically-first few. With an age window the
+ * API orders by `created_at desc`, which is the order this page actually wants.
+ * 90 is the endpoint's own ceiling.
+ *
+ * One consequence worth naming: the client-side `popular` and `flash` fallbacks
+ * now look within this window rather than the whole catalogue. Both are empty
+ * today -- one product in the entire catalogue carries a placement tag -- and
+ * the `popular` section is already guarded against rendering empty. If ODOS
+ * starts tagging products, those sections should ask the API for
+ * `?section=popular` rather than filtering a list client-side.
+ */
+export const HOME_PRODUCT_QUERY = { max_age_days: 90, limit: 48 } as const;
+
+/**
  * Pure helpers over catalogue data already fetched through TanStack Query. No data access lives here:
  * services fetch, hooks cache, and these functions filter/sort/lookup in memory.
  */
