@@ -58,14 +58,55 @@ wasting a render of each.
 
 Shipped: web_odos#37.
 
+## HIGH — `/` prefetched the whole catalogue to render 25 cards
+
+**Root cause.** The home page warmed `catalogQueries.products()` with no bound.
+All 190 products were fetched, dehydrated into the HTML and shipped on every
+visit so the page could filter them client-side.
+
+| | Before | After | Change |
+|---|---:|---:|---:|
+| Page HTML | 752,640 B | 486,437 B | **−35%** |
+| Flight payload | 433,106 B | 162,553 B | −62% |
+| Product records serialised | 203 | 61 | −70% |
+
+**The bound is a sort as much as a filter.** The default listing is ordered by
+`sort_order, title`, so a plain `limit` would have made "New arrivals" the
+newest of the *alphabetically first* few. An age window makes the API order by
+`created_at desc`. 90 days is the endpoint's own ceiling.
+
+Shipped: web_odos#39.
+
+### A regression I introduced, and caught
+
+Bounding the query made the **"Best deals" section disappear**. Not the age
+window — the one flash-tagged product in the catalogue is well inside it — but
+the `limit`: it is not among the 48 most recent, so filtering that slice for
+the tag found nothing.
+
+The lesson is the general one. A section that finds its subject by filtering
+an unrelated page's slice works only while that slice happens to be the whole
+catalogue, and would have broken again the next time anyone touched the bound.
+The flash placement is now asked for directly.
+
+Caught by diffing the rendered section headings before and after. The build
+was perfectly happy either way, which is the point: **compiling is not
+evidence**.
+
+Shipped: web_odos#40. Verified — all six home sections present, matching the
+original render.
+
 ## Still open
 
 - **`/products` is still 616 KB.** The remaining weight is the dehydrated query
   cache: all 190 products are prefetched so filtering can run client-side.
   Moving filtering server-side would cut this again, but it changes how filters
   behave and needs its own change.
-- **`/` at 753 KB and `/market` at 673 KB** have the same shape of problem and
-  have not been fixed.
+- **`/market`** measured 673 KB in the first sweep and 191 KB on re-measure;
+  the earlier figure is unexplained and needs a stable reading before any work.
+- **`/` is still 486 KB.** The remaining flight payload is 61 product records
+  plus stores, categories, campaigns and the feed. Further cuts mean moving the
+  home sections to purpose-built endpoints rather than slicing a product list.
 - **The image ladder is still ten widths.** Constraining `deviceSizes` /
   `imageSizes` in `next.config.ts` would trim every image-bearing page, but
   hero, banner and gallery images legitimately need the large end, so it needs
