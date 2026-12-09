@@ -20,12 +20,37 @@ export const cartSubtotal = (lines: CartLine[]) =>
 export const maxQuantity = (line: CartLine) => Math.max(1, Math.min(line.stock || MAX_LINE_QUANTITY, MAX_LINE_QUANTITY));
 
 /** Groups lines by vendor. Each group is delivered (and paid out) separately. */
-export function groupLines(lines: CartLine[], stores: Map<string, Store>): CartGroup[] {
+export function groupLines(
+  lines: CartLine[],
+  stores: Map<string, Store>,
+  { storesLoaded = false }: { storesLoaded?: boolean } = {},
+): CartGroup[] {
   const groups = new Map<string, CartGroup>();
   for (const line of lines) {
     const id = line.storeId ?? "unknown";
     const store = line.storeId ? stores.get(line.storeId) : undefined;
-    const group = groups.get(id) ?? { storeId: line.storeId, store, name: store?.name ?? "Vendor", lines: [], subtotal: 0 };
+    /**
+     * The shop is gone: suspended, closed, or on holiday.
+     *
+     * `/catalog/stores` only lists shops that can sell, so a line whose store
+     * is not in that map is a line nobody can fulfil. A cart is a local
+     * snapshot -- price and stock are whatever they were when the item was
+     * added -- so this was invisible until checkout refused the order, after
+     * the shopper had entered an address and picked a payment method.
+     *
+     * Only trusted once the store list has actually arrived. Before that every
+     * line looks unresolvable, and flagging them would condemn a healthy cart
+     * for the duration of a page load.
+     */
+    const unavailable = storesLoaded && Boolean(line.storeId) && !store;
+    const group = groups.get(id) ?? {
+      storeId: line.storeId,
+      store,
+      name: store?.name ?? "Vendor",
+      lines: [],
+      subtotal: 0,
+      unavailable,
+    };
     group.lines.push(line);
     group.subtotal += line.price * line.quantity;
     groups.set(id, group);

@@ -36,4 +36,9 @@ export type CartGroup = {
   name: string;
   lines: CartLine[];
   subtotal: number;
+  /**
+   * Nothing in this group can be ordered: its shop is not sellable.
+   * False while the store list is still loading.
+   */
+  unavailable: boolean;
 };
