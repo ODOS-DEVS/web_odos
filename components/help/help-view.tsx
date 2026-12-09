@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, FileText, Mail, MessageSquare, Phone, Search, ShieldCheck } from "lucide-react";
+import { ChevronDown, FileText, Mail, MessageCircle, MessageSquare, Phone, Search, ShieldCheck, Store } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { cn } from "@/libs/cn";
 import { FAQ_CATEGORIES, FAQ_ITEMS } from "@/libs/faq-content";
 import CONFIG from "@/utils/config";
+import { ODOS_PHONE_DISPLAY, ODOS_PHONE_TEL, ODOS_WHATSAPP_URL } from "@/libs/odos-contact";
 
 /** ODOS's own support channels, not a store's. */
 const SUPPORT_EMAIL = "info@odos.market";
@@ -150,8 +151,23 @@ export function HelpView() {
                 <MessageSquare className="size-4 shrink-0 text-muted" aria-hidden />
                 Your conversations
               </Link>
-              <Link href="/orders" className="press flex items-center gap-2.5">
+              <a href={ODOS_PHONE_TEL} className="press flex items-center gap-2.5">
                 <Phone className="size-4 shrink-0 text-muted" aria-hidden />
+                {ODOS_PHONE_DISPLAY}
+              </a>
+              <a
+                href={ODOS_WHATSAPP_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="press flex items-center gap-2.5"
+              >
+                <MessageCircle className="size-4 shrink-0 text-muted" aria-hidden />
+                WhatsApp the same number
+              </a>
+              {/* Was using the Phone icon, which now belongs to the actual
+                  phone number two rows up. */}
+              <Link href="/orders" className="press flex items-center gap-2.5">
+                <Store className="size-4 shrink-0 text-muted" aria-hidden />
                 Message a store about an order
               </Link>
             </div>
