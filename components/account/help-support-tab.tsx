@@ -1,34 +1,41 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { FAQS } from "@/components/home/faq";
 import { CONTACT_METHODS } from "@/components/layout/contact-drawer";
 import { TogglePill } from "@/components/ui/toggle-pill";
 import { useQueryParam } from "@/hooks/use-query-param";
 import { cn } from "@/libs/cn";
+import { LEGAL_EMAIL } from "@/libs/legal-content";
 
 type PolicyId = "terms" | "privacy" | "shipping";
 
-const POLICIES: Record<PolicyId, { label: string; title: string; subtitle: string; clauses: string[] }> = {
+/**
+ * What this panel can say for itself, and what it has to send you to read.
+ *
+ * Terms and privacy were three-sentence paraphrases of real policies living
+ * elsewhere -- close enough to sound authoritative and short enough to be
+ * wrong. They now link to the documents. Shipping stays inline because there is
+ * no fuller version of it anywhere, so this is not a summary of anything.
+ */
+const POLICIES: Record<
+  PolicyId,
+  { label: string; title: string; subtitle: string; clauses: string[]; href?: string }
+> = {
   terms: {
     label: "Terms",
     title: "Terms of Service",
-    subtitle: "How using the platform works.",
-    clauses: [
-      "ODOS is a marketplace connecting independent vendors with shoppers; vendors are responsible for the accuracy of their own listings, pricing, and stock.",
-      "You must be at least 18, or shopping with a guardian's consent, and provide accurate account and delivery details so vendors and riders can fulfil your orders.",
-      "We may suspend accounts that abuse vouchers, dispute legitimate charges, or interfere with other shoppers or vendors on the platform.",
-    ],
+    subtitle: "How using the platform works — what ODOS does, what the seller does, and who you are buying from.",
+    clauses: [],
+    href: "/terms",
   },
   privacy: {
     label: "Privacy",
     title: "Privacy Policy",
-    subtitle: "How we handle your data.",
-    clauses: [
-      "We collect the details you give us at signup and checkout — name, contact info, delivery address — plus order history, to run the marketplace and process deliveries.",
-      "Vendors only see what's needed to fulfil your order; we never sell your personal data to third parties.",
-      "You can request a copy or deletion of your data at any time from the Preferences section of your account, subject to records we must keep for tax and dispute purposes.",
-    ],
+    subtitle: "What we collect, who else sees it, and what you can switch off or delete.",
+    clauses: [],
+    href: "/privacy",
   },
   shipping: {
     label: "Shipping",
@@ -43,7 +50,6 @@ const POLICIES: Record<PolicyId, { label: string; title: string; subtitle: strin
 };
 
 const POLICY_IDS = Object.keys(POLICIES) as PolicyId[];
-const LAST_UPDATED = "February 16, 2026";
 
 function isPolicyId(value: string | null): value is PolicyId {
   return POLICY_IDS.some((id) => id === value);
@@ -60,17 +66,6 @@ function PolicyCenter() {
       <h2 className="text-lg font-semibold tracking-normal">Policy center</h2>
       <p className="mt-1 text-sm text-muted">Transparent policies for shopping, payments, privacy and delivery on ODOS.</p>
 
-      <div className="mt-5 flex items-center gap-10">
-        <div>
-          <p className="text-3xl font-semibold tabular-nums">{POLICY_IDS.length}</p>
-          <p className="mt-0.5 text-xs text-muted">Policies</p>
-        </div>
-        <div>
-          <p className="text-3xl font-semibold">Feb 2026</p>
-          <p className="mt-0.5 text-xs text-muted">Updated</p>
-        </div>
-      </div>
-
       <div className="mt-5 flex flex-wrap gap-2 border-b border-line pb-5">
         {POLICY_IDS.map((id) => (
           <TogglePill key={id} selected={policyId === id} onClick={() => setPolicyParam(id === "terms" ? null : id)}>
@@ -82,21 +77,32 @@ function PolicyCenter() {
       <div className="mt-5">
         <h3 className="text-base font-semibold">{policy.title}</h3>
         <p className="mt-1 text-sm text-muted">{policy.subtitle}</p>
-        <ol className="mt-4 space-y-4">
-          {policy.clauses.map((clause, index) => (
-            <li key={clause} className="flex gap-3 text-sm leading-6 text-muted">
-              <span className="font-medium text-foreground">{index + 1}.</span>
-              {clause}
-            </li>
-          ))}
-        </ol>
+        {policy.href ? (
+          <Link
+            href={policy.href}
+            className="press mt-4 inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-foreground"
+          >
+            Read the full policy
+            <ChevronRight className="size-4" aria-hidden />
+          </Link>
+        ) : (
+          <ol className="mt-4 space-y-4">
+            {policy.clauses.map((clause, index) => (
+              <li key={clause} className="flex gap-3 text-sm leading-6 text-muted">
+                <span className="font-medium text-foreground">{index + 1}.</span>
+                {clause}
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
 
       <div className="mt-6 border-t border-line pt-5 text-center">
-        <p className="text-xs font-medium tracking-wide text-muted uppercase">Last update · {LAST_UPDATED}</p>
-        <p className="mt-2 text-sm text-muted">For legal enquiries, contact our support or legal team</p>
-        <a href="mailto:legal@odosapp.com" className="press text-sm font-semibold hover:underline">
-          legal@odosapp.com
+        <p className="text-sm text-muted">For legal enquiries</p>
+        {/* Was legal@odosapp.com, a domain that returns 404. This is the
+            address the published policies themselves give. */}
+        <a href={`mailto:${LEGAL_EMAIL}`} className="press text-sm font-semibold hover:underline">
+          {LEGAL_EMAIL}
         </a>
       </div>
     </div>

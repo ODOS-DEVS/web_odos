@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, FileText, LifeBuoy, Mail, MessageSquare, Phone, Search, ShieldCheck } from "lucide-react";
+import { ChevronDown, FileText, Mail, MessageSquare, Phone, Search, ShieldCheck } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -14,11 +14,15 @@ import CONFIG from "@/utils/config";
 const SUPPORT_EMAIL = "info@odos.market";
 
 /**
- * Terms, privacy and the support page are rendered by the backend, not duplicated here — one copy
- * of a legal document is the only safe number.
+ * These used to be relative links to pages that only existed on the API host, so
+ * all three 404'd. Terms and privacy are real pages here now, built from one
+ * content module — one copy of a legal document is still the only safe number.
+ *
+ * The "Support centre" entry is gone: it pointed at a backend page covering the
+ * same ground as this one, so it was this page linking to a worse copy of
+ * itself.
  */
 const LEGAL = [
-  { href: "/support", label: "Support centre", icon: LifeBuoy, blurb: "Policies, escalation and contact routes." },
   { href: "/terms", label: "Terms of service", icon: FileText, blurb: "The agreement you accept when you order." },
   { href: "/privacy", label: "Privacy policy", icon: ShieldCheck, blurb: "What we collect and why." },
 ];
