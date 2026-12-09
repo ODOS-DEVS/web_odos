@@ -1,10 +1,12 @@
 "use client";
 
+import { useMemo, useState } from "react";
+
 import { SearchX } from "lucide-react";
 import { ProductFilters, type ActiveFilters } from "@/components/product/product-filters";
 import { FilterChip } from "@/components/product/filter-chip";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-grid";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryError } from "@/components/ui/query-error";
@@ -22,6 +24,12 @@ export const SORTS: { value: ProductSort; label: string }[] = [
 
 export const TAGS: ProductTag[] = ["new", "popular", "flash"];
 const TAG_TITLE: Record<ProductTag, string> = { new: "New arrivals", popular: "Popular products", flash: "Flash deals" };
+
+/**
+ * Products revealed per batch. Three rows of the four-column grid, so a batch
+ * always ends on a complete row rather than a ragged one.
+ */
+const PAGE_SIZE = 24;
 
 export function ProductsView({ filters }: { filters: ActiveFilters }) {
   const products = useProducts();
@@ -55,6 +63,39 @@ export function ProductsView({ filters }: { filters: ActiveFilters }) {
       categories.data?.find((c) => c.slug === filters.category)?.name ??
       (filters.store ? `Products from ${storeList.find((s) => s.slug === filters.store)?.name ?? "this store"}` : undefined) ??
       (tag ? TAG_TITLE[tag] : "All products"));
+
+  /**
+   * How many results are on screen.
+   *
+   * Every match used to render at once. With 190 products that was a 1.86MB
+   * document -- 17% of it image candidate URLs, much of it for cards below the
+   * fold nobody scrolls to -- and it grew linearly with the catalogue. On the
+   * mobile data most ODOS shoppers pay for, that was the most expensive thing
+   * the site did.
+   *
+   * Revealed in batches rather than split across /products?page=2: a filtered
+   * result set is a train of thought, and a page boundary loses someone's place
+   * in it. The filters already live in the URL, so a shared link still
+   * reproduces the same results.
+   */
+  const [limit, setLimit] = useState(PAGE_SIZE);
+
+  // Back to the first batch when the result set changes underneath, or a
+  // narrower filter would inherit the previous one's larger reveal.
+  //
+  // Adjusted during render against a remembered signature, not in an effect.
+  // An effect would paint the new results at the old limit first and then
+  // correct itself, which is a visible flash of too many cards and an extra
+  // render of every one of them.
+  const signature = `${filters.category ?? ""}|${filters.store ?? ""}|${filters.q ?? ""}|${sort}|${tag ?? ""}`;
+  const [lastSignature, setLastSignature] = useState(signature);
+  if (signature !== lastSignature) {
+    setLastSignature(signature);
+    setLimit(PAGE_SIZE);
+  }
+
+  const shown = useMemo(() => results.slice(0, limit), [results, limit]);
+  const showMore = () => setLimit((current) => current + PAGE_SIZE);
 
   const sortHref = (value: ProductSort) => buildHref("/products", filters, { sort: value === "featured" ? undefined : value });
 
@@ -91,7 +132,19 @@ export function ProductsView({ filters }: { filters: ActiveFilters }) {
               title={filters.q ? "We couldn’t run that search" : "We couldn’t load products"}
             />
           ) : results.length > 0 ? (
-            <ProductGrid products={results} stores={storeMap} columns={3} scrollOnMobile={false} />
+            <>
+              <ProductGrid products={shown} stores={storeMap} columns={3} scrollOnMobile={false} />
+              {shown.length < results.length && (
+                <div className="mt-10 flex flex-col items-center gap-3">
+                  <p className="text-sm text-muted tabular-nums" aria-live="polite">
+                    Showing {shown.length} of {results.length}
+                  </p>
+                  <Button variant="outline" size="lg" onClick={showMore}>
+                    Show more products
+                  </Button>
+                </div>
+              )}
+            </>
           ) : (
             <EmptyState
               icon={<SearchX className="size-10 text-muted" aria-hidden />}
