@@ -2,6 +2,7 @@ import { HydrationBoundary } from "@tanstack/react-query";
 import { HomeSections } from "@/components/home/home-sections";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
 import { catalogQueries, feedQueries } from "@/services/queries";
+import { HOME_PRODUCT_QUERY } from "@/libs/catalog";
 
 /**
  * The catalogue is public, so every section the shopper sees first is fetched on the server and
@@ -13,7 +14,7 @@ export default async function HomePage() {
     queryClient,
     catalogQueries.categories(),
     catalogQueries.stores(),
-    catalogQueries.products(),
+    catalogQueries.products(HOME_PRODUCT_QUERY),
     catalogQueries.deals(),
     catalogQueries.markets(),
     catalogQueries.promoBanners(),

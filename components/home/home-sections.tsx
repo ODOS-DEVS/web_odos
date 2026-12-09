@@ -17,13 +17,15 @@ import { Container } from "@/components/ui/container";
 import { QueryError } from "@/components/ui/query-error";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { useCategories, useDealProducts, useProducts, useStores } from "@/hooks/use-catalog";
-import { newestFirst } from "@/libs/catalog";
+import { HOME_PRODUCT_QUERY, newestFirst } from "@/libs/catalog";
 
 /** Home page content. Every section reads from the query cache the server prefetched, and hides itself when empty. */
 export function HomeSections() {
   const categories = useCategories();
   const stores = useStores();
-  const products = useProducts();
+  // Must match the server prefetch exactly; a different key is a cache miss
+  // and the whole catalogue gets fetched again on the client.
+  const products = useProducts(HOME_PRODUCT_QUERY);
   const deals = useDealProducts();
 
   const storeMap = new Map((stores.data ?? []).map((s) => [s.id, s]));
