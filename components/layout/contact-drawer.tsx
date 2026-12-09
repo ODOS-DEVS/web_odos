@@ -5,6 +5,7 @@ import { ChevronRight, Mail, MessageCircle, Phone } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { cn } from "@/libs/cn";
 import CONFIG from "@/utils/config";
+import { ODOS_PHONE_DISPLAY, ODOS_PHONE_TEL, ODOS_WHATSAPP_URL } from "@/libs/odos-contact";
 
 export const CONTACT_METHODS: {
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
@@ -25,15 +26,18 @@ export const CONTACT_METHODS: {
     icon: Phone,
     tone: "bg-surface-muted text-foreground",
     title: "Call us",
-    subtitle: "+233 20 000 0000",
-    href: "tel:+233200000000",
+    subtitle: ODOS_PHONE_DISPLAY,
+    href: ODOS_PHONE_TEL,
   },
   {
     icon: MessageCircle,
     tone: "bg-success-soft text-success",
     title: "WhatsApp",
-    subtitle: "Chat with our team",
-    href: "https://wa.me/233200000000",
+    // The same number, said so plainly. "Chat with our team" hid the fact that
+    // it is the number directly above, so it read as a separate channel that
+    // might reach someone else.
+    subtitle: ODOS_PHONE_DISPLAY,
+    href: ODOS_WHATSAPP_URL,
     external: true,
   },
 ];
