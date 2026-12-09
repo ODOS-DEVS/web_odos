@@ -38,6 +38,22 @@ export function useStoreThread(storeId: string | undefined, about?: ChatSubjectI
   });
 }
 
+/**
+ * The conversation with ODOS itself, opened on demand.
+ *
+ * `subject` is a hint for whoever picks it up -- which order, which page the
+ * person was on. It is sent once, when the thread is first created; the server
+ * keeps one support thread per person, so later subjects continue the same
+ * conversation instead of starting a parallel one nobody is watching.
+ */
+export function useSupportThread(subject?: string) {
+  const session = useSession();
+  return useQuery({
+    ...chatQueries.supportThread(subject),
+    enabled: Boolean(session),
+  });
+}
+
 /** Messages in a thread, polled while the conversation is on screen. */
 export function useChatMessages(threadId: string | undefined) {
   const session = useSession();

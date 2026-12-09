@@ -35,6 +35,18 @@ export type ChatThread = {
   lastMessage: string | null;
   lastMessageAt: string | null;
   unreadCount: number;
+  /** A conversation with ODOS rather than with a shop. */
+  isSupport: boolean;
+  /**
+   * Where a support conversation stands. Null on a shop thread.
+   *
+   * `waiting_on_admin` is the shopper's turn to be answered, which is the only
+   * one worth saying out loud to them -- the others read as either normal or
+   * finished.
+   */
+  supportStatus: "waiting_on_admin" | "waiting_on_customer" | "resolved" | null;
+  /** Who at ODOS picked it up, once somebody has. */
+  assignedAdminName: string | null;
   updatedAt: string;
 };
 

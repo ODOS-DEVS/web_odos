@@ -147,6 +147,13 @@ export function HelpView() {
                 <Mail className="size-4 shrink-0" aria-hidden />
                 {SUPPORT_EMAIL}
               </a>
+              {/* First, and the only one that reaches a person who can act on
+                  an account. Email is slower and the phone is not always
+                  answered; this is the one with a record attached. */}
+              <Link href="/help/chat" className="press flex items-center gap-2.5 font-medium text-accent">
+                <MessageSquare className="size-4 shrink-0" aria-hidden />
+                Message the ODOS team
+              </Link>
               <Link href="/account?tab=chats" className="press flex items-center gap-2.5">
                 <MessageSquare className="size-4 shrink-0 text-muted" aria-hidden />
                 Your conversations

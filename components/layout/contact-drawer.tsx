@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ComponentType } from "react";
-import { ChevronRight, Mail, MessageCircle, Phone } from "lucide-react";
+import { ChevronRight, Mail, MessageCircle, MessageSquare, Phone } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { cn } from "@/libs/cn";
 import CONFIG from "@/utils/config";
@@ -16,8 +17,15 @@ export const CONTACT_METHODS: {
   external?: boolean;
 }[] = [
   {
-    icon: Mail,
+    icon: MessageSquare,
     tone: "bg-accent-soft text-accent",
+    title: "Message us",
+    subtitle: "Chat with the ODOS team",
+    href: "/help/chat",
+  },
+  {
+    icon: Mail,
+    tone: "bg-surface-muted text-foreground",
     title: "Email us",
     subtitle: "support@odos.market",
     href: "mailto:support@odos.market",
@@ -63,10 +71,19 @@ export function ContactUsButton() {
           </p>
 
           <div className="mt-6 space-y-3">
-            {CONTACT_METHODS.map(({ icon: Icon, tone, title, subtitle, href, external }) => (
-              <a
+            {CONTACT_METHODS.map(({ icon: Icon, tone, title, subtitle, href, external }) => {
+              // Every other method hands off to the OS -- mail, dialler,
+              // WhatsApp -- where a plain anchor is right and the drawer being
+              // left open behind it does not matter. A route inside the site is
+              // the first one here that does not, so it navigates client-side
+              // and closes the drawer on its way.
+              const internal = href.startsWith("/");
+              const Tag = internal ? Link : "a";
+              return (
+              <Tag
                 key={title}
                 href={href}
+                onClick={internal ? () => setOpen(false) : undefined}
                 {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 className="press group flex items-center gap-3 rounded-2xl border border-line p-4 hover:border-foreground"
               >
@@ -78,8 +95,9 @@ export function ContactUsButton() {
                   <span className="block truncate text-xs text-muted">{subtitle}</span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
-              </a>
-            ))}
+              </Tag>
+              );
+            })}
           </div>
         </div>
       </Drawer>
