@@ -131,6 +131,23 @@ export function filterProducts(products: Product[], stores: Store[], filters: Pr
 export const newestFirst = (products: Product[]) =>
   [...products].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 
+/**
+ * The slice the related rail falls back to.
+ *
+ * `relatedProducts` matches on shared category or same store. Asking for the
+ * product's own category covers the first and most of the second -- a shop's
+ * items usually sit in the shop's category -- without the page having to carry
+ * the whole catalogue to find four items.
+ *
+ * Returns an empty object for a product with no category, which asks for the
+ * default listing rather than a nonsense filter; the rail then behaves as it
+ * did before for that product.
+ */
+export function relatedFallbackQuery(product: { categorySlugs?: string[] | null }) {
+  const category = product.categorySlugs?.[0];
+  return category ? { category, limit: 24 } : { limit: 24 };
+}
+
 export function relatedProducts(all: Product[], product: Product, limit = 4) {
   return all
     .filter((p) => p.id !== product.id && (p.storeId === product.storeId || p.categorySlugs.some((c) => product.categorySlugs.includes(c))))

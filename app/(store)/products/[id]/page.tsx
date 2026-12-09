@@ -5,6 +5,7 @@ import { ProductView } from "@/components/product/product-view";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
 import { ApiError } from "@/services/http";
 import { catalogQueries, reviewQueries } from "@/services/queries";
+import { relatedFallbackQuery } from "@/libs/catalog";
 import type { Product } from "@/types/catalog";
 import CONFIG from "@/utils/config";
 
@@ -30,6 +31,12 @@ export async function generateMetadata({ params }: PageProps<"/products/[id]">):
   return {
     title: product.name,
     description: product.description.slice(0, 160) || undefined,
+    // A product reachable as /products/<id> from a category, a store, a search
+    // and a campaign is one page wearing four addresses. Without a canonical a
+    // crawler has to pick, and splits the page's standing between whichever it
+    // picks. Store pages already declare theirs; products are the pages that
+    // matter most on a marketplace and had none.
+    alternates: { canonical: `/products/${id}` },
     openGraph: { images: product.images.slice(0, 1) },
   };
 }
@@ -41,7 +48,18 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
 
   // The reviews and the "related products" rail are part of the first paint, so warm them too.
   const queryClient = getServerQueryClient();
-  await prefetchAll(queryClient, catalogQueries.products(), catalogQueries.stores(), reviewQueries.forProduct(id));
+  // `catalogQueries.products()` with no bound used to be here, fetching the
+  // whole catalogue so the related rail could filter it client-side -- the same
+  // trap the home page fell into. The rail's real source is the similar-items
+  // endpoint; the catalogue slice is only its fallback, and a slice of the
+  // product's own category covers that without carrying 190 records into the
+  // HTML to show four.
+  await prefetchAll(
+    queryClient,
+    catalogQueries.products(relatedFallbackQuery(product)),
+    catalogQueries.stores(),
+    reviewQueries.forProduct(id),
+  );
 
   const jsonLd = {
     "@context": "https://schema.org",
