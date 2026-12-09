@@ -18,6 +18,21 @@
  * starts tagging products, those sections should ask the API for
  * `?section=popular` rather than filtering a list client-side.
  */
+/**
+ * The flash products, asked for by name.
+ *
+ * The home page used to find these by filtering the whole product list for a
+ * tag. That worked only while the list was the whole catalogue: bounding the
+ * home query to the newest 48 dropped the one flash-tagged product -- it is
+ * well within the age window, just not among the 48 most recent -- and the
+ * "Best deals" section vanished.
+ *
+ * Asking the API for the placement is both cheaper and correct. A section that
+ * depends on its subject happening to fall inside an unrelated page's slice is
+ * a section that will disappear again the next time that slice changes.
+ */
+export const HOME_FLASH_QUERY = { placement: "flash-sale", limit: 8 } as const;
+
 export const HOME_PRODUCT_QUERY = { max_age_days: 90, limit: 48 } as const;
 
 /**
