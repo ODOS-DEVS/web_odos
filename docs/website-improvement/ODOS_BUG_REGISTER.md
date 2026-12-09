@@ -14,7 +14,18 @@ Defects found during the website audit. Every entry was reproduced against
 | 7 | MEDIUM | SEO | `/products?q=` search results were indexable; unbounded index bloat | **FIXED** web#43 |
 | 8 | MEDIUM | IA | `?category=` duplicates `/categories/<slug>`; both serve the same content | **OPEN** — folded onto `/products` for now |
 | 9 | MEDIUM | Data | Exactly one product in the catalogue carries a placement tag; `?section=popular`, `?section=flash`, `?section=recommendations` all return 0 | **OPEN** — content gap, not code |
+| 11 | **CRITICAL** | Checkout | Checkout validated the product but never its shop — a suspended or deleted store's items could still be bought and charged | **FIXED** backend#44 |
 | 10 | LOW | Perf | `/market` measured 673KB then 191KB; unexplained | **OPEN** — needs a stable reading |
+
+## Verified sound — checked and found correct
+
+Recorded so nobody re-audits them.
+
+| Area | Finding |
+|---|---|
+| Order totals | The server recomputes subtotal, discount and total from the database, compares them against what the browser claimed, refuses on any mismatch over a penny, and **stores its own figure** rather than the client's. Frontend prices are never trusted. |
+| Item pricing | Each line's `unit_price` is checked against the server's resolved price, including promotions and flash pricing. |
+| Stock | Availability, active status and stock level are all validated at checkout, with the remaining quantity named in the message. |
 
 ## Defects investigated and dismissed
 
