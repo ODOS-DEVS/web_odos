@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { HydrationBoundary } from "@tanstack/react-query";
 import { HomeSections } from "@/components/home/home-sections";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
@@ -8,6 +9,10 @@ import { HOME_FLASH_QUERY, HOME_PRODUCT_QUERY } from "@/libs/catalog";
  * The catalogue is public, so every section the shopper sees first is fetched on the server and
  * handed to the client cache already warm — `HomeSections` then reads it without a second request.
  */
+// The home page is reachable as "/" and, from some links, with tracking or
+// campaign params attached. One address is the one worth indexing.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
 export default async function HomePage() {
   const queryClient = getServerQueryClient();
   await prefetchAll(

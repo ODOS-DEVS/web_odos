@@ -7,6 +7,7 @@ import { catalogQueries } from "@/services/queries";
 export const metadata: Metadata = {
   title: "Campaigns",
   description: "Shopping events running on ODOS right now.",
+  alternates: { canonical: "/campaigns" },
 };
 
 export default async function CampaignsPage() {

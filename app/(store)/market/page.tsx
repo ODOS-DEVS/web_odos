@@ -17,7 +17,7 @@ function parseFilters(raw: Record<string, string | string[] | undefined>): Marke
   };
 }
 
-export const metadata: Metadata = { title: "Market" };
+export const metadata: Metadata = { title: "Market", alternates: { canonical: "/market" } };
 
 export default async function MarketPage({ searchParams }: PageProps<"/market">) {
   const filters = parseFilters(await searchParams);

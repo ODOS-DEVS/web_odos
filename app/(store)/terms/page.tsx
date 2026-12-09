@@ -5,6 +5,7 @@ import { TERMS_OF_SERVICE } from "@/libs/legal-content";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description: "The agreement between you, ODOS and the sellers on it.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {

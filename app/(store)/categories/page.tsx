@@ -10,6 +10,7 @@ import { catalogQueries } from "@/services/queries";
 export const metadata: Metadata = {
   title: "All categories",
   description: "Every category on ODOS, from fashion and electronics to groceries and hardware.",
+  alternates: { canonical: "/categories" },
 };
 
 export default async function CategoriesPage() {
