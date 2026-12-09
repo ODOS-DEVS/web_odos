@@ -7,6 +7,7 @@ import { catalogQueries } from "@/services/queries";
 export const metadata: Metadata = {
   title: "Stores",
   description: "Independent vendors near you, each with their own riders and delivery rates.",
+  alternates: { canonical: "/stores" },
 };
 
 export default async function StoresPage() {

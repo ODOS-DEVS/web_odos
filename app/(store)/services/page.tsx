@@ -7,6 +7,7 @@ import { serviceQueries } from "@/services/queries";
 export const metadata: Metadata = {
   title: "Services",
   description: "Hire trusted local professionals on ODOS — repairs, cleaning, photography, tutoring and more.",
+  alternates: { canonical: "/services" },
 };
 
 /**

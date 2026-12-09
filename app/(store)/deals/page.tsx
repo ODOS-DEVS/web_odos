@@ -7,6 +7,7 @@ import { catalogQueries } from "@/services/queries";
 export const metadata: Metadata = {
   title: "Deals",
   description: "Flash sales, promo codes and price cuts from stores across Ghana.",
+  alternates: { canonical: "/deals" },
 };
 
 export default async function DealsPage() {
