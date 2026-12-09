@@ -17,6 +17,12 @@ type ChatThreadRead = {
   last_message_text?: string | null;
   last_message_at?: string | null;
   unread_count?: number;
+  /** `store` or `support`. The API has always sent it; nothing here read it. */
+  thread_type?: string | null;
+  /** `waiting_on_admin` | `waiting_on_customer` | `resolved`, on support only. */
+  support_status?: string | null;
+  assigned_admin_name?: string | null;
+  resolved_at?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -50,6 +56,11 @@ function toThread(t: ChatThreadRead): ChatThread {
     lastMessage: t.last_message_text ?? null,
     lastMessageAt: t.last_message_at ?? null,
     unreadCount: t.unread_count ?? 0,
+    isSupport: (t.thread_type ?? "store") === "support",
+    supportStatus: (t.support_status ?? null) as ChatThread["supportStatus"],
+    // Null until someone picks the conversation up. Worth showing: "nobody has
+    // looked at this yet" and "Ama is on it" are different things to be told.
+    assignedAdminName: t.assigned_admin_name ?? null,
     updatedAt: t.updated_at,
   };
 }
@@ -95,6 +106,24 @@ export const chatService = {
           ? { product_id: about.id, product_title: about.title, product_image_url: about.imageUrl }
           : {};
     return toThread(await apiFetch<ChatThreadRead>(CHAT_ENDPOINTS.storeThread(storeId), { method: "POST", body }));
+  },
+
+  /**
+   * Open, or reopen, the conversation with ODOS.
+   *
+   * The API keeps one support thread per person, so this is safe to call from
+   * every entry point — a shopper who asks for help from the order page and
+   * again from the help page lands in the same conversation rather than
+   * starting a second one nobody is watching.
+   */
+  async ensureSupportThread(subject?: string): Promise<ChatThread> {
+    const trimmed = subject?.trim();
+    return toThread(
+      await apiFetch<ChatThreadRead>(CHAT_ENDPOINTS.supportThread, {
+        method: "POST",
+        body: trimmed ? { subject: trimmed } : {},
+      }),
+    );
   },
 
   async messages(threadId: string): Promise<ChatMessage[]> {

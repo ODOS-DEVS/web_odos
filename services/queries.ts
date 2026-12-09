@@ -82,6 +82,7 @@ export const queryKeys = {
   loyaltyHistory: ["loyalty", "history"] as const,
   wishlist: ["wishlist"] as const,
   chatThreads: ["chat", "threads"] as const,
+  chatSupportThread: ["chat", "thread", "support"] as const,
   chatStoreThread: (storeId: string) => ["chat", "store-thread", storeId] as const,
   chatMessages: (threadId: string) => ["chat", "messages", threadId] as const,
   me: ["auth", "me"] as const,
@@ -276,6 +277,16 @@ export const chatQueries = {
       queryKey: queryKeys.chatThreads,
       queryFn: () => chatService.threads(),
       staleTime: 15_000,
+    }),
+  supportThread: (subject?: string) =>
+    queryOptions({
+      // Not keyed on the subject, unlike the store thread. There is one support
+      // conversation per person, so a second subject continues it rather than
+      // opening another -- keying on the subject would make the client believe
+      // in threads the server will never create.
+      queryKey: queryKeys.chatSupportThread,
+      queryFn: () => chatService.ensureSupportThread(subject),
+      staleTime: Infinity,
     }),
   storeThread: (storeId: string, about?: ChatSubjectInput) =>
     queryOptions({

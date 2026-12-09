@@ -271,6 +271,13 @@ export const NOTIFICATIONS_ENDPOINTS = {
 export const CHAT_ENDPOINTS = {
   threads: "/chat/threads",
   storeThread: (storeId: string) => `/chat/threads/store/${enc(storeId)}`,
+  /**
+   * The shopper's or vendor's conversation with ODOS itself.
+   *
+   * One per person: the API finds the existing thread or opens it, so calling
+   * this twice does not create a second one.
+   */
+  supportThread: "/chat/threads/support",
   messages: (threadId: string) => `/chat/threads/${enc(threadId)}/messages`,
 } as const;
 
