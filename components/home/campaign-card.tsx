@@ -54,12 +54,20 @@ export function CampaignCard({
   source = "home",
   className,
   priority = false,
-}: {
+
+  as: Heading = "h3",}: {
   campaign: Campaign;
   source?: string;
   className?: string;
   /** Set on the first slide so the artwork is not lazy-loaded above the fold. */
   priority?: boolean;
+  /**
+   * Heading level for the campaign title.
+   *
+   * h3 on the home page, where these sit under a section's h2. On /campaigns
+   * the page heading is h1 and nothing sits between, so h3 skipped a level.
+   */
+  as?: "h2" | "h3";
 }) {
   usePromoImpression("campaign", campaign.id, source);
 
@@ -110,9 +118,9 @@ export function CampaignCard({
         {/* Pitch. Generous padding and a left rhythm of label → values, as in the reference. */}
         <div className="flex min-w-0 flex-col gap-5 p-6 sm:p-8 lg:p-10">
           <div className="min-w-0">
-            <h3 className="text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">
+            <Heading className="text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">
               {campaign.title}
-            </h3>
+            </Heading>
             {campaign.subtitle && (
               <p className="mt-1.5 line-clamp-2 text-sm text-muted">{campaign.subtitle}</p>
             )}
