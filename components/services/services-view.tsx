@@ -111,6 +111,7 @@ export function ServicesView() {
   return (
     <Container className="py-8 sm:py-10">
       <SectionHeading
+          as="h1"
         title="Services"
         description="Hire trusted local professionals — from repairs and cleaning to photography and tutoring."
       />
@@ -175,6 +176,7 @@ export function ServicesView() {
       ) : rows.length === 0 ? (
         <div className="mt-8">
           <EmptyState
+            as="h1"
             icon={<Sparkles className="size-10 text-muted" aria-hidden />}
             title={query || category ? "No services match" : "No services listed yet"}
             description={
