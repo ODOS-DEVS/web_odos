@@ -83,7 +83,8 @@ export function ServicesView() {
   if (unavailable) {
     return (
       <Container className="py-10">
-        <SectionHeading title="Services" description="Hire trusted local professionals through ODOS." />
+        <SectionHeading
+          as="h1" title="Services" description="Hire trusted local professionals through ODOS." />
         <div className="mt-8">
           <EmptyState
             icon={<Wrench className="size-10 text-muted" aria-hidden />}

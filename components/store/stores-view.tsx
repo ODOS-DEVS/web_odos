@@ -34,7 +34,7 @@ export function StoresView() {
         <ul className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
           {(stores.data ?? []).map((store, index) => (
             <li key={store.id} className="rise-in" style={{ "--i": Math.min(index, 8) } as CSSProperties}>
-              <StoreCard store={store} priority={index < 3} />
+              <StoreCard as="h2" store={store} priority={index < 3} />
             </li>
           ))}
         </ul>

@@ -79,6 +79,7 @@ export function HelpView() {
   return (
     <Container className="py-8 sm:py-10">
       <SectionHeading
+          as="h1"
         title="Help & support"
         description={`${FAQ_ITEMS.length} answers about ordering, delivery, payment, vouchers and returns.`}
       />

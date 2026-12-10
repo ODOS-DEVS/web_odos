@@ -12,6 +12,7 @@ export default function AssistantPage() {
   return (
     <Container className="py-8 sm:py-10">
       <SectionHeading
+        as="h1"
         title="ODOS Assistant"
         description="Ask for products, prices or a store and I'll search the marketplace for you."
       />
