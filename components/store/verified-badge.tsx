@@ -12,9 +12,13 @@ const SIZES = {
 /**
  * The mark shown after a verified store's name.
  *
- * Driven entirely by `store.isVerified`, which the API computes from the owning vendor's
- * approval status — so a pending, rejected or suspended vendor simply never gets one. Nothing
- * here decides who is verified; this only draws it.
+ * Driven by `store.verificationStatus`, which is "verified" once someone at ODOS has read the
+ * business's certificate and accepted it. Nothing here decides who is verified; this only draws
+ * it.
+ *
+ * It used to follow `store.isVerified`, which only says the owning vendor's application was
+ * approved — true of every shop a shopper can see, so the mark appeared on all of them and told
+ * a shopper nothing. The tooltip below claimed a verification that did not exist.
  *
  * Rendered as an inline element with a title and screen-reader text rather than a bare icon:
  * a tick with no accessible name reads as decoration, and this one carries meaning. It sits
@@ -32,7 +36,7 @@ export function VerifiedBadge({
 }) {
   return (
     <span
-      title={`${label} — this business completed ODOS's vendor verification.`}
+      title={`${label} — ODOS has checked this business's certificate.`}
       className={cn("inline-flex shrink-0 translate-y-[0.08em] items-center align-middle text-accent", className)}
     >
       <BadgeCheck className={cn(SIZES[size], "fill-accent/15")} aria-hidden strokeWidth={2.25} />

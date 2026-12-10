@@ -43,6 +43,17 @@ export function useVendorOrders() {
   return useQuery({ ...vendorQueries.orders(), enabled: useVendorGate() });
 }
 
+/**
+ * One order by id.
+ *
+ * Not `useVendorOrders().find(...)`: that list is filtered and paginated, so an order
+ * that has been delivered, cancelled or taken into a return is simply not in it. A
+ * notification pointing at one of those landed on "order not found".
+ */
+export function useVendorOrder(orderId: string) {
+  return useQuery({ ...vendorQueries.order(orderId), enabled: useVendorGate() && Boolean(orderId) });
+}
+
 export function useVendorCustomers() {
   return useQuery({ ...vendorQueries.customers(), enabled: useVendorGate() });
 }
@@ -259,4 +270,21 @@ export function sellerCenterTarget(status: VendorStatus): { href: string; label:
 /** The signed-in user's own Seller Centre destination. */
 export function useSellerCenterTarget() {
   return sellerCenterTarget(useVendorStatus().status);
+}
+
+/**
+ * Submit a business certificate for review.
+ *
+ * Does not grant the badge — the shop moves to "pending" and an admin reads the
+ * document. The store cache is replaced with the server's answer rather than an
+ * optimistic guess, because what the vendor needs to see next is the real state.
+ */
+export function useUploadBusinessCertificate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => vendorService.uploadBusinessCertificate(file),
+    onSuccess: (profile) => {
+      queryClient.setQueryData(queryKeys.vendorStore, profile);
+    },
+  });
 }

@@ -124,7 +124,7 @@ export function StoreSectionView({ slug, sectionSlug }: { slug: string; sectionS
           <div className={detail.coverImageUrl ? "p-6 sm:p-8" : "p-6 sm:col-span-2 sm:p-8"}>
             <p className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.1em] text-muted uppercase">
               {store.name}
-              {store.isVerified && <VerifiedBadge size="sm" />}
+              {store.verificationStatus === "verified" && <VerifiedBadge size="sm" />}
             </p>
             <h1 className="mt-2 text-2xl leading-tight font-bold tracking-tight sm:text-3xl">{detail.title}</h1>
             {detail.description && <p className="mt-2 max-w-xl text-sm leading-6 text-muted">{detail.description}</p>}

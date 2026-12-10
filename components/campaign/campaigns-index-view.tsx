@@ -47,6 +47,7 @@ export function CampaignsIndexView() {
         <div className="mx-auto flex max-w-5xl flex-col gap-8">
           {rows.map((campaign, index) => (
             <CampaignCard
+              as="h2"
               key={campaign.id}
               campaign={campaign}
               source="campaigns"

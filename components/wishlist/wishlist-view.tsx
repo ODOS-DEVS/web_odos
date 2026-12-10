@@ -112,6 +112,7 @@ export function WishlistView() {
     return (
       <Container className="py-10">
         <EmptyState
+          as="h1"
           icon={<Heart className="size-10 text-muted" aria-hidden />}
           iconBadge
           title="Nothing saved yet"
@@ -126,6 +127,7 @@ export function WishlistView() {
   return (
     <Container className="py-8 sm:py-10">
       <SectionHeading
+        as="h1"
         title="Saved items"
         description={`${items.length} item${items.length === 1 ? "" : "s"} saved${session ? "" : " on this device"}`}
       />

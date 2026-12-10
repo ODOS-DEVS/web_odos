@@ -21,7 +21,17 @@ function ThreadRow({ thread, onOpen }: { thread: ChatThread; onOpen: () => void 
       <Media src={thread.counterpartAvatarUrl} name={thread.counterpartName} sizes="48px" className="size-12 shrink-0 rounded-xl" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-semibold">{thread.counterpartName}</p>
+          <p className="truncate text-sm font-semibold">
+            {thread.isSupport ? "ODOS Support" : thread.counterpartName}
+          </p>
+          {/* Named for the desk, not the person on it. A support reply arriving
+              under an individual admin's name reads like a stranger messaging you,
+              and the admin who picks it up can change mid-conversation. */}
+          {thread.isSupport && (
+            <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
+              ODOS
+            </span>
+          )}
           {unread && <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden />}
         </div>
         <p className={cn("mt-0.5 truncate text-xs", unread ? "font-medium text-foreground" : "text-muted")}>
@@ -51,7 +61,9 @@ function SidebarRow({ thread, active, onOpen }: { thread: ChatThread; active: bo
       <Media src={thread.counterpartAvatarUrl} name={thread.counterpartName} sizes="40px" className="size-10 shrink-0 rounded-full" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <p className="truncate text-sm font-semibold">{thread.counterpartName}</p>
+          <p className="truncate text-sm font-semibold">
+            {thread.isSupport ? "ODOS Support" : thread.counterpartName}
+          </p>
           <span className="shrink-0 text-[11px] text-muted">{formatChatListTime(thread.lastMessageAt ?? thread.updatedAt)}</span>
         </div>
         <div className="mt-0.5 flex items-center gap-1.5">

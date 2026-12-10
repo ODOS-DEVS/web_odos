@@ -1,3 +1,22 @@
+/** A refund against one of this vendor's orders. */
+export type VendorRefund = {
+  id: string;
+  reference: string;
+  orderId: string;
+  orderNumber: string;
+  customerName: string | null;
+  amount: number;
+  status: string;
+  reasonCode: string | null;
+  reasonNote: string | null;
+  /** True when it covers the whole order rather than just this vendor's part. */
+  wholeOrder: boolean;
+  createdAt: string;
+  /** Hours left before ODOS settles it. Negative once the window has passed. */
+  hoursRemaining: number | null;
+  settledAt: string | null;
+};
+
 import type { BusinessOffering } from "@/services/vendor.service";
 
 /**
@@ -232,6 +251,15 @@ export type SellerProfile = {
   offerings: BusinessOffering[];
   /** The store-level provider review, independent of the shop's own status. */
   providerVerification: "unverified" | "pending" | "verified";
+  /**
+   * Whether ODOS checked this is a registered business: someone read its
+   * business certificate. Not the same question as `providerVerification`
+   * above, which is about the person behind a service.
+   */
+  verificationStatus: "unverified" | "pending" | "verified";
+  verifiedAt: string | null;
+  /** Whether a certificate is on file. Never the document itself. */
+  hasBusinessCertificate: boolean;
   storeName: string;
   slug: string;
   description: string;
@@ -450,6 +478,10 @@ export type VendorStoreProfile = {
   vacationMessage: string | null;
   businessHours: BusinessHours | null;
   audienceSlugs: string[];
+  /** Whether ODOS checked this is a registered business. See `SellerProfile`. */
+  verificationStatus: "unverified" | "pending" | "verified";
+  verifiedAt: string | null;
+  hasBusinessCertificate: boolean;
 };
 
 /**

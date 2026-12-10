@@ -93,6 +93,7 @@ export function toStore(s: StoreRead): Store {
     vacationMessage: s.vacation_message ?? null,
     marketSlug: s.market_slug ?? null,
     isVerified: Boolean(s.is_verified),
+    verificationStatus: (s.verification_status ?? "unverified") as Store["verificationStatus"],
     // Null means a store written before business types existed, which was a
     // shop. An empty list would mean "trades in nothing", which is different.
     offerings: normaliseOfferings(s.offerings),
@@ -211,19 +212,29 @@ export function toReview(r: ProductReviewRead): Review {
 
 
 /**
- * The API's order/package statuses are free-text with no documented enum, so match on stems
- * ("deliver", "dispatch"…) rather than exact values. Unknown values fall back to "pending".
+ * The vendor stage the API reports, mapped exactly.
+ *
+ * Exactly, and never by stem. A previous matcher joined `delivery_status` into the text it
+ * searched, and that column defaults to "not_dispatched" — which contains "dispatch". Every
+ * undispatched package therefore read as "Out for delivery": a brand-new order appeared to
+ * be already on its way, with Confirmed and Preparing drawn in behind it.
+ *
+ * `processing` and `ready` are two vendor stages a shopper has no use for; both read as
+ * "Preparing". Anything unrecognised returns null so the caller falls back rather than
+ * inventing a stage.
  */
-export function normaliseStatus(...values: (string | null | undefined)[]): FulfilmentStatus | null {
-  const text = values.filter(Boolean).join(" ").toLowerCase();
-  if (!text) return null;
-  if (/cancel|declin|reject/.test(text)) return "cancelled";
-  if (/delay|problem|fail|return/.test(text)) return "delayed";
-  if (/out[_ ]for|transit|dispatch|ship|on[_ ]the[_ ]way/.test(text)) return "out_for_delivery";
-  if (/deliver|complete/.test(text) && !/pending|not/.test(text)) return "delivered";
-  if (/prepar|process|pack|ready/.test(text)) return "preparing";
-  if (/confirm|accept|paid/.test(text)) return "confirmed";
-  return null;
+const VENDOR_STAGE_TO_FULFILMENT: Record<string, FulfilmentStatus> = {
+  pending: "pending",
+  confirmed: "confirmed",
+  processing: "preparing",
+  ready: "preparing",
+  out_for_delivery: "out_for_delivery",
+  delivered: "delivered",
+  cancelled: "cancelled",
+};
+
+export function vendorStageToFulfilment(stage: string | null | undefined): FulfilmentStatus | null {
+  return VENDOR_STAGE_TO_FULFILMENT[(stage ?? "").trim().toLowerCase()] ?? null;
 }
 
 const humanise = (status: string) => status.replace(/[_-]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
@@ -248,7 +259,12 @@ function toPackage(p: OrderPackageRead, items: OrderItem[]): OrderPackage {
   else if (p.delivered_at) status = "delivered";
   else if (p.delivery_problem_reason) status = "delayed";
   else if (p.dispatched_at) status = "out_for_delivery";
-  else status = normaliseStatus(p.delivery_status, p.vendor_status) ?? "pending";
+  // Matched exactly, and `delivery_status` is deliberately not consulted. Its default is
+  // "not_dispatched", which contains the substring "dispatch" — so the stem matcher read
+  // every undispatched package as "Out for delivery". A brand-new order showed as already
+  // on its way, and the progress bar drew Confirmed and Preparing behind it. The vendor
+  // dashboard hit the same thing and stopped using the matcher for the same reason.
+  else status = vendorStageToFulfilment(p.vendor_status) ?? "pending";
 
   return {
     id: p.id,
@@ -305,7 +321,8 @@ export function toOrder(o: OrderRead): Order {
     id: o.id,
     number: o.order_number,
     placedAt: o.placed_at,
-    status: packages.length ? rollupStatus(packages) : (normaliseStatus(o.delivery_status, o.vendor_status, o.status) ?? "pending"),
+    // Same reasoning as the package above: the vendor stage, matched exactly.
+    status: packages.length ? rollupStatus(packages) : (vendorStageToFulfilment(o.vendor_status) ?? "pending"),
     lifecycle: o.status,
     vendorStage: o.vendor_status,
     cancellationStatus: (o.cancellation_status ?? "none") as Order["cancellationStatus"],
@@ -330,6 +347,7 @@ export function toOrder(o: OrderRead): Order {
       createdAt: r.created_at,
     })),
     paymentStatus: o.payment_status,
+    paidAt: o.paid_at ?? null,
     paymentLabel: o.payment_label,
     deliveryMethod: o.delivery_method,
     subtotal: o.subtotal_amount,
@@ -337,7 +355,12 @@ export function toOrder(o: OrderRead): Order {
     discount: o.discount_amount,
     total: o.total_amount,
     packages,
-    timeline: (o.timeline ?? []).map((e) => ({ at: e.occurred_at, label: e.note?.trim() || humanise(e.status) })),
+    timeline: (o.timeline ?? []).map((e) => ({
+      at: e.occurred_at,
+      label: e.note?.trim() || humanise(e.status),
+      status: e.status,
+      actorRole: e.actor_role,
+    })),
     deliveryRating: o.delivery_rating ?? null,
     deliveryProblem: o.delivery_problem_reason ?? null,
     rescheduleRequestedAt: o.reschedule_requested_at ?? null,

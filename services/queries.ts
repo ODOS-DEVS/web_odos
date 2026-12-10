@@ -55,13 +55,16 @@ export const queryKeys = {
   addresses: ["account", "addresses"] as const,
   paymentMethods: ["account", "payment-methods"] as const,
   myVendorApplication: ["vendor", "application", "me"] as const,
+  vendorApplicationCategories: ["vendor", "application", "categories"] as const,
   vendorStore: ["vendor", "store"] as const,
   vendorProducts: ["vendor", "products"] as const,
   vendorOrders: ["vendor", "orders"] as const,
+  vendorOrder: (orderId: string) => ["vendor", "orders", orderId] as const,
   vendorCustomers: ["vendor", "customers"] as const,
   vendorAnalytics: (period: string) => ["vendor", "analytics", period] as const,
   vendorDashboard: ["vendor", "dashboard"] as const,
   vendorReturns: ["vendor", "returns"] as const,
+  vendorRefunds: ["vendor", "refunds"] as const,
   vendorReviews: ["vendor", "reviews"] as const,
   vendorVouchers: ["vendor", "vouchers"] as const,
   vendorWallet: ["vendor", "wallet"] as const,
@@ -79,6 +82,7 @@ export const queryKeys = {
   loyaltyHistory: ["loyalty", "history"] as const,
   wishlist: ["wishlist"] as const,
   chatThreads: ["chat", "threads"] as const,
+  chatSupportThread: ["chat", "thread", "support"] as const,
   chatStoreThread: (storeId: string) => ["chat", "store-thread", storeId] as const,
   chatMessages: (threadId: string) => ["chat", "messages", threadId] as const,
   me: ["auth", "me"] as const,
@@ -274,6 +278,16 @@ export const chatQueries = {
       queryFn: () => chatService.threads(),
       staleTime: 15_000,
     }),
+  supportThread: (subject?: string) =>
+    queryOptions({
+      // Not keyed on the subject, unlike the store thread. There is one support
+      // conversation per person, so a second subject continues it rather than
+      // opening another -- keying on the subject would make the client believe
+      // in threads the server will never create.
+      queryKey: queryKeys.chatSupportThread,
+      queryFn: () => chatService.ensureSupportThread(subject),
+      staleTime: Infinity,
+    }),
   storeThread: (storeId: string, about?: ChatSubjectInput) =>
     queryOptions({
       // The subject is part of the key: opening the same store's thread from a
@@ -321,6 +335,13 @@ export const vendorQueries = {
       queryFn: () => vendorService.orders(),
       staleTime: 15_000,
     }),
+  /** One order by id — works for orders the list has moved past. */
+  order: (orderId: string) =>
+    queryOptions({
+      queryKey: queryKeys.vendorOrder(orderId),
+      queryFn: () => vendorService.order(orderId),
+      staleTime: MINUTE,
+    }),
   customers: () =>
     queryOptions({
       queryKey: queryKeys.vendorCustomers,
@@ -338,6 +359,14 @@ export const vendorQueries = {
       queryKey: queryKeys.vendorDashboard,
       queryFn: () => vendorService.dashboard(),
       staleTime: 30_000,
+    }),
+  applicationCategories: () =>
+    queryOptions({
+      queryKey: queryKeys.vendorApplicationCategories,
+      queryFn: () => vendorService.applicationCategories(),
+      // The taxonomy only changes when an admin edits it, which is rare; the
+      // form is read far more often than that.
+      staleTime: 300_000,
     }),
   myApplication: () =>
     queryOptions({

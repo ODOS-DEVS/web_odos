@@ -271,6 +271,13 @@ export const NOTIFICATIONS_ENDPOINTS = {
 export const CHAT_ENDPOINTS = {
   threads: "/chat/threads",
   storeThread: (storeId: string) => `/chat/threads/store/${enc(storeId)}`,
+  /**
+   * The shopper's or vendor's conversation with ODOS itself.
+   *
+   * One per person: the API finds the existing thread or opens it, so calling
+   * this twice does not create a second one.
+   */
+  supportThread: "/chat/threads/support",
   messages: (threadId: string) => `/chat/threads/${enc(threadId)}/messages`,
 } as const;
 
@@ -303,7 +310,14 @@ export const SAVED_STORE_ENDPOINTS = {
 export const VENDOR_ENDPOINTS = {
   applications: "/vendor/applications",
   myApplication: "/vendor/applications/me",
+  /**
+   * The categories the application form offers. Wider than
+   * `/catalog/categories`, which hides the rows an admin has switched off.
+   */
+  applicationCategories: "/vendor/applications/categories",
   store: "/vendor/store",
+  /** Submit a business certificate for review. Multipart; the document is stored privately. */
+  businessCertificate: "/vendor/store/certificate",
   /** Headline business counters in one call — order counts by status, stock health, balances. */
   dashboard: "/vendor/dashboard",
   /** `period` is validated server-side and must be exactly "7d", "30d" or "90d". */
@@ -314,6 +328,7 @@ export const VENDOR_ENDPOINTS = {
   productStatus: (productId: string) => `/vendor/products/${enc(productId)}/status`,
   productStock: (productId: string) => `/vendor/products/${enc(productId)}/stock`,
   orders: "/vendor/orders",
+  /** One order by id. The list is filtered and paginated; this is not. */
   order: (orderId: string) => `/vendor/orders/${enc(orderId)}`,
   orderStatus: (orderId: string) => `/vendor/orders/${enc(orderId)}/status`,
   orderAcknowledge: (orderId: string) => `/vendor/orders/${enc(orderId)}/acknowledge`,
@@ -333,6 +348,8 @@ export const VENDOR_ENDPOINTS = {
   productsPerformance: (days: number) => `/vendor/products/performance?days=${days}`,
   inventoryMovements: (limit: number) => `/vendor/inventory-movements?limit=${limit}`,
   returns: "/vendor/returns",
+  refunds: "/vendor/refunds",
+  refundSettle: (refundId: string) => `/vendor/refunds/${enc(refundId)}/settle`,
   return: (returnId: string) => `/vendor/returns/${enc(returnId)}`,
   reviews: "/vendor/reviews",
   reviewReply: (reviewId: string) => `/vendor/reviews/${enc(reviewId)}/reply`,

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, ImagePlus, Layers, Store, Wrench, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileUp, ImagePlus, Layers, Store, Wrench, X } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
@@ -15,6 +15,7 @@ import { cn } from "@/libs/cn";
 import { useMarkets } from "@/hooks/use-catalog";
 import { useApplyAsVendor } from "@/hooks/use-vendor-application";
 import { ChipListInput } from "@/components/ui/chip-list-input";
+import { BusinessCategorySelect } from "@/components/account/business-category-select";
 import { ServiceCategoryPicker } from "@/components/account/service-category-picker";
 import { LocationPicker, type PickedLocation } from "@/components/ui/location-picker";
 import type { BusinessOffering } from "@/services/vendor.service";
@@ -40,7 +41,86 @@ const formatGhanaCard = (value: string): string => {
   return `GHA-${digits.slice(0, 9)}-${digits.slice(9)}`;
 };
 
+/** What the input shows: the digits, with the check-digit hyphen once there is one. */
+const visibleGhanaCardDigits = (value: string): string => {
+  const digits = ghanaCardDigits(value);
+  if (digits.length <= 9) return digits;
+  return `${digits.slice(0, 9)}-${digits.slice(9)}`;
+};
+
 const isCompleteGhanaCard = (value: string) => ghanaCardDigits(value).length === GHANA_CARD_DIGITS;
+
+/**
+ * The ten digits of a Ghana Card, with the fixed parts already on screen.
+ *
+ * The field used to take the whole string and strip anything that was not a
+ * digit. The placeholder read `GHA-123456789-0`, so people typed G, then H,
+ * then A — and nothing appeared, because none of them are digits. The field
+ * looked broken until you happened to press a number, and more than one person
+ * reported it as dead.
+ *
+ * Now `GHA-` sits in the field as a label rather than something to type, the
+ * middle hyphen appears on its own after nine digits, and the only thing anyone
+ * enters is the number printed on the card. Paste still works: a pasted
+ * `GHA-123456789-0` keeps its digits and drops the rest.
+ */
+function GhanaCardField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const digits = ghanaCardDigits(value);
+  const incomplete = digits.length > 0 && digits.length < GHANA_CARD_DIGITS;
+
+  return (
+    <div>
+      <div className="mb-1.5 flex items-baseline justify-between gap-3">
+        <label htmlFor="ghanaCardNumber" className="text-sm font-medium">
+          Ghana Card number *
+        </label>
+        <span className="text-xs text-muted">as printed on your card</span>
+      </div>
+
+      <div
+        className={cn(
+          "flex h-12 w-full items-center rounded-xl border bg-surface transition-colors duration-150",
+          "focus-within:border-foreground hover:border-foreground/40",
+          incomplete ? "border-danger focus-within:border-danger" : "border-line",
+        )}
+      >
+        <span className="select-none pl-4 pr-1 text-base text-muted tabular-nums sm:text-sm" aria-hidden>
+          GHA-
+        </span>
+        <input
+          id="ghanaCardNumber"
+          name="ghanaCardNumber"
+          inputMode="numeric"
+          autoComplete="off"
+          required
+          // Nine digits, the hyphen, then the check digit — 11 characters on screen.
+          maxLength={GHANA_CARD_DIGITS + 1}
+          aria-invalid={incomplete ? true : undefined}
+          aria-describedby={incomplete ? "ghanaCardNumber-error" : undefined}
+          placeholder="123456789-0"
+          className="h-full min-w-0 flex-1 bg-transparent pr-4 text-base tabular-nums outline-none placeholder:text-muted/70 sm:text-sm"
+          value={visibleGhanaCardDigits(value)}
+          onChange={(e) => onChange(formatGhanaCard(e.target.value))}
+        />
+      </div>
+
+      {incomplete && (
+        <p id="ghanaCardNumber-error" role="alert" className="mt-1.5 text-xs text-danger">
+          {GHANA_CARD_DIGITS - digits.length} more{" "}
+          {GHANA_CARD_DIGITS - digits.length === 1 ? "digit" : "digits"} to go — a Ghana Card
+          number has ten.
+        </p>
+      )}
+    </div>
+  );
+}
+
 
 /**
  * The three ways to trade on ODOS, in the applicant's words.
@@ -75,17 +155,6 @@ const BUSINESS_TYPES = [
     description: "I sell products and offer services from the same business.",
     examples: "A salon selling products and styling hair; a shop that also repairs",
   },
-] as const;
-
-const BUSINESS_CATEGORIES = [
-  "Fashion & Accessories",
-  "Beauty & Personal Care",
-  "Electronics",
-  "Home & Living",
-  "Food & Grocery",
-  "Sports & Fitness",
-  "Kids & Family",
-  "General Merchandising",
 ] as const;
 
 /**
@@ -250,7 +319,9 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
 
   const [offerings, setOfferings] = useState<BusinessOffering[]>(["products"]);
   const [businessName, setBusinessName] = useState("");
-  const [businessCategory, setBusinessCategory] = useState<(typeof BUSINESS_CATEGORIES)[number] | null>(null);
+  // A category slug from the catalogue. The API resolves it to the title that
+  // admin screens and `stores.category` read.
+  const [businessCategory, setBusinessCategory] = useState<string | null>(null);
   const [businessDescription, setBusinessDescription] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
 
@@ -261,6 +332,8 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
 
   // The one identity detail ODOS verifies a vendor against. Held in the printed format.
   const [ghanaCardNumber, setGhanaCardNumber] = useState("");
+  const [businessRegistrationNumber, setBusinessRegistrationNumber] = useState("");
+  const [businessCertificate, setBusinessCertificate] = useState<File | null>(null);
 
   const [locationInput, setLocationInput] = useState("");
   // Optional throughout: a remote-only provider, or anyone the geocoder
@@ -338,6 +411,8 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         storeLongitude: storePin?.longitude ?? null,
         marketId: sellsProducts ? preferredMarket : null,
         ghanaCardNumber,
+        businessRegistrationNumber,
+        businessCertificate,
         logo: logo?.file ?? null,
         banner: banner?.file ?? null,
         shopPhoto: sellsProducts ? (shopPhoto?.file ?? null) : null,
@@ -441,13 +516,10 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         {sellsProducts && (
           <div>
             <p className="mb-1.5 text-sm font-medium">Business Category *</p>
-            <div className="flex flex-wrap gap-2">
-              {BUSINESS_CATEGORIES.map((category) => (
-                <TogglePill key={category} selected={businessCategory === category} onClick={() => setBusinessCategory(category)}>
-                  {category}
-                </TogglePill>
-              ))}
-            </div>
+            <BusinessCategorySelect value={businessCategory} onChange={setBusinessCategory} required />
+            <p className="mt-1.5 text-xs text-muted">
+              Where shoppers will find your shop when they browse.
+            </p>
           </div>
         )}
         <div>
@@ -528,22 +600,73 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
             ask for a photo of your card.
           </p>
         </div>
+        <GhanaCardField value={ghanaCardNumber} onChange={setGhanaCardNumber} />
+
         <Field
-          id="ghanaCardNumber"
-          label="Ghana Card number *"
-          placeholder="GHA-123456789-0"
-          hint={<span className="text-muted">as printed on your card</span>}
-          inputMode="numeric"
+          label="Business registration number"
+          id="businessRegistrationNumber"
+          name="businessRegistrationNumber"
+          placeholder="e.g. CS123456789"
           autoComplete="off"
-          required
-          value={ghanaCardNumber}
-          onChange={(e) => setGhanaCardNumber(formatGhanaCard(e.target.value))}
-          error={
-            ghanaCardNumber && !isCompleteGhanaCard(ghanaCardNumber)
-              ? "A Ghana Card number has ten digits, like GHA-123456789-0."
-              : undefined
-          }
+          maxLength={120}
+          value={businessRegistrationNumber}
+          onChange={(e) => setBusinessRegistrationNumber(e.target.value.toUpperCase())}
+          hint="Optional. Leave it blank if you are not registered."
         />
+
+        {/* The evidence behind the number above. Optional at this stage, and the
+            copy says what it buys rather than implying it is required: plenty of
+            real traders in Ghana are unregistered, and the API accepts an
+            application without one. */}
+        <div>
+          <p className="text-sm font-medium">Business certificate</p>
+          <p className="mt-0.5 text-xs text-muted">
+            Optional, and only ODOS sees it. Supplying it is what lets us verify your shop, which
+            earns the verified badge and lifts the limits on new shops.
+          </p>
+          <label
+            htmlFor="businessCertificate"
+            className="press mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line p-4 hover:border-foreground"
+          >
+            <FileUp className="size-5 shrink-0 text-muted" aria-hidden />
+            <span className="min-w-0 flex-1 text-sm">
+              {businessCertificate ? (
+                <span className="block truncate font-medium">{businessCertificate.name}</span>
+              ) : (
+                <span className="text-muted">Choose a file — PDF, JPG, PNG or WEBP, up to 10MB</span>
+              )}
+            </span>
+            {businessCertificate ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setBusinessCertificate(null);
+                }}
+                className="press shrink-0 text-xs font-medium text-muted underline-offset-4 hover:underline"
+              >
+                Remove
+              </button>
+            ) : null}
+          </label>
+          <input
+            id="businessCertificate"
+            name="businessCertificate"
+            type="file"
+            accept=".pdf,image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0] ?? null;
+              // Checked here as well as server-side, so a slow upload is not how
+              // someone discovers the file was always too big.
+              if (file && file.size > 10 * 1024 * 1024) {
+                toast.error(`That file is ${(file.size / 1024 / 1024).toFixed(1)}MB. The limit is 10MB.`);
+                return;
+              }
+              setBusinessCertificate(file);
+            }}
+          />
+        </div>
       </div>
 
       {offersServices && (
@@ -766,6 +889,9 @@ export function VendorTab() {
         ? "rejected"
         : "none";
   const status: ApplicationStatus = submitted ? "pending" : baseStatus;
+  // Cleared server-side the moment an application is resubmitted, so this is
+  // never the reason some earlier attempt was turned down.
+  const rejectionReason = user?.vendor_rejection_reason?.trim() || null;
 
   return (
     <div className="space-y-5">
@@ -777,16 +903,16 @@ export function VendorTab() {
           <p className="font-semibold">Become a Vendor</p>
           <p className="mt-0.5 text-sm text-muted">Apply once and manage your store from the same ODOS account after approval.</p>
         </div>
-        {status === "none" && (
+        {status === "none" || status === "rejected" ? (
           <button
             type="button"
             onClick={() => setApplying(true)}
             className="press flex shrink-0 items-center gap-1 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-foreground"
           >
-            Apply
+            {status === "rejected" ? "Apply again" : "Apply"}
             <ChevronRight className="size-4" aria-hidden />
           </button>
-        )}
+        ) : null}
         {status === "approved" && (
           <Link
             href="/seller"
@@ -802,6 +928,20 @@ export function VendorTab() {
           </Badge>
         ) : null}
       </div>
+
+      {status === "rejected" && !applying ? (
+        <div className="rounded-2xl border border-warning/40 bg-warning-soft/30 p-5 sm:p-6">
+          <p className="text-sm font-semibold">What needs changing</p>
+          <p className="mt-1.5 text-sm text-muted">
+            {rejectionReason ??
+              "Our team asked for changes but didn’t leave a note — write to us and we’ll tell you exactly what we need."}
+          </p>
+          <p className="mt-3 text-xs text-muted">
+            Applying again reopens the form with your answers still in it, so you only need to
+            change what’s mentioned here.
+          </p>
+        </div>
+      ) : null}
 
       {applying && (
         <VendorApplicationForm

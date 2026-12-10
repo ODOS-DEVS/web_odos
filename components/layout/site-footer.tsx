@@ -32,12 +32,21 @@ const columns = [
       { href: "/market", label: "Market" },
     ],
   },
+  // The footer is where people look for these, and until now it was the one
+  // place on the site that did not have them.
+  {
+    title: "Legal",
+    links: [
+      { href: "/terms", label: "Terms of service" },
+      { href: "/privacy", label: "Privacy policy" },
+    ],
+  },
 ];
 
 export function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-line bg-surface-muted/60">
-      <Container className="grid grid-cols-1 gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+      <Container className="grid grid-cols-1 gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
         <div className="max-w-sm">
           <Link href="/" className="text-2xl font-bold tracking-tight">
             odos<span className="text-accent">.</span>
@@ -49,7 +58,7 @@ export function SiteFooter() {
         </div>
         {columns.map((column) => (
           <div key={column.title}>
-            <h3 className="text-sm font-semibold">{column.title}</h3>
+            <h2 className="text-sm font-semibold">{column.title}</h2>
             <ul className="mt-4 space-y-2.5">
               {column.links.map((link) => (
                 <li key={link.href}>

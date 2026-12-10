@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PhoneVerification } from "@/components/account/phone-verification";
@@ -24,6 +24,10 @@ import { formatPhoneInput } from "@/libs/phone";
 export function VerifyPhoneStep({ initialPhone, next }: { initialPhone: string; next: string }) {
   const router = useRouter();
   const [phone, setPhone] = useState(formatPhoneInput(initialPhone));
+  const [verified, setVerified] = useState(false);
+
+  // Stable, so the effect reporting it up does not re-run on every render.
+  const onVerifiedChange = useCallback((next: boolean) => setVerified(next), []);
 
   const leave = () => {
     router.replace(next);
@@ -47,16 +51,27 @@ export function VerifyPhoneStep({ initialPhone, next }: { initialPhone: string; 
         </p>
 
         <div className="mt-6">
-          <PhoneVerification phone={phone} onPhoneChange={setPhone} />
+          <PhoneVerification phone={phone} onPhoneChange={setPhone} onVerifiedChange={onVerifiedChange} />
         </div>
 
-        <Button type="button" variant="outline" size="lg" className="mt-6 w-full" onClick={leave}>
-          Skip for now
+        {/* Once the number is verified there is nothing left to skip, and
+            offering it reads as though the verification did not take. The
+            button becomes the way forward instead of the way around. */}
+        <Button
+          type="button"
+          variant={verified ? "accent" : "outline"}
+          size="lg"
+          className="mt-6 w-full"
+          onClick={leave}
+        >
+          {verified ? "Continue" : "Skip for now"}
         </Button>
 
-        <p className="mt-3 text-center text-xs text-muted">
-          Skipping keeps your number on file, unverified. Nothing on ODOS is locked behind it.
-        </p>
+        {!verified && (
+          <p className="mt-3 text-center text-xs text-muted">
+            Skipping keeps your number on file, unverified. Nothing on ODOS is locked behind it.
+          </p>
+        )}
       </div>
     </RequireLogin>
   );

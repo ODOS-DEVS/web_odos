@@ -5,18 +5,28 @@ const humaniseStatus = (status: string) =>
   status.replace(/[_-]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 import type {
   SellerProfile,
-  VendorCancelReason,
   VendorAnalytics,
   VendorAnalyticsPeriod,
-  VendorDashboard,
+  VendorCancelReason,
   VendorCustomer,
+  VendorDashboard,
   VendorOrder,
-  VendorProduct,
   VendorOrderStatus,
+  VendorProduct,
   VendorProductSelfServiceStatus,
   VendorProductStatus,
 } from "@/types/vendor";
 import { apiFetch } from "./http";
+
+/** The endpoint's maximum. Asking for more is clamped, not honoured. */
+const VENDOR_PAGE_SIZE = 100;
+
+/**
+ * How many pages to follow: 2,000 products. Not a tuning knob — it is the point
+ * at which loading a vendor's whole catalogue at once stops being reasonable and
+ * the seller centre needs paging of its own.
+ */
+const VENDOR_PAGE_BUDGET = 20;
 
 /* ---------- Wire shapes ---------- */
 
@@ -175,6 +185,11 @@ type VendorStoreRead = {
   is_on_vacation?: boolean;
   whatsapp_url?: string | null;
   website_url?: string | null;
+  /** unverified | pending | verified. Whether ODOS checked this is a registered business. */
+  verification_status?: string | null;
+  verified_at?: string | null;
+  /** Whether a certificate is on file — never the document itself. */
+  has_business_certificate?: boolean | null;
 };
 
 type VendorCustomerRead = {
@@ -303,6 +318,11 @@ function toSellerProfile(s: VendorStoreRead): SellerProfile {
     isOnVacation: Boolean(s.is_on_vacation),
     whatsappUrl: s.whatsapp_url ?? null,
     websiteUrl: s.website_url ?? null,
+    // Distinct from `providerVerification` above, which is about the person
+    // behind a service. This is about the business: a certificate someone read.
+    verificationStatus: (s.verification_status ?? "unverified") as SellerProfile["verificationStatus"],
+    verifiedAt: s.verified_at ?? null,
+    hasBusinessCertificate: Boolean(s.has_business_certificate),
   };
 }
 
@@ -370,6 +390,15 @@ export type VendorApplicationInput = {
   hasPhysicalPremises?: boolean | null;
   /** Photographs of finished work — a provider's shop front. */
   portfolio?: File[];
+  /** Optional. The registered number; the certificate below is the evidence. */
+  businessRegistrationNumber?: string;
+  /**
+   * The business certificate itself, read by a reviewer before they decide.
+   *
+   * Stored privately server-side and never given a public URL, so nothing here
+   * ever holds a link to it.
+   */
+  businessCertificate?: File | null;
 };
 
 /**
@@ -385,6 +414,23 @@ export type VendorApplication = {
   businessName: string;
   storeName: string;
   createdAt: string;
+};
+
+/** Wire shape of `/vendor/applications/categories`. */
+type BusinessCategoryRead = {
+  slug: string;
+  title: string;
+  subtitle: string;
+  is_active: boolean;
+};
+
+/** A category the application form can offer. */
+export type BusinessCategory = {
+  slug: string;
+  title: string;
+  subtitle: string;
+  /** `false` means an admin has switched it off; approval reopens it. */
+  isActive: boolean;
 };
 
 type VendorApplicationRead = {
@@ -457,6 +503,27 @@ const asLines = (values: string[]) => values.join("\n");
 export const vendorService = {
   /* -- Application -- */
 
+  /**
+   * What the applicant may say they sell.
+   *
+   * The form used to carry eight labels of its own -- "Electronics", "Home &
+   * Living" -- that matched no category in the catalogue, so a vendor was filed
+   * under a heading no shopper could browse to. These come from the taxonomy
+   * itself, including the categories an admin has switched off: a dormant one is
+   * exactly the aisle a new shop might reopen, and approval switches it on.
+   */
+  async applicationCategories(): Promise<BusinessCategory[]> {
+    const rows = await apiFetch<BusinessCategoryRead[]>(VENDOR_ENDPOINTS.applicationCategories, {
+      revalidate: false,
+    });
+    return (rows ?? []).map((row) => ({
+      slug: row.slug,
+      title: row.title,
+      subtitle: row.subtitle,
+      isActive: row.is_active,
+    }));
+  },
+
   async myApplication(): Promise<VendorApplication | null> {
     const row = await apiFetch<VendorApplicationRead | null>(VENDOR_ENDPOINTS.myApplication, { revalidate: false });
     return row
@@ -497,6 +564,14 @@ export const vendorService = {
     if (input.marketId) form.append("market_id", input.marketId);
     if (input.whatsappNumber?.trim()) form.append("whatsapp_number", input.whatsappNumber.trim());
     form.append("ghana_card_number", input.ghanaCardNumber.trim());
+    // Both optional, and omitted rather than sent blank: the API treats an
+    // absent certificate as absent, and plenty of real traders are unregistered.
+    if (input.businessRegistrationNumber?.trim()) {
+      form.append("business_registration_number", input.businessRegistrationNumber.trim());
+    }
+    if (input.businessCertificate) {
+      form.append("business_certificate", input.businessCertificate);
+    }
     // The service half. Areas and qualifications go newline-separated, not
     // comma: both routinely contain commas ("Accra, Greater Accra", "Certified
     // electrician, GhIE") and splitting on one would cut a real answer in two.
@@ -524,18 +599,75 @@ export const vendorService = {
 
   /* -- Reads -- */
 
+  /**
+   * Submit a business certificate for review.
+   *
+   * Does not grant the badge — it puts the shop in the queue. The document goes
+   * to private storage server-side; nothing here ever holds a URL to it.
+   */
+  async uploadBusinessCertificate(file: File): Promise<SellerProfile> {
+    const body = new FormData();
+    body.append("certificate", file);
+    return toSellerProfile(
+      await apiFetch<VendorStoreRead>(VENDOR_ENDPOINTS.businessCertificate, {
+        method: "POST",
+        body,
+        revalidate: false,
+      }),
+    );
+  },
+
   async store(): Promise<SellerProfile> {
     return toSellerProfile(await apiFetch<VendorStoreRead>(VENDOR_ENDPOINTS.store, { revalidate: false }));
   },
 
+  /**
+   * Every product this vendor owns, not just the first page.
+   *
+   * `/vendor/products` paginates and defaults to 30 a page. Asking once and
+   * rendering the answer as "your products" meant a shop with 79 of them saw 30,
+   * with no sign the rest existed — the seller centre is where a vendor edits
+   * stock and prices, so the missing ones were unmanageable rather than merely
+   * unlisted.
+   */
   async products(): Promise<VendorProduct[]> {
-    const rows = await apiFetch<VendorProductRead[]>(VENDOR_ENDPOINTS.products, { revalidate: false });
-    return rows.map(toVendorProduct).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+    const collected: VendorProductRead[] = [];
+
+    for (let page = 0; page < VENDOR_PAGE_BUDGET; page += 1) {
+      const rows = await apiFetch<VendorProductRead[]>(VENDOR_ENDPOINTS.products, {
+        query: { limit: VENDOR_PAGE_SIZE, offset: page * VENDOR_PAGE_SIZE },
+        revalidate: false,
+      });
+      collected.push(...rows);
+      if (rows.length < VENDOR_PAGE_SIZE) break;
+
+      if (page === VENDOR_PAGE_BUDGET - 1) {
+        // Loud rather than silently short: a vendor who cannot see a product
+        // cannot sell it, and quiet truncation is the bug being fixed here.
+        console.warn(
+          `[vendor] Stopped after ${VENDOR_PAGE_BUDGET * VENDOR_PAGE_SIZE} products; the list is incomplete.`,
+        );
+      }
+    }
+
+    return collected.map(toVendorProduct).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   },
 
   async orders(): Promise<VendorOrder[]> {
     const rows = await apiFetch<VendorOrderRead[]>(VENDOR_ENDPOINTS.orders, { revalidate: false });
     return rows.map(toVendorOrder).sort((a, b) => Date.parse(b.placedAt) - Date.parse(a.placedAt));
+  },
+
+  /**
+   * One order, fetched by id rather than hunted for in the list.
+   *
+   * The list endpoint is filtered and paginated, so an order that has been delivered,
+   * cancelled or taken into a return is not in it. Searching the list for a specific
+   * order therefore failed exactly when a notification pointed at one — the vendor tapped
+   * "return requested" and landed on "order not found".
+   */
+  async order(orderId: string): Promise<VendorOrder> {
+    return toVendorOrder(await apiFetch<VendorOrderRead>(VENDOR_ENDPOINTS.order(orderId), { revalidate: false }));
   },
 
   async customers(): Promise<VendorCustomer[]> {

@@ -180,7 +180,7 @@ function QuoteForm({ quotation, onDone }: { quotation: Quotation; onDone: () => 
 
   return (
     <form onSubmit={onSubmit} className="mt-3 space-y-3 border-t border-line pt-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium">Your price (GH₵)</span>
           <input

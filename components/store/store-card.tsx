@@ -12,7 +12,23 @@ import { Media } from "@/components/ui/media";
  * Store card: the vendor's own banner as the cover, a bold offer tag, the logo as a small identity mark,
  * and three quiet lines beneath. The whole card is one link.
  */
-export function StoreCard({ store, priority }: { store: Store; priority?: boolean }) {
+export function StoreCard({
+  store,
+  priority,
+  as: Heading = "h3",
+}: {
+  store: Store;
+  priority?: boolean;
+  /**
+   * The card's heading level.
+   *
+   * h3 by default, which is right on the home page where these sit beneath a
+   * section's h2. On the stores directory the page heading is h1 and nothing
+   * sits between, so h3 skips a level -- someone navigating by heading hears a
+   * gap and cannot tell whether they missed a section.
+   */
+  as?: "h2" | "h3";
+}) {
   const place = [store.city, store.region].filter(Boolean).join(", ");
 
   return (
@@ -39,27 +55,32 @@ export function StoreCard({ store, priority }: { store: Store; priority?: boolea
             <span className="absolute top-3 right-3 rounded-md bg-surface px-2.5 py-1 text-xs font-semibold shadow-sm">On vacation</span>
           )}
 
+          {/* Fills its badge, like the logo on the store header and in every other list.
+              `object-contain` plus padding left the logo floating inside the badge, and in
+              dark mode the gap it left read as a frame around logos that carry their own
+              light background. No ring either: the shadow alone lifts the badge off the
+              banner, and any border drawn around a logo that reaches its own edge reads as
+              a seam on top of the artwork. */}
           <Media
             src={store.logoUrl}
             name={store.name}
             sizes="48px"
-            className="absolute bottom-3 left-3 size-12 rounded-xl bg-surface shadow-md ring-2 ring-surface"
-            imgClassName="object-contain p-1"
+            className="absolute bottom-3 left-3 size-12 rounded-xl bg-surface shadow-md"
           />
         </div>
       </div>
 
       <div className="mt-3.5 px-0.5">
         <div className="flex items-baseline justify-between gap-3">
-          <h3 className="flex min-w-0 items-center gap-1 text-sm font-semibold tracking-tight min-[360px]:text-base">
+          <Heading className="flex min-w-0 items-center gap-1 text-sm font-semibold tracking-tight min-[360px]:text-base">
             <Link
               href={`/stores/${store.slug}`}
               className="truncate underline-offset-4 group-hover:underline after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
             >
               {store.name}
             </Link>
-            {store.isVerified && <VerifiedBadge size="sm" />}
-          </h3>
+            {store.verificationStatus === "verified" && <VerifiedBadge size="sm" />}
+          </Heading>
           {store.rating > 0 && (
             <p className="flex shrink-0 items-center gap-1 text-xs min-[360px]:text-sm" aria-label={`Rated ${store.rating.toFixed(1)} out of 5`}>
               <Star className="size-3.5 fill-current text-warning" aria-hidden />

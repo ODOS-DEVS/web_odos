@@ -7,41 +7,38 @@ import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Media } from "@/components/ui/media";
-import { filterProducts } from "@/libs/catalog";
+import { filterProducts, selectMarketStores } from "@/libs/catalog";
 import { cn } from "@/libs/cn";
 import { buildHref } from "@/libs/url";
-import { useCategories, useMarkets, useProducts, useStores } from "@/hooks/use-catalog";
+import { useCategories, useMarkets, useStoreProducts, useStores } from "@/hooks/use-catalog";
 import { MarketFilters, type MarketActiveFilters } from "./market-filters";
 import { MarketStrip } from "./market-strip";
 
 export function MarketView({ filters }: { filters: MarketActiveFilters }) {
   const stores = useStores();
   const categories = useCategories();
-  const products = useProducts();
   const markets = useMarkets();
 
   const storeList = stores.data ?? [];
   const storeMap = new Map(storeList.map((s) => [s.id, s]));
-  const activeCategory = categories.data?.find((c) => c.slug === filters.category);
   const activeMarket = markets.data?.find((m) => m.slug === filters.market);
 
-  // Stores the strip + "Store" filter offer, narrowed by category/market (but not by which store is picked).
-  const visibleStores = storeList.filter((store) => {
-    if (activeCategory && store.category !== activeCategory.name) return false;
-    if (filters.market && store.marketSlug !== filters.market) return false;
-    return true;
+  // Shared with the server prefetch so both agree on which store this page is showing.
+  const { visible: visibleStores, selected: selectedStore } = selectMarketStores(storeList, categories.data ?? [], filters);
+
+  // Fetched per store. Filtering one global 100-row page in the browser used to drop most of
+  // the catalogue: 199 products across 19 stores meant 13 stores rendered as empty.
+  const products = useStoreProducts(selectedStore?.id);
+  const storeProducts = products.data ?? [];
+
+  // Store scoping is already done by the API, so only the on-page filters are applied here.
+  const results = filterProducts(storeProducts, storeList, {
+    category: filters.category,
+    tag: filters.sale ? "flash" : undefined,
+    freeDelivery: Boolean(filters.free),
   });
 
-  const selectedStore = (filters.store ? visibleStores.find((s) => s.slug === filters.store) : undefined) ?? visibleStores[0];
-
-  const results = selectedStore
-    ? filterProducts(products.data ?? [], storeList, {
-        category: filters.category,
-        store: selectedStore.slug,
-        tag: filters.sale ? "flash" : undefined,
-        freeDelivery: Boolean(filters.free),
-      })
-    : [];
+  const hasFiltersApplied = Boolean(filters.category || filters.sale || filters.free);
 
   const storeHref = (slug: string) => buildHref("/market", filters, { store: slug });
 
@@ -62,7 +59,7 @@ export function MarketView({ filters }: { filters: MarketActiveFilters }) {
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12">
         <div className="lg:sticky lg:top-40 lg:self-start">
-          <MarketFilters active={filters} categories={categories.data ?? []} stores={storeList} markets={markets.data ?? []} />
+          <MarketFilters active={filters} categories={categories.data ?? []} stores={visibleStores} markets={markets.data ?? []} />
         </div>
 
         <section aria-label="Results">
@@ -90,7 +87,7 @@ export function MarketView({ filters }: { filters: MarketActiveFilters }) {
             </ul>
           )}
 
-          {products.isPending || stores.isPending ? (
+          {stores.isPending || products.isLoading ? (
             <ProductGridSkeleton className="lg:grid-cols-3" scrollOnMobile={false} />
           ) : selectedStore ? (
             <>
@@ -109,11 +106,21 @@ export function MarketView({ filters }: { filters: MarketActiveFilters }) {
 
               {results.length > 0 ? (
                 <ProductGrid products={results} stores={storeMap} columns={3} scrollOnMobile={false} />
+              ) : storeProducts.length === 0 ? (
+                <EmptyState
+                  icon={<StoreIcon className="size-10 text-muted" aria-hidden />}
+                  title={`${selectedStore.name} has nothing listed yet`}
+                  description="This vendor has not published any products. Try another store in this market."
+                />
               ) : (
                 <EmptyState
                   icon={<SearchX className="size-10 text-muted" aria-hidden />}
                   title="Nothing matches those filters"
-                  description="Try another category or clear delivery filters."
+                  description={
+                    hasFiltersApplied
+                      ? `${selectedStore.name} has ${storeProducts.length} ${storeProducts.length === 1 ? "product" : "products"}, but none match. Try another category or clear delivery filters.`
+                      : "Try another category or clear delivery filters."
+                  }
                 />
               )}
             </>

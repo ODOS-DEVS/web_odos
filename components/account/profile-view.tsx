@@ -3,6 +3,7 @@
 import { Suspense, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { buildFullName, parseFullName } from "@/libs/full-name";
 import { Camera, Store } from "lucide-react";
 import type { UserRead, UserUpdate } from "@/types/api";
 import { AddressTab } from "@/components/account/address-tab";
@@ -64,12 +65,6 @@ type TabId = (typeof TABS)[number]["id"] | (typeof HIDDEN_TAB_IDS)[number];
  */
 const GENDERS = ["Male", "Female"] as const;
 
-/** Splits a single `full_name` into first/last for the editable fields; recombined on submit. */
-function splitName(fullName: string) {
-  const [first = "", ...rest] = fullName.trim().split(/\s+/);
-  return { first, last: rest.join(" ") };
-}
-
 function Switch({ checked, onChange, label, description }: { checked: boolean; onChange: (next: boolean) => void; label: string; description: string }) {
   return (
     <label className="flex cursor-pointer items-start justify-between gap-4 py-3.5">
@@ -103,10 +98,14 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
   const update = useUpdateProfile();
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
-  const { first, last } = splitName(user.full_name);
-  const [firstName, setFirstName] = useState(first);
-  const [lastName, setLastName] = useState(last);
-  const [otherNames, setOtherNames] = useState(user.other_names ?? "");
+  // Three fields, one `full_name`. There is no `other_names` on the account --
+  // this form used to send one anyway, which the API dropped, while rebuilding
+  // `full_name` from first and last only. Anything typed into Other names was
+  // lost twice over.
+  const stored = parseFullName(user.full_name);
+  const [firstName, setFirstName] = useState(stored.firstName);
+  const [otherNames, setOtherNames] = useState(stored.otherNames);
+  const [lastName, setLastName] = useState(stored.lastName);
   const [avatarUrl, setAvatarUrl] = useState(user.avatar_url);
   const [dateOfBirth, setDateOfBirth] = useState(user.date_of_birth ?? "");
   const [gender, setGender] = useState(user.gender ?? "");
@@ -135,8 +134,7 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const input: UserUpdate = {
-      full_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
-      other_names: otherNames.trim() || null,
+      full_name: buildFullName({ firstName, otherNames, lastName }),
       avatar_url: avatarUrl,
       date_of_birth: dateOfBirth || null,
       gender: gender || null,

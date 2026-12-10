@@ -13,7 +13,7 @@ import { STATUS_LABEL } from "@/libs/orders";
 import { useStoreMap } from "@/hooks/use-catalog";
 import { useOrder } from "@/hooks/use-orders";
 import { ApiError } from "@/services/http";
-import { cancellability, paymentStateLabel } from "@/libs/order-state";
+import { cancellability, isOrderPaid, paymentStateLabel } from "@/libs/order-state";
 import { CancelOrderDialog } from "./cancel-order-dialog";
 import { DeliveryActions } from "./delivery-actions";
 import { OrderStateBadge } from "./order-state-badge";
@@ -51,10 +51,14 @@ function OrderDetail({ id }: { id: string }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <ButtonLink href={`/orders/${o.id}/receipt`} variant="outline" size="sm">
-            <ReceiptText className="size-4" aria-hidden />
-            Receipt
-          </ButtonLink>
+          {/* Offered only once there is a payment to receipt — the page itself refuses
+              otherwise, and a button leading to a refusal is just a dead end. */}
+          {isOrderPaid(o) && (
+            <ButtonLink href={`/orders/${o.id}/receipt`} variant="outline" size="sm">
+              <ReceiptText className="size-4" aria-hidden />
+              Receipt
+            </ButtonLink>
+          )}
           {ability.can && (
             <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>
               {ability.requiresReview ? "Request cancellation" : "Cancel order"}
@@ -88,7 +92,15 @@ function OrderDetail({ id }: { id: string }) {
           <OrderStateNotice order={o} />
 
           {o.packages.map((pkg, index) => (
-            <PackageCard key={pkg.id} pkg={pkg} store={pkg.storeId ? stores.get(pkg.storeId) : undefined} index={index} orderId={o.id} />
+            <PackageCard
+              key={pkg.id}
+              pkg={pkg}
+              store={pkg.storeId ? stores.get(pkg.storeId) : undefined}
+              index={index}
+              orderId={o.id}
+              timeline={o.timeline}
+              packageCount={o.packages.length}
+            />
           ))}
         </div>
 

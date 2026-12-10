@@ -15,7 +15,25 @@
   --foreground: #16140f;
   --muted: #6b675e;
   --line: #e8e4da;
-  --accent: #cf4310;
+  /*
+   * Darkened from #cf4310, which failed WCAG AA.
+   *
+   * The failing pair was `text-accent` on `bg-accent-soft` -- every badge and
+   * pill on the site -- at 4.07:1 against a 4.5 requirement. Those sit at
+   * 7.5-9pt, so they are normal text by the rule and get no large-text
+   * allowance.
+   *
+   * Changed on the token rather than per badge: the pairing appears on twelve
+   * public routes and in the seller and admin apps, and a per-instance override
+   * would have left every future badge failing again.
+   *
+   * Every other accent pairing improves with it:
+   *   text on accent-soft  4.07 -> 4.58
+   *   white on accent      4.70 -> 5.29   (buttons)
+   *   text on surface      4.70 -> 5.29
+   * Dark theme already passed (5.76 and 7.12) and is unchanged.
+   */
+  --accent: #c23d0e;
   --accent-foreground: #ffffff;
   --accent-soft: #fdebe3;
   --success: #1f7a4d;

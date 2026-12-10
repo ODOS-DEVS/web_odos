@@ -33,9 +33,16 @@ export function NotificationsButton() {
         )}
       </summary>
 
-      <div className="absolute right-0 z-50 mt-3 w-[min(24rem,calc(100vw-1rem))] overflow-hidden rounded-[1.35rem] border border-line bg-surface shadow-[0_20px_55px_rgba(22,20,15,0.16)]">
+      {/* Labelled, not headed. This panel lives in a <details> so its contents
+            sit in the DOM on every page whether or not it is open -- which put
+            an h2 ahead of every page's h1 and broke the heading outline
+            site-wide. A dropdown is not a section of the document. */}
+        <div
+          role="group"
+          aria-label="Notifications"
+          className="absolute right-0 z-50 mt-3 w-[min(24rem,calc(100vw-1rem))] overflow-hidden rounded-[1.35rem] border border-line bg-surface shadow-[0_20px_55px_rgba(22,20,15,0.16)]">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <h2 className="text-sm font-bold tracking-normal">Notifications</h2>
+          <p className="text-sm font-bold tracking-normal">Notifications</p>
           {unreadCount > 0 && (
             <button
               type="button"

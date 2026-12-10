@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Trash2, Truck } from "lucide-react";
+import { AlertTriangle, Trash2, Truck } from "lucide-react";
 import { toast } from "sonner";
 import type { CartGroup as CartGroupData } from "@/types/cart";
 import type { PackageQuote } from "@/types/delivery";
+import { cn } from "@/libs/cn";
 import { useCart } from "@/hooks/use-cart";
 import { maxQuantity, lineUnitPrice } from "@/libs/cart";
 import { formatMoney, formatMoneyCompact } from "@/libs/format";
@@ -31,7 +32,13 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
   const heading = `vendor-${group.storeId ?? "unknown"}`;
 
   return (
-    <section aria-labelledby={heading} className="overflow-hidden rounded-2xl border border-line bg-surface">
+    <section
+      aria-labelledby={heading}
+      className={cn(
+        "overflow-hidden rounded-2xl border bg-surface",
+        group.unavailable ? "border-warning/50" : "border-line",
+      )}
+    >
       <header className="flex items-center gap-3 border-b border-line bg-surface-muted/50 px-4 py-3 sm:px-5">
         <Media src={store?.logoUrl} name={name} sizes="40px" className="size-10 shrink-0 rounded-full" imgClassName="object-contain p-0.5" />
         <div className="min-w-0 flex-1">
@@ -44,10 +51,17 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
               name
             )}
           </h2>
-          <p className="flex items-center gap-1.5 text-xs text-muted">
-            <Truck className="size-3.5" aria-hidden />
-            Delivered by this vendor
-          </p>
+          {group.unavailable ? (
+            <p className="flex items-center gap-1.5 text-xs font-medium text-warning">
+              <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
+              This shop isn&apos;t taking orders right now
+            </p>
+          ) : (
+            <p className="flex items-center gap-1.5 text-xs text-muted">
+              <Truck className="size-3.5" aria-hidden />
+              Delivered by this vendor
+            </p>
+          )}
         </div>
       </header>
 

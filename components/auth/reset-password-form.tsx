@@ -47,6 +47,10 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail: string }) {
         onSuccess: (result) => {
           setResetToken(result.reset_token);
           setStage("password");
+          // The form swapped steps with nothing said, so a correct code and a
+          // wrong one both just changed what was on screen. Entering a code is
+          // the moment someone is least sure they got it right.
+          toast.success("Code accepted — now choose a new password.");
         },
       },
     );

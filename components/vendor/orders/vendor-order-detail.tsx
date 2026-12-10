@@ -42,7 +42,7 @@ import {
   useNotifyDeparture,
   useRequestCourier,
   useUploadDispatchPhoto,
-  useVendorOrders,
+  useVendorOrder,
 } from "@/hooks/use-vendor";
 import type { VendorOrder } from "@/types/vendor";
 
@@ -90,7 +90,9 @@ function Timeline({ order }: { order: VendorOrder }) {
 }
 
 export function VendorOrderDetail({ orderId }: { orderId: string }) {
-  const query = useVendorOrders();
+  // Fetched by id. The list this used to search is filtered, so an order in a return
+  // or already delivered was not in it — and a notification about one went nowhere.
+  const query = useVendorOrder(orderId);
   const advance = useAdvanceVendorOrder();
   const dispatchPhoto = useUploadDispatchPhoto();
   const notifyDeparture = useNotifyDeparture();
@@ -106,7 +108,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
     return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
   }
 
-  const order = query.data?.find((o) => o.id === orderId);
+  const order = query.data;
   if (!order) {
     return (
       <EmptyState
@@ -169,7 +171,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
         </p>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Panel>
             <PanelHeader title={`Items (${order.productCount})`} />

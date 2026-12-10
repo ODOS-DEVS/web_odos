@@ -7,6 +7,11 @@ import type { VendorPayoutDetailsInput, VendorReturn, VendorReview, VendorVouche
 
 /* ---------- Returns ---------- */
 
+/** Refunds raised against this vendor's orders. */
+export function useVendorRefunds() {
+  return useQuery({ queryKey: queryKeys.vendorRefunds, queryFn: () => vendorOpsService.refunds() });
+}
+
 export function useVendorReturns() {
   return useQuery({ queryKey: queryKeys.vendorReturns, queryFn: () => vendorOpsService.returns() });
 }
