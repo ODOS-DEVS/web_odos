@@ -261,7 +261,7 @@ export function VendorDashboardView() {
         </Panel>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel>
           <PanelHeader title="Needs your attention" />
           {actions.length > 0 ? (
@@ -338,7 +338,7 @@ export function VendorDashboardView() {
       </div>
 
       {sellsProducts && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Panel>
             <PanelHeader
               title="New orders"
@@ -403,7 +403,7 @@ export function VendorDashboardView() {
       )}
 
       {offersServices && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Panel>
             <PanelHeader
               title="Coming up"

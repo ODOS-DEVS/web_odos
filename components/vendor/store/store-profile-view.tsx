@@ -177,7 +177,7 @@ export function StoreProfileView() {
           refusal at the moment they try to take out money they have earned. */}
       <StoreVerificationCard profile={store} />
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Panel>
             <PanelHeader title="Business details" />
@@ -196,7 +196,7 @@ export function StoreProfileView() {
                   required
                 />
               </Labelled>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Labelled label="Business category">
                   <select className={inputClass} value={value("category", store.category)} onChange={(e) => set("category", e.target.value)} required>
                     {!categories?.some((c) => c.name === value("category", store.category)) && (
@@ -283,7 +283,7 @@ export function StoreProfileView() {
 
           <Panel>
             <PanelHeader title="Links" />
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
               {([
                 ["whatsappUrl", "WhatsApp", store.whatsappUrl],
                 ["instagramUrl", "Instagram", store.instagramUrl],

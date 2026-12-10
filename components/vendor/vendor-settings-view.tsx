@@ -65,7 +65,7 @@ export function VendorSettingsView() {
     <div className="space-y-5">
       <PageHeader title="Settings" description="How ODOS contacts you about your store." />
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Panel>
           <PanelHeader title="Seller alerts" />
           <div className="divide-y divide-line">
