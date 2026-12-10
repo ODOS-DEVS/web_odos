@@ -80,7 +80,7 @@ export function FlashSalesView() {
         description="Nominate a product at a discount. ODOS reviews every nomination before it goes live."
       />
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Panel className="lg:col-span-1">
           <PanelHeader title="Nominate a product" />
           <form onSubmit={onSubmit} className="space-y-4 p-5">

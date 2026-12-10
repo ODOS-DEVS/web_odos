@@ -58,7 +58,7 @@ export function CampaignsView() {
           description="When ODOS opens a campaign for entries you'll get a notification, and it will appear here."
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {open.map((campaign) => (
             <CampaignRow
               key={campaign.id}
