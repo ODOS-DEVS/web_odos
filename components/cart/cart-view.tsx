@@ -53,6 +53,7 @@ export function CartView() {
   if (groups.length === 0) {
     return (
       <EmptyState
+        as="h2"
         icon={<ShoppingBag className="size-7 text-muted" aria-hidden />}
         iconBadge
         title="Your cart is empty"
