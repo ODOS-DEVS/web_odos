@@ -16,12 +16,16 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-2">
       <div className="flex flex-col px-6 py-8 sm:px-12">
-        <div className="flex items-center justify-between">
+        {/* A header, not a bare div. The logo and the theme toggle sat outside
+            every landmark, so a screen reader user moving by region skipped
+            straight past the only way back to the site -- and axe flagged the
+            page as having content belonging to nothing. */}
+        <header className="flex items-center justify-between">
           <Link href="/" className="text-2xl font-bold tracking-tight" aria-label="ODOS home">
             odos<span className="text-accent">.</span>
           </Link>
           <ThemeToggle />
-        </div>
+        </header>
         <main className="grid flex-1 place-items-center py-12">{children}</main>
       </div>
 

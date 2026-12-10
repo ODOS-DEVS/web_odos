@@ -12,7 +12,23 @@ import { Media } from "@/components/ui/media";
  * Store card: the vendor's own banner as the cover, a bold offer tag, the logo as a small identity mark,
  * and three quiet lines beneath. The whole card is one link.
  */
-export function StoreCard({ store, priority }: { store: Store; priority?: boolean }) {
+export function StoreCard({
+  store,
+  priority,
+  as: Heading = "h3",
+}: {
+  store: Store;
+  priority?: boolean;
+  /**
+   * The card's heading level.
+   *
+   * h3 by default, which is right on the home page where these sit beneath a
+   * section's h2. On the stores directory the page heading is h1 and nothing
+   * sits between, so h3 skips a level -- someone navigating by heading hears a
+   * gap and cannot tell whether they missed a section.
+   */
+  as?: "h2" | "h3";
+}) {
   const place = [store.city, store.region].filter(Boolean).join(", ");
 
   return (
@@ -56,7 +72,7 @@ export function StoreCard({ store, priority }: { store: Store; priority?: boolea
 
       <div className="mt-3.5 px-0.5">
         <div className="flex items-baseline justify-between gap-3">
-          <h3 className="flex min-w-0 items-center gap-1 text-sm font-semibold tracking-tight min-[360px]:text-base">
+          <Heading className="flex min-w-0 items-center gap-1 text-sm font-semibold tracking-tight min-[360px]:text-base">
             <Link
               href={`/stores/${store.slug}`}
               className="truncate underline-offset-4 group-hover:underline after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
@@ -64,7 +80,7 @@ export function StoreCard({ store, priority }: { store: Store; priority?: boolea
               {store.name}
             </Link>
             {store.verificationStatus === "verified" && <VerifiedBadge size="sm" />}
-          </h3>
+          </Heading>
           {store.rating > 0 && (
             <p className="flex shrink-0 items-center gap-1 text-xs min-[360px]:text-sm" aria-label={`Rated ${store.rating.toFixed(1)} out of 5`}>
               <Star className="size-3.5 fill-current text-warning" aria-hidden />

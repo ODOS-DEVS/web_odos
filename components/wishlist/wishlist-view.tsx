@@ -41,6 +41,7 @@ function SavedStores() {
   return (
     <section className="mt-14">
       <SectionHeading
+          as="h1"
         title="Saved stores"
         description={`${rows.length} store${rows.length === 1 ? "" : "s"} saved to your account`}
         href="/account/saved-stores"

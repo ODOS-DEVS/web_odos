@@ -10,6 +10,7 @@ export function SectionHeading({
   hrefLabel = "See all",
   hrefAsButton,
   eyebrow,
+  as: Tag = "h2",
 }: {
   title: string;
   description?: string;
@@ -17,12 +18,24 @@ export function SectionHeading({
   hrefLabel?: string;
   hrefAsButton?: boolean;
   eyebrow?: ReactNode;
+  /**
+   * Render as the page's level-one heading.
+   *
+   * Four pages -- services, help, wishlist and the assistant -- had no `h1` at
+   * all, because every heading on them came through here and this always
+   * emitted `h2`. A screen reader user landing on those pages was given a
+   * document with no title and a hierarchy starting at level two.
+   *
+   * Opt-in rather than inferred: a page has exactly one level-one heading, and
+   * only the page knows which of its sections is it.
+   */
+  as?: "h1" | "h2";
 }) {
   return (
     <div className="mb-5 sm:mb-6">
       {eyebrow && <div className="mb-2 sm:mb-2.5">{eyebrow}</div>}
       <div className="flex items-baseline justify-between gap-3 sm:gap-4">
-        <h2 className="min-w-0 text-lg leading-tight font-semibold min-[360px]:text-[1.35rem] sm:text-3xl">{title}</h2>
+        <Tag className="min-w-0 text-lg leading-tight font-semibold min-[360px]:text-[1.35rem] sm:text-3xl">{title}</Tag>
         {href && (
           hrefAsButton ? (
             <ButtonLink
