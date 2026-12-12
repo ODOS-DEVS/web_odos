@@ -1,5 +1,21 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
+
+/**
+ * A 404 used the site's own title, so a broken link looked like the homepage in
+ * a browser tab, in history, and in anything that reads a title to name a page.
+ *
+ * Just "Page not found": the root layout's title template appends the site
+ * name, and spelling it out here produced "Page not found · ODOS · ODOS".
+ *
+ * No `robots` here either. Next already emits `noindex` on a not-found page, and
+ * adding it again produced two `<meta name="robots">` tags with different
+ * contents -- which is a crawler instruction that contradicts itself.
+ */
+export const metadata: Metadata = {
+  title: "Page not found",
+};
 
 export default function NotFound() {
   return (
