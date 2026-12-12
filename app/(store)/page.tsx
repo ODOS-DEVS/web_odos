@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { HydrationBoundary } from "@tanstack/react-query";
 import { HomeSections } from "@/components/home/home-sections";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
+import { organizationJsonLd, webSiteJsonLd } from "@/libs/structured-data";
 import { catalogQueries, feedQueries } from "@/services/queries";
 import { HOME_FLASH_QUERY, HOME_PRODUCT_QUERY } from "@/libs/catalog";
 
@@ -32,6 +33,15 @@ export default async function HomePage() {
 
   return (
     <HydrationBoundary state={dehydrated(queryClient)}>
+      {/* Who ODOS is, and that it has a search worth sending a query to. Nothing
+          said either before, so a search engine had no brand to show and no
+          site-search box to offer. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify([organizationJsonLd(), webSiteJsonLd()]).replace(/</g, "\\u003c"),
+        }}
+      />
       <HomeSections />
     </HydrationBoundary>
   );

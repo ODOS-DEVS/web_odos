@@ -7,6 +7,7 @@ import { ApiError } from "@/services/http";
 import { catalogQueries, reviewQueries } from "@/services/queries";
 import { relatedFallbackQuery } from "@/libs/catalog";
 import { productHref, productIdFromParam } from "@/libs/product-url";
+import { productBreadcrumbJsonLd } from "@/libs/structured-data";
 import type { Product } from "@/types/catalog";
 import CONFIG from "@/utils/config";
 
@@ -88,12 +89,26 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
     },
   };
 
+  // Looked up rather than derived, and wrapped so a category fetch that fails
+  // costs the breadcrumb and not the page.
+  let categories: { name: string; slug: string }[] = [];
+  try {
+    categories = await queryClient.fetchQuery(catalogQueries.categories());
+  } catch {
+    categories = [];
+  }
+  const breadcrumb = productBreadcrumbJsonLd(product, categories);
+
   return (
     <HydrationBoundary state={dehydrated(queryClient)}>
       <script
         type="application/ld+json"
         // Static, server-generated data — safe to inline.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb).replace(/</g, "\\u003c") }}
       />
       <ProductView id={id} />
     </HydrationBoundary>
