@@ -4,16 +4,18 @@ import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, FileUp, ImagePlus, Layers, Store, Wrench, X } from "lucide-react";
-import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { TogglePill } from "@/components/ui/toggle-pill";
 import { useSession } from "@/hooks/use-auth";
+import { normaliseVendorStatus, vendorStatusCopy, type VendorStatus } from "@/libs/vendor-status";
 import { useQueryParam } from "@/hooks/use-query-param";
 import { RegionCitySelect } from "@/components/ui/region-city-select";
 import { cn } from "@/libs/cn";
 import { useMarkets } from "@/hooks/use-catalog";
-import { useApplyAsVendor } from "@/hooks/use-vendor-application";
+import { useMyVendorApplication, useApplyAsVendor } from "@/hooks/use-vendor-application";
 import { ChipListInput } from "@/components/ui/chip-list-input";
 import { BusinessCategorySelect } from "@/components/account/business-category-select";
 import { ServiceCategoryPicker } from "@/components/account/service-category-picker";
@@ -175,21 +177,7 @@ const MAX_SERVICE_AREAS = 20;
 const MAX_QUALIFICATIONS = 10;
 const MAX_PORTFOLIO_IMAGES = 6;
 
-type ApplicationStatus = "none" | "pending" | "approved" | "rejected";
 
-const STATUS_LABEL: Record<ApplicationStatus, string> = {
-  none: "Not Applied",
-  pending: "Pending review",
-  approved: "Approved",
-  rejected: "Rejected",
-};
-
-const STATUS_TONE: Record<ApplicationStatus, BadgeTone> = {
-  none: "accent",
-  pending: "warning",
-  approved: "success",
-  rejected: "danger",
-};
 
 function UploadSlot({
   label,
@@ -461,9 +449,6 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
             </p>
           </div>
         </div>
-        <Badge tone="accent" className="shrink-0">
-          Not Applied
-        </Badge>
       </div>
 
       {/* First, because it decides what the rest of the form should ask for.
@@ -875,23 +860,23 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
 export function VendorTab() {
   const user = useSession()?.user;
   const [submitted, setSubmitted] = useState(false);
+  const application = useMyVendorApplication().data ?? null;
 
   // Kept in the URL (like the outer account tab) so a refresh or shared link doesn't drop the open form.
   const [applyParam, setApplyParam] = useQueryParam("apply");
   const applying = applyParam === "1";
   const setApplying = (next: boolean) => setApplyParam(next ? "1" : null);
 
-  const baseStatus: ApplicationStatus = user?.vendor_status === "pending" || user?.vendor_status === "under_review"
-    ? "pending"
-    : user?.vendor_status === "approved"
-      ? "approved"
-      : user?.vendor_status === "rejected"
-        ? "rejected"
-        : "none";
-  const status: ApplicationStatus = submitted ? "pending" : baseStatus;
+  // Was a hand-rolled four-state ladder ending in `: "none"`, which quietly turned
+  // a suspended vendor into somebody who had never applied -- "Not Applied" over a
+  // blank form, while /seller said their application was under review. Five states
+  // now, shared with the gate, so neither screen can represent fewer than exist.
+  const baseStatus = normaliseVendorStatus(user?.vendor_status);
+  const status: VendorStatus = submitted ? "pending" : baseStatus;
   // Cleared server-side the moment an application is resubmitted, so this is
   // never the reason some earlier attempt was turned down.
   const rejectionReason = user?.vendor_rejection_reason?.trim() || null;
+  const copy = vendorStatusCopy(status, { reason: rejectionReason, submittedAt: application?.createdAt });
 
   return (
     <div className="space-y-5">
@@ -903,7 +888,7 @@ export function VendorTab() {
           <p className="font-semibold">Become a Vendor</p>
           <p className="mt-0.5 text-sm text-muted">Apply once and manage your store from the same ODOS account after approval.</p>
         </div>
-        {status === "none" || status === "rejected" ? (
+        {copy.canApply ? (
           <button
             type="button"
             onClick={() => setApplying(true)}
@@ -922,24 +907,54 @@ export function VendorTab() {
             <ChevronRight className="size-4" aria-hidden />
           </Link>
         )}
-        {status === "pending" || status === "rejected" ? (
-          <Badge tone={STATUS_TONE[status]} className="shrink-0">
-            {STATUS_LABEL[status]}
+        {status !== "not_applied" && status !== "approved" ? (
+          <Badge tone={copy.tone} className="shrink-0">
+            {copy.label}
           </Badge>
         ) : null}
       </div>
 
-      {status === "rejected" && !applying ? (
-        <div className="rounded-2xl border border-warning/40 bg-warning-soft/30 p-5 sm:p-6">
-          <p className="text-sm font-semibold">What needs changing</p>
-          <p className="mt-1.5 text-sm text-muted">
-            {rejectionReason ??
-              "Our team asked for changes but didn’t leave a note — write to us and we’ll tell you exactly what we need."}
-          </p>
-          <p className="mt-3 text-xs text-muted">
-            Applying again reopens the form with your answers still in it, so you only need to
-            change what’s mentioned here.
-          </p>
+      {/* One panel for every status that has an application behind it, saying the same
+          thing the /seller gate says because both read the same copy. This is what
+          "View my application" lands on: previously a vendor arriving here from the
+          gate saw "Not Applied" and a blank form, whatever their real status was. */}
+      {status !== "not_applied" && !applying ? (
+        <div
+          className={`rounded-2xl border p-5 sm:p-6 ${
+            copy.tone === "danger"
+              ? "border-danger/40 bg-danger-soft/30"
+              : copy.tone === "warning"
+                ? "border-warning/40 bg-warning-soft/30"
+                : "border-line bg-surface"
+          }`}
+        >
+          <p className="text-sm font-semibold">{copy.heading}</p>
+          <p className="mt-1.5 text-sm text-muted">{copy.body}</p>
+
+          {application ? (
+            <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-line pt-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-muted">Business name</dt>
+                <dd className="mt-0.5 font-medium">{application.businessName}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">Store name</dt>
+                <dd className="mt-0.5 font-medium">{application.storeName}</dd>
+              </div>
+              {application.offerings.length > 0 && (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-muted">What you sell</dt>
+                  <dd className="mt-0.5 font-medium">{application.offerings.join(", ")}</dd>
+                </div>
+              )}
+            </dl>
+          ) : null}
+
+          {copy.action && !copy.action.href.startsWith("/account") ? (
+            <ButtonLink href={copy.action.href} variant="outline" className="mt-4">
+              {copy.action.label}
+            </ButtonLink>
+          ) : null}
         </div>
       ) : null}
 

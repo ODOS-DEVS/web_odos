@@ -12,7 +12,7 @@ import { UserAvatar } from "@/components/ui/user-avatar";
 import { cn } from "@/libs/cn";
 import { useMounted } from "@/hooks/use-mounted";
 import { useSession } from "@/hooks/use-auth";
-import { useVendorStatus, useVendorStore } from "@/hooks/use-vendor";
+import { useVendorStatusCopy, useVendorStore } from "@/hooks/use-vendor";
 import { useVendorPortalCounts } from "@/hooks/use-vendor-portal";
 import { isVendorNavItemActive, vendorPageTitle, visibleVendorNav, type VendorNavCountKey } from "./vendor-nav";
 
@@ -95,7 +95,9 @@ export function VendorShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const mounted = useMounted();
   const session = useSession();
-  const { status, isVendor, hasApplied } = useVendorStatus();
+  const { isVendor, copy } = useVendorStatusCopy({
+    reason: session?.user?.vendor_rejection_reason,
+  });
   const counts = useVendorPortalCounts();
   const user = session?.user;
 
@@ -114,23 +116,12 @@ export function VendorShell({ children }: { children: ReactNode }) {
   }
 
   // Only `approved` opens the workspace — mirroring the mobile app, which turns pending,
-  // under_review, rejected and suspended away from these screens.
+  // under_review, rejected and suspended away from these screens. What the gate *says*
+  // comes from `libs/vendor-status`, so it cannot contradict the account tab: this gate
+  // used to head every applied status as "still being reviewed" while printing the real
+  // status underneath, which read as nonsense to a suspended vendor.
   if (!isVendor) {
-    return (
-      <Gate
-        title={hasApplied ? "Your application is still being reviewed" : "Start selling on ODOS"}
-        description={
-          hasApplied
-            ? `Your vendor application is ${status.replace(/_/g, " ")}. We'll email you as soon as it's decided.`
-            : "Apply for a vendor account to open your store, list products and take orders."
-        }
-        primary={
-          hasApplied
-            ? { href: "/account?tab=vendor", label: "View my application" }
-            : { href: "/account?tab=vendor&apply=1", label: "Apply to sell" }
-        }
-      />
-    );
+    return <Gate title={copy.heading} description={copy.body} primary={copy.action ?? undefined} />;
   }
 
   return (
@@ -234,7 +225,7 @@ function Gate({
 }: {
   title: string;
   description: string;
-  primary: { href: string; label: string };
+  primary?: { href: string; label: string };
   secondary?: { href: string; label: string };
 }) {
   return (
@@ -246,9 +237,11 @@ function Gate({
         description={description}
         action={
           <div className="flex flex-wrap justify-center gap-3">
-            <ButtonLink href={primary.href} size="lg">
-              {primary.label}
-            </ButtonLink>
+            {primary && (
+              <ButtonLink href={primary.href} size="lg">
+                {primary.label}
+              </ButtonLink>
+            )}
             {secondary && (
               <ButtonLink href={secondary.href} size="lg" variant="outline">
                 {secondary.label}
