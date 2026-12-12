@@ -49,6 +49,13 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
   const product = await loadProduct(id);
   if (!product) notFound();
 
+  // The route param is the readable address -- a slug with the id on the end.
+  // Everything downstream wants the id alone: the client component refetches the
+  // product by it, and the reviews prefetch keys on it. Passing the whole param
+  // sent `6-wheel-...-vendor-product-c66f4a5ceff4` to an endpoint that only
+  // knows `vendor-product-c66f4a5ceff4`, which 404s.
+  const productId = productIdFromParam(id);
+
   // One address per product. A bare id still resolves -- every link already
   // shared, indexed or sitting in somebody's email keeps working -- and is sent
   // here permanently so the readable form is what accumulates.
@@ -69,7 +76,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
     queryClient,
     catalogQueries.products(relatedFallbackQuery(product)),
     catalogQueries.stores(),
-    reviewQueries.forProduct(id),
+    reviewQueries.forProduct(productId),
   );
 
   const jsonLd = {
@@ -110,7 +117,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb).replace(/</g, "\\u003c") }}
       />
-      <ProductView id={id} />
+      <ProductView id={productId} />
     </HydrationBoundary>
   );
 }
