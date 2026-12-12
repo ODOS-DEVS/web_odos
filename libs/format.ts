@@ -97,9 +97,27 @@ export function formatCount(value: number) {
   return new Intl.NumberFormat(LOCALE, { notation: "compact" }).format(value);
 }
 
+/**
+ * The largest saving ODOS will advertise on a badge.
+ *
+ * The audit found "-99%" live on the homepage, on a product reduced from
+ * GH₵100 to GH₵1. Whether or not that was a real price, a badge that extreme
+ * reads as a mistake or a trick, and it sits next to every honest reduction on
+ * the page.
+ *
+ * Above this the badge is withheld and the struck-through price is simply not
+ * shown -- the product still sells at its price. This is a display rule, not a
+ * pricing rule: a vendor's own numbers are not altered.
+ */
+export const MAX_ADVERTISED_DISCOUNT = 90;
+
 export function discountPercent(price: number, compareAt?: number | null) {
   if (!compareAt || compareAt <= price) return 0;
-  return Math.round(((compareAt - price) / compareAt) * 100);
+  const off = Math.round(((compareAt - price) / compareAt) * 100);
+  // Reported as no discount rather than clamped to 90: clamping would show a
+  // "-90%" badge on something that is not 90% off, which trades one wrong
+  // number for a different wrong number.
+  return off > MAX_ADVERTISED_DISCOUNT ? 0 : off;
 }
 
 /**

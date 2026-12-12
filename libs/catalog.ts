@@ -123,8 +123,59 @@ export function filterProducts(products: Product[], stores: Store[], filters: Pr
     case "rating":
       return [...result].sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount);
     default:
-      return result;
+      return [...result].sort((a, b) => featuredScore(b) - featuredScore(a));
   }
+}
+
+/**
+ * What "Featured" means.
+ *
+ * It used to mean nothing: the case fell through to `return result`, so the
+ * list kept the order the API sent, which is `sort_order, title` -- in other
+ * words alphabetical. The default sort on a marketplace was running
+ * 6-Wheel..., Active..., Advanced..., Almond..., Antique... and no shopper
+ * reads that as a recommendation.
+ *
+ * The weights are deliberately blunt and the reasoning is the point:
+ *
+ *  - **In stock dominates everything.** Featuring something nobody can buy is
+ *    the worst outcome this sort can produce, so it outranks every other term
+ *    combined.
+ *  - **Having a photo** is the next strongest signal. A product with no image
+ *    is one a shopper scrolls past, however good it is.
+ *  - **Rating, damped by review count.** Five stars from one review is not
+ *    better evidence than four stars from forty, and a plain average says it
+ *    is. The damping is `reviews / (reviews + 5)`, so a handful of reviews
+ *    counts for little and forty counts for most of it.
+ *  - **A genuine discount** earns a small lift, capped so a 99% badge cannot
+ *    buy the top of the page -- which is exactly what the audit found.
+ *  - **Recency** breaks ties, so a shop that just listed something is not
+ *    invisible behind a year of catalogue.
+ *
+ * Nothing here needs a request. Every term reads off the product the page has
+ * already loaded.
+ */
+export function featuredScore(product: Product): number {
+  let score = 0;
+
+  if (product.stock > 0) score += 100;
+  if (product.images.length > 0) score += 25;
+
+  const confidence = product.reviewCount / (product.reviewCount + 5);
+  score += product.rating * confidence * 8;
+
+  const off =
+    product.compareAtPrice && product.compareAtPrice > product.price
+      ? (product.compareAtPrice - product.price) / product.compareAtPrice
+      : 0;
+  score += Math.min(off, 0.5) * 10;
+
+  // Days old, flattened: the difference between today and last week matters,
+  // between last year and the year before does not.
+  const ageDays = (Date.now() - Date.parse(product.createdAt)) / 86_400_000;
+  score += Math.max(0, 10 - Math.log1p(Math.max(ageDays, 0)) * 2);
+
+  return score;
 }
 
 /** Newest first, for "New arrivals". */

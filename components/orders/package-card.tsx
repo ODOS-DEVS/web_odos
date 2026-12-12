@@ -6,6 +6,7 @@ import { AlertTriangle, PackageCheck, Truck } from "lucide-react";
 import type { OrderPackage, TrackingEvent } from "@/types/order";
 import type { Store } from "@/types/catalog";
 import { useConfirmDelivery } from "@/hooks/use-orders";
+import { productHref } from "@/libs/product-url";
 import { formatMoney } from "@/libs/format";
 import { packageTotal, stepEvidence } from "@/libs/orders";
 import { Button } from "@/components/ui/button";
@@ -99,7 +100,7 @@ export function PackageCard({
             <li key={item.id} className="flex items-center gap-3 p-3">
               <Media src={item.imageUrl} name={item.name} sizes="56px" className="size-14 shrink-0 rounded-lg" />
               <div className="min-w-0 flex-1">
-                <Link href={`/products/${item.productId}`} className="line-clamp-2 text-sm font-medium hover:underline">
+                <Link href={productHref({ id: item.productId, name: item.name })} className="line-clamp-2 text-sm font-medium hover:underline">
                   {item.name}
                 </Link>
                 <p className="text-xs text-muted tabular-nums">

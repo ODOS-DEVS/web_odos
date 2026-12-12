@@ -19,7 +19,7 @@ import { RegionCitySelect } from "@/components/ui/region-city-select";
 import { lineUnitPrice } from "@/libs/cart";
 import { toOrderItems } from "@/libs/checkout";
 import { cn } from "@/libs/cn";
-import { formatMoney } from "@/libs/format";
+import { formatMoney, titleFromSlugLike } from "@/libs/format";
 import { useDeliveryQuote } from "@/hooks/use-delivery-quote";
 import { useAddresses } from "@/hooks/use-addresses";
 import { useCheckout, useWalletCheckout } from "@/hooks/use-orders";
@@ -111,6 +111,15 @@ function CheckoutForm() {
   const rawTotal = subtotal + (shipping ?? 0);
   const total = Math.max(0, rawTotal - discount);
   const options = quote.data?.options.filter((o) => o.available) ?? [];
+  /**
+   * Same-day promises today, and at 2am it was still promising today.
+   *
+   * The quote has carried `same_day_cutoff_passed` all along and nothing read
+   * it. Said out loud rather than silently dropping the option: a shopper who
+   * came for same-day should learn why it is gone, not wonder whether the shop
+   * stopped offering it.
+   */
+  const sameDayClosed = quote.data?.sameDayCutoffPassed ?? false;
 
   const payingFromWallet = paymentMethod?.kind === "wallet";
   const shortOnWallet = payingFromWallet && walletReady && walletBalance < total;
@@ -297,7 +306,11 @@ function CheckoutForm() {
                   checked={method === option.id}
                   onChange={(next) => setMethod(next as DeliverySpeed)}
                   title={option.title}
-                  description={option.eta}
+                  description={
+                    option.id === "same_day" && sameDayClosed
+                      ? "Today’s cut-off has passed — this will arrive tomorrow"
+                      : option.eta
+                  }
                   trailing={option.amount === 0 ? <span className="text-success">Free</span> : formatMoney(option.amount)}
                 />
               ))}
@@ -308,7 +321,11 @@ function CheckoutForm() {
             <ul className="mt-6 space-y-2 border-t border-line pt-5 text-sm">
               {quote.data.packages.map((pkg) => (
                 <li key={pkg.storeId ?? pkg.storeName} className="flex justify-between gap-4">
-                  <span className="min-w-0 truncate">{pkg.storeName ?? "Vendor"}</span>
+                  <span className="min-w-0 truncate">
+                      {/* The API sends the stored name, still slug-shaped for
+                          some shops -- "Izzy_fits" was live on checkout. */}
+                      {pkg.storeName ? titleFromSlugLike(pkg.storeName) : "Vendor"}
+                    </span>
                   <span className="shrink-0 text-muted tabular-nums">{pkg.deliveryFee === 0 ? "Free delivery" : `${formatMoney(pkg.deliveryFee)} delivery`}</span>
                 </li>
               ))}
