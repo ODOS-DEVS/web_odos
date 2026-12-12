@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ComponentType } from "react";
 import { ChevronRight, Mail, MessageCircle, MessageSquare, Phone } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/libs/odos-contact";
 import { cn } from "@/libs/cn";
 import CONFIG from "@/utils/config";
 import { ODOS_PHONE_DISPLAY, ODOS_PHONE_TEL, ODOS_WHATSAPP_URL } from "@/libs/odos-contact";
@@ -27,8 +28,8 @@ export const CONTACT_METHODS: {
     icon: Mail,
     tone: "bg-surface-muted text-foreground",
     title: "Email us",
-    subtitle: "support@odos.market",
-    href: "mailto:support@odos.market",
+    subtitle: SUPPORT_EMAIL,
+    href: SUPPORT_MAILTO,
   },
   {
     icon: Phone,

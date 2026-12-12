@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { ContactUsButton } from "@/components/layout/contact-drawer";
+import { FooterAccountLinks } from "@/components/layout/footer-account-links";
 import CONFIG from "@/utils/config";
 
 const columns = [
@@ -16,8 +17,6 @@ const columns = [
   {
     title: "Account",
     links: [
-      { href: "/login", label: "Log in" },
-      { href: "/signup", label: "Create an account" },
       { href: "/orders", label: "Track an order" },
       { href: "/wishlist", label: "Saved items" },
     ],
@@ -59,6 +58,10 @@ export function SiteFooter() {
           <div key={column.title}>
             <h2 className="text-sm font-semibold">{column.title}</h2>
             <ul className="mt-4 space-y-2.5">
+              {/* Whoever is reading decides what the Account column offers first. */}
+              {column.title === "Account" && (
+                <FooterAccountLinks className="text-sm text-muted transition-colors hover:text-foreground" />
+              )}
               {column.links.map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} className="text-sm text-muted transition-colors hover:text-foreground">

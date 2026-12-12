@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, Check, Printer, ReceiptText } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { SUPPORT_EMAIL } from "@/libs/odos-contact";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryError } from "@/components/ui/query-error";
@@ -247,7 +248,7 @@ export function ReceiptView({ id }: { id: string }) {
           </p>
           <p className="mt-1">
             Questions about this order? Message the store from the order page, or contact
-            info@odos.market. Receipt generated {formatDate(new Date().toISOString())}.
+            {SUPPORT_EMAIL}. Receipt generated {formatDate(new Date().toISOString())}.
           </p>
         </footer>
       </article>
