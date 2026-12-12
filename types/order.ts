@@ -41,6 +41,15 @@ export type OrderItem = {
   lineTotal: number;
   size: string | null;
   color: string | null;
+  /**
+   * Whether a shopper could still buy this product.
+   *
+   * The line renders from its own snapshot either way; this only decides
+   * whether the title is a link. `null` means the response did not say, which
+   * reads as "link it" -- never as "gone", or every order placed before the
+   * backend reported this would look like a graveyard.
+   */
+  available: boolean | null;
 };
 
 /** One package per vendor per order — the unit of fulfilment. */
