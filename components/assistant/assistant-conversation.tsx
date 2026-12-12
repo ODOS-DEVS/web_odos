@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, Loader2, RotateCcw, Send, ThumbsDown, ThumbsUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { productHref } from "@/libs/product-url";
 import { Button } from "@/components/ui/button";
 import { Media } from "@/components/ui/media";
 import { cn } from "@/libs/cn";
@@ -15,7 +16,7 @@ import type { AssistantContext, AssistantMessage, AssistantProduct, AssistantSto
 function ProductCard({ product }: { product: AssistantProduct }) {
   return (
     <Link
-      href={`/products/${product.id}`}
+      href={productHref({ id: product.id, name: product.title })}
       className="press flex w-44 shrink-0 flex-col gap-2 rounded-xl border border-line bg-surface p-2.5 hover:border-foreground"
     >
       <Media src={product.imageUrl} name={product.title} sizes="160px" className="aspect-square w-full rounded-lg" />

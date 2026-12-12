@@ -73,6 +73,28 @@ export function DeliverySettingsView() {
       }
     }
 
+    // Priced the wrong way round, a slower tier isn't a choice -- it's worse on both
+    // speed and price, so every shopper takes same-day and the shop has promised
+    // today's delivery at the economy rate. Compared on effective rates, because a
+    // blank input means "use the ODOS default" and that default is what gets charged.
+    const ladder = [
+      ["Economy", parseFee(field("economyFee", d.economyFee)) ?? d.defaultEconomyFee],
+      ["Express", parseFee(field("expressFee", d.expressFee)) ?? d.defaultExpressFee],
+      ["Same-day", parseFee(field("sameDayFee", d.sameDayFee)) ?? d.defaultSameDayFee],
+    ] as const;
+    for (let i = 1; i < ladder.length; i += 1) {
+      const [slower, slowerFee] = ladder[i - 1];
+      const [faster, fasterFee] = ladder[i];
+      if (fasterFee < slowerFee) {
+        setError(
+          `${faster} delivery can't cost less than ${slower}. You've priced ${faster} at ` +
+            `${formatMoney(fasterFee)} and ${slower} at ${formatMoney(slowerFee)} — ` +
+            `raise ${faster} or lower ${slower}.`,
+        );
+        return;
+      }
+    }
+
     save.mutate(
       {
         economyFee: parseFee(field("economyFee", d.economyFee)),
