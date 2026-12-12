@@ -10,7 +10,8 @@ import { useMarkNotificationsRead, useNotifications } from "@/hooks/use-notifica
 import { NotificationItem } from "./notification-item";
 
 function NotificationsList() {
-  const { notifications, unreadCount, isPending, isError, error, refetch } = useNotifications();
+  const { notifications, unreadCount, totalCount, hasMore, loadOlder, isLoadingMore, isPending, isError, error, refetch } =
+    useNotifications();
   const markRead = useMarkNotificationsRead();
 
   if (isPending) {
@@ -76,6 +77,25 @@ function NotificationsList() {
           {notifications.map((notification) => (
             <NotificationItem key={notification.id} notification={notification} />
           ))}
+
+          {/* Widens the page rather than appending one. Appending would mean holding
+              pages in order and reconciling the read-state that arrives with each,
+              and a notification list is tens of rows: one slightly larger request
+              beats a correctness problem for no gain at this size. */}
+          {hasMore && (
+            <button
+              type="button"
+              onClick={loadOlder}
+              disabled={isLoadingMore}
+              className="press w-full rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-semibold hover:bg-surface-muted disabled:opacity-60"
+            >
+              {isLoadingMore
+                ? "Loading…"
+                : totalCount > notifications.length
+                  ? `Show older (${totalCount - notifications.length} more)`
+                  : "Show older"}
+            </button>
+          )}
         </div>
       )}
     </>

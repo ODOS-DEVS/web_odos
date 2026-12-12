@@ -434,10 +434,13 @@ export const loyaltyQueries = {
 };
 
 export const notificationQueries = {
-  list: () =>
+  list: (limit?: number) =>
     queryOptions({
-      queryKey: queryKeys.notifications,
-      queryFn: () => notificationsService.list(),
+      // The page size is part of the key: asking for more is a different
+      // request, and sharing one key would make a wider page overwrite the
+      // narrower one in whichever order they happened to settle.
+      queryKey: limit === undefined ? queryKeys.notifications : [...queryKeys.notifications, limit],
+      queryFn: () => notificationsService.list(limit),
       staleTime: 30_000,
     }),
 };
