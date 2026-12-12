@@ -5,6 +5,7 @@ import { useState, type MouseEvent } from "react";
 import { ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
 import type { Product } from "@/types/catalog";
 import { discountPercent } from "@/libs/format";
+import { productHref } from "@/libs/product-url";
 import { cn } from "@/libs/cn";
 import { useFavorites, useIsFavorite } from "@/hooks/use-favorites";
 import { Badge } from "@/components/ui/badge";
@@ -103,7 +104,7 @@ export function ProductCard({ product, storeName, priority }: { product: Product
         <h3 className="text-[13px] leading-snug font-medium tracking-normal min-[360px]:text-sm">
           {/* Stretched link: the whole card is clickable without nesting the add button in an anchor. */}
           <Link
-            href={`/products/${product.id}`}
+            href={productHref(product)}
             className="line-clamp-2 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-focus-within:underline"
           >
             {product.name}

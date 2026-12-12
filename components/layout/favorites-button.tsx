@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Heart, ShoppingBag, Trash2 } from "lucide-react";
 import { useFavorites } from "@/hooks/use-favorites";
+import { productHref } from "@/libs/product-url";
 import { Drawer } from "@/components/ui/drawer";
 import { Media } from "@/components/ui/media";
 import { Price } from "@/components/ui/price";
@@ -48,12 +49,12 @@ export function FavoritesButton() {
             <ul className="space-y-4">
               {items.map((item) => (
                 <li key={item.productId} className="flex gap-3">
-                  <Link href={`/products/${item.productId}`} onClick={() => setOpen(false)} className="shrink-0">
+                  <Link href={productHref({ id: item.productId, name: item.name })} onClick={() => setOpen(false)} className="shrink-0">
                     <Media src={item.imageUrl} name={item.name} className="size-16 rounded-xl" />
                   </Link>
                   <div className="min-w-0 flex-1">
                     <Link
-                      href={`/products/${item.productId}`}
+                      href={productHref({ id: item.productId, name: item.name })}
                       onClick={() => setOpen(false)}
                       className="line-clamp-2 text-sm font-medium hover:underline"
                     >

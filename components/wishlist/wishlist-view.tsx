@@ -6,6 +6,7 @@ import { useQueries } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Heart, ShoppingBag, Trash2, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { productHref } from "@/libs/product-url";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -156,12 +157,12 @@ export function WishlistView() {
       <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map(({ item, product, loading, gone, outOfStock, priceNow, priceChanged }) => (
           <li key={item.productId} className="flex gap-4 rounded-2xl border border-line bg-surface p-4">
-            <Link href={`/products/${item.productId}`} className="press shrink-0">
+            <Link href={productHref({ id: item.productId, name: item.name })} className="press shrink-0">
               <Media src={item.imageUrl} name={item.name} sizes="88px" className="size-22 rounded-xl" />
             </Link>
 
             <div className="flex min-w-0 flex-1 flex-col">
-              <Link href={`/products/${item.productId}`} className="press min-w-0">
+              <Link href={productHref({ id: item.productId, name: item.name })} className="press min-w-0">
                 <p className="line-clamp-2 text-sm font-medium">{item.name}</p>
               </Link>
 
