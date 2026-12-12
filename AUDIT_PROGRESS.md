@@ -29,6 +29,7 @@ flattering.
 
 | ID | Why |
 |---|---|
+| **ODOS-32** | **Not a bug, and "fixing" it would make accessibility worse.** `alt=""` is the spec's way to mark a decorative image, and every flagged image is a companion to its own visible text label inside the same link — `category-strip.tsx:17-18` puts the image and `<span>{category.name}</span>` in one `<Link>`, so the link is already named "Fashion" and the image is correctly skipped. Giving those images alt text would make a screen reader announce every tile twice. The product gallery is already right too: the main image carries `alt={product.name}` and each thumbnail sits in a button labelled "Show image N of M". Checked all five home components that render `<Media>` without `alt` — all five render the name as visible text. |
 | **ODOS-21** | Theme *is* persisted: `libs/theme.ts` + `hooks/use-theme.ts:27` write `localStorage`, and an inline script in `app/layout.tsx` runs before paint so there is no flash. The audit's "no localStorage or cookie" is incorrect. |
 | **ODOS-01** *(the two example products)* | `vendor-product-20c715e2f918` and `vendor-product-eefd664b3584` return **200** on both page and API. The underlying path was still open and is now closed. |
 | **ODOS-35** *(partly)* | `/products` was cut 1,858KB → 616KB (−67%) in the 10 Dec release. The remaining ask — trimming the RSC payload — is still open. |
