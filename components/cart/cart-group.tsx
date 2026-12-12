@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import type { CartGroup as CartGroupData } from "@/types/cart";
 import type { PackageQuote } from "@/types/delivery";
 import { cn } from "@/libs/cn";
+import { productHref } from "@/libs/product-url";
 import { useCart } from "@/hooks/use-cart";
 import { maxQuantity, lineUnitPrice } from "@/libs/cart";
 import { formatMoney, formatMoneyCompact } from "@/libs/format";
@@ -68,13 +69,13 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
       <ul className="divide-y divide-line">
         {lines.map((line) => (
           <li key={line.key} className="flex gap-4 p-4 sm:p-5">
-            <Link href={`/products/${line.productId}`} className="shrink-0" aria-label={line.name}>
+            <Link href={productHref({ id: line.productId, name: line.name })} className="shrink-0" aria-label={line.name}>
               <Media src={line.imageUrl} name={line.name} sizes="96px" className="size-20 rounded-xl sm:size-24" />
             </Link>
             <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
               <div className="flex flex-col gap-1 min-[400px]:flex-row min-[400px]:items-start min-[400px]:justify-between min-[400px]:gap-3">
                 <div className="min-w-0">
-                  <Link href={`/products/${line.productId}`} className="line-clamp-2 text-sm font-medium hover:underline sm:text-base">
+                  <Link href={productHref({ id: line.productId, name: line.name })} className="line-clamp-2 text-sm font-medium hover:underline sm:text-base">
                     {line.name}
                   </Link>
                   {(line.size || line.color) && (
