@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, FileText, Mail, MessageCircle, MessageSquare, Phone, Search, ShieldCheck, Store } from "lucide-react";
 import { Container } from "@/components/ui/container";
+import { SUPPORT_EMAIL } from "@/libs/odos-contact";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { cn } from "@/libs/cn";
@@ -12,7 +13,7 @@ import CONFIG from "@/utils/config";
 import { ODOS_PHONE_DISPLAY, ODOS_PHONE_TEL, ODOS_WHATSAPP_URL } from "@/libs/odos-contact";
 
 /** ODOS's own support channels, not a store's. */
-const SUPPORT_EMAIL = "info@odos.market";
+
 
 /**
  * These used to be relative links to pages that only existed on the API host, so

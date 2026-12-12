@@ -26,6 +26,7 @@ flattering.
 | **ODOS-16** *(pagination)* | The ask was to paginate notifications at 20. **Both sides already did** — the backend pages with `has_more`, the service requests 20 and reads it. The real bug was that nothing ever asked for page two, so anyone past twenty notifications could not reach the rest. "Show older" now does, with the count of what is left. |
 | **ODOS-30** | `/robots.txt` and `/sitemap.xml` were 404. Both exist now. The sitemap emits the **readable** product URLs from ODOS-31, matching what the site links and what the canonical says, so nothing competes with itself. Every source is fetched independently so one failing endpoint costs that section, never the build. | web |
 | **ODOS-34** *(the parts that were missing)* | Most of this item was **already done**: the 404 already sent `noindex`, product JSON-LD already carried `offers.availability` and `priceCurrency: GHS` and a conditional `aggregateRating`, and store pages already had unique titles, descriptions and the banner as `og:image`. Genuinely added: a title on the 404 (it used the site's own, so a broken link looked like the homepage in a tab), `Organization` + `WebSite` with a `SearchAction` pointing at the real search, and `BreadcrumbList` on products with the category slug **looked up** rather than slugified. |
+| **ODOS-22** *(two of four)* | The footer offered "Log in" and "Create an account" to people already signed in, on every page — it reads as though the site forgot them. Now session-aware. And there were **four** support addresses in play (`info@odos.market`, `support@odos.market`, `odos.support@gmail.com`, `odos.infos@gmail.com`); a shopper chasing an order could pick any, and three go somewhere nobody watches. One constant now. **Needs you:** the new content pages and the payment logos — see below. |
 
 ## Already fixed before this audit — skipped
 
@@ -112,3 +113,25 @@ Three asks, three different answers:
    here:** which element *is* the LCP varies by viewport, and stripping
    `priority` from the real one would make the number worse while looking like
    a fix. This wants a before/after LCP reading on a real browser.
+
+## ODOS-22 — the two halves I did not write
+
+**New pages (About, Contact, Sell on ODOS, Returns policy, Delivery info) and
+social links.** Returns and Delivery are business policy -- timeframes, who pays
+return postage, what condition goods must be in. Inventing those would put
+promises on your site that nobody at ODOS agreed to and that support would then
+have to honour. Social links need the real account handles. Give me the policy
+text and the handles and these are quick.
+
+**Payment method logos.** Not added, because I would be advertising what ODOS
+accepts. The payments state is not uniform -- KutanaPay is live while Paystack
+is deliberately still on test keys, which gates wallet top-ups -- so a row of
+logos including cards could be claiming a method that does not currently
+complete. Confirm which methods genuinely work in production and I will add
+exactly those.
+
+**The support address needs confirming.** `odos.market` has an MX record
+(`mail.odos.market`), so the domain accepts mail, but whether `support@` is a
+mailbox somebody reads is not something I can check from here. It is one
+constant in `libs/odos-contact.ts` -- one line to change -- and it now appears
+on receipts, so it is worth confirming before a customer relies on it.

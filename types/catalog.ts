@@ -172,6 +172,14 @@ export type Product = {
   tags: ProductTag[];
   flashSale: FlashSale | null;
   createdAt: string;
+  /**
+   * When the product last changed.
+   *
+   * Distinct from `createdAt` and worth carrying: the sitemap reports it as
+   * `lastModified`, and a creation date in that slot tells crawlers a product
+   * edited yesterday has not changed since it was listed.
+   */
+  updatedAt: string;
   /** The vendor accepts offers on this product. The minimum they will take is never sent here. */
   isNegotiable: boolean;
   /** Public conditions the vendor wrote, e.g. "bulk orders only". */

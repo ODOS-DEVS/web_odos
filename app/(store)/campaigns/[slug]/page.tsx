@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HydrationBoundary } from "@tanstack/react-query";
 import { CampaignView } from "@/components/campaign/campaign-view";
+import { ownedImageOrNull } from "@/libs/image-host";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
 import { ApiError } from "@/services/http";
 import { catalogQueries } from "@/services/queries";
@@ -24,7 +25,10 @@ export async function generateMetadata({ params }: PageProps<"/campaigns/[slug]"
   return {
     title: campaign.title,
     description: campaign.subtitle ?? campaign.description ?? undefined,
-    openGraph: { images: campaign.bannerImageUrl ? [campaign.bannerImageUrl] : [] },
+    // Guarded like every other image: an og:image is the one that gets copied
+    // into WhatsApp and Facebook caches when somebody shares the link, so a
+    // picture we have no licence for would be republished well beyond our site.
+    openGraph: { images: ownedImageOrNull(campaign.bannerImageUrl) ? [campaign.bannerImageUrl!] : [] },
   };
 }
 

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { cn } from "@/libs/cn";
+import { ownedImageOrNull } from "@/libs/image-host";
 import { hueFromSeed, monogram } from "@/libs/seed";
 
 /**
@@ -8,7 +9,7 @@ import { hueFromSeed, monogram } from "@/libs/seed";
  * `className` (e.g. `aspect-square`, `size-12 rounded-full`).
  */
 export function Media({
-  src,
+  src: rawSrc,
   alt = "",
   name,
   sizes,
@@ -27,6 +28,13 @@ export function Media({
   imgClassName?: string;
 }) {
   const hue = hueFromSeed(name);
+
+  // An image we do not host is treated as no image, so the initials tile takes
+  // over. The backend refuses to *save* a foreign URL now, but rows already in
+  // the database keep rendering until somebody edits them -- and one of them is
+  // a stock photo being served commercially without a licence. Waiting is not a
+  // neutral choice, so the site declines to display it.
+  const src = ownedImageOrNull(rawSrc);
   // `cloudinaryLoader` only varies the URL by width for Cloudinary sources; for anything else it's an
   // identity passthrough, which breaks Next's width-aware `srcset` generation (it warns about this).
   // Optimizing those non-Cloudinary URLs would only serve the same full-size image mislabeled as every

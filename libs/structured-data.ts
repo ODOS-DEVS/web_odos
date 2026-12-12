@@ -57,7 +57,7 @@ export function webSiteJsonLd() {
 
 /** The trail a shopper actually walked to reach a product. */
 export function productBreadcrumbJsonLd(
-  product: { name: string; categoryName?: string | null },
+  product: { name: string; categoryName?: string | null; categorySlugs?: string[] },
   /**
    * The real categories, used to turn the product's category *name* into its
    * slug. The products endpoint sends `category: "Home & Furniture"` and no
@@ -76,11 +76,18 @@ export function productBreadcrumbJsonLd(
 
   // Only when the category is real and addressable. A crumb that 404s is worse
   // than a shorter trail.
+  // The product carries its own category slug -- `category_slugs` is populated
+  // and always has been. The name lookup stays as the fallback for a product
+  // whose slugs were never filled in, so the crumb still appears rather than
+  // vanishing on older rows.
+  const ownSlug = product.categorySlugs?.[0];
   const matched = product.categoryName
     ? categories.find((c) => c.name.toLowerCase() === product.categoryName!.toLowerCase())
     : undefined;
-  if (matched) {
-    trail.push({ name: matched.name, item: `${SITE}/categories/${matched.slug}` });
+  const slug = ownSlug ?? matched?.slug;
+  const label = product.categoryName ?? matched?.name;
+  if (slug && label) {
+    trail.push({ name: label, item: `${SITE}/categories/${slug}` });
   }
 
   // The product itself is the current page, so it carries no `item`.
