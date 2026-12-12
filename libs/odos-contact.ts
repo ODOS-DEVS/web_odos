@@ -33,3 +33,20 @@ export const ODOS_PHONE_TEL = `tel:+${international}`;
  * the number is invalid rather than opening a chat.
  */
 export const ODOS_WHATSAPP_URL = `https://wa.me/${international}`;
+
+/**
+ * The one address ODOS asks people to write to.
+ *
+ * There were four. `/help` showed `info@odos.market`, the contact drawer showed
+ * `support@odos.market`, a receipt footer showed `info@odos.market` again, and
+ * the backend's own legal pages use `odos.support@gmail.com` and
+ * `odos.infos@gmail.com`. A shopper chasing an order could reasonably pick any
+ * of them, and three of those choices go somewhere nobody is watching.
+ *
+ * Consolidated here so it is one line to change. `odos.market` does have an MX
+ * record (`mail.odos.market`), so the domain accepts mail -- but whether
+ * `support@` is a mailbox somebody actually reads is not something I can verify
+ * from here, and it needs confirming before this is trusted on a receipt.
+ */
+export const SUPPORT_EMAIL = "support@odos.market";
+export const SUPPORT_MAILTO = `mailto:${SUPPORT_EMAIL}`;
