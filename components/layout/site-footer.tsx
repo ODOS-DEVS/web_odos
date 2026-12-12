@@ -12,6 +12,7 @@ const columns = [
       { href: "/products?tag=flash", label: "Flash deals" },
       { href: "/products?tag=new", label: "New arrivals" },
       { href: "/stores", label: "Stores" },
+      { href: "/sell", label: "Sell on ODOS" },
     ],
   },
   {
@@ -26,6 +27,7 @@ const columns = [
     links: [
       { href: "/help", label: "Help & support" },
       { href: "/help#faq", label: "FAQs" },
+      { href: "/returns", label: "Returns & delivery" },
       { href: "/deals", label: "Deals" },
       { href: "/market", label: "Market" },
     ],
