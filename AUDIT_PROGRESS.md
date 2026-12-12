@@ -41,6 +41,7 @@ flattering.
 
 | ID | Decision |
 |---|---|
+| **ODOS-35** | Measured, not changed — see below. Two of its three asks would override measured decisions or risk regressing LCP blind. |
 | **Suspension has no reason** | `admin/people.py` flips the status and closes the vendor's stores — nothing records *why*. So a suspended vendor can never be told. The ODOS-02 copy says so plainly rather than implying a note exists. Giving them a real answer needs a reason column plus an admin field, which is a decision about what admins should be required to write. |
 | **ODOS-04** *(server half)* | A minimum price *per category*. Picking the number myself would delist vendors' products against a threshold nobody agreed. |
 
@@ -68,3 +69,46 @@ flattering.
 ## Section 7
 
 Skipped as instructed — content and operations, no code changes listed.
+
+## ODOS-35 — measured on production, 12 Dec
+
+Numbers first, since the item is about weight:
+
+| Page | HTML |
+|---|---|
+| `/products` | **609 KB** |
+| `/categories/home-furniture` | 575 KB |
+| `/` | 490 KB |
+| `/deals` | 62 KB |
+
+The audit's figures (616 / 580 KB) are accurate.
+
+**What fills `/products`:** 193 distinct product ids are serialised to render
+**24** cards — 201 description blobs and 884 Cloudinary URLs among them. So the
+payload is ~8x what first paint needs, and the audit's diagnosis is right.
+
+Three asks, three different answers:
+
+1. **"Send only the first page in the RSC payload."** Correct, and the biggest
+   win — but it is an architectural change, not a tweak. The products view
+   loads the whole catalogue deliberately so it can filter in the browser, and
+   `catalog.service.ts` documents the trade-off and the point at which it stops
+   being reasonable. Moving filtering server-side is its own piece of work with
+   its own testing; it should not ride along in an audit sweep.
+
+2. **"Use `q_auto` instead of `q_95`."** Not done, deliberately.
+   `libs/cloudinary-loader.ts` documents why q_95 was chosen with measurements:
+   PSNR 46.5 dB against q_auto:best at 44.2, "a marketplace where the
+   photograph is the product". `f_auto` already picks AVIF/WebP per browser,
+   which is where most format savings come from. Overriding a measured quality
+   decision with no browser here to judge the result is not an improvement, it
+   is a coin flip.
+
+3. **"The homepage preloads 20+ images; preload only the hero."** Confirmed:
+   **19** image preloads. `hero.tsx` marks all 3 of its tiles `priority`
+   unconditionally, store cards add 3 more, campaign cards more again. The ask
+   is sound — 19 preloads compete with each other for the bandwidth the LCP
+   image needs. **Not done, because the fix needs a measurement I cannot take
+   here:** which element *is* the LCP varies by viewport, and stripping
+   `priority` from the real one would make the number worse while looking like
+   a fix. This wants a before/after LCP reading on a real browser.
