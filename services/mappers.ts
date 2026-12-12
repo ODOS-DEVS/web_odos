@@ -250,6 +250,7 @@ function toOrderItem(i: OrderItemRead): OrderItem {
     lineTotal: i.line_total,
     size: i.selected_size ?? null,
     color: i.selected_color ?? null,
+    available: i.product_available ?? null,
   };
 }
 

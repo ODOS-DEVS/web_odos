@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { vendorService, type VendorProductCreate, type VendorProductUpdate } from "@/services/vendor.service";
 import { queryKeys, vendorQueries } from "@/services/queries";
 import type { VendorStatus } from "@/types/api";
+import { normaliseVendorStatus, vendorStatusCopy, type VendorStatusContext } from "@/libs/vendor-status";
 import type {
   VendorAnalyticsPeriod,
   VendorCancelReason,
@@ -24,6 +25,20 @@ export function useVendorStatus(): { status: VendorStatus; isVendor: boolean; ha
   const user = useSession()?.user;
   const status: VendorStatus = user?.vendor_status ?? "none";
   return { status, isVendor: status === "approved", hasApplied: status !== "none" };
+}
+
+/**
+ * Vendor status plus the copy that goes with it, from one place.
+ *
+ * `useVendorStatus` returns the raw wire value, which is what the access gate
+ * wants. Anything that *says something to the vendor* wants this instead, so
+ * `/seller` and `/account?tab=vendor` cannot drift apart again -- they used to
+ * disagree outright, one heading an application as under review while the other
+ * called the same account "Not Applied".
+ */
+export function useVendorStatusCopy(context: VendorStatusContext = {}) {
+  const status = normaliseVendorStatus(useVendorStatus().status);
+  return { status, copy: vendorStatusCopy(status, context), isVendor: status === "approved" };
 }
 
 /** Everything in the seller centre is private, so every query here waits for a session. */
