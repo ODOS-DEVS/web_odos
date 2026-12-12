@@ -16,7 +16,14 @@ export const useDealsHub = () => useQuery(catalogQueries.dealsHub());
 
 export const useUpcomingFlashEvents = () => useQuery(catalogQueries.upcomingFlash());
 
-export const useCampaign = (slug: string) => useQuery(catalogQueries.campaign(slug));
+/**
+ * A campaign. `pages` asks for more of its products.
+ *
+ * Page one is what the server prefetched, so the default keeps that cache hit;
+ * asking for more is a different key and a separate request, which is what lets
+ * a campaign of 193 products be more than the first 30.
+ */
+export const useCampaign = (slug: string, pages = 1) => useQuery(catalogQueries.campaign(slug, pages));
 
 export const usePromoBanners = () => useQuery(catalogQueries.promoBanners());
 
