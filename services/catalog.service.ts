@@ -232,14 +232,40 @@ export const catalogService = {
   },
 
   /** One campaign and its products. Throws `ApiError` 404 when the slug is unknown. */
-  async campaign(slug: string): Promise<CampaignDetail> {
-    const row = await apiFetch<MerchandisingCampaignRead & { products?: ProductRead[]; has_more?: boolean }>(
-      CATALOG_ENDPOINTS.campaign(slug),
-    );
+  /**
+   * A campaign and as much of it as was asked for.
+   *
+   * `pages` rather than a single `limit` because the endpoint caps `limit` at
+   * 100 and campaigns are bigger than that -- "New Arrivals" sweeps the whole
+   * marketplace, so the card advertised 193 products while the page showed the
+   * first 30 and offered no way to the rest.
+   *
+   * `product_count` is the true total either way; it is the products that were
+   * missing, not the count that was wrong.
+   */
+  async campaign(slug: string, pages = 1): Promise<CampaignDetail> {
+    const PAGE = 100;
+    type Row = MerchandisingCampaignRead & { products?: ProductRead[]; has_more?: boolean };
+
+    let row: Row | null = null;
+    const products: ProductRead[] = [];
+    let hasMore = false;
+
+    for (let page = 0; page < pages; page += 1) {
+      const chunk = await apiFetch<Row>(CATALOG_ENDPOINTS.campaign(slug), {
+        query: { limit: PAGE, offset: page * PAGE },
+      });
+      row ??= chunk;
+      products.push(...(chunk.products ?? []));
+      hasMore = Boolean(chunk.has_more);
+      // A short page is the end, whatever `has_more` says.
+      if (!hasMore || (chunk.products ?? []).length < PAGE) break;
+    }
+
     return {
-      ...toCampaign(row),
-      products: (row.products ?? []).map(toProduct),
-      hasMore: Boolean(row.has_more),
+      ...toCampaign(row as Row),
+      products: products.map(toProduct),
+      hasMore,
     };
   },
 
