@@ -23,6 +23,7 @@ flattering.
 | **ODOS-07** | The snapshot already existed (title, image, unit price, **and** variant). The bug was the unconditional link, which sent shoppers reviewing old orders to a 404. Lines now report reachability — judged by the storefront rule, not by whether the row exists — and read "No longer available" with the snapshot intact. | backend#50, web |
 | **ODOS-10** *(grid only)* | Stacked product grids were one column, wasting half the screen at mobile width and pushing everything past the second product off the fold. Two columns now; snap-scroll rails untouched. Titles were **already** `line-clamp-2` and price **already** unconditional. Card padding left alone — no browser here to judge it. | web |
 | **ODOS-16** *(last bullet only)* | The "all caught up above a list" claim describes **correct** behaviour — the condition is already `unreadCount === 0`, and over a list of read items that is the news. The real bug was smaller: an empty page said both "all caught up" and "No notifications yet". Header now silent when there is nothing to catch up on. **The substantial part — server-rendering the first page of /orders and /notifications, pagination, timing logs, N+1 check — is not done.** | web |
+| **ODOS-30** | `/robots.txt` and `/sitemap.xml` were 404. Both exist now. The sitemap emits the **readable** product URLs from ODOS-31, matching what the site links and what the canonical says, so nothing competes with itself. Every source is fetched independently so one failing endpoint costs that section, never the build. | web |
 
 ## Already fixed before this audit — skipped
 
@@ -45,7 +46,7 @@ flattering.
 *P0 is complete.*
 
 **P1:** ODOS-11, ODOS-12, ODOS-13, ODOS-14, ODOS-15, ODOS-17, ODOS-19, ODOS-20, ODOS-22 — 9 items (ODOS-16 partly done)
-**P2:** ODOS-30 (robots/sitemap — confirmed 404; **a product sitemap is now worth more** since ODOS-31 gave every product a readable address), ODOS-32 (**43 of 43** homepage images have `alt=""`), ODOS-33, ODOS-34, ODOS-35, ODOS-36
+**P2:** ODOS-32 (**43 of 43** homepage images have `alt=""`), ODOS-33, ODOS-34, ODOS-35, ODOS-36
 **P3:** ODOS-40, ODOS-41, ODOS-42
 
 ## Verification checklist
