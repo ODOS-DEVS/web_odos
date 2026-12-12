@@ -6,6 +6,7 @@ import { Container } from "@/components/ui/container";
 import { Media } from "@/components/ui/media";
 import { dehydrated, getServerQueryClient } from "@/libs/query-client.server";
 import { catalogQueries } from "@/services/queries";
+import type { Category } from "@/types/catalog";
 
 export const metadata: Metadata = {
   title: "All categories",
@@ -16,7 +17,22 @@ export const metadata: Metadata = {
 export default async function CategoriesPage() {
   const queryClient = getServerQueryClient();
   // Fetched rather than prefetched: the heading counts them, so the page needs the value itself.
-  const categories = await queryClient.fetchQuery(catalogQueries.categories());
+  //
+  // A failure here used to fail the whole build. This page is prerendered from a
+  // live API call, so a backend restart -- a deploy, a blip -- took the website
+  // build down with it. That is how a release got blocked by the API being
+  // mid-deploy rather than by anything wrong with the code.
+  //
+  // The fetch carries `revalidate: 60`, so a degraded page is at most a minute
+  // old before Next regenerates it. A minute of a degraded /categories is a far
+  // better trade than a release that cannot ship, so the failure stops here.
+  let categories: Category[] = [];
+  let unavailable = false;
+  try {
+    categories = await queryClient.fetchQuery(catalogQueries.categories());
+  } catch {
+    unavailable = true;
+  }
 
   return (
     <HydrationBoundary state={dehydrated(queryClient)}>
@@ -24,7 +40,9 @@ export default async function CategoriesPage() {
         <header className="mb-10 max-w-2xl">
           <h1 className="text-3xl font-semibold sm:text-4xl">All categories</h1>
           <p className="mt-2 text-muted">
-            {categories.length} categories across every store on ODOS. Pick one to see what vendors are selling.
+            {unavailable
+              ? "We couldn't load the categories just now. Refresh in a moment and they'll be back."
+              : `${categories.length} categories across every store on ODOS. Pick one to see what vendors are selling.`}
           </p>
         </header>
 
