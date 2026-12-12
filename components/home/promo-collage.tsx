@@ -156,6 +156,35 @@ export function PromoCollage() {
   );
 }
 
+/**
+ * A blurred copy of the tile's own photo, filling the space the contained image
+ * leaves behind.
+ *
+ * The photo itself stays `object-contain` for the reason recorded below -- a
+ * vendor uploads whatever shape their camera gave them, and cropping to fill was
+ * cutting the tops off garments and the ends off bottles. But a flat tint behind
+ * a portrait photo in a wide box reads as a letterboxed mistake however pale it
+ * is, which is exactly how it looked on the live homepage.
+ *
+ * Scaled past the edges so the blur has no visible border, and `aria-hidden`
+ * because it is the same picture twice and a screen reader should hear about it
+ * once.
+ */
+function TileBackdrop({ src }: { src: string }) {
+  return (
+    <Image
+      src={src}
+      alt=""
+      aria-hidden
+      fill
+      // Only ever rendered behind a contained image, so it never needs to be
+      // sharp -- a small source is enough and costs almost nothing.
+      sizes="320px"
+      className="scale-125 object-cover blur-2xl saturate-[1.35] opacity-45 motion-reduce:transform-none"
+    />
+  );
+}
+
 function PromoTileCard({ tile, className }: { tile: Tile; className?: string }) {
   if (tile.layout === "hero") {
     return (
@@ -176,11 +205,12 @@ function PromoTileCard({ tile, className }: { tile: Tile; className?: string }) 
             makes containing look deliberate instead of letterboxed, and it
             stays legible whichever tile colour this card drew. */}
         <div className="relative aspect-square h-full min-h-0 w-full overflow-hidden rounded-xl bg-white/[0.07] sm:rounded-2xl lg:mb-5 lg:aspect-auto lg:h-auto lg:min-h-48 lg:flex-1">
+          <TileBackdrop src={tile.imageSrc} />
           <Image
             src={tile.imageSrc}
             alt={tile.title}
             fill
-            className="object-contain object-center p-2 transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none sm:p-3"
+            className="z-10 object-contain object-center p-2 transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none sm:p-3"
             sizes="(min-width: 1280px) 43vw, (min-width: 1024px) 46vw, 38vw"
           />
         </div>
@@ -240,11 +270,12 @@ function PromoTileCard({ tile, className }: { tile: Tile; className?: string }) 
           was framed differently on a phone and a laptop, and tall bottles lost
           their caps on one of them. */}
       <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-white/[0.07] sm:rounded-2xl">
+        <TileBackdrop src={tile.imageSrc} />
         <Image
           src={tile.imageSrc}
           alt={tile.title}
           fill
-          className="object-contain object-center p-2 transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none sm:p-3"
+          className="z-10 object-contain object-center p-2 transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none sm:p-3"
           sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 22vw, 38vw"
         />
       </div>
