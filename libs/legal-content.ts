@@ -27,7 +27,7 @@ export type LegalSection = {
 };
 
 export type LegalDocument = {
-  slug: "privacy" | "terms";
+  slug: "privacy" | "terms" | "returns" | "sell";
   title: string;
   lede: string;
   sections: LegalSection[];
@@ -228,3 +228,115 @@ export const TERMS_OF_SERVICE: LegalDocument = {
 };
 
 export const LEGAL_DOCUMENTS = [PRIVACY_POLICY, TERMS_OF_SERVICE] as const;
+
+/**
+ * Returns and delivery, in ODOS's own words.
+ *
+ * Carried over verbatim from the backend's `/support` page, same as the
+ * policies above. The audit asked for a returns page and a delivery page, and
+ * the honest way to write one is not to write one: return windows, who pays
+ * postage and what condition goods must be in are commitments support has to
+ * honour, and inventing them would put promises on the site that nobody at
+ * ODOS agreed to.
+ *
+ * So this says exactly what ODOS already publishes and no more. Where the
+ * existing text defers -- "the stated return period", "depends on how you
+ * paid" -- the page defers too, rather than filling the gap with a number.
+ */
+export const RETURNS_POLICY: LegalDocument = {
+  slug: "returns",
+  title: "Returns, refunds and delivery",
+  lede: "What happens when an order goes wrong, and how money finds its way back to you.",
+  sections: [
+    {
+      heading: "Returns and refunds",
+      blocks: [
+        {
+          kind: "text",
+          body:
+            "Eligible items can be returned within the stated return period in the condition " +
+            "described. Start a return from the order screen. Refund timing depends on how you " +
+            "paid — Mobile Money and card refunds are processed by the payment provider after " +
+            "the return is verified.",
+        },
+      ],
+    },
+    {
+      heading: "My order hasn't arrived",
+      blocks: [
+        {
+          kind: "text",
+          body:
+            "You confirm delivery yourself — a seller cannot mark your order as delivered on " +
+            "your behalf. If an order is marked out for delivery and nothing has arrived, open " +
+            "the order and report the problem there. It goes to the seller and to us.",
+        },
+      ],
+    },
+    {
+      heading: "Delivery charges",
+      blocks: [
+        {
+          kind: "text",
+          body:
+            "Delivery is priced per shop, and the fee you are quoted at checkout is the fee you " +
+            "pay — it is recorded on your order at the time you place it, so a shop changing its " +
+            "rates afterwards never changes what you were charged.",
+        },
+        {
+          kind: "text",
+          body:
+            "A faster delivery option never costs less than a slower one. Where a shop offers " +
+            "same-day delivery, the cut-off for ordering is shown at checkout.",
+        },
+      ],
+    },
+    {
+      heading: "Payments",
+      blocks: [
+        {
+          kind: "text",
+          body:
+            "We accept Mobile Money and cards. Every order total is calculated on our servers, " +
+            "so the amount you are charged always matches the items in your order. Your ODOS " +
+            "wallet holds refunds and store credit.",
+        },
+      ],
+    },
+  ],
+};
+
+/** Becoming a vendor, again in ODOS's own published words. */
+export const SELL_ON_ODOS: LegalDocument = {
+  slug: "sell",
+  title: "Sell on ODOS",
+  lede: "Open a shop on a marketplace that already has the shoppers.",
+  sections: [
+    {
+      heading: "How to start",
+      blocks: [
+        {
+          kind: "text",
+          body:
+            "Apply from your profile. Once approved you get a storefront, product and stock " +
+            "management, order handling, customer messaging and a wallet to withdraw from.",
+        },
+      ],
+    },
+    {
+      heading: "Getting paid",
+      blocks: [
+        {
+          kind: "text",
+          body:
+            "Earnings land in your ODOS wallet as orders complete, and you withdraw from there. " +
+            "Order totals are calculated on our servers, so what a shopper pays and what you are " +
+            "owed come from the same arithmetic.",
+        },
+      ],
+    },
+  ],
+};
+
+export const SUPPORT_DOCUMENTS = [RETURNS_POLICY, SELL_ON_ODOS] as const;
+
