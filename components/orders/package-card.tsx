@@ -100,9 +100,21 @@ export function PackageCard({
             <li key={item.id} className="flex items-center gap-3 p-3">
               <Media src={item.imageUrl} name={item.name} sizes="56px" className="size-14 shrink-0 rounded-lg" />
               <div className="min-w-0 flex-1">
-                <Link href={productHref({ id: item.productId, name: item.name })} className="line-clamp-2 text-sm font-medium hover:underline">
-                  {item.name}
-                </Link>
+                {/* The line always renders from its own snapshot, so the name, image and
+                    price are what was bought whatever happened to the product since. Only
+                    the link is conditional: linking a delisted product sent shoppers
+                    reviewing an old order straight to a 404. `null` means the response did
+                    not say, which stays a link rather than marking the line dead. */}
+                {item.available === false ? (
+                  <p className="line-clamp-2 text-sm font-medium text-muted">{item.name}</p>
+                ) : (
+                  <Link href={productHref({ id: item.productId, name: item.name })} className="line-clamp-2 text-sm font-medium hover:underline">
+                    {item.name}
+                  </Link>
+                )}
+                {item.available === false && (
+                  <p className="mt-0.5 text-xs text-muted">No longer available</p>
+                )}
                 <p className="text-xs text-muted tabular-nums">
                   {[item.size && `Size ${item.size}`, item.color].filter(Boolean).join(" · ")}
                   {(item.size || item.color) && " · "}

@@ -255,6 +255,8 @@ export type OrderItemRead = {
   is_returnable: boolean;
   selected_color: string | null;
   selected_size: string | null;
+  /** Null means the response did not check — read it as "link it", not "gone". */
+  product_available?: boolean | null;
   created_at: string;
 };
 
