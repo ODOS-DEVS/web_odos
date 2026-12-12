@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { HydrationBoundary } from "@tanstack/react-query";
 import { ProductView } from "@/components/product/product-view";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
 import { ApiError } from "@/services/http";
 import { catalogQueries, reviewQueries } from "@/services/queries";
 import { relatedFallbackQuery } from "@/libs/catalog";
+import { productHref, productIdFromParam } from "@/libs/product-url";
 import type { Product } from "@/types/catalog";
 import CONFIG from "@/utils/config";
 
@@ -14,7 +15,8 @@ import CONFIG from "@/utils/config";
  * A 404 from the API is the product genuinely not existing; anything else is a real failure and is
  * re-thrown so the error boundary — not `notFound()` — handles it.
  */
-async function loadProduct(id: string): Promise<Product | null> {
+async function loadProduct(param: string): Promise<Product | null> {
+  const id = productIdFromParam(param);
   const queryClient = getServerQueryClient();
   try {
     return await queryClient.fetchQuery(catalogQueries.product(id));
@@ -36,7 +38,7 @@ export async function generateMetadata({ params }: PageProps<"/products/[id]">):
     // crawler has to pick, and splits the page's standing between whichever it
     // picks. Store pages already declare theirs; products are the pages that
     // matter most on a marketplace and had none.
-    alternates: { canonical: `/products/${id}` },
+    alternates: { canonical: productHref(product) },
     openGraph: { images: product.images.slice(0, 1) },
   };
 }
@@ -45,6 +47,14 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
   const { id } = await params;
   const product = await loadProduct(id);
   if (!product) notFound();
+
+  // One address per product. A bare id still resolves -- every link already
+  // shared, indexed or sitting in somebody's email keeps working -- and is sent
+  // here permanently so the readable form is what accumulates.
+  const canonicalPath = productHref(product);
+  if (`/products/${decodeURIComponent(id)}` !== canonicalPath) {
+    permanentRedirect(canonicalPath);
+  }
 
   // The reviews and the "related products" rail are part of the first paint, so warm them too.
   const queryClient = getServerQueryClient();

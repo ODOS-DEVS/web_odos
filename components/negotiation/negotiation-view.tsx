@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { ArrowLeft, Check, MessageCircle, X } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { productHref } from "@/libs/product-url";
 import { Container } from "@/components/ui/container";
 import { inputClass } from "@/components/ui/field";
 import { Media } from "@/components/ui/media";
@@ -158,7 +159,7 @@ export function NegotiationView({
             <p className="mt-3 text-sm text-muted">Order {agreement.orderNumber}</p>
           )}
           {agreement.status === "expired" && viewerRole === "customer" && (
-            <ButtonLink href={`/products/${n.productId}`} variant="outline" className="mt-3">
+            <ButtonLink href={productHref({ id: n.productId, name: n.productTitle })} variant="outline" className="mt-3">
               Negotiate again
             </ButtonLink>
           )}

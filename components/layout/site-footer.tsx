@@ -11,7 +11,6 @@ const columns = [
       { href: "/products?tag=flash", label: "Flash deals" },
       { href: "/products?tag=new", label: "New arrivals" },
       { href: "/stores", label: "Stores" },
-      { href: "/services", label: "Services" },
     ],
   },
   {
