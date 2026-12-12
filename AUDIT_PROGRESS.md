@@ -19,6 +19,8 @@ flattering.
 | **ODOS-06** *(complete)* | A faster tier can no longer cost less than a slower one. Validated on the **merged** result, not the payload — a partial save sends one fee and means "leave the rest alone", so checking the payload alone would pass a lone express fee of 5 under a stored economy fee of 19. Fee edits only, so a shop already inverted can still toggle a tier off. Admin defaults get the same rule because every shop inherits them. | backend#48, web |
 | **ODOS-18** | Services appears when there *are* services, driven by a live count rather than a flag somebody has to remember to flip. The first provider to list one brings it back on their own — so the feature is not hidden, it is gated on supply. | web |
 | **ODOS-31** | Products live at readable addresses: `/products/6-wheel-remote-control-toy-delivery-vendor-product-c66f4a5ceff4`. The id stays on the end and stays the only thing looked up, so a rename cannot break a shared link and every URL already in the wild still resolves — 308 to the readable form, canonical points there. | web |
+| **ODOS-02** | Vendor status had **three** answers for one account: `/seller` headed it "still being reviewed" over a body saying suspended, and `/account?tab=vendor` said "Not Applied" with a blank form. The cause was the domain — the account tab modelled four states and the wire has six, so `suspended` and `under_review` fell through a trailing `: "none"`. Five states in `libs/vendor-status.ts`, both screens derive from it, 14 tests. | web |
+| **ODOS-07** | The snapshot already existed (title, image, unit price, **and** variant). The bug was the unconditional link, which sent shoppers reviewing old orders to a 404. Lines now report reachability — judged by the storefront rule, not by whether the row exists — and read "No longer available" with the snapshot intact. | backend#50, web |
 
 ## Already fixed before this audit — skipped
 
@@ -33,11 +35,13 @@ flattering.
 
 | ID | Decision |
 |---|---|
+| **Suspension has no reason** | `admin/people.py` flips the status and closes the vendor's stores — nothing records *why*. So a suspended vendor can never be told. The ODOS-02 copy says so plainly rather than implying a note exists. Giving them a real answer needs a reason column plus an admin field, which is a decision about what admins should be required to write. |
 | **ODOS-04** *(server half)* | A minimum price *per category*. Picking the number myself would delist vendors' products against a threshold nobody agreed. |
 
 ## Not started
 
-**P0:** ODOS-02 (vendor status copy), ODOS-07 (order line snapshots)
+*P0 is complete.*
+
 **P1:** ODOS-10 … ODOS-20 except ODOS-18, ODOS-22 — 11 items
 **P2:** ODOS-30 (robots/sitemap — confirmed 404; **a product sitemap is now worth more** since ODOS-31 gave every product a readable address), ODOS-32 (**43 of 43** homepage images have `alt=""`), ODOS-33, ODOS-34, ODOS-35, ODOS-36
 **P3:** ODOS-40, ODOS-41, ODOS-42
