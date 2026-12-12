@@ -21,6 +21,8 @@ flattering.
 | **ODOS-31** | Products live at readable addresses: `/products/6-wheel-remote-control-toy-delivery-vendor-product-c66f4a5ceff4`. The id stays on the end and stays the only thing looked up, so a rename cannot break a shared link and every URL already in the wild still resolves — 308 to the readable form, canonical points there. | web |
 | **ODOS-02** | Vendor status had **three** answers for one account: `/seller` headed it "still being reviewed" over a body saying suspended, and `/account?tab=vendor` said "Not Applied" with a blank form. The cause was the domain — the account tab modelled four states and the wire has six, so `suspended` and `under_review` fell through a trailing `: "none"`. Five states in `libs/vendor-status.ts`, both screens derive from it, 14 tests. | web |
 | **ODOS-07** | The snapshot already existed (title, image, unit price, **and** variant). The bug was the unconditional link, which sent shoppers reviewing old orders to a 404. Lines now report reachability — judged by the storefront rule, not by whether the row exists — and read "No longer available" with the snapshot intact. | backend#50, web |
+| **ODOS-10** *(grid only)* | Stacked product grids were one column, wasting half the screen at mobile width and pushing everything past the second product off the fold. Two columns now; snap-scroll rails untouched. Titles were **already** `line-clamp-2` and price **already** unconditional. Card padding left alone — no browser here to judge it. | web |
+| **ODOS-16** *(last bullet only)* | The "all caught up above a list" claim describes **correct** behaviour — the condition is already `unreadCount === 0`, and over a list of read items that is the news. The real bug was smaller: an empty page said both "all caught up" and "No notifications yet". Header now silent when there is nothing to catch up on. **The substantial part — server-rendering the first page of /orders and /notifications, pagination, timing logs, N+1 check — is not done.** | web |
 
 ## Already fixed before this audit — skipped
 
@@ -42,7 +44,7 @@ flattering.
 
 *P0 is complete.*
 
-**P1:** ODOS-10 … ODOS-20 except ODOS-18, ODOS-22 — 11 items
+**P1:** ODOS-11, ODOS-12, ODOS-13, ODOS-14, ODOS-15, ODOS-17, ODOS-19, ODOS-20, ODOS-22 — 9 items (ODOS-16 partly done)
 **P2:** ODOS-30 (robots/sitemap — confirmed 404; **a product sitemap is now worth more** since ODOS-31 gave every product a readable address), ODOS-32 (**43 of 43** homepage images have `alt=""`), ODOS-33, ODOS-34, ODOS-35, ODOS-36
 **P3:** ODOS-40, ODOS-41, ODOS-42
 

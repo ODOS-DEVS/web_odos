@@ -34,8 +34,16 @@ function NotificationsList() {
   return (
     <>
       <div className="mt-10 flex items-center justify-between gap-4">
+        {/* Nothing at all is reported by the empty state below, which says it better.
+            Saying this over an empty page as well is two answers to a question nobody
+            asked. Above a list of read notifications it is correct and stays -- that
+            list is history, and having none unread is the news. */}
         <p className="text-sm text-muted sm:text-base">
-          {unreadCount === 0 ? "You’re all caught up" : `${unreadCount} unread`}
+          {notifications.length === 0
+            ? ""
+            : unreadCount === 0
+              ? "You’re all caught up"
+              : `${unreadCount} unread`}
         </p>
         {unreadCount > 0 && (
           <button
