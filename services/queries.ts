@@ -33,7 +33,8 @@ export const queryKeys = {
   dealsHub: ["catalog", "deals-hub"] as const,
   upcomingFlash: ["catalog", "flash", "upcoming"] as const,
   myFlashReminders: ["catalog", "flash", "reminders"] as const,
-  campaign: (slug: string) => ["catalog", "campaign", slug] as const,
+  campaign: (slug: string, pages = 1) =>
+    (pages === 1 ? (["catalog", "campaign", slug] as const) : (["catalog", "campaign", slug, pages] as const)),
   stores: (params: StoreListParams = {}) =>
     ["catalog", "stores", params] as const,
   storeSections: (storeId: string) =>
@@ -149,10 +150,10 @@ export const catalogQueries = {
       queryFn: () => catalogService.campaigns(),
       staleTime: 10 * MINUTE,
     }),
-  campaign: (slug: string) =>
+  campaign: (slug: string, pages = 1) =>
     queryOptions({
-      queryKey: queryKeys.campaign(slug),
-      queryFn: () => catalogService.campaign(slug),
+      queryKey: queryKeys.campaign(slug, pages),
+      queryFn: () => catalogService.campaign(slug, pages),
       staleTime: 5 * MINUTE,
     }),
   promoBanners: () =>

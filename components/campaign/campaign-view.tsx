@@ -41,7 +41,10 @@ const discountOf = (product: Product) =>
  * approval are all decided server-side, and this view does not second-guess them.
  */
 export function CampaignView({ slug }: { slug: string }) {
-  const campaign = useCampaign(slug);
+  // The card advertised 193 products while this page showed the first 30 and
+  // offered no way to the rest. `has_more` was fetched and dropped.
+  const [pages, setPages] = useState(1);
+  const campaign = useCampaign(slug, pages);
   const { map: stores } = useStoreMap();
 
   const [query, setQuery] = useState("");
@@ -204,7 +207,23 @@ export function CampaignView({ slug }: { slug: string }) {
 
       <div className="mt-8">
         {visible.length > 0 ? (
-          <ProductGrid products={visible} stores={stores} columns={4} scrollOnMobile={false} />
+          <>
+            <ProductGrid products={visible} stores={stores} columns={4} scrollOnMobile={false} />
+            {detail.hasMore && !query && (
+              <div className="mt-8 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setPages((current) => current + 1)}
+                  disabled={campaign.isFetching}
+                  className="press rounded-full border border-line bg-surface px-6 py-3 text-sm font-semibold hover:border-foreground disabled:opacity-60"
+                >
+                  {campaign.isFetching
+                    ? "Loading…"
+                    : `Show more (${Math.max(detail.productCount - detail.products.length, 0)} left)`}
+                </button>
+              </div>
+            )}
+          </>
         ) : detail.products.length > 0 ? (
           <EmptyState
             icon={<SearchX className="size-10 text-muted" aria-hidden />}
