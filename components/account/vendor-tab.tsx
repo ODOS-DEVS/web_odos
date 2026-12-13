@@ -360,24 +360,50 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
     reader.readAsDataURL(file);
   };
 
-  // Mirrors what the API enforces, clause for clause. The server validates
-  // all of it again -- this only avoids a round trip to be told so.
-  const canSubmit = Boolean(
-    businessName.trim() &&
-      businessDescription.trim() &&
-      phoneNumber.trim() &&
-      storeName.trim() &&
-      storeDescription.trim() &&
-      city.trim() &&
-      isCompleteGhanaCard(ghanaCardNumber) &&
-      (!sellsProducts || (businessCategory && preferredMarket)) &&
-      (!needsAddress || locationInput.trim()) &&
-      (!offersServices ||
-        (serviceCategoryIds.length > 0 &&
-          locationModes.length > 0 &&
-          hasPremises !== null &&
-          (!travels || serviceAreas.length > 0))),
-  );
+  /**
+   * What the form still needs, named.
+   *
+   * This used to be one long boolean, so the submit button simply went grey and
+   * stayed grey. An applicant who believed the form was complete had no way to
+   * find the one clause that disagreed -- and the clauses include things no
+   * label points at, like a Ghana Card that is nine digits instead of ten, or a
+   * market that was never picked because the question scrolled past.
+   *
+   * The list and the button now come from the same place, so the button cannot
+   * be disabled for a reason the form refuses to say.
+   */
+  const requirements: { label: string; met: boolean }[] = [
+    { label: "Business name", met: Boolean(businessName.trim()) },
+    { label: "What your business does", met: Boolean(businessDescription.trim()) },
+    { label: "Phone number", met: Boolean(phoneNumber.trim()) },
+    { label: "Store name", met: Boolean(storeName.trim()) },
+    { label: "Store description", met: Boolean(storeDescription.trim()) },
+    { label: "City", met: Boolean(city.trim()) },
+    {
+      label: `Ghana Card number (all ${GHANA_CARD_DIGITS} digits)`,
+      met: isCompleteGhanaCard(ghanaCardNumber),
+    },
+    ...(sellsProducts
+      ? [
+          { label: "Business category", met: Boolean(businessCategory) },
+          { label: "Preferred market", met: Boolean(preferredMarket) },
+        ]
+      : []),
+    ...(needsAddress ? [{ label: "Business address", met: Boolean(locationInput.trim()) }] : []),
+    ...(offersServices
+      ? [
+          { label: "At least one service category", met: serviceCategoryIds.length > 0 },
+          { label: "Where you work (in person, online, or both)", met: locationModes.length > 0 },
+          { label: "Whether you have premises customers visit", met: hasPremises !== null },
+          ...(travels
+            ? [{ label: "The areas you travel to", met: serviceAreas.length > 0 }]
+            : []),
+        ]
+      : []),
+  ];
+
+  const missing = requirements.filter((requirement) => !requirement.met);
+  const canSubmit = missing.length === 0;
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -850,7 +876,20 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         </div>
       </div>
 
-      <Button type="submit" variant="accent" size="lg" className="mt-8 w-full" disabled={!canSubmit || submit.isPending}>
+      {missing.length > 0 && (
+        <div className="mt-8 rounded-2xl border border-line bg-surface-muted/50 p-4">
+          <p className="text-sm font-semibold">
+            {missing.length === 1 ? "One thing left" : `${missing.length} things left`}
+          </p>
+          <ul className="mt-2 space-y-1 text-sm text-muted">
+            {missing.map((requirement) => (
+              <li key={requirement.label}>{requirement.label}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <Button type="submit" variant="accent" size="lg" className="mt-4 w-full" disabled={!canSubmit || submit.isPending}>
         {submit.isPending ? "Submitting…" : "Submit Vendor Application"}
       </Button>
     </form>
