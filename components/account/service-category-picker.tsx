@@ -92,8 +92,14 @@ export function ServiceCategoryPicker({
           ))}
         </div>
       ) : groups.length === 0 ? (
+        /* Two different nothings. A search that matched nothing is the
+           applicant's to fix; a catalogue with no categories in it is ours, and
+           telling somebody to "clear the search" when they never typed one
+           sends them hunting for a mistake they did not make. */
         <p className="mt-3 text-sm text-muted">
-          Nothing matches “{query.trim()}”. Try a broader word, or clear the search to browse.
+          {query.trim()
+            ? `Nothing matches “${query.trim()}”. Try a broader word, or clear the search to browse.`
+            : "There are no service categories on ODOS yet, so this part cannot be completed. Apply to sell products for now, and talk to support if services are all you offer."}
         </p>
       ) : (
         <div className="mt-3 max-h-80 space-y-4 overflow-y-auto rounded-xl border border-line p-3">
