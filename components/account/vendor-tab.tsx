@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { TogglePill } from "@/components/ui/toggle-pill";
 import { useSession } from "@/hooks/use-auth";
+import { useServiceCategories } from "@/hooks/use-services";
 import { normaliseVendorStatus, vendorStatusCopy, type VendorStatus } from "@/libs/vendor-status";
 import { useQueryParam } from "@/hooks/use-query-param";
 import { RegionCitySelect } from "@/components/ui/region-city-select";
@@ -344,6 +345,12 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
   const [hasPremises, setHasPremises] = useState<boolean | null>(null);
   const [portfolio, setPortfolio] = useState<{ file: File; preview: string }[]>([]);
 
+  // Whether ODOS can actually take a service provider today. The application
+  // requires a service category and there are none, so offering the choice
+  // would be offering a dead end.
+  const serviceCategories = useServiceCategories();
+  const servicesAvailable = (serviceCategories.data?.length ?? 0) > 0;
+
   const sellsProducts = offerings.includes("products");
   const offersServices = offerings.includes("services");
 
@@ -485,8 +492,13 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         <p className="mt-1 text-sm text-muted">
           This decides how customers find and engage you. You can add the other one later.
         </p>
+        {/* A path nobody can finish is worse than one that is not offered. ODOS has
+            no service categories configured, and the application demands at least
+            one, so picking "Offer services" led to a form that could never be
+            submitted and would not say why. The options come back on their own the
+            moment a service category exists -- same as the Services nav. */}
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          {BUSINESS_TYPES.map((type) => {
+          {BUSINESS_TYPES.filter((type) => servicesAvailable || !type.offerings.includes("services")).map((type) => {
             const selected =
               offerings.length === type.offerings.length &&
               type.offerings.every((value) => offerings.includes(value));
