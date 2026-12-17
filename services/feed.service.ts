@@ -25,6 +25,13 @@ export type FeedSection = {
   key: string;
   title: string;
   subtitle: string | null;
+  /**
+   * The category this section is about, by **name** rather than slug — which
+   * is what the API sends. Only `category_spotlight` carries one, and it is
+   * what lets that section link somewhere instead of being the one row on the
+   * home page with no way further in.
+   */
+  category: string | null;
   products: Product[];
 };
 
@@ -74,6 +81,7 @@ export const feedService = {
             key,
             title: section.title,
             subtitle: section.subtitle ?? null,
+            category: section.category ?? null,
             products: (section.products ?? []).map(toProduct),
           };
         })

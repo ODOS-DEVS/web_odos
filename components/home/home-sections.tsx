@@ -9,12 +9,14 @@ import { Hero } from "@/components/home/hero";
 import { HowItWorks } from "@/components/home/how-it-works";
 import { MarketNearYou } from "@/components/home/market-near-you";
 import { PromoBanners } from "@/components/home/promo-banners";
+import { RecentlyViewed } from "@/components/home/recently-viewed";
 import { StoresSection } from "@/components/home/stores-section";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-grid";
 import { Container } from "@/components/ui/container";
 import { QueryError } from "@/components/ui/query-error";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { useProducts, useStores } from "@/hooks/use-catalog";
+import { useHomeFeed } from "@/hooks/use-feed";
 import { useStockedCategories } from "@/hooks/use-stocked-categories";
 import { HOME_PRODUCT_QUERY, newestFirst } from "@/libs/catalog";
 
@@ -28,6 +30,15 @@ export function HomeSections() {
   // Must match the server prefetch exactly; a different key is a cache miss
   // and the whole catalogue gets fetched again on the client.
   const products = useProducts(HOME_PRODUCT_QUERY);
+  /**
+   * Whether the server already remembers this shopper's browsing.
+   *
+   * It does for anyone signed in, and that history is the better one because
+   * it crosses devices. The device-local list below is the fallback for
+   * everyone else, and showing both would be the same row twice.
+   */
+  const feed = useHomeFeed();
+  const serverHasHistory = Boolean(feed.data?.sections.some((section) => section.key === "recently_viewed"));
 
   const storeMap = new Map((stores.data ?? []).map((s) => [s.id, s]));
   const all = products.data ?? [];
@@ -75,6 +86,8 @@ export function HomeSections() {
       <div className="mt-14">
         <FeedSections />
       </div>
+
+      <RecentlyViewed hidden={serverHasHistory} />
 
       <Container className="mt-20">
         <SectionHeading title="New arrivals" href="/products" hrefLabel="All products" />

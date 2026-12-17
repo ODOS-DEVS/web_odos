@@ -104,7 +104,7 @@ Three consequences drive the whole plan:
 | Capability | State |
 |---|---|
 | `/catalog/search` full-text | Used on `/products` only. The header is a plain GET form; no autocomplete anywhere. |
-| `useRecordProductView` (`hooks/use-feed.ts`) | **Defined and never called.** No web visit has ever recorded a product view, so `recently_viewed` and the recommendation signal are fed by the mobile app alone. |
+| `useRecordProductView` (`hooks/use-feed.ts`) | **Correction to an earlier draft of this file, which said it was never called.** It *is* called, from `ProductView`. What is true is narrower: it returns early for signed-out shoppers, because the API attributes events to a user. So `recently_viewed` and the recommendation signal are fed only by shoppers who are logged in, and a marketplace's traffic mostly is not. |
 | `/home-feed/section/{key}` | Not called. Feed rows have no working "see all". |
 | `/catalog/campaign-tags` | Not called. 15 ready-made collection tags, including `back-to-school`, `made-in-ghana` and `payday`. |
 | `/catalog/promo-banners?placement=` | Placement filter not used. |
