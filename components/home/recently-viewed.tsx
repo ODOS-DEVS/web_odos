@@ -24,7 +24,7 @@ import { productHref } from "@/libs/product-url";
  * and not prices: a price captured when someone looked can be wrong by the
  * time they look again, and the product page states the current one.
  */
-export function RecentlyViewed({ hidden = false }: { hidden?: boolean }) {
+export function RecentlyViewed({ hidden = false, limit }: { hidden?: boolean; limit?: number | null }) {
   const { items, clear } = useRecentlyViewed();
 
   // Two is a row; one is a reminder of the page you just closed.
@@ -34,7 +34,7 @@ export function RecentlyViewed({ hidden = false }: { hidden?: boolean }) {
     <Container className="mt-20">
       <SectionHeading title="Pick up where you left off" description="Products you looked at on this device." />
       <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-5 gap-4 overflow-x-auto overscroll-x-contain px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6">
-        {items.map((item) => (
+        {items.slice(0, limit ?? items.length).map((item) => (
           <li key={item.productId} className="w-32 shrink-0 snap-start sm:w-auto sm:shrink">
             <Link
               href={productHref({ id: item.productId, name: item.name })}

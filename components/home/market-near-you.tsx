@@ -32,7 +32,15 @@ import type { Market } from "@/types/catalog";
  * tile matches nothing and the page it opens is empty. That is a data fix in
  * the admin, not a display problem to paper over here.
  */
-export function MarketNearYou() {
+export function MarketNearYou({
+  title,
+  subtitle,
+  limit,
+}: {
+  title?: string | null;
+  subtitle?: string | null;
+  limit?: number | null;
+} = {}) {
   const { data: marketData } = useMarkets();
   const { data: storeData, isPending: storesPending } = useStores();
 
@@ -55,13 +63,13 @@ export function MarketNearYou() {
   return (
     <div>
       <SectionHeading
-        title="Shop by market"
-        description="The physical markets ODOS vendors trade in."
+        title={title ?? "Shop by market"}
+        description={subtitle ?? "The physical markets ODOS vendors trade in."}
         href="/market"
         hrefLabel="All markets"
       />
       <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto overscroll-x-contain px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-5">
-        {stocked.map(({ market, storeCount }) => (
+        {stocked.slice(0, limit ?? stocked.length).map(({ market, storeCount }) => (
           <li key={market.id} className="w-[84%] shrink-0 snap-start sm:w-auto sm:shrink">
             <MarketCard market={market} storeCount={storeCount} />
           </li>

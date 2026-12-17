@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { CategoryStrip, CategoryStripSkeleton } from "@/components/home/category-strip";
 import { DealsSection } from "@/components/home/deals-section";
 import { Faq } from "@/components/home/faq";
@@ -15,13 +16,35 @@ import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-g
 import { Container } from "@/components/ui/container";
 import { QueryError } from "@/components/ui/query-error";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { useProducts, useStores } from "@/hooks/use-catalog";
+import { useHomepageLayout, useProducts, useStores } from "@/hooks/use-catalog";
 import { useHomeFeed } from "@/hooks/use-feed";
 import { useStockedCategories } from "@/hooks/use-stocked-categories";
 import { HOME_PRODUCT_QUERY, newestFirst } from "@/libs/catalog";
+import { defaultLayout, type HomeSectionConfig } from "@/libs/homepage-layout";
 
-/** Home page content. Every section reads from the query cache the server prefetched, and hides itself when empty. */
+/** How many products "New arrivals" shows when an administrator has not said otherwise. */
+const NEW_ARRIVALS_DEFAULT = 4;
+
+/**
+ * Home page content, in the order an administrator has arranged it.
+ *
+ * Which sections appear, their order, their headings and how many items they
+ * show come from `/catalog/homepage-layout`. Everything about reading it is
+ * built to fail towards a working page rather than an empty one: the service
+ * swallows its own errors, the normaliser discards anything this build cannot
+ * render and re-adds anything the payload never mentioned, and this falls back
+ * to the built-in order while the query is still in flight. A home page that
+ * ignores its layout for a moment is a bad day; a blank one is a broken
+ * marketplace.
+ *
+ * Each section still owns its own emptiness. Switched on means an
+ * administrator wants it *if there is something to show* — the deals section
+ * still hides itself when nothing is genuinely reduced, and the markets strip
+ * still drops markets with no shops in them.
+ */
 export function HomeSections() {
+  const layout = useHomepageLayout();
+
   // Stocked only: an empty category on the home page is a tile that promises
   // a shop and delivers a blank page. Production has one such category live
   // and staging has three.
@@ -42,71 +65,116 @@ export function HomeSections() {
 
   const storeMap = new Map((stores.data ?? []).map((s) => [s.id, s]));
   const all = products.data ?? [];
-  const newest = newestFirst(all).slice(0, 4);
 
-  return (
-    <>
-      <Hero />
+  const sections = (layout.data ?? defaultLayout()).sections;
 
-      {(categoriesPending || categories.length > 0) && (
-        <Container className="mt-14">
-          <SectionHeading
-            title="Shop by category"
-            description="Every kind of thing ODOS vendors sell, in one place."
-            href="/categories"
-            hrefLabel="All categories"
+  /** One configured section, or nothing when an administrator has switched it off. */
+  const render = (config: HomeSectionConfig): ReactNode => {
+    if (!config.enabled) return null;
+
+    switch (config.key) {
+      case "hero":
+        return <Hero key="hero" />;
+
+      case "categories":
+        return (
+          (categoriesPending || categories.length > 0) && (
+            <Container key="categories" className="mt-14">
+              <SectionHeading
+                title={config.title ?? "Shop by category"}
+                description={config.subtitle ?? "Every kind of thing ODOS vendors sell, in one place."}
+                href="/categories"
+                hrefLabel="All categories"
+              />
+              {categoriesPending ? (
+                <CategoryStripSkeleton />
+              ) : (
+                <CategoryStrip categories={categories.slice(0, config.limit ?? categories.length)} />
+              )}
+            </Container>
+          )
+        );
+
+      case "deals":
+        return <DealsSection key="deals" title={config.title} subtitle={config.subtitle} limit={config.limit} />;
+
+      case "promo_banners":
+        return (
+          <Container key="promo_banners" className="mt-20">
+            <PromoBanners />
+          </Container>
+        );
+
+      case "stores":
+        return (
+          <StoresSection
+            key="stores"
+            title={config.title}
+            subtitle={config.subtitle}
+            limit={config.limit}
+            featured={config.featured}
           />
-          {categoriesPending ? (
-            <CategoryStripSkeleton />
-          ) : (
-            <CategoryStrip categories={categories} />
-          )}
-        </Container>
-      )}
+        );
 
-      {/* One deals section, built from the same payload /deals is built from.
-          It replaced "Flash deals" and "Best deals", which rendered the
-          identical array under two headings, and the collage below them,
-          which queried the same markdowns a third time and padded itself with
-          full-price products. */}
-      <DealsSection />
+      case "campaigns":
+        return (
+          <div key="campaigns" className="mt-20">
+            <FeaturedCampaigns title={config.title} subtitle={config.subtitle} />
+          </div>
+        );
 
-      <Container className="mt-20">
-        <PromoBanners />
-      </Container>
+      case "feed":
+        return (
+          <div key="feed" className="mt-14">
+            <FeedSections limit={config.limit} />
+          </div>
+        );
 
-      <StoresSection />
+      case "recently_viewed":
+        return <RecentlyViewed key="recently_viewed" hidden={serverHasHistory} limit={config.limit} />;
 
-      <div className="mt-20">
-        <FeaturedCampaigns />
-      </div>
+      case "new_arrivals":
+        return (
+          <Container key="new_arrivals" className="mt-20">
+            <SectionHeading
+              title={config.title ?? "New arrivals"}
+              description={config.subtitle ?? undefined}
+              href="/products"
+              hrefLabel="All products"
+            />
+            {products.isPending ? (
+              <ProductGridSkeleton count={4} />
+            ) : products.isError ? (
+              <QueryError error={products.error} onRetry={() => products.refetch()} title="We couldn’t load products" />
+            ) : (
+              <ProductGrid
+                products={newestFirst(all).slice(0, config.limit ?? NEW_ARRIVALS_DEFAULT)}
+                stores={storeMap}
+              />
+            )}
+          </Container>
+        );
 
-      {/* Personalised rows from /home-feed/: recommendations, trending, recently viewed, saved.
-          Renders nothing for a shopper the API has no sections for. */}
-      <div className="mt-14">
-        <FeedSections />
-      </div>
+      case "markets":
+        return (
+          <Container key="markets" className="mt-20">
+            <MarketNearYou title={config.title} subtitle={config.subtitle} limit={config.limit} />
+          </Container>
+        );
 
-      <RecentlyViewed hidden={serverHasHistory} />
+      case "how_it_works":
+        return <HowItWorks key="how_it_works" />;
 
-      <Container className="mt-20">
-        <SectionHeading title="New arrivals" href="/products" hrefLabel="All products" />
-        {products.isPending ? (
-          <ProductGridSkeleton count={4} />
-        ) : products.isError ? (
-          <QueryError error={products.error} onRetry={() => products.refetch()} title="We couldn’t load products" />
-        ) : (
-          <ProductGrid products={newest} stores={storeMap} />
-        )}
-      </Container>
+      case "faq":
+        return <Faq key="faq" />;
 
-      <Container className="mt-20">
-        <MarketNearYou />
-      </Container>
+      default:
+        // Unreachable today: `normaliseLayout` drops keys this build cannot
+        // render. Kept so that adding a section to the backend before the
+        // storefront degrades to nothing rather than to a crash.
+        return null;
+    }
+  };
 
-      <HowItWorks />
-
-      <Faq />
-    </>
-  );
+  return <>{sections.map(render)}</>;
 }

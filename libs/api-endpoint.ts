@@ -94,6 +94,9 @@ export const CATALOG_ENDPOINTS = {
   promoBanners: "/catalog/promo-banners",
   campaigns: "/catalog/campaigns",
   campaign: (campaignSlug: string) => `/catalog/campaigns/${enc(campaignSlug)}`,
+  /** How an admin has arranged the home page. Public, and answers with the
+   *  storefront's own default order when nothing has been published. */
+  homepageLayout: "/catalog/homepage-layout",
   flashSaleEventsActive: "/catalog/flash-sale-events/active",
   flashSaleProducts: (eventSlug: string) => `/catalog/flash-sale-events/${enc(eventSlug)}/products`,
 } as const;

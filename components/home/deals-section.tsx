@@ -48,7 +48,16 @@ const MAX_PRODUCTS = 8;
  * the section does not appear at all. That is the intended behaviour, not a
  * gap to fill with something that is not a deal.
  */
-export function DealsSection() {
+export function DealsSection({
+  title,
+  subtitle,
+  limit,
+}: {
+  /** Admin override; null keeps the wording this section ships with. */
+  title?: string | null;
+  subtitle?: string | null;
+  limit?: number | null;
+} = {}) {
   const hub = useDealsHub();
   const { map: storeMap } = useStoreMap();
 
@@ -80,15 +89,15 @@ export function DealsSection() {
 
   const discounted = dealProducts
     .filter((product) => product.stock > 0 && discountPercent(product.price, product.compareAtPrice) > 0)
-    .slice(0, MAX_PRODUCTS);
+    .slice(0, limit ?? MAX_PRODUCTS);
 
   if (liveEvents.length === 0 && discounted.length === 0) return null;
 
   return (
     <Container className="mt-20">
       <SectionHeading
-        title="Deals you don’t want to miss"
-        description="Genuine markdowns from vendors across ODOS, and the events running right now."
+        title={title ?? "Deals you don’t want to miss"}
+        description={subtitle ?? "Genuine markdowns from vendors across ODOS, and the events running right now."}
         href="/deals"
         hrefLabel="All deals"
         eyebrow={

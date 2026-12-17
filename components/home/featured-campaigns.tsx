@@ -53,7 +53,13 @@ function DefaultPromoCard() {
  * The backend already excludes anything unpublished, expired or hidden, so nothing here
  * re-implements those rules — featured campaigns simply come first.
  */
-export function FeaturedCampaigns() {
+export function FeaturedCampaigns({
+  title,
+  subtitle,
+}: {
+  title?: string | null;
+  subtitle?: string | null;
+} = {}) {
   const { data, isPending, isError } = useCampaigns();
 
   if (isPending) {
@@ -104,11 +110,12 @@ export function FeaturedCampaigns() {
           directly beneath already shows the campaign's name at full size, so
           the heading's job here is to say what kind of thing it is. */}
       <SectionHeading
-        title={ordered.length === 1 ? "On now at ODOS" : "Choose the event that suits you"}
+        title={title ?? (ordered.length === 1 ? "On now at ODOS" : "Choose the event that suits you")}
         description={
-          ordered.length === 1
+          subtitle ??
+          (ordered.length === 1
             ? (ordered[0].subtitle ?? "Running on ODOS right now.")
-            : "Seasonal sales and curated collections running on ODOS right now."
+            : "Seasonal sales and curated collections running on ODOS right now.")
         }
         href="/campaigns"
         hrefLabel="All campaigns"

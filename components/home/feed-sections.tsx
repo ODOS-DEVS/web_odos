@@ -55,7 +55,7 @@ function hrefFor(section: FeedSection, categories: Category[]): string | undefin
  * which. It is capped at three: the API can return five, and five near-identical
  * grids of eight is the same page scrolled three times.
  */
-export function FeedSections() {
+export function FeedSections({ limit }: { limit?: number | null } = {}) {
   const { data, isPending, isError } = useHomeFeed();
   const { data: categoryData } = useCategories();
 
@@ -83,7 +83,7 @@ export function FeedSections() {
             href={hrefFor(section, categoryData ?? [])}
           />
           <div className="mt-5">
-            <ProductGrid products={section.products.slice(0, MAX_PRODUCTS)} />
+            <ProductGrid products={section.products.slice(0, limit ?? MAX_PRODUCTS)} />
           </div>
         </Container>
       ))}

@@ -38,6 +38,11 @@ export default async function HomePage() {
 
   await prefetchAll(
     queryClient,
+    // The arrangement itself. Prefetched rather than fetched in the browser
+    // so the first paint is already in the administrator's order -- otherwise
+    // the page renders its built-in order and reshuffles after hydration,
+    // which is worse than not being arrangeable at all.
+    catalogQueries.homepageLayout(),
     ...stockProbes,
     catalogQueries.stores(),
     catalogQueries.products(HOME_PRODUCT_QUERY),

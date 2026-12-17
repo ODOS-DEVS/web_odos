@@ -33,40 +33,72 @@ const SHOWN = 6;
  * really is — the shops on ODOS, in the order an admin arranged them — and
  * offers to sort them properly rather than quietly pretending it already has.
  */
-export function StoresSection() {
+export function StoresSection({
+  title,
+  subtitle,
+  limit,
+  featured = [],
+}: {
+  title?: string | null;
+  subtitle?: string | null;
+  limit?: number | null;
+  /**
+   * Store ids an administrator pinned to the front.
+   *
+   * Pinned shops lead; the rest follow in whatever order applies. They are
+   * matched against the live store list, so a shop that has since been
+   * suspended simply is not found and the row closes up behind it rather
+   * than rendering a gap.
+   */
+  featured?: string[];
+} = {}) {
   const stores = useStores();
   const { point, source, isLocating, canAsk, wasDenied, request } = useShopperLocation();
 
+  const shown = limit ?? SHOWN;
   const ranked = useMemo(() => {
     const all = stores.data ?? [];
-    if (!point) return all.slice(0, SHOWN).map((store) => ({ store, km: undefined as number | undefined }));
+    const pinned = featured
+      .map((id) => all.find((store) => store.id === id))
+      .filter((store): store is NonNullable<typeof store> => Boolean(store));
+    const rest = all.filter((store) => !featured.includes(store.id));
+    if (!point) {
+      return [...pinned, ...rest].slice(0, shown).map((store) => ({ store, km: undefined as number | undefined }));
+    }
 
     // A shop with no pin cannot be ranked by distance, and dropping it would
     // hide a real shop over missing metadata — so it keeps its place at the
     // back, without a distance.
-    const withPin = all.filter(isPoint);
-    const withoutPin = all.filter((store) => !isPoint(store));
+    // A pinned shop stays pinned, with its distance still shown: an
+    // administrator choosing to feature it outranks proximity, and hiding
+    // how far it is would be the one fact the shopper cannot get elsewhere.
+    const withDistance = (store: (typeof all)[number]) => ({
+      store,
+      km: isPoint(store) ? distanceKm(point, store) : (undefined as number | undefined),
+    });
 
-    return [
-      ...withPin
-        .map((store) => ({ store, km: distanceKm(point, store) }))
-        .sort((a, b) => a.km - b.km),
-      ...withoutPin.map((store) => ({ store, km: undefined as number | undefined })),
-    ].slice(0, SHOWN);
-  }, [stores.data, point]);
+    const nearest = rest
+      .filter(isPoint)
+      .map(withDistance)
+      .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+    const unplaced = rest.filter((store) => !isPoint(store)).map(withDistance);
+
+    return [...pinned.map(withDistance), ...nearest, ...unplaced].slice(0, shown);
+  }, [stores.data, point, featured, shown]);
 
   const located = Boolean(point);
 
   return (
     <Container className="mt-20">
       <SectionHeading
-        title={located ? "Stores near you" : "Stores on ODOS"}
+        title={title ?? (located ? "Stores near you" : "Stores on ODOS")}
         description={
-          located
+          subtitle ??
+          (located
             ? source === "address"
               ? "Closest to your default delivery address. Each vendor packs and delivers their own part."
               : "Closest to where you are now. Each vendor packs and delivers their own part."
-            : "Independent vendors, each with their own riders and delivery rates."
+            : "Independent vendors, each with their own riders and delivery rates.")
         }
         href="/stores"
         hrefLabel="All stores"
