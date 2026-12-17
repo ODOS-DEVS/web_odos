@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { FAQS } from "@/components/home/faq";
+import { FAQ_ITEMS } from "@/libs/faq-content";
 import { CONTACT_METHODS } from "@/components/layout/contact-drawer";
 import { TogglePill } from "@/components/ui/toggle-pill";
 import { useQueryParam } from "@/hooks/use-query-param";
@@ -135,13 +135,19 @@ export function HelpSupportTab() {
         <h2 className="text-lg font-semibold tracking-normal">Frequently asked questions</h2>
         <p className="mt-1 text-sm text-muted">Everything you need to know about Odos</p>
         <div className="mt-2 divide-y divide-line">
-          {FAQS.map(({ q, a }) => (
-            <details key={q} className="group py-4 first:pt-0 last:pb-0">
+          {/* The same answers /help and the mobile app give. This used to
+              import a second, separately-written list from the home page. */}
+          {FAQ_ITEMS.map((item) => (
+            <details key={item.id} className="group py-4 first:pt-0 last:pb-0">
               <summary className="press flex cursor-pointer list-none items-center justify-between gap-4 marker:hidden [&::-webkit-details-marker]:hidden">
-                <span className="text-sm font-medium">{q}</span>
+                <span className="text-sm font-medium">{item.question}</span>
                 <ChevronDown className="size-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" aria-hidden />
               </summary>
-              <p className="mt-2.5 text-sm leading-6 text-muted">{a}</p>
+              <div className="mt-2.5 space-y-2 text-sm leading-6 text-muted">
+                {item.answer.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </div>
             </details>
           ))}
         </div>

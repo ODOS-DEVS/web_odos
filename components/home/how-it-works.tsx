@@ -1,4 +1,5 @@
-import { CreditCard, Store, Truck } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, BadgeCheck, CreditCard, LifeBuoy, PackageSearch, RotateCcw, Store, Truck } from "lucide-react";
 import { Container } from "@/components/ui/container";
 
 const steps = [
@@ -16,6 +17,48 @@ const steps = [
     icon: Truck,
     title: "Each vendor delivers",
     body: "Vendors pack and send their own part with their own riders, so you can follow every package on its own.",
+  },
+];
+
+/**
+ * Four assurances, each one a link to the thing that proves it.
+ *
+ * This is what stands in for the customer-reviews section the brief asks for.
+ * That section cannot be built honestly: there are **no reviews on ODOS** —
+ * every product in the catalogue reports zero, every store rating is 0.0, and
+ * there is no marketplace-wide reviews endpoint to read from. Writing
+ * testimonials is out of the question, so the trust on this page is the kind
+ * a shopper can go and check.
+ *
+ * Every claim here is therefore a capability with a page behind it, and the
+ * page is linked. Nothing is promised that ODOS does not do: no buyer
+ * guarantee, no payment protection, no delivery pledge — the delivery answer
+ * lives in the FAQ, where it quotes the real windows.
+ */
+const assurances = [
+  {
+    icon: BadgeCheck,
+    title: "Verified vendors",
+    body: "ODOS checks a business before its badge appears.",
+    href: "/stores",
+  },
+  {
+    icon: PackageSearch,
+    title: "Every package tracked",
+    body: "Each vendor's part of your order has its own status.",
+    href: "/orders",
+  },
+  {
+    icon: RotateCcw,
+    title: "Returns and refunds",
+    body: "Report a problem with a delivered item and we review it.",
+    href: "/returns",
+  },
+  {
+    icon: LifeBuoy,
+    title: "Real people to ask",
+    body: "Message a vendor, or reach ODOS directly.",
+    href: "/help",
   },
 ];
 
@@ -46,6 +89,29 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
+
+        <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {assurances.map((item) => (
+            <li key={item.title}>
+              <Link
+                href={item.href}
+                className="press group flex h-full items-start gap-3 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-foreground/40"
+              >
+                <item.icon className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={2.1} aria-hidden />
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5 text-sm font-semibold">
+                    {item.title}
+                    <ArrowRight
+                      className="size-3.5 shrink-0 text-muted transition-transform duration-200 group-hover:translate-x-0.5"
+                      aria-hidden
+                    />
+                  </span>
+                  <span className="mt-1 block text-[13px] leading-5 text-muted">{item.body}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </Container>
     </section>
   );
