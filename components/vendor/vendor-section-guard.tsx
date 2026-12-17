@@ -31,6 +31,12 @@ export function VendorSectionGuard({ children }: { children: ReactNode }) {
   const item = vendorNavItemFor(pathname);
   const requires = item?.requires;
 
+  // Pages that answer for themselves are never refused here. `/seller/services`
+  // is the only one, and it has to be: it is where a product-only vendor
+  // switches services on. Refusing it sent them to a screen whose only button
+  // led back to the same screen.
+  if (item?.selfGuards) return <>{children}</>;
+
   // Nothing to check, or we do not know yet. Showing the page is the right
   // default: every store was products-only before business types existed, and
   // flashing a refusal before the answer arrives is worse than a brief wait.

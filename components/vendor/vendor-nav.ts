@@ -45,6 +45,18 @@ export type VendorNavItem = {
    * until a service customer directory exists.
    */
   requires?: BusinessOffering;
+  /**
+   * The page answers for itself when the business does not offer this yet,
+   * so the section guard must let it through.
+   *
+   * Only `/seller/services` sets this, and it is the reason the opt-in works
+   * at all: that page *is* how a product-only vendor switches services on.
+   * Guarding it meant the refusal screen's own "Start offering services"
+   * button pointed back at the screen showing it, and the panel that does the
+   * switching never rendered. A vendor could not turn services on from
+   * anywhere in the UI.
+   */
+  selfGuards?: boolean;
 };
 
 export type VendorNavGroup = { label: string; items: VendorNavItem[] };
@@ -72,7 +84,7 @@ export const VENDOR_NAV: VendorNavGroup[] = [
   {
     label: "Services",
     items: [
-      { href: "/seller/services", label: "Service listings", icon: Wrench, nested: true , requires: "services"},
+      { href: "/seller/services", label: "Service listings", icon: Wrench, nested: true , requires: "services", selfGuards: true },
       { href: "/seller/bookings", label: "Bookings", icon: CalendarClock, count: "bookings" , requires: "services"},
       { href: "/seller/team", label: "Team", icon: Users, requires: "services" },
     ],
