@@ -133,6 +133,30 @@ Three consequences drive the whole plan:
 | Trending | **ADD** | From `/home-feed/`, which computes it server-side. |
 | Curated collections | **ADD, gated** | The tag taxonomy exists; no product carries a tag. Must render from live counts or not at all. |
 
+## 4a. Decisions taken
+
+**Backend `product_count`** — implemented on `feat/category-product-count` in
+`ODOS_MOBILE_BACKEND`, **committed and not deployed**. `/catalog/categories`
+now reports how many products each category holds, counted with the same
+filters the listing applies so the number and the page cannot drift. The field
+is `int | None`, never `int = 0`: a client hides a category on `0`, so "not
+counted" has to be distinguishable from "empty". The cache key is versioned,
+because entries written before the field existed would otherwise be served for
+a full TTL after deploy and read as uncounted. 9 tests; backend suite 839
+passed, 37 skipped.
+
+The web reads that count when present and probes per category when absent, so
+nothing waits on the deploy and a partial rollout (staging ahead of production,
+or the reverse) cannot hide the taxonomy. After deploy the probes stop by
+themselves.
+
+**Books & Stationery** — hidden by the rule above, not deleted. Whether to
+stock it or deactivate it is an operations decision; the homepage simply stops
+advertising it meanwhile. Deactivating it in the admin would be the tidier
+outcome, since it also removes it from `/categories` and the header menu.
+
+**Services** — confirmed off the homepage. Zero listings on both backends.
+
 ## 5. Deliberate non-goals
 
 Each of these was asked for and is **not** being built, because building it would
