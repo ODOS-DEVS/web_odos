@@ -102,6 +102,15 @@ export type CategoryRead = {
   image_url?: string | null;
   subcategories?: string[] | null;
   sort_order: number;
+  /**
+   * How many products this category holds, counted by the API with the same
+   * filters the listing uses.
+   *
+   * Absent or null means "not counted", which is not the same as zero — an
+   * API that predates the field must not read as an empty catalogue. See
+   * `useStockedCategories`.
+   */
+  product_count?: number | null;
 };
 
 export type MarketRead = {
