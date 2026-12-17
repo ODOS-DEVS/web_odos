@@ -19,7 +19,15 @@ export async function generateMetadata({ params }: PageProps<"/categories/[slug]
 export default async function CategoryPage({ params }: PageProps<"/categories/[slug]">) {
   const { slug } = await params;
   const queryClient = getServerQueryClient();
-  await prefetchAll(queryClient, catalogQueries.categories(), catalogQueries.products(), catalogQueries.stores());
+  await prefetchAll(
+    queryClient,
+    catalogQueries.categories(),
+    // Must match what `CategoryLanding` asks for exactly, including the limit:
+    // a different key is a cache miss, and the page would fetch the category
+    // again in the browser after rendering a skeleton it did not need.
+    catalogQueries.products({ category: slug, limit: 100 }),
+    catalogQueries.stores(),
+  );
 
   return (
     <HydrationBoundary state={dehydrated(queryClient)}>

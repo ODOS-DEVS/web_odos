@@ -10,8 +10,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Media } from "@/components/ui/media";
 import { QueryError } from "@/components/ui/query-error";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { filterProducts, newestFirst } from "@/libs/catalog";
+import { newestFirst } from "@/libs/catalog";
 import { useCategories, useProducts, useStoreMap } from "@/hooks/use-catalog";
+
+/**
+ * The endpoint's own ceiling. Reaching it means the category holds more than
+ * this page loaded, which is what `countLabel` reports with a "+".
+ */
+const CATEGORY_PAGE_LIMIT = 100;
 
 /**
  * A category's own page: its types, its newest arrivals and what is in it.
@@ -19,10 +25,18 @@ import { useCategories, useProducts, useStoreMap } from "@/hooks/use-catalog";
  * Distinct from `/products?category=slug`, which is the full filterable grid. This is the
  * browsable entry point that earns its own URL and metadata, and hands off to that grid for
  * anything more specific.
+ *
+ * The products are asked for **by category**, not filtered out of the general
+ * listing. That listing is capped at 100 rows across the whole catalogue, so
+ * narrowing it in the browser showed whatever of this category happened to
+ * fall inside those 100 -- which on staging meant Gents showed 2 products of
+ * 19, Beauty & Cosmetics 33 of 58, and Baby & Toddler and Hair & Wigs rendered
+ * "Nothing in this category yet" over 12 and 9 products respectively. A
+ * category that sorts past the first hundred was invisible on its own page.
  */
 export function CategoryLanding({ slug }: { slug: string }) {
   const categories = useCategories();
-  const products = useProducts();
+  const products = useProducts({ category: slug, limit: CATEGORY_PAGE_LIMIT });
   const { map: storeMap } = useStoreMap();
 
   if (categories.isError) {
@@ -47,9 +61,22 @@ export function CategoryLanding({ slug }: { slug: string }) {
   const category = categories.data?.find((c) => c.slug === slug);
   if (!category) notFound();
 
-  const all = products.data ?? [];
-  const inCategory = filterProducts(all, [...storeMap.values()], { category: slug });
+  const inCategory = products.data ?? [];
   const newest = newestFirst(inCategory).slice(0, 8);
+
+  /**
+   * How many products to claim.
+   *
+   * The API's own count when it sends one -- it is the true total, counted
+   * with the same filters this page queried. Otherwise what was loaded, with
+   * a "+" when that hit the endpoint's ceiling, because "100 products" would
+   * be a number this page cannot stand behind.
+   */
+  const total = category.productCount;
+  const countLabel =
+    total !== null
+      ? `${total} product${total === 1 ? "" : "s"}`
+      : `${inCategory.length}${inCategory.length >= CATEGORY_PAGE_LIMIT ? "+" : ""} product${inCategory.length === 1 ? "" : "s"}`;
 
   return (
     <Container className="py-8 sm:py-10">
@@ -67,7 +94,7 @@ export function CategoryLanding({ slug }: { slug: string }) {
           <div>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{category.name}</h1>
             <p className="mt-1 text-sm text-muted">
-              {category.subtitle || `${inCategory.length} product${inCategory.length === 1 ? "" : "s"} on ODOS`}
+              {category.subtitle || `${countLabel} on ODOS`}
             </p>
           </div>
         </div>
@@ -120,7 +147,7 @@ export function CategoryLanding({ slug }: { slug: string }) {
           <section className="mt-14">
             <SectionHeading
               title={`All ${category.name.toLowerCase()}`}
-              description={`${inCategory.length} product${inCategory.length === 1 ? "" : "s"}`}
+              description={countLabel}
               href={`/products?category=${category.slug}`}
             />
             <div className="mt-5">
