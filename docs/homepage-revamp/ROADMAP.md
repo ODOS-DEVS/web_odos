@@ -173,6 +173,24 @@ mean inventing data ODOS does not have:
   scale.
 - **Customer testimonials.** Reviews exist per product, but there is no endpoint
   for marketplace-wide reviews, and writing testimonials is forbidden.
+- **Curated collections** ("Back to School Essentials", "Gifts Under GH₵200"
+  and so on). The mechanism for these already exists and is admin-managed, which
+  is exactly what the brief asks for: `/catalog/campaign-tags` defines fifteen
+  of them — `back-to-school`, `made-in-ghana`, `payday`, `student`,
+  `weekend-market` among them — and `/catalog/deal-products?campaign_tag=` filters
+  by them. What does not exist is supply. Measured against production, all
+  fifteen tags return **zero** products; nobody has tagged anything.
+
+  So a collections row would render nothing today, and the alternative — hand-
+  writing collection definitions in the frontend — is the hardcoding the brief
+  explicitly forbids. The honest move is to leave the taxonomy to fill up. When
+  an admin tags a first product, a row gated on live counts becomes worth
+  building and will have something to show; building it now would ship an empty
+  section and a set of count probes to prove it.
+- **A low-stock badge on product cards.** Stock is 5 on 72 of 100 products and
+  1–4 on another 27, so a badge at any useful threshold appears on essentially
+  every card. Each number would be true and the page as a whole would read as
+  manufactured scarcity. See the note in `product-card.tsx`.
 
 ## 6. Phases
 
