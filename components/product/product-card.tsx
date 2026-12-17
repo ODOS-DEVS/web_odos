@@ -108,7 +108,7 @@ export function ProductCard({
               type="button"
               aria-label="Previous image"
               onClick={step(-1)}
-              className="press absolute top-1/2 left-2 z-20 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-foreground opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100"
+              className="press absolute top-1/2 left-2 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-foreground opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100"
             >
               <ChevronLeft className="size-4" aria-hidden />
             </button>
@@ -116,7 +116,7 @@ export function ProductCard({
               type="button"
               aria-label="Next image"
               onClick={step(1)}
-              className="press absolute top-1/2 right-2 z-20 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-foreground opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100"
+              className="press absolute top-1/2 right-2 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-foreground opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100"
             >
               <ChevronRight className="size-4" aria-hidden />
             </button>

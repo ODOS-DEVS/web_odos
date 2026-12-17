@@ -133,7 +133,7 @@ export function ProductsView({ filters }: { filters: ActiveFilters }) {
             />
           ) : results.length > 0 ? (
             <>
-              <ProductGrid products={shown} stores={storeMap} columns={3} scrollOnMobile={false} />
+              <ProductGrid products={shown} stores={storeMap} columns={3} scrollOnMobile={false} priority />
               {shown.length < results.length && (
                 <div className="mt-10 flex flex-col items-center gap-3">
                   <p className="text-sm text-muted tabular-nums" aria-live="polite">

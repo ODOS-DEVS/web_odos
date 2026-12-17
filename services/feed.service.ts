@@ -59,7 +59,7 @@ export const feedService = {
    * Personalised home sections. Public — a signed-out shopper gets best-sellers rather than a
    * 401, which is why this is safe to prefetch on the server for everyone.
    */
-  async home(limitPerSection = 12): Promise<HomeFeed> {
+  async home(limitPerSection = 8): Promise<HomeFeed> {
     const feed = await apiFetch<HomeFeedRead>(FEED_ENDPOINTS.homeFeed, {
       query: { full_products: true, limit_per_section: limitPerSection },
       // Personalised per shopper, so never cached at the edge.

@@ -24,7 +24,11 @@ export function SiteHeader() {
       <Container className="flex h-16 items-center gap-1 min-[320px]:gap-2 sm:gap-6">
         <MobileNav />
 
-        <Link href="/" className="text-xl font-bold tracking-tight min-[320px]:text-2xl" aria-label="ODOS home">
+        <Link
+          href="/"
+          className="-my-2 py-2 text-xl font-bold tracking-tight min-[320px]:text-2xl"
+          aria-label="ODOS home"
+        >
           odos<span className="text-accent">.</span>
         </Link>
 
