@@ -1,24 +1,122 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ChevronDown } from "lucide-react";
+import { Media } from "@/components/ui/media";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useCategories } from "@/hooks/use-catalog";
 import { useServices } from "@/hooks/use-services";
+import { cn } from "@/libs/cn";
+import { BROWSE_LINKS, isActivePath, RESOURCE_LINKS, SERVICES_LINK } from "./nav-links";
 
-const linkClass =
-  "press shrink-0 rounded-full px-3 py-1.5 text-sm text-muted hover:bg-surface-muted hover:text-foreground";
+const linkClass = "press shrink-0 rounded-full px-3 py-1.5 text-sm transition-colors";
 
-const primaryLinks = [
-  { href: "/products", label: "All products" },
-  { href: "/deals", label: "Deals" },
-  { href: "/stores", label: "Stores" },
-  { href: "/market", label: "Market" },
-  { href: "/orders", label: "Orders" },
-];
+/**
+ * Which row item you are looking at.
+ *
+ * The row previously styled every item identically whichever page you were on,
+ * so the most-used navigation on the site never answered "where am I". The
+ * accent underline is doubled with `aria-current` rather than left to colour
+ * alone.
+ */
+function BrowseLink({ href, label, active }: { href: string; label: string; active: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        linkClass,
+        "font-medium",
+        active ? "bg-accent-soft text-accent" : "text-foreground hover:bg-surface-muted",
+      )}
+    >
+      {label}
+    </Link>
+  );
+}
 
-// Was `href: "#"` — a nav item that scrolled nowhere. Points at the help centre now.
-const secondaryLinks = [{ href: "/help", label: "Help" }];
+/**
+ * The live category taxonomy, as a menu.
+ *
+ * ODOS has seven categories, which is small enough to show in full — so the
+ * menu lists the real ones with their own photos rather than sending everyone
+ * to a directory page first. Hidden entirely when the catalogue has no
+ * categories, which is also what keeps it out of the way if an admin empties
+ * the taxonomy.
+ */
+function CategoriesMenu({ active }: { active: boolean }) {
+  const { data, isPending } = useCategories();
+  const categories = data ?? [];
 
-/** Browse row: fixed product/store links, then a divider, then resource links. */
+  /**
+   * Hidden only when the catalogue genuinely has no categories.
+   *
+   * Not while the query is still in flight: the header renders from the layout,
+   * which sits outside each page's `HydrationBoundary`, so this query always
+   * starts empty on the server however much the page below prefetched. Keying
+   * the trigger's existence on `data` therefore removed it from every
+   * server-rendered page and added it back a moment after hydration, shifting
+   * the whole browse row sideways under the pointer.
+   */
+  if (!isPending && categories.length === 0) return null;
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        className={cn(
+          linkClass,
+          "inline-flex items-center gap-1 font-medium",
+          active ? "bg-accent-soft text-accent" : "text-foreground hover:bg-surface-muted",
+        )}
+        aria-current={active ? "page" : undefined}
+      >
+        Categories
+        <ChevronDown className="size-3.5" aria-hidden />
+      </PopoverTrigger>
+      <PopoverContent className="w-[min(32rem,calc(100vw-2rem))] p-2">
+        <ul className="grid grid-cols-2 gap-0.5" aria-busy={isPending || undefined}>
+          {/* The trigger can be opened before the taxonomy has arrived, so the
+              panel has to have something to say in the meantime. */}
+          {isPending &&
+            Array.from({ length: 6 }, (_, i) => (
+              <li key={`skeleton-${i}`} className="flex items-center gap-3 p-2">
+                <span className="size-10 shrink-0 animate-pulse rounded-lg bg-surface-muted" />
+                <span className="h-3.5 w-24 animate-pulse rounded bg-surface-muted" />
+              </li>
+            ))}
+          {categories.map((category) => (
+            <li key={category.id}>
+              <Link
+                href={`/products?category=${category.slug}`}
+                className="press flex items-center gap-3 rounded-xl p-2 hover:bg-surface-muted"
+              >
+                <Media
+                  src={category.imageUrl}
+                  name={category.name}
+                  sizes="40px"
+                  className="size-10 shrink-0 rounded-lg"
+                />
+                <span className="min-w-0 truncate text-sm font-medium">{category.name}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <Link
+          href="/categories"
+          className="press mt-1 block rounded-xl border-t border-line px-3 py-2.5 text-sm font-semibold hover:bg-surface-muted"
+        >
+          All categories
+        </Link>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Browse row: categories, then the shopping destinations, then a divider and help. */
 export function CategoryNav() {
+  const pathname = usePathname();
+
   /**
    * Services appears only when there is something to find there.
    *
@@ -35,21 +133,32 @@ export function CategoryNav() {
   const services = useServices({ limit: 1 });
   const hasServices = (services.data?.length ?? 0) > 0;
 
+  const links = hasServices ? [...BROWSE_LINKS, SERVICES_LINK] : BROWSE_LINKS;
+
   return (
     <>
-      {primaryLinks.map((link) => (
-        <Link key={link.href} href={link.href} className={`${linkClass} font-medium text-foreground`}>
-          {link.label}
-        </Link>
+      <CategoriesMenu active={isActivePath(pathname, "/categories")} />
+      {links.map((link) => (
+        <BrowseLink
+          key={link.href}
+          href={link.href}
+          label={link.label}
+          active={isActivePath(pathname, link.href)}
+        />
       ))}
-      {hasServices && (
-        <Link href="/services" className={`${linkClass} font-medium text-foreground`}>
-          Services
-        </Link>
-      )}
       <span className="mx-2 h-4 w-px shrink-0 bg-line" aria-hidden />
-      {secondaryLinks.map((link) => (
-        <Link key={link.label} href={link.href} className={linkClass}>
+      {RESOURCE_LINKS.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          aria-current={isActivePath(pathname, link.href) ? "page" : undefined}
+          className={cn(
+            linkClass,
+            isActivePath(pathname, link.href)
+              ? "bg-accent-soft text-accent"
+              : "text-muted hover:bg-surface-muted hover:text-foreground",
+          )}
+        >
           {link.label}
         </Link>
       ))}
