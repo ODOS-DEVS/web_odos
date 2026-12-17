@@ -205,8 +205,7 @@ before the next one starts.
    viewed (wiring the dead hook), recommendations, gated collections.
 6. **Trust, FAQ and footer.**
 7. **Design coherence, performance, SEO, accessibility, responsive QA.**
-8. **Homepage administration** — scope decision required before starting; see
-   below.
+8. **Homepage administration** — built in full. See section 8.
 
 ## 7. Architectural decisions
 
@@ -223,10 +222,40 @@ before the next one starts.
 - **Honest labels.** A heading claims only what the data supports —
   "near you" requires proximity, "trending" requires an engagement signal,
   "−40%" requires a real former price.
-- **Homepage administration (phase 8) is not purely frontend work.** The admin
-  API already manages promo banners, merchandising campaigns, flash-sale events,
-  markets and categories — which is most of the homepage's merchandising. What
-  does not exist is a generic section registry (enable, reorder, rename, set
-  limits, preview, publish). That needs new backend tables, endpoints and
-  permissions plus admin UI in a different repository, and is raised for a scope
-  decision rather than assumed.
+- **Homepage administration spans three repositories.** The admin API already
+  managed promo banners, campaigns, flash-sale events, markets and categories —
+  most of the homepage's *content*. What did not exist was control of the page
+  itself. See section 8.
+
+## 8. Homepage administration
+
+Built across three repositories, none of them deployed:
+
+| Repo | Branch | What it adds |
+|---|---|---|
+| `ODOS_MOBILE_BACKEND` | `feat/homepage-layout` | `homepage_layouts` table, public read, admin draft/publish/restore |
+| `web_odos` | `feature/homepage-revamp` | the storefront renders the published arrangement |
+| `ODOS_ADMIN` | `feature/homepage-layout` | the screen that arranges it |
+
+**The model.** One row per layout, not one per section: administrators reason
+about "the home page" and publish it as a unit. A draft is the working copy
+(exactly one, enforced by a partial unique index — two drafts means two people
+overwriting each other). Publishing copies the draft into a new published row
+and archives only the arrangement it supersedes, so correcting a heading today
+cannot cancel a campaign scheduled for next week.
+
+**Resolution always has an answer.** A scheduled layout whose window contains
+now beats the standing one; the standing one beats nothing; nothing means the
+storefront renders the order it was built with. Verified in the real failure
+mode: against a backend without this deployed, `/catalog/homepage-layout`
+404s and the home page renders its full built-in order.
+
+**Validation is the other half of safety.** A layout that validates is a
+layout that renders, so the schema refuses the rest: unknown sections, a
+section twice, every section switched off, a schedule ending before it starts,
+an item limit on a section that shows no list.
+
+**What an administrator can change:** which sections appear, their order, their
+headings and descriptions, how many items each shows, which categories, stores
+or products lead a section, and when an arrangement takes effect and reverts.
+What they cannot do is break the page.
