@@ -12,7 +12,19 @@ export const homepageService = {
    */
   async layout(): Promise<HomeLayout> {
     try {
-      return normaliseLayout(await apiFetch<unknown>(CATALOG_ENDPOINTS.homepageLayout));
+      return normaliseLayout(
+        await apiFetch<unknown>(CATALOG_ENDPOINTS.homepageLayout, {
+          // Shorter than the 60s the other catalogue reads use.
+          //
+          // An administrator publishes an arrangement and immediately goes to
+          // look at it. At 60s they see the old page, conclude publishing is
+          // broken, and publish again — measured, that is exactly what
+          // happened. The backend drops its own cached copy the moment a
+          // layout is published and holds it for 60s otherwise, so asking
+          // more often costs a small cached response, not a database read.
+          revalidate: 10,
+        }),
+      );
     } catch {
       return defaultLayout();
     }
