@@ -6,7 +6,6 @@ import { ArrowRight, PackageCheck, Truck } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Media } from "@/components/ui/media";
-import { SearchForm } from "@/components/layout/search-form";
 import { cn } from "@/libs/cn";
 import { useCampaigns } from "@/hooks/use-catalog";
 import { useStockedCategories } from "@/hooks/use-stocked-categories";
@@ -14,21 +13,21 @@ import { useStockedCategories } from "@/hooks/use-stocked-categories";
 /**
  * The hero.
  *
- * The headline stays "One cart. Every vendor." It is four words for what the
- * brief asked a sentence to say, it is the one claim no single-vendor shop can
- * make, and it is already the approved design. The supporting line is where the
- * local identity the brief wanted now lives -- these are Ghanaian businesses,
- * and saying so is worth more than a generic marketplace sentence above it.
+ * The headline names the three things ODOS is before it explains any of them:
+ * the products, the shops behind them, and the single place they share. The
+ * supporting line carries the local identity -- these are Ghanaian businesses --
+ * and the promise that matters most on a multi-vendor site, which is that many
+ * of them still mean one checkout.
  *
- * Two things the hero did not have and a marketplace fold needs:
+ * No search box here. The header carries one on every page -- inline at `md`
+ * and up, a full-width row of its own below that -- and it is sticky, so it is
+ * never further than the top of the screen. A second box in the fold was the
+ * same affordance twice within one screenful.
  *
- *  - **Search.** The most common thing a returning shopper wants is a specific
- *    product, and the only box was in the chrome above. The same component is
- *    used, so suggestions, keyboard handling and recent searches all come with
- *    it rather than being rebuilt.
- *  - **The campaign running right now**, as a line rather than a banner. One
- *    campaign is live; giving it a slab here would push the catalogue below the
- *    fold to advertise something the page already shows further down.
+ * The hero does carry **the campaign running right now**, as a line rather than
+ * a banner. One campaign is live; giving it a slab here would push the
+ * catalogue below the fold to advertise something the page shows again further
+ * down.
  *
  * The collage tiles are drawn from categories that actually hold stock. Books &
  * Stationery was one of the three and sells nothing, so a third of the hero
@@ -57,26 +56,29 @@ export function Hero() {
             <Truck className="size-3.5" aria-hidden />
             Every vendor delivers their own part
           </p>
-          <h1 className="text-[2rem] leading-[1.02] font-semibold tracking-[-0.03em] min-[360px]:text-4xl sm:text-5xl lg:text-[3.5rem] xl:text-[4rem]">
-            One cart.
+          {/* Three lines, broken by hand rather than left to wrap: the rhythm
+              is what the sentence is doing -- what you want, who sells it, and
+              where it all is -- and a soft wrap at an arbitrary width loses it.
+              The accent falls on the last line because that is the claim, not
+              the subject.
+
+              `md` is deliberately *smaller* than `sm`, which looks like a typo
+              and is not: 768px is where the collage moves alongside the text
+              and halves the column it lives in. At the `sm` size "Everything
+              you love." no longer fits that narrower column and wrapped to a
+              fourth line, breaking the phrase in the middle. Every size here is
+              the largest that still holds the longest line in one piece. */}
+          <h1 className="text-[1.75rem] leading-[1.06] font-semibold tracking-[-0.03em] min-[360px]:text-[2rem] sm:text-[2.75rem] md:text-[2rem] lg:text-[3rem] xl:text-[3.5rem]">
+            Everything you love.
             <br />
-            <span className="whitespace-nowrap text-accent">Every vendor.</span>
+            Every store.
+            <br />
+            <span className="whitespace-nowrap text-accent">One marketplace.</span>
           </h1>
           <p className="mt-4 max-w-md text-[13px] leading-[1.55] text-muted min-[360px]:text-sm min-[360px]:leading-6 sm:text-base sm:leading-7">
-            Discover products from trusted Ghanaian stores — fashion, beauty, furniture and more.
-            Fill one basket from as many of them as you like, check out once, then follow each
-            vendor’s package on its own way to you.
+            Discover products, explore trusted Ghanaian stores, find great deals and shop from
+            multiple vendors with one convenient checkout.
           </p>
-
-          {/* On its own line rather than beside the buttons: a box squeezed
-              next to them is narrower than the queries people type into it.
-
-              Hidden below `md`, which is exactly where the header stops
-              showing its search inline and gives it a full-width row of its
-              own -- two identical boxes within one screen of each other is
-              not twice the affordance, it is one wasted screenful on the
-              smallest devices ODOS serves. */}
-          <SearchForm className="mt-6 hidden max-w-md md:block" />
 
           <div className="mt-5 grid grid-cols-2 gap-1.5 min-[320px]:gap-2 min-[360px]:flex min-[360px]:flex-wrap min-[360px]:gap-3">
             <ButtonLink
