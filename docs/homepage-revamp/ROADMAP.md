@@ -1,7 +1,10 @@
 # ODOS homepage revamp — audit and roadmap
 
 Branch: `feature/homepage-revamp`, cut from `develop` at `0b8098e`.
-Audit date: 17 Dec 2026, against the live API at `appbe.odos.market`.
+Audit date: 17 Dec 2026, against **both** backends — production
+(`appbe.odos.market`, what shoppers see) and staging
+(`appbe-staging.odos.market`, what `.env.local` points local dev at). They hold
+different data; see section 2.
 
 This file records what the homepage is today, what the marketplace can actually
 support, and the order the work happens in. It is written to be accurate rather
@@ -36,21 +39,52 @@ reasons in section 2.
 
 ## 2. What the marketplace actually holds
 
-Measured against the production API, not assumed from the design:
+Measured against both APIs, not assumed from the design. **Local development
+talks to staging**, so anything built against what the dev server shows must be
+checked against the production column before it is believed.
 
-| Thing | Reality |
+| Thing | Production | Staging |
+|---|---|---|
+| Categories | **7** | **9** |
+| Markets | 6 | 6 |
+| Stores | **8** | **7** |
+| Products | 100+ (the endpoint pages at 100) | 100+ |
+| Products with a real markdown | **2**; 1 at ≥20% off | **1** |
+| Products carrying a placement tag | **1 of 100** (`flash-sale`) | — |
+| Promo banners scheduled | **0** | **0** |
+| Campaigns live | **1** ("New Arrivals", 40 products) | **1** |
+| Active flash-sale events | **0** | **0** |
+| Service listings | **0** | **0** |
+| Service categories | **0** | **50** |
+| Campaign tags defined | **15**, with **0** products tagged | — |
+
+Production's seven categories are Books & Stationery, Gents, Ladies Fashion,
+Home & Furniture, Beauty & Cosmetics, Hair & Wigs and Baby & Toddler. Markets are
+Spintex, Dome, Lapaz, Mallam, Tesano and Mataheko.
+
+Staging's two extra categories are the reason this distinction is in the
+document rather than a footnote. `/catalog/categories` there returns
+**Electricians** and **Web & app developers** — service categories, leaking into
+the product taxonomy, each with zero products. They render in the header menu
+and the category strip as ordinary categories, and every one of them leads to an
+empty product page. Production is clean today, but it is one admin action away
+from the same state, which is why the "hide categories with nothing in them"
+rule in phase 2 is a correctness requirement and not a polish item.
+
+Product counts per production category, which the same rule depends on:
+
+| Category | Products |
 |---|---|
-| Categories | **7**: Books & Stationery, Gents, Ladies Fashion, Home & Furniture, Beauty & Cosmetics, Hair & Wigs, Baby & Toddler |
-| Markets | **6**: Spintex, Dome, Lapaz, Mallam, Tesano, Mataheko |
-| Stores | **8** |
-| Products | 100+ (`/catalog/products` pages at 100) |
-| Products with a real markdown | **2** catalogue-wide; 1 at ≥20% off |
-| Products carrying a placement tag | **1 of 100** (`flash-sale`) |
-| Promo banners scheduled | **0** |
-| Campaigns live | **1** ("New Arrivals", 40 products, not featured) |
-| Active flash-sale events | **0** |
-| Services / service categories | **0 and 0** — endpoints return 200 with `[]` |
-| Campaign tags defined | **15** (`/catalog/campaign-tags`) with **0** products tagged |
+| Home & Furniture | 100 |
+| Beauty & Cosmetics | 58 |
+| Gents | 19 |
+| Ladies Fashion | 16 |
+| Baby & Toddler | 12 |
+| Hair & Wigs | 9 |
+| **Books & Stationery** | **0** |
+
+Books & Stationery is live, is one of the three tiles in the hero collage, and
+sells nothing.
 
 Three consequences drive the whole plan:
 
