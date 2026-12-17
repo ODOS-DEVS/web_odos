@@ -113,7 +113,7 @@ export function ProductView({ id }: { id: string }) {
         {p.categoryName && (
           <>
             <ChevronRight className="size-3.5" aria-hidden />
-            <Link href={categorySlug ? `/products?category=${categorySlug}` : "/products"} className="hover:text-foreground">
+            <Link href={categorySlug ? `/categories/${categorySlug}` : "/products"} className="hover:text-foreground">
               {p.categoryName}
             </Link>
           </>

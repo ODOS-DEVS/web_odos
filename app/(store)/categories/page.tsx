@@ -14,6 +14,46 @@ export const metadata: Metadata = {
   alternates: { canonical: "/categories" },
 };
 
+/**
+ * Drops the categories that hold nothing.
+ *
+ * "All categories" should mean all the ones a shopper can shop, not every row
+ * in the taxonomy table. Books & Stationery is live on production and sells
+ * nothing; staging adds two service categories that were never meant to be
+ * here at all. Listing them sends people to a page whose only honest content
+ * is an apology -- and the home page already hides them, so leaving them here
+ * would make the two disagree about what ODOS sells.
+ *
+ * `product_count` answers this for free once the backend carrying it is
+ * deployed. Until then each uncounted category is asked for one row, with the
+ * same query its own page runs, so the answer cannot disagree with what that
+ * page will show. That costs a handful of small requests **per revalidation
+ * window** rather than per visitor, because this page is prerendered -- which
+ * is what makes it worth doing here and a probe worth avoiding elsewhere.
+ *
+ * A probe that fails leaves its category in. A network blink should not empty
+ * the directory.
+ */
+async function withStock(
+  queryClient: ReturnType<typeof getServerQueryClient>,
+  categories: Category[],
+): Promise<Category[]> {
+  const settled = await Promise.all(
+    categories.map(async (category) => {
+      if (category.productCount !== null) return category.productCount > 0;
+      try {
+        const rows = await queryClient.fetchQuery(
+          catalogQueries.products({ category: category.slug, limit: 1 }),
+        );
+        return rows.length > 0;
+      } catch {
+        return true;
+      }
+    }),
+  );
+  return categories.filter((_, index) => settled[index]);
+}
+
 export default async function CategoriesPage() {
   const queryClient = getServerQueryClient();
   // Fetched rather than prefetched: the heading counts them, so the page needs the value itself.
@@ -30,6 +70,7 @@ export default async function CategoriesPage() {
   let unavailable = false;
   try {
     categories = await queryClient.fetchQuery(catalogQueries.categories());
+    categories = await withStock(queryClient, categories);
   } catch {
     unavailable = true;
   }
@@ -60,6 +101,12 @@ export default async function CategoriesPage() {
                   />
                 </div>
                 <p className="mt-2.5 font-medium">{category.name}</p>
+                {/* Shown only when the API counted it -- see `CategoryStrip`. */}
+                {category.productCount !== null && (
+                  <p className="mt-0.5 text-xs text-muted tabular-nums">
+                    {category.productCount} {category.productCount === 1 ? "item" : "items"}
+                  </p>
+                )}
                 {category.subtitle && <p className="mt-0.5 line-clamp-2 text-xs text-muted">{category.subtitle}</p>}
               </Link>
             </li>

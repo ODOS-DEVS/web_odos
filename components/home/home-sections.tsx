@@ -1,7 +1,7 @@
 "use client";
 
 import { Zap } from "lucide-react";
-import { CategoryStrip } from "@/components/home/category-strip";
+import { CategoryStrip, CategoryStripSkeleton } from "@/components/home/category-strip";
 import { Faq } from "@/components/home/faq";
 import { FeaturedCampaigns } from "@/components/home/featured-campaigns";
 import { FeedSections } from "@/components/home/feed-sections";
@@ -16,12 +16,16 @@ import { Badge } from "@/components/ui/badge";
 import { Container } from "@/components/ui/container";
 import { QueryError } from "@/components/ui/query-error";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { useCategories, useDealProducts, useProducts, useStores } from "@/hooks/use-catalog";
+import { useDealProducts, useProducts, useStores } from "@/hooks/use-catalog";
+import { useStockedCategories } from "@/hooks/use-stocked-categories";
 import { HOME_FLASH_QUERY, HOME_PRODUCT_QUERY, newestFirst } from "@/libs/catalog";
 
 /** Home page content. Every section reads from the query cache the server prefetched, and hides itself when empty. */
 export function HomeSections() {
-  const categories = useCategories();
+  // Stocked only: an empty category on the home page is a tile that promises
+  // a shop and delivers a blank page. Production has one such category live
+  // and staging has three.
+  const { categories, isPending: categoriesPending } = useStockedCategories();
   const stores = useStores();
   // Must match the server prefetch exactly; a different key is a cache miss
   // and the whole catalogue gets fetched again on the client.
@@ -43,10 +47,19 @@ export function HomeSections() {
     <>
       <Hero />
 
-      {categories.data && categories.data.length > 0 && (
+      {(categoriesPending || categories.length > 0) && (
         <Container className="mt-14">
-          <SectionHeading title="Shop by category" href="/categories" hrefLabel="All categories" />
-          <CategoryStrip categories={categories.data} />
+          <SectionHeading
+            title="Shop by category"
+            description="Every kind of thing ODOS vendors sell, in one place."
+            href="/categories"
+            hrefLabel="All categories"
+          />
+          {categoriesPending ? (
+            <CategoryStripSkeleton />
+          ) : (
+            <CategoryStrip categories={categories} />
+          )}
         </Container>
       )}
 

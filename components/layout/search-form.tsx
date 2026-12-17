@@ -35,7 +35,7 @@ function hrefFor(suggestion: Suggestion): string {
     case "term":
       return `/products?q=${encodeURIComponent(suggestion.term)}`;
     case "category":
-      return `/products?category=${suggestion.category.slug}`;
+      return `/categories/${suggestion.category.slug}`;
     case "store":
       return `/stores/${suggestion.store.slug}`;
     case "product":

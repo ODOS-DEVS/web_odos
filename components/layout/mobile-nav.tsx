@@ -97,7 +97,7 @@ export function MobileNav() {
               <ul className="mt-1">
                 {categories.map((category) => (
                   <li key={category.id}>
-                    <Link href={`/products?category=${category.slug}`} className={rowClass}>
+                    <Link href={`/categories/${category.slug}`} className={rowClass}>
                       <Media
                         src={category.imageUrl}
                         name={category.name}

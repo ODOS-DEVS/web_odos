@@ -152,7 +152,7 @@ export function Hero() {
                 : "aspect-square",
             );
             return category ? (
-              <Link key={category.id} href={`/products?category=${category.slug}`} className={box}>
+              <Link key={category.id} href={`/categories/${category.slug}`} className={box}>
                 {tile}
               </Link>
             ) : (

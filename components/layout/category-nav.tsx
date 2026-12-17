@@ -88,7 +88,7 @@ function CategoriesMenu({ active }: { active: boolean }) {
           {categories.map((category) => (
             <li key={category.id}>
               <Link
-                href={`/products?category=${category.slug}`}
+                href={`/categories/${category.slug}`}
                 className="press flex items-center gap-3 rounded-xl p-2 hover:bg-surface-muted"
               >
                 <Media
