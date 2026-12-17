@@ -9,8 +9,8 @@ import { Hero } from "@/components/home/hero";
 import { HowItWorks } from "@/components/home/how-it-works";
 import { MarketNearYou } from "@/components/home/market-near-you";
 import { PromoBanners } from "@/components/home/promo-banners";
+import { StoresSection } from "@/components/home/stores-section";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-grid";
-import { StoreCard, StoreCardSkeleton } from "@/components/store/store-card";
 import { Container } from "@/components/ui/container";
 import { QueryError } from "@/components/ui/query-error";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -64,36 +64,7 @@ export function HomeSections() {
         <PromoBanners />
       </Container>
 
-      <Container className="mt-20">
-        <SectionHeading
-          title="Stores near you"
-          description="Independent vendors, each with their own riders and delivery rates."
-          href="/stores"
-          hrefLabel="All stores"
-        />
-        {stores.isPending ? (
-          <ul
-            className="no-scrollbar -mx-4 flex gap-4 overflow-hidden px-5 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-5 sm:gap-y-9 sm:px-0 lg:grid-cols-3"
-            aria-busy="true"
-          >
-            {Array.from({ length: 3 }, (_, i) => (
-              <li key={i} className="w-[84%] shrink-0 sm:w-auto sm:shrink">
-                <StoreCardSkeleton />
-              </li>
-            ))}
-          </ul>
-        ) : stores.isError ? (
-          <QueryError error={stores.error} onRetry={() => stores.refetch()} title="We couldn’t load stores" />
-        ) : (
-          <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto overscroll-x-contain px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-5 sm:gap-y-9 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
-            {(stores.data ?? []).slice(0, 6).map((store, index) => (
-              <li key={store.id} className="w-[84%] shrink-0 snap-start sm:w-auto sm:shrink">
-                <StoreCard store={store} priority={index < 3} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Container>
+      <StoresSection />
 
       <div className="mt-20">
         <FeaturedCampaigns />
