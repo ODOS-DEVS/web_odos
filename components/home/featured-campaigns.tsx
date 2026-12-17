@@ -91,10 +91,18 @@ export function FeaturedCampaigns() {
   return (
     <Container>
       {/* The shared heading, so the title, the "All campaigns" link and its arrow line up with
-          every other section on the home page. The card below stays centred on its own. */}
+          every other section on the home page. The card below stays centred on its own.
+
+          The wording follows the count. "Choose the event that suits you" over
+          a single campaign asks the shopper to pick between one thing, and
+          ODOS runs one campaign most weeks. */}
       <SectionHeading
-        title="Choose the event that suits you"
-        description="Seasonal sales and curated collections running on ODOS right now."
+        title={ordered.length === 1 ? ordered[0].title : "Choose the event that suits you"}
+        description={
+          ordered.length === 1
+            ? (ordered[0].subtitle ?? "Running on ODOS right now.")
+            : "Seasonal sales and curated collections running on ODOS right now."
+        }
         href="/campaigns"
         hrefLabel="All campaigns"
       />

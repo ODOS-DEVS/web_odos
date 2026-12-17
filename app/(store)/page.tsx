@@ -4,7 +4,7 @@ import { HomeSections } from "@/components/home/home-sections";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
 import { organizationJsonLd, webSiteJsonLd } from "@/libs/structured-data";
 import { catalogQueries, feedQueries } from "@/services/queries";
-import { HOME_FLASH_QUERY, HOME_PRODUCT_QUERY } from "@/libs/catalog";
+import { HOME_PRODUCT_QUERY } from "@/libs/catalog";
 
 /**
  * The catalogue is public, so every section the shopper sees first is fetched on the server and
@@ -21,8 +21,11 @@ export default async function HomePage() {
     catalogQueries.categories(),
     catalogQueries.stores(),
     catalogQueries.products(HOME_PRODUCT_QUERY),
-    catalogQueries.products(HOME_FLASH_QUERY),
-    catalogQueries.deals(),
+    // Everything the deals section shows -- flash events, markdowns and promo
+    // codes -- arrives in this one payload, and it is the same one /deals is
+    // built from. It replaced three separate prefetches for three sections
+    // that were showing each other's products.
+    catalogQueries.dealsHub(),
     catalogQueries.markets(),
     catalogQueries.promoBanners(),
     // Without this the campaigns row renders its skeleton on the server and the promos slot

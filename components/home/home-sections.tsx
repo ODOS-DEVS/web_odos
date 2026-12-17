@@ -1,7 +1,7 @@
 "use client";
 
-import { Zap } from "lucide-react";
 import { CategoryStrip, CategoryStripSkeleton } from "@/components/home/category-strip";
+import { DealsSection } from "@/components/home/deals-section";
 import { Faq } from "@/components/home/faq";
 import { FeaturedCampaigns } from "@/components/home/featured-campaigns";
 import { FeedSections } from "@/components/home/feed-sections";
@@ -9,16 +9,14 @@ import { Hero } from "@/components/home/hero";
 import { HowItWorks } from "@/components/home/how-it-works";
 import { MarketNearYou } from "@/components/home/market-near-you";
 import { PromoBanners } from "@/components/home/promo-banners";
-import { PromoCollage } from "@/components/home/promo-collage";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-grid";
 import { StoreCard, StoreCardSkeleton } from "@/components/store/store-card";
-import { Badge } from "@/components/ui/badge";
 import { Container } from "@/components/ui/container";
 import { QueryError } from "@/components/ui/query-error";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { useDealProducts, useProducts, useStores } from "@/hooks/use-catalog";
+import { useProducts, useStores } from "@/hooks/use-catalog";
 import { useStockedCategories } from "@/hooks/use-stocked-categories";
-import { HOME_FLASH_QUERY, HOME_PRODUCT_QUERY, newestFirst } from "@/libs/catalog";
+import { HOME_PRODUCT_QUERY, newestFirst } from "@/libs/catalog";
 
 /** Home page content. Every section reads from the query cache the server prefetched, and hides itself when empty. */
 export function HomeSections() {
@@ -30,17 +28,9 @@ export function HomeSections() {
   // Must match the server prefetch exactly; a different key is a cache miss
   // and the whole catalogue gets fetched again on the client.
   const products = useProducts(HOME_PRODUCT_QUERY);
-  const flashProducts = useProducts(HOME_FLASH_QUERY);
-  const deals = useDealProducts();
 
   const storeMap = new Map((stores.data ?? []).map((s) => [s.id, s]));
   const all = products.data ?? [];
-  // Deals first, then the flash placement asked for directly. Neither depends
-  // on what happens to be inside `all`, which is a bounded slice for the rows
-  // that want recent products.
-  const flash = deals.data?.length ? deals.data : (flashProducts.data ?? []);
-  const hasEndDate = flash.some((p) => p.flashSale?.endsAt);
-  const popular = all.filter((p) => p.tags.includes("popular"));
   const newest = newestFirst(all).slice(0, 4);
 
   return (
@@ -63,35 +53,16 @@ export function HomeSections() {
         </Container>
       )}
 
-      {flash.length > 0 && (
-        <Container className="mt-20">
-          <SectionHeading
-            title="Flash deals"
-            description="Limited-time prices from vendors near you."
-            href="/products?tag=flash"
-            eyebrow={
-              // Only claim urgency when a deal actually has an end date.
-              hasEndDate ? (
-                <Badge tone="accent">
-                  <Zap className="size-3" aria-hidden /> Limited time
-                </Badge>
-              ) : undefined
-            }
-          />
-          <ProductGrid products={flash.slice(0, 4)} stores={storeMap} />
-        </Container>
-      )}
+      {/* One deals section, built from the same payload /deals is built from.
+          It replaced "Flash deals" and "Best deals", which rendered the
+          identical array under two headings, and the collage below them,
+          which queried the same markdowns a third time and padded itself with
+          full-price products. */}
+      <DealsSection />
 
       <Container className="mt-20">
         <PromoBanners />
       </Container>
-
-      {flash.length > 0 && (
-        <Container className="mt-20">
-          <SectionHeading title="Best deals" href="/products?tag=flash" />
-          <ProductGrid products={flash.slice(0, 4)} stores={storeMap} />
-        </Container>
-      )}
 
       <Container className="mt-20">
         <SectionHeading
@@ -124,10 +95,6 @@ export function HomeSections() {
         )}
       </Container>
 
-      <Container className="mt-20">
-        <PromoCollage />
-      </Container>
-
       <div className="mt-20">
         <FeaturedCampaigns />
       </div>
@@ -137,13 +104,6 @@ export function HomeSections() {
       <div className="mt-14">
         <FeedSections />
       </div>
-
-      {popular.length > 0 && (
-        <Container className="mt-20">
-          <SectionHeading title="Popular right now" href="/products?tag=popular" />
-          <ProductGrid products={popular.slice(0, 4)} stores={storeMap} />
-        </Container>
-      )}
 
       <Container className="mt-20">
         <SectionHeading title="New arrivals" href="/products" hrefLabel="All products" />
