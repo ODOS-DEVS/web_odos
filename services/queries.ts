@@ -10,6 +10,7 @@ import {
 import { chatService } from "./chat.service";
 import { deliveryService, type DeliveryQuoteInput } from "./delivery.service";
 import { feedService } from "./feed.service";
+import { homepageService } from "./homepage.service";
 import { servicesService, type ServiceListParams } from "./services.service";
 import { loyaltyService } from "./loyalty.service";
 import { notificationsService } from "./notifications.service";
@@ -46,6 +47,7 @@ export const queryKeys = {
   product: (id: string) => ["catalog", "product", id] as const,
   productSearch: (query: string) => ["catalog", "search", query] as const,
   deals: ["catalog", "deals"] as const,
+  homepageLayout: ["catalog", "homepage-layout"] as const,
   reviews: (productId: string) => ["reviews", productId] as const,
   myReviews: ["reviews", "me"] as const,
   deliveryQuote: (input: DeliveryQuoteInput) =>
@@ -203,6 +205,20 @@ export const catalogQueries = {
       queryKey: queryKeys.product(id),
       queryFn: () => catalogService.product(id),
       staleTime: MINUTE,
+    }),
+  /**
+   * The home page's arrangement. Held longer than the catalogue it orders:
+   * an admin publishes a layout occasionally, and the data inside the
+   * sections has its own, shorter, staleness.
+   */
+  homepageLayout: () =>
+    queryOptions({
+      queryKey: queryKeys.homepageLayout,
+      queryFn: () => homepageService.layout(),
+      staleTime: 10 * MINUTE,
+      // The service already falls back to the built-in order, so a retry
+      // storm buys nothing a shopper can see.
+      retry: 1,
     }),
   deals: () =>
     queryOptions({

@@ -4,15 +4,38 @@ import { ContactUsButton } from "@/components/layout/contact-drawer";
 import { FooterAccountLinks } from "@/components/layout/footer-account-links";
 import CONFIG from "@/utils/config";
 
+/**
+ * Every link here goes somewhere that exists and holds something.
+ *
+ * Three things were wrong with the previous arrangement:
+ *
+ * - **"Flash deals" pointed at `/products?tag=flash`**, a filter roughly one
+ *   product in the catalogue satisfies, so the footer's second shopping link
+ *   opened a near-empty grid. `/deals` is the real destination and was buried
+ *   under "Help". ("New arrivals" keeps its tag: that one is derived from the
+ *   creation date and matches 82 products in 100.)
+ * - **Deals and Market sat under Help**, which is where someone looks when
+ *   something has gone wrong, not when they want to shop.
+ * - **The Seller Center was missing**, so a vendor arriving on the home page
+ *   had no route to their own shop from the footer. `/sell` is where you
+ *   apply; `/seller` is where you work.
+ *
+ * Deliberately absent: an "About ODOS" link, because there is no /about page —
+ * inventing a destination is worse than omitting one, and writing a company
+ * page is not this branch's work. Social links are absent for the same reason:
+ * no ODOS account is recorded anywhere in the codebase, and guessing a handle
+ * would send shoppers to someone else's profile.
+ */
 const columns = [
   {
     title: "Shop",
     links: [
       { href: "/products", label: "All products" },
-      { href: "/products?tag=flash", label: "Flash deals" },
+      { href: "/categories", label: "Categories" },
+      { href: "/deals", label: "Deals" },
       { href: "/products?tag=new", label: "New arrivals" },
       { href: "/stores", label: "Stores" },
-      { href: "/sell", label: "Sell on ODOS" },
+      { href: "/market", label: "Markets" },
     ],
   },
   {
@@ -23,13 +46,18 @@ const columns = [
     ],
   },
   {
+    title: "Sell on ODOS",
+    links: [
+      { href: "/sell", label: "Become a vendor" },
+      { href: "/seller", label: "Seller Center" },
+    ],
+  },
+  {
     title: "Help",
     links: [
-      { href: "/help", label: "Help & support" },
+      { href: "/help", label: "Help Centre" },
       { href: "/help#faq", label: "FAQs" },
       { href: "/returns", label: "Returns & delivery" },
-      { href: "/deals", label: "Deals" },
-      { href: "/market", label: "Market" },
     ],
   },
   // The footer is where people look for these, and until now it was the one
@@ -46,7 +74,7 @@ const columns = [
 export function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-line bg-surface-muted/60">
-      <Container className="grid grid-cols-1 gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
+      <Container className="grid grid-cols-1 gap-10 py-14 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-[1.4fr_repeat(5,minmax(0,1fr))]">
         <div className="max-w-sm">
           <Link href="/" className="text-2xl font-bold tracking-tight">
             odos<span className="text-accent">.</span>

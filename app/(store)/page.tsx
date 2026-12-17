@@ -4,7 +4,7 @@ import { HomeSections } from "@/components/home/home-sections";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
 import { organizationJsonLd, webSiteJsonLd } from "@/libs/structured-data";
 import { catalogQueries, feedQueries } from "@/services/queries";
-import { HOME_FLASH_QUERY, HOME_PRODUCT_QUERY } from "@/libs/catalog";
+import { HOME_PRODUCT_QUERY } from "@/libs/catalog";
 
 /**
  * The catalogue is public, so every section the shopper sees first is fetched on the server and
@@ -16,13 +16,41 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   const queryClient = getServerQueryClient();
+
+  /**
+   * The taxonomy first, because the next prefetch depends on knowing it.
+   *
+   * `useStockedCategories` asks, per category, whether anything is in it —
+   * and on a backend that does not yet send `product_count`, that is one
+   * request each. Left to the client those were nine round trips fired after
+   * hydration, on the connections ODOS shoppers actually use. Resolved here
+   * they are nine small parallel fetches inside a render that is already
+   * making eight, and the browser finds every answer in the hydrated cache.
+   *
+   * Each probe is one row, and the hook reads the same key, so the cost to the
+   * document is a few kilobytes against nine fewer round trips. When the
+   * backend ships `product_count` this loop finds nothing to do and stops.
+   */
+  const categories = await queryClient.fetchQuery(catalogQueries.categories());
+  const stockProbes = categories
+    .filter((category) => category.productCount === null)
+    .map((category) => catalogQueries.products({ category: category.slug, limit: 1 }));
+
   await prefetchAll(
     queryClient,
-    catalogQueries.categories(),
+    // The arrangement itself. Prefetched rather than fetched in the browser
+    // so the first paint is already in the administrator's order -- otherwise
+    // the page renders its built-in order and reshuffles after hydration,
+    // which is worse than not being arrangeable at all.
+    catalogQueries.homepageLayout(),
+    ...stockProbes,
     catalogQueries.stores(),
     catalogQueries.products(HOME_PRODUCT_QUERY),
-    catalogQueries.products(HOME_FLASH_QUERY),
-    catalogQueries.deals(),
+    // Everything the deals section shows -- flash events, markdowns and promo
+    // codes -- arrives in this one payload, and it is the same one /deals is
+    // built from. It replaced three separate prefetches for three sections
+    // that were showing each other's products.
+    catalogQueries.dealsHub(),
     catalogQueries.markets(),
     catalogQueries.promoBanners(),
     // Without this the campaigns row renders its skeleton on the server and the promos slot

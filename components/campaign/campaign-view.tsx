@@ -208,7 +208,7 @@ export function CampaignView({ slug }: { slug: string }) {
       <div className="mt-8">
         {visible.length > 0 ? (
           <>
-            <ProductGrid products={visible} stores={stores} columns={4} scrollOnMobile={false} />
+            <ProductGrid products={visible} stores={stores} columns={4} scrollOnMobile={false} priority />
             {detail.hasMore && !query && (
               <div className="mt-8 flex justify-center">
                 <button

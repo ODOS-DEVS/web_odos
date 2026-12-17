@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { VerifiedBadge } from "@/components/store/verified-badge";
-import { MapPin, Star, Truck } from "lucide-react";
+import { SaveStoreButton } from "@/components/store/save-store-button";
+import { MapPin, Navigation, Star, Truck } from "lucide-react";
 import type { Store } from "@/types/catalog";
 import { formatMoneyCompact } from "@/libs/format";
+import { formatDistance } from "@/libs/geo";
 import { CardSkeleton } from "@/components/ui/card-skeleton";
 import { Media } from "@/components/ui/media";
 
@@ -15,10 +17,21 @@ import { Media } from "@/components/ui/media";
 export function StoreCard({
   store,
   priority,
+  distanceKm,
+  showSave = false,
   as: Heading = "h3",
 }: {
   store: Store;
   priority?: boolean;
+  /**
+   * How far this shop is, when the shopper has told us where they are.
+   *
+   * Absent means absent: the card says nothing about distance rather than
+   * implying closeness it cannot support.
+   */
+  distanceKm?: number;
+  /** Adds the save control. Off by default so dense lists stay quiet. */
+  showSave?: boolean;
   /**
    * The card's heading level.
    *
@@ -53,6 +66,15 @@ export function StoreCard({
           )}
           {store.isOnVacation && (
             <span className="absolute top-3 right-3 rounded-md bg-surface px-2.5 py-1 text-xs font-semibold shadow-sm">On vacation</span>
+          )}
+
+          {/* Above the card's stretched link so pressing it saves rather than
+              navigates. Its own button, not a second anchor, so the card
+              still has exactly one destination. */}
+          {showSave && !store.isOnVacation && (
+            <span className="absolute top-2.5 right-2.5 z-10">
+              <SaveStoreButton store={store} />
+            </span>
           )}
 
           {/* Fills its badge, like the logo on the store header and in every other list.
@@ -94,6 +116,15 @@ export function StoreCard({
             <span className="inline-flex items-center gap-1">
               <MapPin className="size-3.5" aria-hidden />
               {place}
+            </span>
+          )}
+          {/* Straight-line, and described as "away" rather than as a delivery
+              distance — what a rider drives is longer, and this number must
+              never be mistaken for a fee or an ETA. */}
+          {distanceKm !== undefined && (
+            <span className="inline-flex items-center gap-1 font-medium text-foreground">
+              <Navigation className="size-3.5" aria-hidden />
+              {formatDistance(distanceKm)}
             </span>
           )}
           {store.deliveryFeeFrom !== null && (

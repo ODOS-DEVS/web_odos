@@ -22,6 +22,7 @@ import { discountPercent } from "@/libs/format";
 import type { Product } from "@/types/catalog";
 import { useProduct, useProductReviews, useProducts, useSimilarProducts, useStoreMap } from "@/hooks/use-catalog";
 import { useRecordProductView } from "@/hooks/use-feed";
+import { useRememberViewedProduct } from "@/hooks/use-recently-viewed";
 
 const LONG_DESCRIPTION_LENGTH = 420;
 const MAX_PRODUCT_NAME_LENGTH = 48;
@@ -85,6 +86,10 @@ export function ProductView({ id }: { id: string }) {
   // Feeds the `recently_viewed` home-feed section and the recommendation model. Without this the
   // website consumes a browsing history it never writes to.
   useRecordProductView(id, product.data?.categoryName);
+  // And the same view on the device, which is the only record a signed-out
+  // shopper gets -- the call above returns early for them, because the API
+  // attributes events to a user.
+  useRememberViewedProduct(product.data);
   const { map: stores } = useStoreMap();
   // Above the early returns, because hooks must run in the same order every
   // render. Keyed on the route's id rather than the loaded product, so it
@@ -113,7 +118,7 @@ export function ProductView({ id }: { id: string }) {
         {p.categoryName && (
           <>
             <ChevronRight className="size-3.5" aria-hidden />
-            <Link href={categorySlug ? `/products?category=${categorySlug}` : "/products"} className="hover:text-foreground">
+            <Link href={categorySlug ? `/categories/${categorySlug}` : "/products"} className="hover:text-foreground">
               {p.categoryName}
             </Link>
           </>

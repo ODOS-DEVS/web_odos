@@ -70,7 +70,9 @@ export const ACCOUNT_ENDPOINTS = {
  * - a store is fetched by its **id**, never its slug (`/catalog/stores/{slug}` is a 404), so slug routes
  *   resolve the id from the cached store list first;
  * - a product has no slug at all — product pages are addressed by id.
- * `products` accepts `limit` up to 100. `dealsHub` requires a login; `search` does not.
+ * `products` accepts `limit` up to 100. Neither `dealsHub` nor `search` needs a login --
+ * `dealsHub` takes an *optional* user and uses one only to mark which offers you have
+ * already claimed, which is why the home page can prefetch it for everybody.
  */
 export const CATALOG_ENDPOINTS = {
   categories: "/catalog/categories",
@@ -92,6 +94,9 @@ export const CATALOG_ENDPOINTS = {
   promoBanners: "/catalog/promo-banners",
   campaigns: "/catalog/campaigns",
   campaign: (campaignSlug: string) => `/catalog/campaigns/${enc(campaignSlug)}`,
+  /** How an admin has arranged the home page. Public, and answers with the
+   *  storefront's own default order when nothing has been published. */
+  homepageLayout: "/catalog/homepage-layout",
   flashSaleEventsActive: "/catalog/flash-sale-events/active",
   flashSaleProducts: (eventSlug: string) => `/catalog/flash-sale-events/${enc(eventSlug)}/products`,
 } as const;

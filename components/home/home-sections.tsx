@@ -1,7 +1,8 @@
 "use client";
 
-import { Zap } from "lucide-react";
-import { CategoryStrip } from "@/components/home/category-strip";
+import type { ReactNode } from "react";
+import { CategoryStrip, CategoryStripSkeleton } from "@/components/home/category-strip";
+import { DealsSection } from "@/components/home/deals-section";
 import { Faq } from "@/components/home/faq";
 import { FeaturedCampaigns } from "@/components/home/featured-campaigns";
 import { FeedSections } from "@/components/home/feed-sections";
@@ -9,147 +10,171 @@ import { Hero } from "@/components/home/hero";
 import { HowItWorks } from "@/components/home/how-it-works";
 import { MarketNearYou } from "@/components/home/market-near-you";
 import { PromoBanners } from "@/components/home/promo-banners";
-import { PromoCollage } from "@/components/home/promo-collage";
+import { RecentlyViewed } from "@/components/home/recently-viewed";
+import { StoresSection } from "@/components/home/stores-section";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-grid";
-import { StoreCard, StoreCardSkeleton } from "@/components/store/store-card";
-import { Badge } from "@/components/ui/badge";
 import { Container } from "@/components/ui/container";
 import { QueryError } from "@/components/ui/query-error";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { useCategories, useDealProducts, useProducts, useStores } from "@/hooks/use-catalog";
-import { HOME_FLASH_QUERY, HOME_PRODUCT_QUERY, newestFirst } from "@/libs/catalog";
+import { useHomepageLayout, useProducts, useStores } from "@/hooks/use-catalog";
+import { useHomeFeed } from "@/hooks/use-feed";
+import { useStockedCategories } from "@/hooks/use-stocked-categories";
+import { HOME_PRODUCT_QUERY, newestFirst } from "@/libs/catalog";
+import { defaultLayout, type HomeSectionConfig } from "@/libs/homepage-layout";
 
-/** Home page content. Every section reads from the query cache the server prefetched, and hides itself when empty. */
+/** How many products "New arrivals" shows when an administrator has not said otherwise. */
+const NEW_ARRIVALS_DEFAULT = 4;
+
+/**
+ * Home page content, in the order an administrator has arranged it.
+ *
+ * Which sections appear, their order, their headings and how many items they
+ * show come from `/catalog/homepage-layout`. Everything about reading it is
+ * built to fail towards a working page rather than an empty one: the service
+ * swallows its own errors, the normaliser discards anything this build cannot
+ * render and re-adds anything the payload never mentioned, and this falls back
+ * to the built-in order while the query is still in flight. A home page that
+ * ignores its layout for a moment is a bad day; a blank one is a broken
+ * marketplace.
+ *
+ * Each section still owns its own emptiness. Switched on means an
+ * administrator wants it *if there is something to show* — the deals section
+ * still hides itself when nothing is genuinely reduced, and the markets strip
+ * still drops markets with no shops in them.
+ */
 export function HomeSections() {
-  const categories = useCategories();
+  const layout = useHomepageLayout();
+
+  // Stocked only: an empty category on the home page is a tile that promises
+  // a shop and delivers a blank page. Production has one such category live
+  // and staging has three.
+  const { categories, isPending: categoriesPending } = useStockedCategories();
   const stores = useStores();
   // Must match the server prefetch exactly; a different key is a cache miss
   // and the whole catalogue gets fetched again on the client.
   const products = useProducts(HOME_PRODUCT_QUERY);
-  const flashProducts = useProducts(HOME_FLASH_QUERY);
-  const deals = useDealProducts();
+  /**
+   * Whether the server already remembers this shopper's browsing.
+   *
+   * It does for anyone signed in, and that history is the better one because
+   * it crosses devices. The device-local list below is the fallback for
+   * everyone else, and showing both would be the same row twice.
+   */
+  const feed = useHomeFeed();
+  const serverHasHistory = Boolean(feed.data?.sections.some((section) => section.key === "recently_viewed"));
 
   const storeMap = new Map((stores.data ?? []).map((s) => [s.id, s]));
   const all = products.data ?? [];
-  // Deals first, then the flash placement asked for directly. Neither depends
-  // on what happens to be inside `all`, which is a bounded slice for the rows
-  // that want recent products.
-  const flash = deals.data?.length ? deals.data : (flashProducts.data ?? []);
-  const hasEndDate = flash.some((p) => p.flashSale?.endsAt);
-  const popular = all.filter((p) => p.tags.includes("popular"));
-  const newest = newestFirst(all).slice(0, 4);
 
-  return (
-    <>
-      <Hero />
+  const sections = (layout.data ?? defaultLayout()).sections;
 
-      {categories.data && categories.data.length > 0 && (
-        <Container className="mt-14">
-          <SectionHeading title="Shop by category" href="/categories" hrefLabel="All categories" />
-          <CategoryStrip categories={categories.data} />
-        </Container>
-      )}
+  /** One configured section, or nothing when an administrator has switched it off. */
+  const render = (config: HomeSectionConfig): ReactNode => {
+    if (!config.enabled) return null;
 
-      {flash.length > 0 && (
-        <Container className="mt-20">
-          <SectionHeading
-            title="Flash deals"
-            description="Limited-time prices from vendors near you."
-            href="/products?tag=flash"
-            eyebrow={
-              // Only claim urgency when a deal actually has an end date.
-              hasEndDate ? (
-                <Badge tone="accent">
-                  <Zap className="size-3" aria-hidden /> Limited time
-                </Badge>
-              ) : undefined
-            }
+    switch (config.key) {
+      case "hero":
+        return <Hero key="hero" />;
+
+      case "categories":
+        return (
+          (categoriesPending || categories.length > 0) && (
+            <Container key="categories" className="mt-14">
+              <SectionHeading
+                title={config.title ?? "Shop by category"}
+                description={config.subtitle ?? "Every kind of thing ODOS vendors sell, in one place."}
+                href="/categories"
+                hrefLabel="All categories"
+              />
+              {categoriesPending ? (
+                <CategoryStripSkeleton />
+              ) : (
+                <CategoryStrip categories={categories.slice(0, config.limit ?? categories.length)} />
+              )}
+            </Container>
+          )
+        );
+
+      case "deals":
+        return <DealsSection key="deals" title={config.title} subtitle={config.subtitle} limit={config.limit} />;
+
+      case "promo_banners":
+        return (
+          <Container key="promo_banners" className="mt-20">
+            <PromoBanners />
+          </Container>
+        );
+
+      case "stores":
+        return (
+          <StoresSection
+            key="stores"
+            title={config.title}
+            subtitle={config.subtitle}
+            limit={config.limit}
+            featured={config.featured}
           />
-          <ProductGrid products={flash.slice(0, 4)} stores={storeMap} />
-        </Container>
-      )}
+        );
 
-      <Container className="mt-20">
-        <PromoBanners />
-      </Container>
+      case "campaigns":
+        return (
+          <div key="campaigns" className="mt-20">
+            <FeaturedCampaigns title={config.title} subtitle={config.subtitle} />
+          </div>
+        );
 
-      {flash.length > 0 && (
-        <Container className="mt-20">
-          <SectionHeading title="Best deals" href="/products?tag=flash" />
-          <ProductGrid products={flash.slice(0, 4)} stores={storeMap} />
-        </Container>
-      )}
+      case "feed":
+        return (
+          <div key="feed" className="mt-14">
+            <FeedSections limit={config.limit} />
+          </div>
+        );
 
-      <Container className="mt-20">
-        <SectionHeading
-          title="Stores near you"
-          description="Independent vendors, each with their own riders and delivery rates."
-          href="/stores"
-          hrefLabel="All stores"
-        />
-        {stores.isPending ? (
-          <ul
-            className="no-scrollbar -mx-4 flex gap-4 overflow-hidden px-5 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-5 sm:gap-y-9 sm:px-0 lg:grid-cols-3"
-            aria-busy="true"
-          >
-            {Array.from({ length: 3 }, (_, i) => (
-              <li key={i} className="w-[84%] shrink-0 sm:w-auto sm:shrink">
-                <StoreCardSkeleton />
-              </li>
-            ))}
-          </ul>
-        ) : stores.isError ? (
-          <QueryError error={stores.error} onRetry={() => stores.refetch()} title="We couldn’t load stores" />
-        ) : (
-          <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto overscroll-x-contain px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-5 sm:gap-y-9 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
-            {(stores.data ?? []).slice(0, 6).map((store, index) => (
-              <li key={store.id} className="w-[84%] shrink-0 snap-start sm:w-auto sm:shrink">
-                <StoreCard store={store} priority={index < 3} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Container>
+      case "recently_viewed":
+        return <RecentlyViewed key="recently_viewed" hidden={serverHasHistory} limit={config.limit} />;
 
-      <Container className="mt-20">
-        <PromoCollage />
-      </Container>
+      case "new_arrivals":
+        return (
+          <Container key="new_arrivals" className="mt-20">
+            <SectionHeading
+              title={config.title ?? "New arrivals"}
+              description={config.subtitle ?? undefined}
+              href="/products"
+              hrefLabel="All products"
+            />
+            {products.isPending ? (
+              <ProductGridSkeleton count={4} />
+            ) : products.isError ? (
+              <QueryError error={products.error} onRetry={() => products.refetch()} title="We couldn’t load products" />
+            ) : (
+              <ProductGrid
+                products={newestFirst(all).slice(0, config.limit ?? NEW_ARRIVALS_DEFAULT)}
+                stores={storeMap}
+              />
+            )}
+          </Container>
+        );
 
-      <div className="mt-20">
-        <FeaturedCampaigns />
-      </div>
+      case "markets":
+        return (
+          <Container key="markets" className="mt-20">
+            <MarketNearYou title={config.title} subtitle={config.subtitle} limit={config.limit} />
+          </Container>
+        );
 
-      {/* Personalised rows from /home-feed/: recommendations, trending, recently viewed, saved.
-          Renders nothing for a shopper the API has no sections for. */}
-      <div className="mt-14">
-        <FeedSections />
-      </div>
+      case "how_it_works":
+        return <HowItWorks key="how_it_works" />;
 
-      {popular.length > 0 && (
-        <Container className="mt-20">
-          <SectionHeading title="Popular right now" href="/products?tag=popular" />
-          <ProductGrid products={popular.slice(0, 4)} stores={storeMap} />
-        </Container>
-      )}
+      case "faq":
+        return <Faq key="faq" />;
 
-      <Container className="mt-20">
-        <SectionHeading title="New arrivals" href="/products" hrefLabel="All products" />
-        {products.isPending ? (
-          <ProductGridSkeleton count={4} />
-        ) : products.isError ? (
-          <QueryError error={products.error} onRetry={() => products.refetch()} title="We couldn’t load products" />
-        ) : (
-          <ProductGrid products={newest} stores={storeMap} />
-        )}
-      </Container>
+      default:
+        // Unreachable today: `normaliseLayout` drops keys this build cannot
+        // render. Kept so that adding a section to the backend before the
+        // storefront degrades to nothing rather than to a crash.
+        return null;
+    }
+  };
 
-      <Container className="mt-20">
-        <MarketNearYou />
-      </Container>
-
-      <HowItWorks />
-
-      <Faq />
-    </>
-  );
+  return <>{sections.map(render)}</>;
 }

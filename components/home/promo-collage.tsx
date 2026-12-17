@@ -5,10 +5,10 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { buttonStyles } from "@/components/ui/button";
-import { useDealProducts, useProducts } from "@/hooks/use-catalog";
 import { useRotatingWindow } from "@/hooks/use-rotating-window";
 import { cn } from "@/libs/cn";
 import { discountPercent, formatMoney } from "@/libs/format";
+import { productHref } from "@/libs/product-url";
 import { TILE_BACKGROUNDS, type Tile } from "@/libs/home-editorial";
 import type { Product } from "@/types/catalog";
 
@@ -19,7 +19,7 @@ function toTile(product: Product, index: number): Tile {
   const off = discountPercent(product.price, product.compareAtPrice);
   return {
     id: product.id,
-    href: `/products/${product.id}`,
+    href: productHref(product),
     // "TODAY'S BEST DEAL" per the approved design. Still only on a real
     // markdown: a full-price product topping the collage up says "NEW IN",
     // because calling it a deal would promise a discount that does not exist.
@@ -37,42 +37,27 @@ function toTile(product: Product, index: number): Tile {
 }
 
 /**
- * The discounted-product collage on the home page.
+ * The discounted-product collage.
  *
- * Two things were wrong with it on a desktop screen, both visible side by side
- * with the mobile layout that was fine:
+ * It renders what it is handed and fetches nothing. It used to do both: it
+ * queried the markdowns itself, found too few to fill three tiles, and topped
+ * the collage up with ordinary recent products captioned "NEW IN". That is how
+ * a section headed with deals came to be mostly things that were not reduced.
+ * Choosing what belongs in a deals block is the deals section's job, and it
+ * only reaches for this layout when there are genuinely enough markdowns to
+ * fill it.
  *
- * - The hero's title was a flat 68px. A two-word product name fitted; "Classic
- *   Men Sleeves" wrapped to two lines, pushed the price past the bottom of the
- *   card and clipped it. The title is fluid now and capped at two lines, and
- *   the card is a column where the image is the part that gives way — so the
- *   price can never be the thing that gets pushed out.
- * - The right column stretched whatever it held to the hero's full height, so
- *   with only one row tile the page showed a 460px slab of flat colour. It now
- *   asks for two row tiles and only falls back to one when the catalogue
- *   genuinely has nothing else discounted.
+ * Two earlier fixes are still load-bearing and worth keeping in view:
  *
- * And it no longer shows the same three products forever: the query already
- * returned twelve, of which nine were never rendered. It now pages through all
- * of them, pausing whenever someone is actually looking at it.
+ * - The hero's title is fluid and capped at two lines. It was a flat 68px, so
+ *   a two-word product name fitted and "Classic Men Sleeves" wrapped, pushed
+ *   the price past the bottom of the card and clipped it. The card is a column
+ *   where the image gives way, so the price can never be what gets pushed out.
+ * - It pages through everything it is given, pausing while anyone is looking
+ *   at it, rather than showing the same three products forever.
  */
-export function PromoCollage() {
-  const { data } = useDealProducts();
-  const deals = useMemo(() => data ?? [], [data]);
-
-  // Only fetched when the markdowns alone cannot fill the collage, which is
-  // most of the time: the catalogue currently carries two discounted products,
-  // so the strip rendered one hero beside a single stretched tile and had
-  // nothing to rotate through.
-  const needsTopUp = deals.length > 0 && deals.length < TILE_COUNT * 2;
-  const { data: recent } = useProducts({ limit: 12, max_age_days: 45 });
-
-  const pool = useMemo(() => {
-    if (!needsTopUp) return deals;
-    const seen = new Set(deals.map((product) => product.id));
-    const extra = (recent ?? []).filter((product) => !seen.has(product.id));
-    return [...deals, ...extra];
-  }, [deals, recent, needsTopUp]);
+export function PromoCollage({ products }: { products: Product[] }) {
+  const pool = useMemo(() => products, [products]);
 
   const { page, pageIndex, pageCount, goTo, pauseHandlers } = useRotatingWindow(
     pool,

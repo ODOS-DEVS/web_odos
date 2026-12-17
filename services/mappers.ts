@@ -23,6 +23,9 @@ export function toCategory(c: CategoryRead): Category {
     subtitle: c.subtitle ?? "",
     imageUrl: c.image_url ?? null,
     subcategories: c.subcategories ?? [],
+    // `?? null` rather than `?? 0`: an API without the field has not told us
+    // the category is empty, it has told us nothing.
+    productCount: c.product_count ?? null,
   };
 }
 
