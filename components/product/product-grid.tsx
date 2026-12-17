@@ -42,6 +42,9 @@ export function ProductGrid({
           <ProductCard
             product={product}
             storeName={product.storeId ? stores?.get(product.storeId)?.name : undefined}
+            storeVerified={
+              product.storeId ? stores?.get(product.storeId)?.verificationStatus === "verified" : undefined
+            }
             priority={index < 4}
           />
         </li>
