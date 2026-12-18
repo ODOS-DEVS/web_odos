@@ -8,6 +8,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Media } from "@/components/ui/media";
+import { cn } from "@/libs/cn";
 import { formatDuration } from "@/libs/service-duration";
 import { formatMoney } from "@/libs/format";
 import { BookingPanel } from "./booking-panel";
@@ -19,6 +20,10 @@ import { formatServicePrice } from "./services-view";
 
 /** One service, its provider, and how to get in touch. */
 export function ServiceDetailView({ id }: { id: string }) {
+  // Which package the customer has chosen. Held here rather than in the
+  // booking panel because the choice is made in the main column, where
+  // there is room to show what each one includes.
+  const [packageId, setPackageId] = useState<string | null>(null);
   const { data: service, isPending, isError } = useService(id);
   const stores = useStores();
   const [requestingQuote, setRequestingQuote] = useState(false);
@@ -119,7 +124,18 @@ export function ServiceDetailView({ id }: { id: string }) {
               <h2 className="text-sm font-semibold">Choose what you want</h2>
               <ul className="mt-3 space-y-2">
                 {service.packages.map((pkg) => (
-                  <li key={pkg.id} className="rounded-2xl border border-line bg-surface p-4">
+                  <li key={pkg.id}>
+                    <button
+                      type="button"
+                      onClick={() => setPackageId(pkg.id)}
+                      aria-pressed={packageId === pkg.id}
+                      className={cn(
+                        "press w-full rounded-2xl border p-4 text-left",
+                        packageId === pkg.id
+                          ? "border-accent bg-accent-soft"
+                          : "border-line bg-surface hover:border-foreground/40",
+                      )}
+                    >
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
                         <p className="text-sm font-medium">{pkg.name}</p>
@@ -151,6 +167,7 @@ export function ServiceDetailView({ id }: { id: string }) {
                         ))}
                       </ul>
                     )}
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -198,7 +215,13 @@ export function ServiceDetailView({ id }: { id: string }) {
             strip's full intrinsic width and took the whole page with it --
             96px of horizontal scroll on a phone. */}
         <aside className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
-          {bookable && <BookingPanel service={service} />}
+          {bookable && (
+            <BookingPanel
+              service={service}
+              packageId={packageId}
+              onPackageChange={setPackageId}
+            />
+          )}
 
           <div className="rounded-2xl border border-line bg-surface p-5">
             <p className="text-2xl font-bold">{formatServicePrice(service)}</p>

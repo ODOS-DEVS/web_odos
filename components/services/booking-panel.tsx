@@ -44,10 +44,21 @@ const timeLabel = (iso: string) =>
  * The quote shown is the API's advisory figure. The booking reprices server-side on write, so
  * nothing here is treated as the amount actually charged.
  */
-export function BookingPanel({ service }: { service: ServiceDetail }) {
+export function BookingPanel({
+  service,
+  packageId,
+  onPackageChange,
+}: {
+  service: ServiceDetail;
+  packageId: string | null;
+  onPackageChange: (packageId: string | null) => void;
+}) {
   const router = useRouter();
   const session = useSession();
-  const [packageId, setPackageId] = useState<string | null>(service.packages[0]?.id ?? null);
+  // Controlled by the page. The packages are chosen in the main column,
+  // where there is room to show what each one includes -- a second radio
+  // group in here meant the same decision was offered twice, in two
+  // different shapes, and only one of them explained what you were buying.
   const [addonQty, setAddonQty] = useState<Record<string, number>>({});
   const [day, setDay] = useState<string | null>(null);
   const [startAt, setStartAt] = useState<string | null>(null);
@@ -122,33 +133,38 @@ export function BookingPanel({ service }: { service: ServiceDetail }) {
   return (
     <div className="rounded-2xl border border-line bg-surface p-5">
       {service.packages.length > 0 && (
-        <fieldset className="mb-4 min-w-0">
-          <legend className="mb-2 text-sm font-semibold">Choose a package</legend>
-          <div className="space-y-2">
-            {service.packages.map((pkg) => (
-              <label
-                key={pkg.id}
-                className={cn(
-                  "press flex cursor-pointer items-start gap-3 rounded-xl border p-3",
-                  packageId === pkg.id ? "border-accent bg-accent-soft/40" : "border-line hover:border-foreground",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="package"
-                  checked={packageId === pkg.id}
-                  onChange={() => setPackageId(pkg.id)}
-                  className="mt-0.5 size-4 accent-[var(--accent)]"
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">{pkg.name}</span>
-                  {pkg.description && <span className="mt-0.5 block text-xs text-muted">{pkg.description}</span>}
+        <div className="mb-4 min-w-0 rounded-xl border border-line bg-surface-muted p-3">
+          {(() => {
+            const chosen = service.packages.find((pkg) => pkg.id === packageId);
+            if (!chosen) {
+              return (
+                <p className="text-sm text-muted">
+                  Choose a package above to see the price.
+                </p>
+              );
+            }
+            return (
+              <div className="flex items-start justify-between gap-3">
+                <span className="min-w-0">
+                  <span className="block text-xs text-muted">Your choice</span>
+                  <span className="mt-0.5 block truncate text-sm font-semibold">{chosen.name}</span>
                 </span>
-                <span className="shrink-0 text-sm font-semibold tabular-nums">{formatMoney(pkg.price)}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+                <span className="shrink-0 text-sm font-semibold tabular-nums">
+                  {formatMoney(chosen.price)}
+                </span>
+              </div>
+            );
+          })()}
+          {service.packages.length > 1 && (
+            <button
+              type="button"
+              onClick={() => onPackageChange(null)}
+              className="press mt-2 text-xs font-medium text-accent hover:underline"
+            >
+              Change
+            </button>
+          )}
+        </div>
       )}
 
       {service.addons.length > 0 && (
