@@ -15,6 +15,7 @@ import type {
   ProviderServicesState,
   PublicTeamMember,
   Quotation,
+  QuotationOffer,
   ServiceAddon,
   ServiceCategory,
   ServiceDetail,
@@ -549,7 +550,20 @@ type BookingRead = {
   } | null;
 };
 
+type QuotationOfferRead = {
+  id: string;
+  actor_role: string;
+  amount: number;
+  currency: string;
+  message?: string | null;
+  estimated_duration_minutes?: number | null;
+  status: string;
+  created_at: string;
+};
+
 type QuotationRead = {
+  offers?: QuotationOfferRead[];
+  can_accept?: boolean;
   id: string;
   reference: string;
   service_id: string;
@@ -657,7 +671,57 @@ const toQuotation = (q: QuotationRead): Quotation => ({
   expiresAt: q.expires_at ?? null,
   bookingId: q.booking_id ?? null,
   createdAt: q.created_at,
+  offers: (q.offers ?? []).map(
+    (o): QuotationOffer => ({
+      id: o.id,
+      actorRole: o.actor_role as QuotationOffer["actorRole"],
+      amount: o.amount,
+      currency: o.currency,
+      message: o.message ?? null,
+      estimatedDurationMinutes: o.estimated_duration_minutes ?? null,
+      status: o.status,
+      createdAt: o.created_at,
+    }),
+  ),
+  // Defaults closed. A cached bundle talking to an older API should hide the
+  // accept button, not offer one the server will refuse.
+  canAccept: q.can_accept ?? false,
 });
+
+export const quotationThreadService = {
+  /** One request with its whole thread, and whether you may accept. */
+  async get(quotationId: string): Promise<Quotation> {
+    return toQuotation(
+      await apiFetch<QuotationRead>(SERVICE_ENDPOINTS.quotation(quotationId), {
+        revalidate: false,
+      }),
+    );
+  },
+
+  /**
+   * Put a number on the table.
+   *
+   * One call for both sides: the server reads which side you are from the
+   * quotation, so there is no field here that could claim to be the other
+   * party.
+   */
+  async counter(
+    quotationId: string,
+    input: { amount: number; message?: string | null; estimatedDurationMinutes?: number | null },
+  ): Promise<Quotation> {
+    return toQuotation(
+      await apiFetch<QuotationRead>(SERVICE_ENDPOINTS.quotationOffers(quotationId), {
+        method: "POST",
+        revalidate: false,
+        body: {
+          amount: input.amount,
+          message: input.message ?? null,
+          estimated_duration_minutes: input.estimatedDurationMinutes ?? null,
+        },
+      }),
+    );
+  },
+};
 
 export const bookingsService = {
   /** Every booking against this provider's services. */

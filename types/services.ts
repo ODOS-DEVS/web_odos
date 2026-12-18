@@ -252,6 +252,20 @@ export type QuotationStatus =
   | "withdrawn"
   | string;
 
+/** One bid in a request's back-and-forth. */
+export type QuotationOffer = {
+  id: string;
+  /** Which side of the table this came from. */
+  actorRole: "customer" | "provider";
+  amount: number;
+  currency: string;
+  message: string | null;
+  estimatedDurationMinutes: number | null;
+  /** pending | accepted | rejected | withdrawn | superseded */
+  status: string;
+  createdAt: string;
+};
+
 export type Quotation = {
   id: string;
   reference: string;
@@ -269,6 +283,14 @@ export type Quotation = {
   expiresAt: string | null;
   bookingId: string | null;
   createdAt: string;
+  /** The whole thread, oldest first. Superseded offers included. */
+  offers: QuotationOffer[];
+  /**
+   * Whether *you* may accept what is on the table. Computed by the server
+   * per reader — nobody accepts their own offer — so the client never has to
+   * re-derive the rule from `actorRole`.
+   */
+  canAccept: boolean;
 };
 
 /* ---------- Booking creation, pricing and escrow ---------- */

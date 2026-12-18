@@ -5,6 +5,7 @@ import {
   availabilityService,
   bookingFlowService,
   bookingsService,
+  quotationThreadService,
   servicesService,
   teamService,
   type ServiceListParams,
@@ -119,6 +120,35 @@ export function useMyService(serviceId: string | null) {
     queryKey: ["services", "mine", serviceId ?? ""],
     queryFn: () => servicesService.mineDetail(serviceId as string),
     enabled: Boolean(serviceId),
+  });
+}
+
+/* --- Negotiating a price ------------------------------------------------ */
+
+export function useQuotationThread(quotationId: string | null) {
+  return useQuery({
+    queryKey: ["quotations", quotationId ?? ""],
+    queryFn: () => quotationThreadService.get(quotationId as string),
+    enabled: Boolean(quotationId),
+  });
+}
+
+/**
+ * Countering, from whichever side you are.
+ *
+ * Invalidates the list as well as the thread: the list shows the live
+ * amount, so a counter changes what both screens say.
+ */
+export function useCounterQuotation(quotationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { amount: number; message?: string | null }) =>
+      quotationThreadService.counter(quotationId, input),
+    onSuccess: (quotation) => {
+      queryClient.setQueryData(["quotations", quotationId], quotation);
+      queryClient.invalidateQueries({ queryKey: ["quotations"] });
+      queryClient.invalidateQueries({ queryKey: ["vendor", "quotations"] });
+    },
   });
 }
 

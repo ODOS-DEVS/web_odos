@@ -5,7 +5,8 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { CalendarClock, Clock, FileText, MapPin } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
+import { QuotationThread } from "@/components/services/quotation-thread";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryError } from "@/components/ui/query-error";
@@ -44,14 +45,12 @@ function QuoteRow({ quotation }: { quotation: Quotation }) {
   const decline = useDeclineQuotation();
   const [confirming, setConfirming] = useState(false);
   const [declining, setDeclining] = useState(false);
-
-  const priced = quotation.quotedAmount != null;
   // Deliberately not gated on a clock read during render: the server decides
   // whether a quote has lapsed, and reading Date.now() here would make the
   // component's output depend on when React happened to render it. An expired
   // quote that still shows the button is refused by the API with a message,
   // which is a better outcome than a button that vanishes mid-read.
-  const actionable = quotation.status === "sent" && priced;
+  const closed = ["accepted", "declined", "withdrawn", "expired"].includes(quotation.status);
   const busy = accept.isPending || decline.isPending;
 
   const onAccept = () =>
@@ -119,51 +118,39 @@ function QuoteRow({ quotation }: { quotation: Quotation }) {
         )}
       </dl>
 
-      {priced ? (
-        <div className="mt-4 rounded-xl border border-line bg-surface-muted p-4">
-          <p className="text-xs text-muted">The provider quoted</p>
-          <p className="mt-0.5 text-xl font-semibold tabular-nums">
-            {formatMoney(quotation.quotedAmount!)}
-          </p>
-          {quotation.estimatedDurationMinutes != null && (
-            <p className="mt-1 text-xs text-muted">
-              Around {Math.round(quotation.estimatedDurationMinutes / 60)} hour
-              {Math.round(quotation.estimatedDurationMinutes / 60) === 1 ? "" : "s"} of work
-            </p>
-          )}
-          {quotation.providerMessage && (
-            <p className="mt-2 text-sm leading-6">&ldquo;{quotation.providerMessage}&rdquo;</p>
-          )}
-          {quotation.expiresAt && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
-              <Clock className="size-3.5 shrink-0" aria-hidden />
-              {expiryLabel(quotation.expiresAt)}
-              {" · "}
-              {formatDateTime(quotation.expiresAt)}
-            </p>
-          )}
-        </div>
-      ) : quotation.status === "requested" ? (
-        <p className="mt-4 rounded-xl bg-surface-muted p-3 text-xs text-muted">
-          Waiting for the provider to send a price. We&apos;ll let you know as soon as they do.
-        </p>
-      ) : null}
+      {/* The whole back-and-forth, not just the latest number. Every offer
+          carries the words that came with it, because the scope is what the
+          argument is about and the price is only its conclusion. */}
+      <div className="mt-4">
+        <QuotationThread
+          quotation={quotation}
+          viewer="customer"
+          onAccept={() => setConfirming(true)}
+          accepting={busy}
+        />
+      </div>
 
-      {actionable && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button type="button" size="sm" disabled={busy} onClick={() => setConfirming(true)}>
-            Accept {formatMoney(quotation.quotedAmount!)}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => setDeclining(true)}
-          >
-            Decline
-          </Button>
-        </div>
+      {quotation.expiresAt && !closed && (
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+          <Clock className="size-3.5 shrink-0" aria-hidden />
+          {expiryLabel(quotation.expiresAt)}
+          {" · "}
+          {formatDateTime(quotation.expiresAt)}
+        </p>
+      )}
+
+      {/* Declining is deliberately quieter than countering. Most people who
+          think a price is too high want a different price, not an ended
+          conversation -- so the loud action is the counter. */}
+      {quotation.status === "sent" && !closed && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setDeclining(true)}
+          className="press mt-3 text-xs font-medium text-muted hover:text-danger"
+        >
+          Not interested
+        </button>
       )}
 
       {quotation.status === "accepted" && quotation.bookingId && (
