@@ -143,6 +143,7 @@ export const SERVICE_ENDPOINTS = {
   vendorServicesEligibility: "/vendor/services/eligibility",
   /** The vendor switching services on for their own store. */
   vendorServicesEnable: "/vendor/services/enable",
+  vendorServicesApply: "/vendor/services/apply",
   vendorService: (serviceId: string) => `/vendor/services/${enc(serviceId)}`,
   vendorServiceStatus: (serviceId: string) => `/vendor/services/${enc(serviceId)}/status`,
   vendorServiceAvailability: (serviceId: string) => `/vendor/services/${enc(serviceId)}/availability`,

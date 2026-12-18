@@ -8,6 +8,7 @@ import type {
   BookingHold,
   BookingQuote,
   BookingSlot,
+  ProviderApplicationInput,
   ProviderServicesState,
   PublicTeamMember,
   Quotation,
@@ -167,6 +168,37 @@ export type ServiceListParams = {
   offset?: number;
 };
 
+/** The shape all three provider-state endpoints return. */
+type ProviderStateRead = {
+  has_store: boolean;
+  services_enabled: boolean;
+  verification: string;
+  applied?: boolean;
+  applied_at?: string | null;
+  can_submit_listings?: boolean;
+  rejection_reason?: string | null;
+};
+
+/**
+ * One mapper for eligibility, enable and apply, because they answer the same
+ * question and drifted apart when each parsed the row itself.
+ *
+ * The optional fields are defaulted rather than required: a browser holding a
+ * cached bundle can reach an older API, and a missing `can_submit_listings`
+ * should close the gate rather than open it.
+ */
+function toProviderState(row: ProviderStateRead): ProviderServicesState {
+  return {
+    hasStore: row.has_store,
+    servicesEnabled: row.services_enabled,
+    verification: row.verification as ProviderServicesState["verification"],
+    applied: row.applied ?? false,
+    appliedAt: row.applied_at ?? null,
+    canSubmitListings: row.can_submit_listings ?? false,
+    rejectionReason: row.rejection_reason ?? null,
+  };
+}
+
 export const servicesService = {
   /** The admin-managed taxonomy. Public, so it can be prefetched for everyone. */
   async categories(): Promise<ServiceCategory[]> {
@@ -194,30 +226,49 @@ export const servicesService = {
    * was really "your shop hasn't turned this on".
    */
   async eligibility(): Promise<ProviderServicesState> {
-    const row = await apiFetch<{
-      has_store: boolean;
-      services_enabled: boolean;
-      verification: string;
-    }>(SERVICE_ENDPOINTS.vendorServicesEligibility);
-    return {
-      hasStore: row.has_store,
-      servicesEnabled: row.services_enabled,
-      verification: row.verification as ProviderServicesState["verification"],
-    };
+    return toProviderState(
+      await apiFetch<ProviderStateRead>(SERVICE_ENDPOINTS.vendorServicesEligibility),
+    );
   },
 
-  /** Switch services on for this vendor's own store. Idempotent. */
+  /**
+   * Switch services on for this vendor's own store. Idempotent.
+   *
+   * Grants a workspace, not standing: listings can be drafted immediately but
+   * not submitted until `apply` has been approved.
+   */
   async enable(): Promise<ProviderServicesState> {
-    const row = await apiFetch<{
-      has_store: boolean;
-      services_enabled: boolean;
-      verification: string;
-    }>(SERVICE_ENDPOINTS.vendorServicesEnable, { method: "POST", revalidate: false });
-    return {
-      hasStore: row.has_store,
-      servicesEnabled: row.services_enabled,
-      verification: row.verification as ProviderServicesState["verification"],
-    };
+    return toProviderState(
+      await apiFetch<ProviderStateRead>(SERVICE_ENDPOINTS.vendorServicesEnable, {
+        method: "POST",
+        revalidate: false,
+      }),
+    );
+  },
+
+  /**
+   * Ask to be listed as a service provider.
+   *
+   * Re-applying after a refusal is the expected path, not an error -- the
+   * server clears the old reason as the new answers go in.
+   */
+  async apply(input: ProviderApplicationInput): Promise<ProviderServicesState> {
+    return toProviderState(
+      await apiFetch<ProviderStateRead>(SERVICE_ENDPOINTS.vendorServicesApply, {
+        method: "POST",
+        revalidate: false,
+        body: {
+          headline: input.headline,
+          bio: input.bio,
+          years_experience: input.yearsExperience,
+          category_ids: input.categoryIds,
+          service_areas: input.serviceAreas,
+          location_modes: input.locationModes,
+          credentials: input.credentials,
+          portfolio_urls: input.portfolioUrls,
+        },
+      }),
+    );
   },
 
   async mine(): Promise<ServiceSummary[]> {

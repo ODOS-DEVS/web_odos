@@ -23,6 +23,8 @@ import {
 } from "@/hooks/use-services";
 import type { ServiceSummary } from "@/types/services";
 import { AvailabilityEditor } from "./availability-editor";
+import { ProviderApplicationForm } from "./provider-application-form";
+import { ProviderStatusBanner } from "./provider-status-banner";
 
 const STATUS_TONE: Record<string, BadgeTone> = {
   published: "success",
@@ -279,6 +281,7 @@ export function VendorServicesView() {
   const enable = useEnableServices();
   const [editing, setEditing] = useState<ServiceSummary | null>(null);
   const [creating, setCreating] = useState(false);
+  const [applying, setApplying] = useState(false);
   const [scheduling, setScheduling] = useState<ServiceSummary | null>(null);
 
   // Every provider endpoint answers a store without services switched on with
@@ -341,9 +344,20 @@ export function VendorServicesView() {
   }
 
   const rows = query.data ?? [];
+  // The gate, as the server reports it. Drafting is always open; putting a
+  // listing in front of customers waits on ODOS approving the provider.
+  const canSubmit = eligibility.data?.canSubmitListings ?? false;
 
   return (
     <div className="space-y-5">
+      {eligibility.data && (
+        <ProviderStatusBanner state={eligibility.data} onApply={() => setApplying(true)} />
+      )}
+
+      {applying && eligibility.data && (
+        <ProviderApplicationForm state={eligibility.data} onDone={() => setApplying(false)} />
+      )}
+
       <PageHeader
         title="Services"
         description={`${rows.length} service${rows.length === 1 ? "" : "s"} listed.`}
@@ -413,7 +427,15 @@ export function VendorServicesView() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  disabled={setStatus.isPending}
+                  // The server refuses this until the provider is approved;
+                  // disabling it here means the vendor learns that from the
+                  // banner above rather than from a rejected request.
+                  disabled={setStatus.isPending || !canSubmit}
+                  title={
+                    canSubmit
+                      ? undefined
+                      : "ODOS needs to approve you as a service provider first"
+                  }
                   onClick={() =>
                     setStatus.mutate(
                       { id: service.id, status: "paused" },

@@ -15,6 +15,7 @@ import type {
   AvailabilityException,
   AvailabilityRule,
   BookingDraft,
+  ProviderApplicationInput,
   ServiceInput,
   TeamMemberInput,
   VendorServiceStatus,
@@ -68,6 +69,24 @@ export function useEnableServices() {
       queryClient.setQueryData(["services", "eligibility"], state);
       // The list 403'd until a moment ago; refetch now that it will answer.
       queryClient.invalidateQueries({ queryKey: ["services", "mine"] });
+      queryClient.invalidateQueries({ queryKey: ["vendor", "store"] });
+    },
+  });
+}
+
+/**
+ * Submitting the service-provider application.
+ *
+ * Writes the returned state straight into the eligibility cache so the page
+ * moves to "waiting on ODOS" without a refetch round-trip -- the server has
+ * just told us the answer.
+ */
+export function useApplyAsProvider() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ProviderApplicationInput) => servicesService.apply(input),
+    onSuccess: (state) => {
+      queryClient.setQueryData(["services", "eligibility"], state);
       queryClient.invalidateQueries({ queryKey: ["vendor", "store"] });
     },
   });

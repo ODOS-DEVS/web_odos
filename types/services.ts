@@ -339,4 +339,29 @@ export type ProviderServicesState = {
   hasStore: boolean;
   servicesEnabled: boolean;
   verification: "unverified" | "pending" | "verified";
+  /**
+   * Whether an application was actually submitted.
+   *
+   * Not the same question as `verification === "pending"`. Stores switched on
+   * before applications existed sit pending with nothing behind them, and
+   * those vendors need inviting to apply rather than telling to wait.
+   */
+  applied: boolean;
+  appliedAt: string | null;
+  /** The gate, stated by the server. Drafting is always allowed. */
+  canSubmitListings: boolean;
+  /** Why an application was turned down, so a refusal is actionable. */
+  rejectionReason: string | null;
+};
+
+/** What a vendor answers to be listed as a service provider. */
+export type ProviderApplicationInput = {
+  headline: string;
+  bio: string | null;
+  yearsExperience: number | null;
+  categoryIds: string[];
+  serviceAreas: string[];
+  locationModes: string[];
+  credentials: string[];
+  portfolioUrls: string[];
 };
