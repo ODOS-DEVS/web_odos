@@ -19,11 +19,13 @@ import {
 import {
   useAssignBookingMember,
   useProviderBookings,
+  useAcceptQuotation,
   useProviderQuotations,
   useProviderTeam,
   useSendQuote,
   useTransitionBooking,
 } from "@/hooks/use-services";
+import { QuotationThread } from "@/components/services/quotation-thread";
 import type { Booking, Quotation, TeamMember } from "@/types/services";
 
 const STATUS_TONE: Record<string, BadgeTone> = {
@@ -224,6 +226,7 @@ function QuoteForm({ quotation, onDone }: { quotation: Quotation; onDone: () => 
 
 function QuotationRow({ quotation }: { quotation: Quotation }) {
   const [quoting, setQuoting] = useState(false);
+  const accept = useAcceptQuotation();
 
   return (
     <li className="px-5 py-4">
@@ -250,6 +253,9 @@ function QuotationRow({ quotation }: { quotation: Quotation }) {
         </div>
       </div>
 
+      {/* The first quote still goes through its own form: it sets the
+          expiry and the estimate, which a counter does not. Everything after
+          that is the thread. */}
       {quotation.status === "requested" && !quoting && (
         <Button type="button" size="sm" className="mt-3" onClick={() => setQuoting(true)}>
           <MessageSquareQuote className="size-4" aria-hidden />
@@ -257,6 +263,31 @@ function QuotationRow({ quotation }: { quotation: Quotation }) {
         </Button>
       )}
       {quoting && <QuoteForm quotation={quotation} onDone={() => setQuoting(false)} />}
+
+      {/* Once a price is on the table the provider needs to answer back, not
+          just wait. A customer who counters GH₵1,000 on a GH₵1,400 quote was
+          previously unanswerable -- the provider could only watch. */}
+      {(quotation.offers?.length ?? 0) > 0 && (
+        <div className="mt-4">
+          <QuotationThread
+            quotation={quotation}
+            viewer="provider"
+            onAccept={() => {
+              accept.mutate(
+                { quotationId: quotation.id },
+                {
+                  onSuccess: () => toast.success("Agreed. The booking is waiting on payment."),
+                  onError: (error) =>
+                    toast.error(
+                      error instanceof Error ? error.message : "We couldn't accept that.",
+                    ),
+                },
+              );
+            }}
+            accepting={accept.isPending}
+          />
+        </div>
+      )}
     </li>
   );
 }
