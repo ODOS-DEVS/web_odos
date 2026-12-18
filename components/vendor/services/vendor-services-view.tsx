@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { CalendarClock, Eye, EyeOff, Pencil, Plus, Wrench, X } from "lucide-react";
+import { CalendarClock, Eye, EyeOff, Pencil, Plus, Tags, Wrench, X } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -15,6 +15,7 @@ import { formatMoney } from "@/libs/format";
 import {
   useCreateService,
   useMyServices,
+  useMyService,
   useServiceCategories,
   useEnableServices,
   useServicesEligibility,
@@ -24,6 +25,7 @@ import {
 import type { ServiceSummary } from "@/types/services";
 import { AvailabilityEditor } from "./availability-editor";
 import { ProviderApplicationForm } from "./provider-application-form";
+import { ServiceMenuEditor } from "./service-menu-editor";
 import { ProviderStatusBanner } from "./provider-status-banner";
 
 const STATUS_TONE: Record<string, BadgeTone> = {
@@ -54,11 +56,29 @@ const LISTING_TONE: Record<string, BadgeTone> = {
 };
 
 /** Only the two the API accepts for pricing a service listing. */
+/**
+ * How a provider charges, in the shapes this market actually uses.
+ *
+ * The API has understood six models since it was written; the form offered
+ * three, and the three it left out are the ones most trades here need.
+ * `package` is the common case — a braider has a menu, not a rate — and
+ * `consultation` covers the "let me come and look first" that is how almost
+ * all building, AC and generator work is priced.
+ *
+ * Hourly stays, because tutors and consultants do use it, but it is no
+ * longer presented as one of only three options.
+ */
 const PRICING_MODELS = [
-  { value: "fixed", label: "Fixed price" },
-  { value: "hourly", label: "Hourly rate" },
-  { value: "quote", label: "Quote on request" },
+  { value: "package", label: "A price for each package", hint: "You list what you offer and what each includes" },
+  { value: "fixed", label: "One fixed price", hint: "The same price every time" },
+  { value: "starting_at", label: "From a starting price", hint: "Shown as “From GH₵200”" },
+  { value: "consultation", label: "I'll quote after I see the job", hint: "Free first visit, price agreed after" },
+  { value: "quote", label: "Price on request", hint: "No price shown until you quote" },
+  { value: "hourly", label: "By the hour", hint: "For tutoring and consulting" },
 ];
+
+/** Models that carry no up-front figure, so the price field is meaningless. */
+const PRICELESS_MODELS = new Set(["quote", "consultation", "package"]);
 
 /**
  * Escrow or nothing. `upfront` means the customer pays in full and ODOS holds it until the work
@@ -89,18 +109,39 @@ function ServiceForm({ service, onDone }: { service?: ServiceSummary; onDone: ()
   const update = useUpdateService();
   const editing = Boolean(service);
 
+  // The list returns summaries, which carry no description, payment timing
+  // or coverage. Prefilling from one meant the edit form opened those blank
+  // and then saved them blank -- wiping a description because someone fixed
+  // a title. The full record is fetched instead.
+  const full = useMyService(service?.id ?? null);
+  const loaded = full.data;
+
   const [form, setForm] = useState({
     title: service?.title ?? "",
     summary: service?.summary ?? "",
     description: "",
     categoryId: service?.categoryId ?? "",
-    pricingModel: service?.pricingModel ?? "fixed",
+    pricingModel: service?.pricingModel ?? "package",
     bookingType: service?.bookingType ?? "request",
     paymentTiming: "upfront",
     basePrice: service ? String(service.basePrice) : "",
     durationMinutes: service?.durationMinutes ? String(service.durationMinutes) : "",
     serviceAreas: "",
   });
+  const [hydrated, setHydrated] = useState(!service);
+
+  // Fill in the fields the summary could not carry, once, without
+  // overwriting anything already typed.
+  useEffect(() => {
+    if (!loaded || hydrated) return;
+    setForm((f) => ({
+      ...f,
+      description: loaded.description ?? "",
+      paymentTiming: loaded.paymentTiming || "upfront",
+      serviceAreas: (loaded.serviceAreas ?? []).join(", "),
+    }));
+    setHydrated(true);
+  }, [loaded, hydrated]);
   const [error, setError] = useState<string | null>(null);
 
   const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }));
@@ -110,8 +151,12 @@ function ServiceForm({ service, onDone }: { service?: ServiceSummary; onDone: ()
     event.preventDefault();
     setError(null);
     if (form.title.trim().length < 3) return setError("Give the service a name of at least 3 characters.");
-    // A quote-based listing has no fixed price to validate; everything else needs one.
-    if (form.pricingModel !== "quote" && !form.basePrice) return setError("Set a price, or switch to quote on request.");
+    // Only the models that actually carry an up-front figure need one. A
+    // package listing is priced by its menu, and a quote or a come-and-see
+    // visit has no price yet by definition.
+    if (!PRICELESS_MODELS.has(form.pricingModel) && !form.basePrice) {
+      return setError("Set a price, or choose a different way of charging.");
+    }
 
     const payload = {
       title: form.title.trim(),
@@ -188,6 +233,9 @@ function ServiceForm({ service, onDone }: { service?: ServiceSummary; onDone: ()
                 </option>
               ))}
             </select>
+            <span className="mt-1 block text-xs text-muted">
+              {PRICING_MODELS.find((m) => m.value === form.pricingModel)?.hint}
+            </span>
           </label>
         </div>
 
@@ -201,8 +249,14 @@ function ServiceForm({ service, onDone }: { service?: ServiceSummary; onDone: ()
               inputMode="decimal"
               value={form.basePrice}
               onChange={(e) => set("basePrice", digitsOnly(e.target.value))}
-              disabled={form.pricingModel === "quote"}
-              placeholder={form.pricingModel === "quote" ? "Quoted per job" : ""}
+              disabled={PRICELESS_MODELS.has(form.pricingModel)}
+              placeholder={
+                form.pricingModel === "package"
+                  ? "Set under Pricing"
+                  : PRICELESS_MODELS.has(form.pricingModel)
+                    ? "Quoted per job"
+                    : ""
+              }
             />
           </label>
 
@@ -261,8 +315,14 @@ function ServiceForm({ service, onDone }: { service?: ServiceSummary; onDone: ()
         )}
 
         <div className="flex gap-2">
-          <Button type="submit" disabled={pending}>
-            {pending ? "Saving…" : editing ? "Save changes" : "Create service"}
+          <Button type="submit" disabled={pending || (editing && !hydrated)}>
+            {pending
+              ? "Saving…"
+              : editing
+                ? hydrated
+                  ? "Save changes"
+                  : "Loading…"
+                : "Create service"}
           </Button>
           <Button type="button" variant="outline" onClick={onDone} disabled={pending}>
             Cancel
@@ -282,6 +342,7 @@ export function VendorServicesView() {
   const [editing, setEditing] = useState<ServiceSummary | null>(null);
   const [creating, setCreating] = useState(false);
   const [applying, setApplying] = useState(false);
+  const [pricing, setPricing] = useState<ServiceSummary | null>(null);
   const [scheduling, setScheduling] = useState<ServiceSummary | null>(null);
 
   // Every provider endpoint answers a store without services switched on with
@@ -374,6 +435,13 @@ export function VendorServicesView() {
       {creating && <ServiceForm onDone={() => setCreating(false)} />}
       {editing && <ServiceForm service={editing} onDone={() => setEditing(null)} />}
       {scheduling && <AvailabilityEditor serviceId={scheduling.id} title={scheduling.title} />}
+      {pricing && (
+        <ServiceMenuEditor
+          serviceId={pricing.id}
+          title={pricing.title}
+          onDone={() => setPricing(null)}
+        />
+      )}
 
       {query.isPending ? (
         <SkeletonRows count={3} />
@@ -413,6 +481,15 @@ export function VendorServicesView() {
                 <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(service)}>
                   <Pencil className="size-3.5" aria-hidden />
                   Edit
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPricing((current) => (current?.id === service.id ? null : service))}
+                >
+                  <Tags className="size-3.5" aria-hidden />
+                  Pricing
                 </Button>
                 <Button
                   type="button"

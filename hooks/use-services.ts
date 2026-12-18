@@ -16,6 +16,8 @@ import type {
   AvailabilityRule,
   BookingDraft,
   ProviderApplicationInput,
+  ServiceAddonInput,
+  ServicePackageInput,
   ServiceInput,
   TeamMemberInput,
   VendorServiceStatus,
@@ -89,6 +91,95 @@ export function useApplyAsProvider() {
       queryClient.setQueryData(["services", "eligibility"], state);
       queryClient.invalidateQueries({ queryKey: ["vendor", "store"] });
     },
+  });
+}
+
+/**
+ * A provider's own listing, in full, for the edit form.
+ *
+ * The summary the list returns omits description, payment timing and
+ * coverage -- so prefilling from it meant the form opened those blank and
+ * then saved them blank.
+ */
+export function useMyService(serviceId: string | null) {
+  return useQuery({
+    queryKey: ["services", "mine", serviceId ?? ""],
+    queryFn: () => servicesService.mineDetail(serviceId as string),
+    enabled: Boolean(serviceId),
+  });
+}
+
+/* --- The provider's menu ------------------------------------------------ */
+
+const menuKeys = {
+  packages: (serviceId: string) => ["services", serviceId, "packages"] as const,
+  addons: (serviceId: string) => ["services", serviceId, "addons"] as const,
+};
+
+export function useServicePackages(serviceId: string | null) {
+  return useQuery({
+    queryKey: menuKeys.packages(serviceId ?? ""),
+    queryFn: () => servicesService.packages(serviceId as string),
+    enabled: Boolean(serviceId),
+  });
+}
+
+export function useServiceAddons(serviceId: string | null) {
+  return useQuery({
+    queryKey: menuKeys.addons(serviceId ?? ""),
+    queryFn: () => servicesService.addons(serviceId as string),
+    enabled: Boolean(serviceId),
+  });
+}
+
+/**
+ * Writing one line of the menu.
+ *
+ * Every mutation invalidates the listing as well as the menu: the headline
+ * "From GH₵80" is derived from the cheapest package, so adding a cheaper one
+ * changes what the listing says about itself.
+ */
+export function useSaveServicePackage(serviceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...input }: ServicePackageInput & { id?: string }) =>
+      id
+        ? servicesService.updatePackage(serviceId, id, input)
+        : servicesService.createPackage(serviceId, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: menuKeys.packages(serviceId) });
+      queryClient.invalidateQueries({ queryKey: keys.mine });
+    },
+  });
+}
+
+export function useDeleteServicePackage(serviceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (packageId: string) => servicesService.deletePackage(serviceId, packageId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: menuKeys.packages(serviceId) });
+      queryClient.invalidateQueries({ queryKey: keys.mine });
+    },
+  });
+}
+
+export function useSaveServiceAddon(serviceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...input }: ServiceAddonInput & { id?: string }) =>
+      id
+        ? servicesService.updateAddon(serviceId, id, input)
+        : servicesService.createAddon(serviceId, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: menuKeys.addons(serviceId) }),
+  });
+}
+
+export function useDeleteServiceAddon(serviceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (addonId: string) => servicesService.deleteAddon(serviceId, addonId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: menuKeys.addons(serviceId) }),
   });
 }
 

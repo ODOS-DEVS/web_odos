@@ -9,6 +9,8 @@ import type {
   BookingQuote,
   BookingSlot,
   ProviderApplicationInput,
+  ServiceAddonInput,
+  ServicePackageInput,
   ProviderServicesState,
   PublicTeamMember,
   Quotation,
@@ -65,17 +67,55 @@ type DetailRead = SummaryRead & {
   requirements_note?: string | null;
   cancellation_policy?: string | null;
   booking_count?: number;
-  packages?: {
-    id: string;
-    title: string;
-    description?: string | null;
-    price: number;
-    duration_minutes?: number | null;
-    inclusions?: string[] | null;
-  }[];
-  addons?: { id: string; title: string; description?: string | null; price: number; max_quantity?: number }[];
+  packages?: PackageRead[];
+  addons?: AddonRead[];
   images?: { image_url?: string | null; caption?: string | null; is_portfolio?: boolean }[];
 };
+
+type PackageRead = {
+  id: string;
+  title: string;
+  description?: string | null;
+  price: number;
+  duration_minutes?: number | null;
+  inclusions?: string[] | null;
+  min_quantity?: number;
+  sort_order?: number;
+  is_active?: boolean;
+};
+
+type AddonRead = {
+  id: string;
+  title: string;
+  description?: string | null;
+  price: number;
+  duration_minutes?: number;
+  max_quantity?: number;
+  sort_order?: number;
+  is_active?: boolean;
+};
+
+/** One place that knows the wire names, so create and update cannot drift. */
+const packageBody = (input: ServicePackageInput) => ({
+  title: input.name,
+  description: input.description,
+  price: input.price,
+  duration_minutes: input.durationMinutes,
+  inclusions: input.inclusions,
+  min_quantity: input.minQuantity,
+  is_active: input.isActive,
+  sort_order: input.sortOrder,
+});
+
+const addonBody = (input: ServiceAddonInput) => ({
+  title: input.name,
+  description: input.description,
+  price: input.price,
+  duration_minutes: input.durationMinutes,
+  max_quantity: input.maxQuantity,
+  is_active: input.isActive,
+  sort_order: input.sortOrder,
+});
 
 /* ---------- Mappers ---------- */
 
@@ -109,21 +149,29 @@ const toSummary = (s: SummaryRead): ServiceSummary => ({
   status: s.status ?? "active",
 });
 
-const toPackage = (p: NonNullable<DetailRead["packages"]>[number]): ServicePackage => ({
+const toPackage = (p: PackageRead): ServicePackage => ({
   id: p.id,
   name: p.title,
   description: p.description ?? null,
   price: p.price,
   durationMinutes: p.duration_minutes ?? null,
   inclusions: p.inclusions ?? [],
+  // Defaulted rather than required: the public detail endpoint has always
+  // returned packages without these, and a missing floor means one.
+  minQuantity: p.min_quantity ?? 1,
+  isActive: p.is_active ?? true,
+  sortOrder: p.sort_order ?? 0,
 });
 
-const toAddon = (a: NonNullable<DetailRead["addons"]>[number]): ServiceAddon => ({
+const toAddon = (a: AddonRead): ServiceAddon => ({
   id: a.id,
   name: a.title,
   description: a.description ?? null,
   price: a.price,
   maxQuantity: a.max_quantity ?? 1,
+  durationMinutes: a.duration_minutes ?? 0,
+  isActive: a.is_active ?? true,
+  sortOrder: a.sort_order ?? 0,
 });
 
 const toDetail = (d: DetailRead): ServiceDetail => ({
@@ -267,6 +315,105 @@ export const servicesService = {
           credentials: input.credentials,
           portfolio_urls: input.portfolioUrls,
         },
+      }),
+    );
+  },
+
+  /* --- The provider's menu ------------------------------------------
+   *
+   * Packages are the pricing for most trades here: a braider has a list,
+   * not a rate. The listing's headline price is derived from the cheapest
+   * one rather than typed in twice.
+   */
+
+  async packages(serviceId: string): Promise<ServicePackage[]> {
+    const rows = await apiFetch<PackageRead[]>(
+      SERVICE_ENDPOINTS.vendorServicePackages(serviceId),
+      { revalidate: false },
+    );
+    return rows.map(toPackage);
+  },
+
+  async createPackage(serviceId: string, input: ServicePackageInput): Promise<ServicePackage> {
+    return toPackage(
+      await apiFetch<PackageRead>(SERVICE_ENDPOINTS.vendorServicePackages(serviceId), {
+        method: "POST",
+        revalidate: false,
+        body: packageBody(input),
+      }),
+    );
+  },
+
+  async updatePackage(
+    serviceId: string,
+    packageId: string,
+    input: ServicePackageInput,
+  ): Promise<ServicePackage> {
+    return toPackage(
+      await apiFetch<PackageRead>(SERVICE_ENDPOINTS.vendorServicePackage(serviceId, packageId), {
+        method: "PUT",
+        revalidate: false,
+        body: packageBody(input),
+      }),
+    );
+  },
+
+  async deletePackage(serviceId: string, packageId: string): Promise<void> {
+    await apiFetch<void>(SERVICE_ENDPOINTS.vendorServicePackage(serviceId, packageId), {
+      method: "DELETE",
+      revalidate: false,
+    });
+  },
+
+  async addons(serviceId: string): Promise<ServiceAddon[]> {
+    const rows = await apiFetch<AddonRead[]>(
+      SERVICE_ENDPOINTS.vendorServiceAddons(serviceId),
+      { revalidate: false },
+    );
+    return rows.map(toAddon);
+  },
+
+  async createAddon(serviceId: string, input: ServiceAddonInput): Promise<ServiceAddon> {
+    return toAddon(
+      await apiFetch<AddonRead>(SERVICE_ENDPOINTS.vendorServiceAddons(serviceId), {
+        method: "POST",
+        revalidate: false,
+        body: addonBody(input),
+      }),
+    );
+  },
+
+  async updateAddon(
+    serviceId: string,
+    addonId: string,
+    input: ServiceAddonInput,
+  ): Promise<ServiceAddon> {
+    return toAddon(
+      await apiFetch<AddonRead>(SERVICE_ENDPOINTS.vendorServiceAddon(serviceId, addonId), {
+        method: "PUT",
+        revalidate: false,
+        body: addonBody(input),
+      }),
+    );
+  },
+
+  async deleteAddon(serviceId: string, addonId: string): Promise<void> {
+    await apiFetch<void>(SERVICE_ENDPOINTS.vendorServiceAddon(serviceId, addonId), {
+      method: "DELETE",
+      revalidate: false,
+    });
+  },
+
+  /**
+   * One of this provider's own listings, in full.
+   *
+   * Not `detail()`: that reads the public route, which refuses anything not
+   * already live, so it could never load a draft.
+   */
+  async mineDetail(serviceId: string): Promise<ServiceDetail> {
+    return toDetail(
+      await apiFetch<DetailRead>(SERVICE_ENDPOINTS.vendorService(serviceId), {
+        revalidate: false,
       }),
     );
   },

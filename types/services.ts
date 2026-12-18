@@ -68,6 +68,22 @@ export type ServicePackage = {
   price: number;
   durationMinutes: number | null;
   inclusions: string[];
+  /** Smallest order this is sold in: fifty plates, ten shirts. */
+  minQuantity: number;
+  isActive: boolean;
+  sortOrder: number;
+};
+
+/** What a provider fills in to add or change one line of their menu. */
+export type ServicePackageInput = {
+  name: string;
+  description: string | null;
+  price: number;
+  durationMinutes: number | null;
+  inclusions: string[];
+  minQuantity: number;
+  isActive: boolean;
+  sortOrder: number;
 };
 
 export type ServiceAddon = {
@@ -77,6 +93,20 @@ export type ServiceAddon = {
   description: string | null;
   price: number;
   maxQuantity: number;
+  /** Time this adds to the appointment, so the slot accounts for it. */
+  durationMinutes: number;
+  isActive: boolean;
+  sortOrder: number;
+};
+
+export type ServiceAddonInput = {
+  name: string;
+  description: string | null;
+  price: number;
+  durationMinutes: number;
+  maxQuantity: number;
+  isActive: boolean;
+  sortOrder: number;
 };
 
 export type ServiceDetail = ServiceSummary & {
