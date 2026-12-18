@@ -262,7 +262,7 @@ export function ServicesView() {
           so the first thing seen is not an empty trade. */}
       {!browsing && popularTrades.some((t) => t.count > 0) && (
         <section className="mt-10">
-          <h2 className="text-sm font-semibold">Popular right now</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Popular right now</h2>
           <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
             {popularTrades
               .filter((t) => t.count > 0)
@@ -365,7 +365,7 @@ export function ServicesView() {
       {!browsing && groups.length > 0 && (
         <section className="mt-14">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-sm font-semibold">All trades</h2>
+            <h2 className="text-lg font-semibold tracking-tight">All trades</h2>
             <button
               type="button"
               onClick={() => setShowAllTrades((open) => !open)}

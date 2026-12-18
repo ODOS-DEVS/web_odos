@@ -39,7 +39,7 @@ function actionFor(service: ServiceSummary): string {
 }
 
 function SectionTitle({ children }: { children: string }) {
-  return <h2 className="mb-4 text-base font-semibold tracking-tight">{children}</h2>;
+  return <h2 className="mb-5 text-lg font-semibold tracking-tight sm:text-xl">{children}</h2>;
 }
 
 /**
@@ -262,7 +262,7 @@ export function StoreServicesView({ slug }: { slug: string }) {
                   className="press flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-4 hover:border-foreground/40 sm:p-5"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">{service.title}</span>
+                    <span className="block text-base font-semibold">{service.title}</span>
                     {/* One line answering where, how long, and what happens
                         next — the three things someone weighs before
                         opening a listing. */}
@@ -273,7 +273,7 @@ export function StoreServicesView({ slug }: { slug: string }) {
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className="block text-sm font-semibold tabular-nums">
+                    <span className="block text-base font-semibold tabular-nums">
                       {formatServicePrice(service)}
                     </span>
                     <span className="mt-0.5 block text-xs text-accent">{actionFor(service)}</span>

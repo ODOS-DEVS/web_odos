@@ -151,14 +151,14 @@ export function ServiceDetailView({ id }: { id: string }) {
 
           {service.description && (
             <div className="mt-8">
-              <h2 className="text-sm font-semibold">About this service</h2>
-              <p className="mt-2 text-sm leading-7 whitespace-pre-line text-muted">{service.description}</p>
+              <h2 className="text-lg font-semibold tracking-tight">About this service</h2>
+              <p className="mt-3 max-w-prose text-[0.975rem] leading-8 whitespace-pre-line text-muted">{service.description}</p>
             </div>
           )}
 
           {service.packages.length > 0 && (
-            <section className="mt-8">
-              <h2 className="text-sm font-semibold">Choose what you want</h2>
+            <section className="mt-12">
+              <h2 className="text-lg font-semibold tracking-tight">Choose what you want</h2>
               <ul className="mt-3 space-y-2">
                 {service.packages.map((pkg) => (
                   <li key={pkg.id}>
@@ -175,7 +175,7 @@ export function ServiceDetailView({ id }: { id: string }) {
                     >
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium">{pkg.name}</p>
+                        <p className="text-base font-semibold">{pkg.name}</p>
                         {pkg.description && <p className="mt-0.5 text-xs text-muted">{pkg.description}</p>}
                         <p className="mt-1 text-xs text-muted">{formatDuration(pkg.durationMinutes)}</p>
                       </div>
@@ -212,7 +212,7 @@ export function ServiceDetailView({ id }: { id: string }) {
           )}
 
           {service.addons.length > 0 && (
-            <section className="mt-8">
+            <section className="mt-12">
               <h2 className="text-sm font-semibold">Optional extras</h2>
               <ul className="mt-3 space-y-2">
                 {service.addons.map((addon) => (
@@ -229,7 +229,7 @@ export function ServiceDetailView({ id }: { id: string }) {
           )}
 
           {(service.requirementsNote || service.cancellationPolicy) && (
-            <section className="mt-8 space-y-4">
+            <section className="mt-12 space-y-5">
               {service.requirementsNote && (
                 <div>
                   <h2 className="text-sm font-semibold">What the provider needs from you</h2>
