@@ -2,14 +2,17 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Clock, LayoutGrid, Search, Store as StoreIcon, X } from "lucide-react";
+import { Clock, LayoutGrid, Search, Store as StoreIcon, Wrench, X } from "lucide-react";
 import { Media } from "@/components/ui/media";
 import { Price } from "@/components/ui/price";
 import { useCategories, useProductSearch, useStores } from "@/hooks/use-catalog";
+import { useServiceSearch } from "@/hooks/use-services";
 import { useRecentSearches } from "@/hooks/use-recent-searches";
 import { cn } from "@/libs/cn";
 import { productHref } from "@/libs/product-url";
 import type { Category, Product, Store } from "@/types/catalog";
+import type { ServiceSummary } from "@/types/services";
+import { formatServicePrice } from "@/components/services/services-view";
 
 /** Below this, a query matches most of the catalogue and the panel is noise. */
 const MIN_QUERY = 2;
@@ -20,13 +23,15 @@ type Suggestion =
   | { kind: "term"; id: string; term: string; recent?: boolean }
   | { kind: "category"; id: string; category: Category }
   | { kind: "store"; id: string; store: Store }
-  | { kind: "product"; id: string; product: Product; storeName?: string };
+  | { kind: "product"; id: string; product: Product; storeName?: string }
+  | { kind: "service"; id: string; service: ServiceSummary };
 
 /** Heading shown above the first row of each kind, while a query is running. */
 const GROUP_LABEL: Record<Suggestion["kind"], string> = {
   term: "Suggestions",
   category: "Categories",
   store: "Stores",
+  service: "Services",
   product: "Products",
 };
 
@@ -38,6 +43,8 @@ function hrefFor(suggestion: Suggestion): string {
       return `/categories/${suggestion.category.slug}`;
     case "store":
       return `/stores/${suggestion.store.slug}`;
+    case "service":
+      return `/services/${suggestion.service.id}`;
     case "product":
       return productHref(suggestion.product);
   }
@@ -59,9 +66,13 @@ function hrefFor(suggestion: Suggestion): string {
  *    (single figures) and already cached by every page that renders a header,
  *    so matching them costs nothing and no request. There is no endpoint that
  *    searches them anyway.
- *  - **Brands and services** are not searched: ODOS has no brand field, and the
- *    services catalogue is empty in both environments. Adding either would be
- *    advertising a filter that returns nothing.
+ *  - **Services** come from the services list filtered by the same term. They
+ *    were left out when the services catalogue was empty in every environment,
+ *    because a filter that always returns nothing is worse than no filter --
+ *    but providers can list now, and a shopper typing "plumber" was getting
+ *    shirts. The group heading only renders when there are rows, so an empty
+ *    catalogue still shows nothing rather than an empty promise.
+ *  - **Brands** are not searched: ODOS has no brand field.
  *
  * There is no "popular searches" row. Nothing in the API reports search volume,
  * and the alternative -- picking a few terms by hand and calling them popular --
@@ -97,6 +108,7 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
 
   const query = debounced.length >= MIN_QUERY ? debounced : "";
   const search = useProductSearch(query || undefined);
+  const serviceSearch = useServiceSearch(query || undefined);
   const { data: categoryData } = useCategories();
   const { data: storeData } = useStores();
 
@@ -123,6 +135,12 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
       .slice(0, ENTITY_LIMIT)
       .map((store): Suggestion => ({ kind: "store", id: `store:${store.id}`, store }));
 
+    // Above products: someone typing a trade wants the person who does it,
+    // not merchandise that happens to share the word.
+    const services = (serviceSearch.data ?? [])
+      .slice(0, ENTITY_LIMIT)
+      .map((service): Suggestion => ({ kind: "service", id: `service:${service.id}`, service }));
+
     const storeById = new Map((storeData ?? []).map((store) => [store.id, store]));
     const products = (search.data ?? [])
       .slice(0, PRODUCT_LIMIT)
@@ -135,8 +153,8 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
         storeName: product.storeId ? storeById.get(product.storeId)?.name : undefined,
       }));
 
-    return [...categories, ...stores, ...products];
-  }, [query, recent, categoryData, storeData, search.data]);
+    return [...categories, ...stores, ...services, ...products];
+  }, [query, recent, categoryData, storeData, serviceSearch.data, search.data]);
 
   const active = suggestions.findIndex((suggestion) => suggestion.id === activeId);
 
@@ -220,8 +238,8 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="Search products, stores and categories"
-          aria-label="Search products, stores and categories"
+          placeholder="Search products, services and stores"
+          aria-label="Search products, services and stores"
           role="combobox"
           aria-expanded={showPanel}
           aria-controls={listId}
@@ -375,6 +393,24 @@ function SuggestionRow({
               <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted">
                 <StoreIcon className="size-3 shrink-0" aria-hidden />
                 {suggestion.store.category || "Store"}
+              </span>
+            </span>
+          </>
+        )}
+
+        {suggestion.kind === "service" && (
+          <>
+            <Media
+              src={suggestion.service.imageUrl}
+              name={suggestion.service.title}
+              sizes="40px"
+              className="size-10 shrink-0 rounded-lg"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{suggestion.service.title}</span>
+              <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted">
+                <Wrench className="size-3 shrink-0" aria-hidden />
+                {formatServicePrice(suggestion.service)}
               </span>
             </span>
           </>

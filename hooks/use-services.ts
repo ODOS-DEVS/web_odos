@@ -40,6 +40,19 @@ export function useServices(params: ServiceListParams = {}) {
   return useQuery(serviceQueries.list(params));
 }
 
+/**
+ * Services matching a typed query, for the header search panel.
+ *
+ * Disabled without a query, mirroring `useProductSearch`: the header renders
+ * on every page, and fetching the whole services catalogue on each one to
+ * populate a panel nobody has opened is exactly the waste the homepage work
+ * removed.
+ */
+export function useServiceSearch(query: string | undefined) {
+  const q = query?.trim() ?? "";
+  return useQuery({ ...serviceQueries.list({ q }), enabled: q.length > 0 });
+}
+
 export function useService(serviceId: string) {
   return useQuery({ ...serviceQueries.detail(serviceId), enabled: Boolean(serviceId) });
 }

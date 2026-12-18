@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Panel, PanelHeader } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
 import { formatMoney } from "@/libs/format";
+import { DURATION_CHOICES, formatDuration } from "@/libs/service-duration";
 import {
   useDeleteServiceAddon,
   useDeleteServicePackage,
@@ -21,24 +22,10 @@ const inputClass =
   "w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-foreground";
 
 /**
- * How long a job takes, in the words people actually use.
- *
- * Nobody thinks "240 minutes" — a braider thinks "half a day". Minutes are
- * what the slot maths needs, so they are stored; they are never shown.
+ * The same list the customer reads it back from, so a provider choosing
+ * "half a day" can never find their listing saying something else.
  */
-const DURATIONS = [
-  { label: "About 30 minutes", minutes: 30 },
-  { label: "About an hour", minutes: 60 },
-  { label: "About 2 hours", minutes: 120 },
-  { label: "Half a day", minutes: 240 },
-  { label: "A full day", minutes: 480 },
-  { label: "Two days", minutes: 960 },
-  { label: "Depends on the job", minutes: null },
-];
-
-const durationLabel = (minutes: number | null) =>
-  DURATIONS.find((d) => d.minutes === minutes)?.label ??
-  (minutes ? `${Math.round(minutes / 60)} hours` : "Depends on the job");
+const DURATIONS = DURATION_CHOICES;
 
 const splitLines = (value: string) =>
   value
@@ -222,7 +209,7 @@ export function ServiceMenuEditor({
                       )}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs text-muted">{durationLabel(row.durationMinutes)}</p>
+                  <p className="mt-0.5 text-xs text-muted">{formatDuration(row.durationMinutes)}</p>
                   {row.inclusions.length > 0 && (
                     <ul className="mt-1.5 space-y-0.5">
                       {row.inclusions.map((item) => (

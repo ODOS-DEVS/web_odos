@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Clock, FileText, MessageSquare, Star, Wrench } from "lucide-react";
+import { ArrowLeft, Check, Clock, FileText, MessageSquare, Star, Wrench } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Media } from "@/components/ui/media";
+import { formatDuration } from "@/libs/service-duration";
 import { formatMoney } from "@/libs/format";
 import { BookingPanel } from "./booking-panel";
 import { RequestQuoteDialog } from "./request-quote-dialog";
@@ -101,7 +102,7 @@ export function ServiceDetailView({ id }: { id: string }) {
             {service.durationMinutes && (
               <Badge tone="neutral">
                 <Clock className="size-3.5" aria-hidden />
-                {service.durationMinutes} min
+                {formatDuration(service.durationMinutes)}
               </Badge>
             )}
           </div>
@@ -115,16 +116,41 @@ export function ServiceDetailView({ id }: { id: string }) {
 
           {service.packages.length > 0 && (
             <section className="mt-8">
-              <h2 className="text-sm font-semibold">Packages</h2>
+              <h2 className="text-sm font-semibold">Choose what you want</h2>
               <ul className="mt-3 space-y-2">
                 {service.packages.map((pkg) => (
-                  <li key={pkg.id} className="flex items-start justify-between gap-4 rounded-2xl border border-line bg-surface p-4">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">{pkg.name}</p>
-                      {pkg.description && <p className="mt-0.5 text-xs text-muted">{pkg.description}</p>}
-                      {pkg.durationMinutes && <p className="mt-1 text-xs text-muted">{pkg.durationMinutes} min</p>}
+                  <li key={pkg.id} className="rounded-2xl border border-line bg-surface p-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium">{pkg.name}</p>
+                        {pkg.description && <p className="mt-0.5 text-xs text-muted">{pkg.description}</p>}
+                        <p className="mt-1 text-xs text-muted">{formatDuration(pkg.durationMinutes)}</p>
+                      </div>
+                      <span className="shrink-0 text-right">
+                        <span className="block text-sm font-semibold tabular-nums">
+                          {formatMoney(pkg.price)}
+                        </span>
+                        {pkg.minQuantity > 1 && (
+                          /* A caterer's floor: GH₵45 a plate is only an offer
+                             alongside "minimum 50". */
+                          <span className="block text-xs text-muted">
+                            each, min {pkg.minQuantity}
+                          </span>
+                        )}
+                      </span>
                     </div>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums">{formatMoney(pkg.price)}</span>
+                    {pkg.inclusions.length > 0 && (
+                      /* What the customer actually reads. The price says how
+                         much; this says what for. */
+                      <ul className="mt-2.5 space-y-1 border-t border-line pt-2.5">
+                        {pkg.inclusions.map((item) => (
+                          <li key={item} className="flex items-start gap-2 text-xs text-muted">
+                            <Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 ))}
               </ul>
