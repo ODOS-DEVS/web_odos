@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CalendarClock, Camera, Eye, EyeOff, Pencil, Plus, Tags, Wrench, X } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -22,7 +22,7 @@ import {
   useSetServiceStatus,
   useUpdateService,
 } from "@/hooks/use-services";
-import type { ServiceSummary } from "@/types/services";
+import type { ServiceDetail, ServiceSummary } from "@/types/services";
 import { AvailabilityEditor } from "./availability-editor";
 import { ProviderApplicationForm } from "./provider-application-form";
 import { ServiceMenuEditor } from "./service-menu-editor";
@@ -104,45 +104,39 @@ const splitList = (value: string) =>
 
 const digitsOnly = (value: string) => value.replace(/[^0-9.]/g, "");
 
-function ServiceForm({ service, onDone }: { service?: ServiceSummary; onDone: () => void }) {
+function ServiceForm({
+  service,
+  detail,
+  onDone,
+}: {
+  service?: ServiceSummary;
+  /** The full record, already loaded by the caller. Absent when creating. */
+  detail?: ServiceDetail;
+  onDone: () => void;
+}) {
   const categories = useServiceCategories();
   const create = useCreateService();
   const update = useUpdateService();
   const editing = Boolean(service);
 
-  // The list returns summaries, which carry no description, payment timing
-  // or coverage. Prefilling from one meant the edit form opened those blank
-  // and then saved them blank -- wiping a description because someone fixed
-  // a title. The full record is fetched instead.
-  const full = useMyService(service?.id ?? null);
-  const loaded = full.data;
-
+  // Initialised from the full record rather than patched into shape after
+  // it arrives. The list returns summaries, which carry no description,
+  // payment timing or coverage -- prefilling from one meant the edit form
+  // opened those blank and then saved them blank, wiping a description
+  // because someone fixed a title. The caller holds the form back until
+  // `detail` is here, so there is one source and no second pass.
   const [form, setForm] = useState({
-    title: service?.title ?? "",
-    summary: service?.summary ?? "",
-    description: "",
-    categoryId: service?.categoryId ?? "",
-    pricingModel: service?.pricingModel ?? "package",
-    bookingType: service?.bookingType ?? "request",
-    paymentTiming: "upfront",
-    basePrice: service ? String(service.basePrice) : "",
-    durationMinutes: service?.durationMinutes ? String(service.durationMinutes) : "",
-    serviceAreas: "",
+    title: detail?.title ?? service?.title ?? "",
+    summary: detail?.summary ?? service?.summary ?? "",
+    description: detail?.description ?? "",
+    categoryId: detail?.categoryId ?? service?.categoryId ?? "",
+    pricingModel: detail?.pricingModel ?? service?.pricingModel ?? "package",
+    bookingType: detail?.bookingType ?? service?.bookingType ?? "request",
+    paymentTiming: detail?.paymentTiming || "upfront",
+    basePrice: String(detail?.basePrice ?? service?.basePrice ?? ""),
+    durationMinutes: String(detail?.durationMinutes ?? service?.durationMinutes ?? ""),
+    serviceAreas: (detail?.serviceAreas ?? []).join(", "),
   });
-  const [hydrated, setHydrated] = useState(!service);
-
-  // Fill in the fields the summary could not carry, once, without
-  // overwriting anything already typed.
-  useEffect(() => {
-    if (!loaded || hydrated) return;
-    setForm((f) => ({
-      ...f,
-      description: loaded.description ?? "",
-      paymentTiming: loaded.paymentTiming || "upfront",
-      serviceAreas: (loaded.serviceAreas ?? []).join(", "),
-    }));
-    setHydrated(true);
-  }, [loaded, hydrated]);
   const [error, setError] = useState<string | null>(null);
 
   const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }));
@@ -316,14 +310,8 @@ function ServiceForm({ service, onDone }: { service?: ServiceSummary; onDone: ()
         )}
 
         <div className="flex gap-2">
-          <Button type="submit" disabled={pending || (editing && !hydrated)}>
-            {pending
-              ? "Saving…"
-              : editing
-                ? hydrated
-                  ? "Save changes"
-                  : "Loading…"
-                : "Create service"}
+          <Button type="submit" disabled={pending}>
+            {pending ? "Saving…" : editing ? "Save changes" : "Create service"}
           </Button>
           <Button type="button" variant="outline" onClick={onDone} disabled={pending}>
             Cancel
@@ -335,6 +323,44 @@ function ServiceForm({ service, onDone }: { service?: ServiceSummary; onDone: ()
 }
 
 /** Provider-side listing management. */
+/**
+ * Loads a listing in full before opening the edit form.
+ *
+ * The form initialises its fields once, from whatever it is handed, so it
+ * must not be mounted until the full record exists -- otherwise it opens on
+ * a summary that has no description, payment timing or coverage, and saving
+ * writes those blanks back over real content.
+ */
+function EditServiceForm({ service, onDone }: { service: ServiceSummary; onDone: () => void }) {
+  const full = useMyService(service.id);
+
+  if (full.isError) {
+    return (
+      <Panel>
+        <PanelHeader title={`Edit ${service.title}`} />
+        <div className="p-5">
+          <QueryError
+            title="We couldn't open that listing"
+            error={full.error}
+            onRetry={() => void full.refetch()}
+          />
+        </div>
+      </Panel>
+    );
+  }
+
+  if (!full.data) {
+    return (
+      <Panel>
+        <PanelHeader title={`Edit ${service.title}`} />
+        <p className="p-5 text-sm text-muted">Loading…</p>
+      </Panel>
+    );
+  }
+
+  return <ServiceForm service={service} detail={full.data} onDone={onDone} />;
+}
+
 export function VendorServicesView() {
   const query = useMyServices();
   const setStatus = useSetServiceStatus();
@@ -435,7 +461,7 @@ export function VendorServicesView() {
       />
 
       {creating && <ServiceForm onDone={() => setCreating(false)} />}
-      {editing && <ServiceForm service={editing} onDone={() => setEditing(null)} />}
+      {editing && <EditServiceForm service={editing} onDone={() => setEditing(null)} />}
       {scheduling && <AvailabilityEditor serviceId={scheduling.id} title={scheduling.title} />}
       {pricing && (
         <ServiceMenuEditor
