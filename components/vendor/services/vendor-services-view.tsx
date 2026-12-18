@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { CalendarClock, Eye, EyeOff, Pencil, Plus, Tags, Wrench, X } from "lucide-react";
+import { CalendarClock, Camera, Eye, EyeOff, Pencil, Plus, Tags, Wrench, X } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -26,6 +26,7 @@ import type { ServiceSummary } from "@/types/services";
 import { AvailabilityEditor } from "./availability-editor";
 import { ProviderApplicationForm } from "./provider-application-form";
 import { ServiceMenuEditor } from "./service-menu-editor";
+import { ServicePhotosEditor } from "./service-photos-editor";
 import { ProviderStatusBanner } from "./provider-status-banner";
 
 const STATUS_TONE: Record<string, BadgeTone> = {
@@ -343,6 +344,7 @@ export function VendorServicesView() {
   const [creating, setCreating] = useState(false);
   const [applying, setApplying] = useState(false);
   const [pricing, setPricing] = useState<ServiceSummary | null>(null);
+  const [photos, setPhotos] = useState<ServiceSummary | null>(null);
   const [scheduling, setScheduling] = useState<ServiceSummary | null>(null);
 
   // Every provider endpoint answers a store without services switched on with
@@ -442,6 +444,13 @@ export function VendorServicesView() {
           onDone={() => setPricing(null)}
         />
       )}
+      {photos && (
+        <ServicePhotosEditor
+          serviceId={photos.id}
+          title={photos.title}
+          onDone={() => setPhotos(null)}
+        />
+      )}
 
       {query.isPending ? (
         <SkeletonRows count={3} />
@@ -490,6 +499,15 @@ export function VendorServicesView() {
                 >
                   <Tags className="size-3.5" aria-hidden />
                   Pricing
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPhotos((current) => (current?.id === service.id ? null : service))}
+                >
+                  <Camera className="size-3.5" aria-hidden />
+                  Photos
                 </Button>
                 <Button
                   type="button"

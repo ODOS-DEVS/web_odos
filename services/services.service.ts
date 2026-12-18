@@ -10,6 +10,7 @@ import type {
   BookingSlot,
   ProviderApplicationInput,
   ServiceAddonInput,
+  ServiceImage,
   ServicePackageInput,
   ProviderServicesState,
   PublicTeamMember,
@@ -115,6 +116,20 @@ const addonBody = (input: ServiceAddonInput) => ({
   max_quantity: input.maxQuantity,
   is_active: input.isActive,
   sort_order: input.sortOrder,
+});
+
+type ImageRead = {
+  id: string;
+  image_url?: string | null;
+  caption?: string | null;
+  sort_order?: number;
+};
+
+const toImage = (i: ImageRead): ServiceImage => ({
+  id: i.id,
+  imageUrl: i.image_url ?? null,
+  caption: i.caption ?? null,
+  sortOrder: i.sort_order ?? 0,
 });
 
 /* ---------- Mappers ---------- */
@@ -317,6 +332,38 @@ export const servicesService = {
         },
       }),
     );
+  },
+
+  /* --- Photographs of the work --------------------------------------
+   *
+   * The storefront card has had a 4:3 image slot since the marketplace was
+   * built and nothing could fill it. For a trade, the photographs are the
+   * argument -- and far easier to supply than a written description.
+   */
+
+  async images(serviceId: string): Promise<ServiceImage[]> {
+    const rows = await apiFetch<ImageRead[]>(SERVICE_ENDPOINTS.vendorServiceImages(serviceId), {
+      revalidate: false,
+    });
+    return rows.map(toImage);
+  },
+
+  async addImages(serviceId: string, files: File[]): Promise<ServiceImage[]> {
+    const form = new FormData();
+    for (const file of files) form.append("images", file);
+    const rows = await apiFetch<ImageRead[]>(SERVICE_ENDPOINTS.vendorServiceImages(serviceId), {
+      method: "POST",
+      body: form,
+      revalidate: false,
+    });
+    return rows.map(toImage);
+  },
+
+  async deleteImage(serviceId: string, imageId: string): Promise<void> {
+    await apiFetch<void>(SERVICE_ENDPOINTS.vendorServiceImage(serviceId, imageId), {
+      method: "DELETE",
+      revalidate: false,
+    });
   },
 
   /* --- The provider's menu ------------------------------------------

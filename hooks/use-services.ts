@@ -109,6 +109,44 @@ export function useMyService(serviceId: string | null) {
   });
 }
 
+/* --- Photographs of the work -------------------------------------------- */
+
+export function useServiceImages(serviceId: string | null) {
+  return useQuery({
+    queryKey: ["services", serviceId ?? "", "images"],
+    queryFn: () => servicesService.images(serviceId as string),
+    enabled: Boolean(serviceId),
+  });
+}
+
+/**
+ * Adding photographs.
+ *
+ * Invalidates the listing as well: the storefront card shows the first
+ * image, so the first upload changes what the listing looks like.
+ */
+export function useAddServiceImages(serviceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (files: File[]) => servicesService.addImages(serviceId, files),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["services", serviceId, "images"] });
+      queryClient.invalidateQueries({ queryKey: keys.mine });
+    },
+  });
+}
+
+export function useDeleteServiceImage(serviceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (imageId: string) => servicesService.deleteImage(serviceId, imageId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["services", serviceId, "images"] });
+      queryClient.invalidateQueries({ queryKey: keys.mine });
+    },
+  });
+}
+
 /* --- The provider's menu ------------------------------------------------ */
 
 const menuKeys = {

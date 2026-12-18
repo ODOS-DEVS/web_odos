@@ -74,6 +74,14 @@ export type ServicePackage = {
   sortOrder: number;
 };
 
+/** A photograph of finished work, attached to a listing. */
+export type ServiceImage = {
+  id: string;
+  imageUrl: string | null;
+  caption: string | null;
+  sortOrder: number;
+};
+
 /** What a provider fills in to add or change one line of their menu. */
 export type ServicePackageInput = {
   name: string;
