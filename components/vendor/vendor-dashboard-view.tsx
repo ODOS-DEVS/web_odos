@@ -152,6 +152,26 @@ export function VendorDashboardView() {
         }
       />
 
+      {/* The only route into services for a shop that sells products.
+          The nav deliberately hides the Services group until a vendor offers
+          them, so without this there is nothing anywhere pointing at the
+          opt-in -- which is how it came to be unreachable in the first
+          place. Shown once, quietly, and gone for good once services are on. */}
+      {sellsProducts && !offersServices && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-line bg-surface px-4 py-3">
+          <Wrench className="size-4 shrink-0 text-muted" aria-hidden />
+          <p className="text-sm text-muted">
+            Do you also offer services? Take bookings alongside your products.
+          </p>
+          <Link
+            href="/seller/services"
+            className="press ml-auto text-sm font-medium text-accent hover:underline"
+          >
+            Switch services on
+          </Link>
+        </div>
+      )}
+
       {dashboard.isPending || !d ? (
         <StatGridSkeleton />
       ) : (

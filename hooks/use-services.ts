@@ -15,6 +15,9 @@ import type {
   AvailabilityException,
   AvailabilityRule,
   BookingDraft,
+  ProviderApplicationInput,
+  ServiceAddonInput,
+  ServicePackageInput,
   ServiceInput,
   TeamMemberInput,
   VendorServiceStatus,
@@ -35,6 +38,19 @@ export function useServiceCategories() {
 
 export function useServices(params: ServiceListParams = {}) {
   return useQuery(serviceQueries.list(params));
+}
+
+/**
+ * Services matching a typed query, for the header search panel.
+ *
+ * Disabled without a query, mirroring `useProductSearch`: the header renders
+ * on every page, and fetching the whole services catalogue on each one to
+ * populate a panel nobody has opened is exactly the waste the homepage work
+ * removed.
+ */
+export function useServiceSearch(query: string | undefined) {
+  const q = query?.trim() ?? "";
+  return useQuery({ ...serviceQueries.list({ q }), enabled: q.length > 0 });
 }
 
 export function useService(serviceId: string) {
@@ -70,6 +86,151 @@ export function useEnableServices() {
       queryClient.invalidateQueries({ queryKey: ["services", "mine"] });
       queryClient.invalidateQueries({ queryKey: ["vendor", "store"] });
     },
+  });
+}
+
+/**
+ * Submitting the service-provider application.
+ *
+ * Writes the returned state straight into the eligibility cache so the page
+ * moves to "waiting on ODOS" without a refetch round-trip -- the server has
+ * just told us the answer.
+ */
+export function useApplyAsProvider() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ProviderApplicationInput) => servicesService.apply(input),
+    onSuccess: (state) => {
+      queryClient.setQueryData(["services", "eligibility"], state);
+      queryClient.invalidateQueries({ queryKey: ["vendor", "store"] });
+    },
+  });
+}
+
+/**
+ * A provider's own listing, in full, for the edit form.
+ *
+ * The summary the list returns omits description, payment timing and
+ * coverage -- so prefilling from it meant the form opened those blank and
+ * then saved them blank.
+ */
+export function useMyService(serviceId: string | null) {
+  return useQuery({
+    queryKey: ["services", "mine", serviceId ?? ""],
+    queryFn: () => servicesService.mineDetail(serviceId as string),
+    enabled: Boolean(serviceId),
+  });
+}
+
+/* --- Photographs of the work -------------------------------------------- */
+
+export function useServiceImages(serviceId: string | null) {
+  return useQuery({
+    queryKey: ["services", serviceId ?? "", "images"],
+    queryFn: () => servicesService.images(serviceId as string),
+    enabled: Boolean(serviceId),
+  });
+}
+
+/**
+ * Adding photographs.
+ *
+ * Invalidates the listing as well: the storefront card shows the first
+ * image, so the first upload changes what the listing looks like.
+ */
+export function useAddServiceImages(serviceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (files: File[]) => servicesService.addImages(serviceId, files),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["services", serviceId, "images"] });
+      queryClient.invalidateQueries({ queryKey: keys.mine });
+    },
+  });
+}
+
+export function useDeleteServiceImage(serviceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (imageId: string) => servicesService.deleteImage(serviceId, imageId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["services", serviceId, "images"] });
+      queryClient.invalidateQueries({ queryKey: keys.mine });
+    },
+  });
+}
+
+/* --- The provider's menu ------------------------------------------------ */
+
+const menuKeys = {
+  packages: (serviceId: string) => ["services", serviceId, "packages"] as const,
+  addons: (serviceId: string) => ["services", serviceId, "addons"] as const,
+};
+
+export function useServicePackages(serviceId: string | null) {
+  return useQuery({
+    queryKey: menuKeys.packages(serviceId ?? ""),
+    queryFn: () => servicesService.packages(serviceId as string),
+    enabled: Boolean(serviceId),
+  });
+}
+
+export function useServiceAddons(serviceId: string | null) {
+  return useQuery({
+    queryKey: menuKeys.addons(serviceId ?? ""),
+    queryFn: () => servicesService.addons(serviceId as string),
+    enabled: Boolean(serviceId),
+  });
+}
+
+/**
+ * Writing one line of the menu.
+ *
+ * Every mutation invalidates the listing as well as the menu: the headline
+ * "From GH₵80" is derived from the cheapest package, so adding a cheaper one
+ * changes what the listing says about itself.
+ */
+export function useSaveServicePackage(serviceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...input }: ServicePackageInput & { id?: string }) =>
+      id
+        ? servicesService.updatePackage(serviceId, id, input)
+        : servicesService.createPackage(serviceId, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: menuKeys.packages(serviceId) });
+      queryClient.invalidateQueries({ queryKey: keys.mine });
+    },
+  });
+}
+
+export function useDeleteServicePackage(serviceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (packageId: string) => servicesService.deletePackage(serviceId, packageId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: menuKeys.packages(serviceId) });
+      queryClient.invalidateQueries({ queryKey: keys.mine });
+    },
+  });
+}
+
+export function useSaveServiceAddon(serviceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...input }: ServiceAddonInput & { id?: string }) =>
+      id
+        ? servicesService.updateAddon(serviceId, id, input)
+        : servicesService.createAddon(serviceId, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: menuKeys.addons(serviceId) }),
+  });
+}
+
+export function useDeleteServiceAddon(serviceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (addonId: string) => servicesService.deleteAddon(serviceId, addonId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: menuKeys.addons(serviceId) }),
   });
 }
 

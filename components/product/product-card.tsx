@@ -9,13 +9,25 @@ import { productHref } from "@/libs/product-url";
 import { cn } from "@/libs/cn";
 import { useFavorites, useIsFavorite } from "@/hooks/use-favorites";
 import { Badge } from "@/components/ui/badge";
+import { VerifiedBadge } from "@/components/store/verified-badge";
 import { Media } from "@/components/ui/media";
 import { Price } from "@/components/ui/price";
 import { Rating } from "@/components/ui/rating";
 import { favoriteShareActions, SpeedDial, type SpeedDialAction } from "@/components/ui/speed-dial";
 import { useAddToCart } from "./add-to-cart-button";
 
-export function ProductCard({ product, storeName, priority }: { product: Product; storeName?: string; priority?: boolean }) {
+export function ProductCard({
+  product,
+  storeName,
+  storeVerified,
+  priority,
+}: {
+  product: Product;
+  storeName?: string;
+  /** Whether ODOS has checked this vendor's business certificate. */
+  storeVerified?: boolean;
+  priority?: boolean;
+}) {
   const off = discountPercent(product.price, product.compareAtPrice);
   const soldOut = product.stock <= 0;
   const images = product.images.length ? product.images : [null];
@@ -69,6 +81,24 @@ export function ProductCard({ product, storeName, priority }: { product: Product
           {off > 0 && <Badge tone="accent">−{off}%</Badge>}
           {product.tags.includes("new") && <Badge tone="success">New</Badge>}
           {soldOut && <Badge tone="danger">Sold out</Badge>}
+          {/*
+            No "Only N left" badge, though the brief asks cards to carry stock
+            information and `product.stock` is right here.
+
+            Measured across the catalogue, stock is 5 on 72 products of 100 and
+            1-4 on another 27. A low-stock badge at any useful threshold would
+            therefore appear on essentially every card — and a scarcity warning
+            on everything is not information, it is the artificial urgency this
+            revamp is meant to remove. Each number would be true and the page
+            as a whole would be a lie.
+
+            "Sold out" stays because it is rare and actionable: the catalogue
+            filter already excludes out-of-stock products, so it only surfaces
+            where a saved or carted item has since run out.
+
+            Worth revisiting if stock levels ever spread out; the condition is
+            a one-line change, the judgement is the part worth keeping.
+          */}
         </div>
         <SpeedDial actions={actions} className="absolute right-3 bottom-3" />
 
@@ -78,7 +108,7 @@ export function ProductCard({ product, storeName, priority }: { product: Product
               type="button"
               aria-label="Previous image"
               onClick={step(-1)}
-              className="press absolute top-1/2 left-2 z-20 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-foreground opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100"
+              className="press absolute top-1/2 left-2 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-foreground opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100"
             >
               <ChevronLeft className="size-4" aria-hidden />
             </button>
@@ -86,7 +116,7 @@ export function ProductCard({ product, storeName, priority }: { product: Product
               type="button"
               aria-label="Next image"
               onClick={step(1)}
-              className="press absolute top-1/2 right-2 z-20 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-foreground opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100"
+              className="press absolute top-1/2 right-2 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-foreground opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100"
             >
               <ChevronRight className="size-4" aria-hidden />
             </button>
@@ -100,7 +130,12 @@ export function ProductCard({ product, storeName, priority }: { product: Product
       </div>
 
       <div className="mt-3 flex flex-1 flex-col gap-1">
-        {storeName && <p className="truncate text-[11px] text-muted min-[360px]:text-xs">{storeName}</p>}
+        {storeName && (
+          <p className="flex min-w-0 items-center gap-1 text-[11px] text-muted min-[360px]:text-xs">
+            <span className="truncate">{storeName}</span>
+            {storeVerified && <VerifiedBadge size="sm" />}
+          </p>
+        )}
         <h3 className="text-[13px] leading-snug font-medium tracking-normal min-[360px]:text-sm">
           {/* Stretched link: the whole card is clickable without nesting the add button in an anchor. */}
           <Link

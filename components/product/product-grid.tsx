@@ -10,6 +10,7 @@ export function ProductGrid({
   columns = 4,
   className,
   scrollOnMobile = true,
+  priority = false,
 }: {
   products: Product[];
   /** id → Store, used to label each card with its vendor. */
@@ -19,6 +20,19 @@ export function ProductGrid({
   className?: string;
   /** Set false to stack cards vertically on mobile instead of a horizontal snap-scroll row. */
   scrollOnMobile?: boolean;
+  /**
+   * Whether this grid's first row is above the fold.
+   *
+   * Off by default, and that default is the point. Every grid used to mark its
+   * first four images `priority`, which is a declaration that the browser
+   * should fetch them ahead of everything else. The home page carries five
+   * grids, so twenty images were competing for that privilege and eighteen of
+   * them were below the fold — the net effect of prioritising everything is
+   * prioritising nothing, while the bandwidth is spent anyway.
+   *
+   * Only the grid a visitor actually sees first should set this.
+   */
+  priority?: boolean;
 }) {
   return (
     <ul
@@ -42,7 +56,10 @@ export function ProductGrid({
           <ProductCard
             product={product}
             storeName={product.storeId ? stores?.get(product.storeId)?.name : undefined}
-            priority={index < 4}
+            storeVerified={
+              product.storeId ? stores?.get(product.storeId)?.verificationStatus === "verified" : undefined
+            }
+            priority={priority && index < 4}
           />
         </li>
       ))}

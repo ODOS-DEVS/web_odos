@@ -42,8 +42,12 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             />
           ))}
         </div>
+        {/* The same promise the home page leads with. Someone arriving here
+            from the hero should not be met with a different tagline for the
+            same product. */}
         <p className="max-w-sm text-2xl leading-snug font-semibold">
-          One cart, every vendor. Track each package on its way to you.
+          Everything you love. Every store.{" "}
+          <span className="text-accent">One marketplace.</span>
         </p>
       </aside>
     </div>

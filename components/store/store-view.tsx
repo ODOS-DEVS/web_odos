@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Zap } from "lucide-react";
+import { ArrowRight, Zap } from "lucide-react";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-grid";
 import { DeliveryNote } from "@/components/store/delivery-note";
 import { StoreContact } from "@/components/store/store-contact";
@@ -17,6 +17,7 @@ import { useServices } from "@/hooks/use-services";
 import { ServiceCard } from "@/components/services/services-view";
 import { StoreProviderPanel } from "@/components/store/store-provider-panel";
 import { SegmentedControl } from "@/components/vendor/vendor-ui";
+import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/libs/cn";
 import { StoreSectionNav } from "@/components/store/store-section-nav";
 import { useStoreVouchers } from "@/hooks/use-vouchers";
@@ -105,6 +106,22 @@ export function StoreView({ slug }: { slug: string }) {
                   { value: "services", label: `Services (${services.length})` },
                 ]}
               />
+            </div>
+          )}
+
+          {/* The services face has its own address, so the tab points at it
+              rather than duplicating the listings here. A provider shares
+              that link directly; this is how someone on the shop finds it. */}
+          {store.offerings.includes("services") && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-muted px-5 py-4">
+              <p className="min-w-0 text-sm text-muted">
+                <span className="font-medium text-foreground">{store.name}</span> also takes
+                bookings for work.
+              </p>
+              <ButtonLink href={`/stores/${store.slug}/services`} variant="outline">
+                See their services
+                <ArrowRight className="size-4" aria-hidden />
+              </ButtonLink>
             </div>
           )}
 

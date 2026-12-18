@@ -70,7 +70,9 @@ export const ACCOUNT_ENDPOINTS = {
  * - a store is fetched by its **id**, never its slug (`/catalog/stores/{slug}` is a 404), so slug routes
  *   resolve the id from the cached store list first;
  * - a product has no slug at all — product pages are addressed by id.
- * `products` accepts `limit` up to 100. `dealsHub` requires a login; `search` does not.
+ * `products` accepts `limit` up to 100. Neither `dealsHub` nor `search` needs a login --
+ * `dealsHub` takes an *optional* user and uses one only to mark which offers you have
+ * already claimed, which is why the home page can prefetch it for everybody.
  */
 export const CATALOG_ENDPOINTS = {
   categories: "/catalog/categories",
@@ -92,6 +94,9 @@ export const CATALOG_ENDPOINTS = {
   promoBanners: "/catalog/promo-banners",
   campaigns: "/catalog/campaigns",
   campaign: (campaignSlug: string) => `/catalog/campaigns/${enc(campaignSlug)}`,
+  /** How an admin has arranged the home page. Public, and answers with the
+   *  storefront's own default order when nothing has been published. */
+  homepageLayout: "/catalog/homepage-layout",
   flashSaleEventsActive: "/catalog/flash-sale-events/active",
   flashSaleProducts: (eventSlug: string) => `/catalog/flash-sale-events/${enc(eventSlug)}/products`,
 } as const;
@@ -138,9 +143,19 @@ export const SERVICE_ENDPOINTS = {
   vendorServicesEligibility: "/vendor/services/eligibility",
   /** The vendor switching services on for their own store. */
   vendorServicesEnable: "/vendor/services/enable",
+  vendorServicesApply: "/vendor/services/apply",
   vendorService: (serviceId: string) => `/vendor/services/${enc(serviceId)}`,
   vendorServiceStatus: (serviceId: string) => `/vendor/services/${enc(serviceId)}/status`,
   vendorServiceAvailability: (serviceId: string) => `/vendor/services/${enc(serviceId)}/availability`,
+  vendorServiceImages: (serviceId: string) => `/vendor/services/${enc(serviceId)}/images`,
+  vendorServiceImage: (serviceId: string, imageId: string) =>
+    `/vendor/services/${enc(serviceId)}/images/${enc(imageId)}`,
+  vendorServicePackages: (serviceId: string) => `/vendor/services/${enc(serviceId)}/packages`,
+  vendorServicePackage: (serviceId: string, packageId: string) =>
+    `/vendor/services/${enc(serviceId)}/packages/${enc(packageId)}`,
+  vendorServiceAddons: (serviceId: string) => `/vendor/services/${enc(serviceId)}/addons`,
+  vendorServiceAddon: (serviceId: string, addonId: string) =>
+    `/vendor/services/${enc(serviceId)}/addons/${enc(addonId)}`,
   vendorAvailabilityExceptions: "/vendor/services/availability/exceptions",
   vendorServiceBookings: "/vendor/services/bookings/all",
   vendorQuotations: "/vendor/services/quotations/all",

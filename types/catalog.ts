@@ -10,6 +10,13 @@ export type Category = {
   subtitle: string;
   imageUrl: string | null;
   subcategories: string[];
+  /**
+   * Products in this category, or `null` when the API did not say.
+   *
+   * `null` and `0` mean different things and the difference matters: `0` is
+   * grounds for hiding a category, `null` is only grounds for asking.
+   */
+  productCount: number | null;
 };
 
 export type Store = {

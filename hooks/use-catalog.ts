@@ -61,6 +61,9 @@ export const useProductSearch = (query: string | undefined) =>
 
 export const useDealProducts = () => useQuery(catalogQueries.deals());
 
+/** How the home page should be arranged. Never errors — see `homepageService.layout`. */
+export const useHomepageLayout = () => useQuery(catalogQueries.homepageLayout());
+
 export const useProductReviews = (productId: string) => useQuery(reviewQueries.forProduct(productId));
 
 /**

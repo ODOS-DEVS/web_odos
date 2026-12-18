@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { CalendarClock, Eye, EyeOff, Pencil, Plus, Wrench, X } from "lucide-react";
+import { CalendarClock, Camera, Eye, EyeOff, Pencil, Plus, Tags, Wrench, X } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -15,14 +15,19 @@ import { formatMoney } from "@/libs/format";
 import {
   useCreateService,
   useMyServices,
+  useMyService,
   useServiceCategories,
   useEnableServices,
   useServicesEligibility,
   useSetServiceStatus,
   useUpdateService,
 } from "@/hooks/use-services";
-import type { ServiceSummary } from "@/types/services";
+import type { ServiceDetail, ServiceSummary } from "@/types/services";
 import { AvailabilityEditor } from "./availability-editor";
+import { ProviderApplicationForm } from "./provider-application-form";
+import { ServiceMenuEditor } from "./service-menu-editor";
+import { ServicePhotosEditor } from "./service-photos-editor";
+import { ProviderStatusBanner } from "./provider-status-banner";
 
 const STATUS_TONE: Record<string, BadgeTone> = {
   published: "success",
@@ -52,11 +57,29 @@ const LISTING_TONE: Record<string, BadgeTone> = {
 };
 
 /** Only the two the API accepts for pricing a service listing. */
+/**
+ * How a provider charges, in the shapes this market actually uses.
+ *
+ * The API has understood six models since it was written; the form offered
+ * three, and the three it left out are the ones most trades here need.
+ * `package` is the common case — a braider has a menu, not a rate — and
+ * `consultation` covers the "let me come and look first" that is how almost
+ * all building, AC and generator work is priced.
+ *
+ * Hourly stays, because tutors and consultants do use it, but it is no
+ * longer presented as one of only three options.
+ */
 const PRICING_MODELS = [
-  { value: "fixed", label: "Fixed price" },
-  { value: "hourly", label: "Hourly rate" },
-  { value: "quote", label: "Quote on request" },
+  { value: "package", label: "A price for each package", hint: "You list what you offer and what each includes" },
+  { value: "fixed", label: "One fixed price", hint: "The same price every time" },
+  { value: "starting_at", label: "From a starting price", hint: "Shown as “From GH₵200”" },
+  { value: "consultation", label: "I'll quote after I see the job", hint: "Free first visit, price agreed after" },
+  { value: "quote", label: "Price on request", hint: "No price shown until you quote" },
+  { value: "hourly", label: "By the hour", hint: "For tutoring and consulting" },
 ];
+
+/** Models that carry no up-front figure, so the price field is meaningless. */
+const PRICELESS_MODELS = new Set(["quote", "consultation", "package"]);
 
 /**
  * Escrow or nothing. `upfront` means the customer pays in full and ODOS holds it until the work
@@ -81,23 +104,38 @@ const splitList = (value: string) =>
 
 const digitsOnly = (value: string) => value.replace(/[^0-9.]/g, "");
 
-function ServiceForm({ service, onDone }: { service?: ServiceSummary; onDone: () => void }) {
+function ServiceForm({
+  service,
+  detail,
+  onDone,
+}: {
+  service?: ServiceSummary;
+  /** The full record, already loaded by the caller. Absent when creating. */
+  detail?: ServiceDetail;
+  onDone: () => void;
+}) {
   const categories = useServiceCategories();
   const create = useCreateService();
   const update = useUpdateService();
   const editing = Boolean(service);
 
+  // Initialised from the full record rather than patched into shape after
+  // it arrives. The list returns summaries, which carry no description,
+  // payment timing or coverage -- prefilling from one meant the edit form
+  // opened those blank and then saved them blank, wiping a description
+  // because someone fixed a title. The caller holds the form back until
+  // `detail` is here, so there is one source and no second pass.
   const [form, setForm] = useState({
-    title: service?.title ?? "",
-    summary: service?.summary ?? "",
-    description: "",
-    categoryId: service?.categoryId ?? "",
-    pricingModel: service?.pricingModel ?? "fixed",
-    bookingType: service?.bookingType ?? "request",
-    paymentTiming: "upfront",
-    basePrice: service ? String(service.basePrice) : "",
-    durationMinutes: service?.durationMinutes ? String(service.durationMinutes) : "",
-    serviceAreas: "",
+    title: detail?.title ?? service?.title ?? "",
+    summary: detail?.summary ?? service?.summary ?? "",
+    description: detail?.description ?? "",
+    categoryId: detail?.categoryId ?? service?.categoryId ?? "",
+    pricingModel: detail?.pricingModel ?? service?.pricingModel ?? "package",
+    bookingType: detail?.bookingType ?? service?.bookingType ?? "request",
+    paymentTiming: detail?.paymentTiming || "upfront",
+    basePrice: String(detail?.basePrice ?? service?.basePrice ?? ""),
+    durationMinutes: String(detail?.durationMinutes ?? service?.durationMinutes ?? ""),
+    serviceAreas: (detail?.serviceAreas ?? []).join(", "),
   });
   const [error, setError] = useState<string | null>(null);
 
@@ -108,8 +146,12 @@ function ServiceForm({ service, onDone }: { service?: ServiceSummary; onDone: ()
     event.preventDefault();
     setError(null);
     if (form.title.trim().length < 3) return setError("Give the service a name of at least 3 characters.");
-    // A quote-based listing has no fixed price to validate; everything else needs one.
-    if (form.pricingModel !== "quote" && !form.basePrice) return setError("Set a price, or switch to quote on request.");
+    // Only the models that actually carry an up-front figure need one. A
+    // package listing is priced by its menu, and a quote or a come-and-see
+    // visit has no price yet by definition.
+    if (!PRICELESS_MODELS.has(form.pricingModel) && !form.basePrice) {
+      return setError("Set a price, or choose a different way of charging.");
+    }
 
     const payload = {
       title: form.title.trim(),
@@ -186,6 +228,9 @@ function ServiceForm({ service, onDone }: { service?: ServiceSummary; onDone: ()
                 </option>
               ))}
             </select>
+            <span className="mt-1 block text-xs text-muted">
+              {PRICING_MODELS.find((m) => m.value === form.pricingModel)?.hint}
+            </span>
           </label>
         </div>
 
@@ -199,8 +244,14 @@ function ServiceForm({ service, onDone }: { service?: ServiceSummary; onDone: ()
               inputMode="decimal"
               value={form.basePrice}
               onChange={(e) => set("basePrice", digitsOnly(e.target.value))}
-              disabled={form.pricingModel === "quote"}
-              placeholder={form.pricingModel === "quote" ? "Quoted per job" : ""}
+              disabled={PRICELESS_MODELS.has(form.pricingModel)}
+              placeholder={
+                form.pricingModel === "package"
+                  ? "Set under Pricing"
+                  : PRICELESS_MODELS.has(form.pricingModel)
+                    ? "Quoted per job"
+                    : ""
+              }
             />
           </label>
 
@@ -272,6 +323,44 @@ function ServiceForm({ service, onDone }: { service?: ServiceSummary; onDone: ()
 }
 
 /** Provider-side listing management. */
+/**
+ * Loads a listing in full before opening the edit form.
+ *
+ * The form initialises its fields once, from whatever it is handed, so it
+ * must not be mounted until the full record exists -- otherwise it opens on
+ * a summary that has no description, payment timing or coverage, and saving
+ * writes those blanks back over real content.
+ */
+function EditServiceForm({ service, onDone }: { service: ServiceSummary; onDone: () => void }) {
+  const full = useMyService(service.id);
+
+  if (full.isError) {
+    return (
+      <Panel>
+        <PanelHeader title={`Edit ${service.title}`} />
+        <div className="p-5">
+          <QueryError
+            title="We couldn't open that listing"
+            error={full.error}
+            onRetry={() => void full.refetch()}
+          />
+        </div>
+      </Panel>
+    );
+  }
+
+  if (!full.data) {
+    return (
+      <Panel>
+        <PanelHeader title={`Edit ${service.title}`} />
+        <p className="p-5 text-sm text-muted">Loading…</p>
+      </Panel>
+    );
+  }
+
+  return <ServiceForm service={service} detail={full.data} onDone={onDone} />;
+}
+
 export function VendorServicesView() {
   const query = useMyServices();
   const setStatus = useSetServiceStatus();
@@ -279,6 +368,9 @@ export function VendorServicesView() {
   const enable = useEnableServices();
   const [editing, setEditing] = useState<ServiceSummary | null>(null);
   const [creating, setCreating] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const [pricing, setPricing] = useState<ServiceSummary | null>(null);
+  const [photos, setPhotos] = useState<ServiceSummary | null>(null);
   const [scheduling, setScheduling] = useState<ServiceSummary | null>(null);
 
   // Every provider endpoint answers a store without services switched on with
@@ -341,9 +433,20 @@ export function VendorServicesView() {
   }
 
   const rows = query.data ?? [];
+  // The gate, as the server reports it. Drafting is always open; putting a
+  // listing in front of customers waits on ODOS approving the provider.
+  const canSubmit = eligibility.data?.canSubmitListings ?? false;
 
   return (
     <div className="space-y-5">
+      {eligibility.data && (
+        <ProviderStatusBanner state={eligibility.data} onApply={() => setApplying(true)} />
+      )}
+
+      {applying && eligibility.data && (
+        <ProviderApplicationForm state={eligibility.data} onDone={() => setApplying(false)} />
+      )}
+
       <PageHeader
         title="Services"
         description={`${rows.length} service${rows.length === 1 ? "" : "s"} listed.`}
@@ -358,8 +461,22 @@ export function VendorServicesView() {
       />
 
       {creating && <ServiceForm onDone={() => setCreating(false)} />}
-      {editing && <ServiceForm service={editing} onDone={() => setEditing(null)} />}
+      {editing && <EditServiceForm service={editing} onDone={() => setEditing(null)} />}
       {scheduling && <AvailabilityEditor serviceId={scheduling.id} title={scheduling.title} />}
+      {pricing && (
+        <ServiceMenuEditor
+          serviceId={pricing.id}
+          title={pricing.title}
+          onDone={() => setPricing(null)}
+        />
+      )}
+      {photos && (
+        <ServicePhotosEditor
+          serviceId={photos.id}
+          title={photos.title}
+          onDone={() => setPhotos(null)}
+        />
+      )}
 
       {query.isPending ? (
         <SkeletonRows count={3} />
@@ -404,6 +521,24 @@ export function VendorServicesView() {
                   type="button"
                   variant="ghost"
                   size="sm"
+                  onClick={() => setPricing((current) => (current?.id === service.id ? null : service))}
+                >
+                  <Tags className="size-3.5" aria-hidden />
+                  Pricing
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPhotos((current) => (current?.id === service.id ? null : service))}
+                >
+                  <Camera className="size-3.5" aria-hidden />
+                  Photos
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setScheduling((current) => (current?.id === service.id ? null : service))}
                 >
                   <CalendarClock className="size-3.5" aria-hidden />
@@ -413,7 +548,15 @@ export function VendorServicesView() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  disabled={setStatus.isPending}
+                  // The server refuses this until the provider is approved;
+                  // disabling it here means the vendor learns that from the
+                  // banner above rather than from a rejected request.
+                  disabled={setStatus.isPending || !canSubmit}
+                  title={
+                    canSubmit
+                      ? undefined
+                      : "ODOS needs to approve you as a service provider first"
+                  }
                   onClick={() =>
                     setStatus.mutate(
                       { id: service.id, status: "paused" },

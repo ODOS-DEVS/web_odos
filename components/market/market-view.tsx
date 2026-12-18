@@ -105,7 +105,7 @@ export function MarketView({ filters }: { filters: MarketActiveFilters }) {
               </div>
 
               {results.length > 0 ? (
-                <ProductGrid products={results} stores={storeMap} columns={3} scrollOnMobile={false} />
+                <ProductGrid products={results} stores={storeMap} columns={3} scrollOnMobile={false} priority />
               ) : storeProducts.length === 0 ? (
                 <EmptyState
                   icon={<StoreIcon className="size-10 text-muted" aria-hidden />}

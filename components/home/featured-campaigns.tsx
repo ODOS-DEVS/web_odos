@@ -53,7 +53,13 @@ function DefaultPromoCard() {
  * The backend already excludes anything unpublished, expired or hidden, so nothing here
  * re-implements those rules — featured campaigns simply come first.
  */
-export function FeaturedCampaigns() {
+export function FeaturedCampaigns({
+  title,
+  subtitle,
+}: {
+  title?: string | null;
+  subtitle?: string | null;
+} = {}) {
   const { data, isPending, isError } = useCampaigns();
 
   if (isPending) {
@@ -91,10 +97,26 @@ export function FeaturedCampaigns() {
   return (
     <Container>
       {/* The shared heading, so the title, the "All campaigns" link and its arrow line up with
-          every other section on the home page. The card below stays centred on its own. */}
+          every other section on the home page. The card below stays centred on its own.
+
+          The wording follows the count. "Choose the event that suits you" over
+          a single campaign asks the shopper to pick between one thing, and
+          ODOS runs one campaign most weeks.
+
+          The single-campaign heading is deliberately *not* the campaign's own
+          title. ODOS's live campaign is called "New Arrivals", and borrowing
+          that put two sections called almost exactly that on one page — the
+          campaign and the new-arrivals product rail below it. The card
+          directly beneath already shows the campaign's name at full size, so
+          the heading's job here is to say what kind of thing it is. */}
       <SectionHeading
-        title="Choose the event that suits you"
-        description="Seasonal sales and curated collections running on ODOS right now."
+        title={title ?? (ordered.length === 1 ? "On now at ODOS" : "Choose the event that suits you")}
+        description={
+          subtitle ??
+          (ordered.length === 1
+            ? (ordered[0].subtitle ?? "Running on ODOS right now.")
+            : "Seasonal sales and curated collections running on ODOS right now.")
+        }
         href="/campaigns"
         hrefLabel="All campaigns"
       />
