@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { CalendarClock, Clock, FileText, MapPin } from "lucide-react";
+import { CalendarClock, Clock, FileText, MapPin, Package, Wallet } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { QuotationThread } from "@/components/services/quotation-thread";
@@ -114,6 +114,23 @@ function QuoteRow({ quotation }: { quotation: Quotation }) {
               {locationModeLabel(quotation.locationMode)}
               {quotation.locationCity ? ` · ${quotation.locationCity}` : ""}
             </dd>
+          </div>
+        )}
+        {/* What was actually sent. The form collects a package and a budget
+            and the card showed neither, so a shopper could not check what
+            they had told the provider. */}
+        {quotation.packageTitle && (
+          <div className="flex items-center gap-1.5">
+            <Package className="size-3.5 shrink-0" aria-hidden />
+            <dt className="sr-only">Package</dt>
+            <dd>Starting from {quotation.packageTitle}</dd>
+          </div>
+        )}
+        {quotation.budgetAmount !== null && (
+          <div className="flex items-center gap-1.5">
+            <Wallet className="size-3.5 shrink-0" aria-hidden />
+            <dt className="sr-only">Budget</dt>
+            <dd>You said your budget is {formatMoney(quotation.budgetAmount)}</dd>
           </div>
         )}
       </dl>

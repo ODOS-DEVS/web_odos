@@ -17,6 +17,11 @@ export function notificationHref(notification: AppNotification): string | null {
   switch (routeType) {
     case "order":
       return id ? `/orders/${id}` : "/orders";
+    case "booking":
+      // The backend has always sent `route_type: "booking"` with the booking
+      // id, and nothing here handled it -- so "Pay now" fell through to the
+      // list below and landed the shopper on a page with no Pay button on it.
+      return id ? `/account/bookings/${id}` : "/account?tab=bookings";
     case "orders":
       return "/orders";
     case "profile":
@@ -58,7 +63,7 @@ export function notificationHref(notification: AppNotification): string | null {
   if (kind.startsWith("withdrawal_") || kind.startsWith("payout_")) return "/seller/wallet";
   if (kind.startsWith("vendor_order")) return id ? `/seller/orders/${id}` : "/seller/orders";
   if (kind.startsWith("order_")) return id ? `/orders/${id}` : "/orders";
-  if (kind.startsWith("booking_")) return "/account?tab=bookings";
+  if (kind.startsWith("booking_")) return id ? `/account/bookings/${id}` : "/account?tab=bookings";
   if (kind === "account_ready" || kind.startsWith("vendor_application") || kind === "vendor_rejected") {
     return "/account?tab=vendor";
   }

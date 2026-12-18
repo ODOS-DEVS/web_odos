@@ -569,6 +569,8 @@ type BookingRead = {
   package_id?: string | null;
   package_title?: string | null;
   service_title?: string | null;
+  payment_timing?: string;
+  customer_name?: string | null;
   assigned_member?: {
     id: string;
     full_name: string;
@@ -615,6 +617,8 @@ type QuotationRead = {
   quoted_amount?: number | null;
   budget_amount?: number | null;
   package_id?: string | null;
+  package_title?: string | null;
+  customer_name?: string | null;
   currency: string;
   provider_message?: string | null;
   estimated_duration_minutes?: number | null;
@@ -698,6 +702,8 @@ const toBooking = (b: BookingRead): Booking => ({
   packageId: b.package_id ?? null,
   packageTitle: b.package_title ?? null,
   serviceTitle: b.service_title ?? null,
+  paymentTiming: b.payment_timing ?? "upfront",
+  customerName: b.customer_name ?? null,
 });
 
 const toQuotation = (q: QuotationRead): Quotation => ({
@@ -713,6 +719,8 @@ const toQuotation = (q: QuotationRead): Quotation => ({
   quotedAmount: q.quoted_amount ?? null,
   budgetAmount: q.budget_amount ?? null,
   packageId: q.package_id ?? null,
+  packageTitle: q.package_title ?? null,
+  customerName: q.customer_name ?? null,
   currency: q.currency,
   providerMessage: q.provider_message ?? null,
   estimatedDurationMinutes: q.estimated_duration_minutes ?? null,
@@ -1042,13 +1050,23 @@ export const bookingsService = {
     return rows.map(toQuotation);
   },
 
-  /** Provider replies to an enquiry with a price. */
-  sendQuote: (quotationId: string, input: { amount: number; message?: string | null; durationMinutes?: number | null }) =>
+  /**
+   * Provider replies to an enquiry with a price.
+   *
+   * The fields are `amount` and `message`. This sent `quoted_amount` and
+   * `provider_message` -- the names the *response* uses, not the request --
+   * so `amount` was missing and every send came back 422 "Field required".
+   * A provider could not answer an enquiry at all.
+   */
+  sendQuote: (
+    quotationId: string,
+    input: { amount: number; message?: string | null; durationMinutes?: number | null },
+  ) =>
     apiFetch<unknown>(SERVICE_ENDPOINTS.vendorQuotationSend(quotationId), {
       method: "POST",
       body: {
-        quoted_amount: input.amount,
-        provider_message: input.message ?? null,
+        amount: input.amount,
+        message: input.message ?? null,
         estimated_duration_minutes: input.durationMinutes ?? null,
       },
     }),

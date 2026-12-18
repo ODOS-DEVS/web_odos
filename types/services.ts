@@ -251,6 +251,10 @@ export type Booking = {
   packageId: string | null;
   packageTitle: string | null;
   serviceTitle: string | null;
+  /** upfront | free. Decides whether accepting outright is even offered. */
+  paymentTiming: string;
+  /** Who the job is for. No contact details — those stay behind the chat. */
+  customerName: string | null;
   /** Who the provider assigned. Null is normal, and the only state a one-person trade has. */
   assignedMember: PublicTeamMember | null;
 };
@@ -376,6 +380,9 @@ export type Quotation = {
   budgetAmount: number | null;
   /** The tier they were looking at when they asked. */
   packageId: string | null;
+  packageTitle: string | null;
+  /** Who is asking. The provider's queue showed a brief with no name on it. */
+  customerName: string | null;
   currency: string;
   providerMessage: string | null;
   estimatedDurationMinutes: number | null;

@@ -314,7 +314,11 @@ export function RequestQuoteDialog({
                 ))}
               </select>
               <span className="mt-1 block text-xs text-muted">
-                &ldquo;Like your Standard, but for two rooms&rdquo; is a perfectly good brief.
+                {/* Named a "Standard" tier that most listings do not have.
+                    The copy now points at whatever this provider actually
+                    sells rather than inventing a package. */}
+                Starting from one of their packages and describing the
+                difference is a perfectly good brief.
               </span>
             </label>
           )}

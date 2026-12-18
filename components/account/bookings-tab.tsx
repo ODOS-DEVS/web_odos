@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Loader2, MapPin, ShieldCheck, Star, Wrench } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Loader2, Lock, MapPin, ShieldCheck, Star, Wrench } from "lucide-react";
 import { LeaveReviewDialog } from "@/components/services/leave-review-dialog";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { TIME_WINDOWS } from "@/types/services";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { RaiseDisputeDialog } from "@/components/services/dispute-dialog";
@@ -14,7 +15,7 @@ import { DisputePanel } from "@/components/services/dispute-panel";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryError } from "@/components/ui/query-error";
 import { formatDateTime, formatMoney } from "@/libs/format";
-import { BOOKING_STATUS_LABELS } from "@/libs/service-bookings";
+import { bookingStatusLabel } from "@/libs/service-bookings";
 import { forgetPendingPayment } from "@/libs/pending-payment";
 import {
   useBookingHold,
@@ -121,6 +122,16 @@ function ReturnedFromPayment() {
  */
 const DISPUTABLE_STATUSES = ["confirmed", "in_progress", "completed", "disputed"];
 
+const windowLabel = (value: string | null) =>
+  TIME_WINDOWS.find((w) => w.value === value)?.label ?? null;
+
+const preferredDateLabel = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+
 function EscrowPanel({ booking }: { booking: Booking }) {
   const relevant = DISPUTABLE_STATUSES.includes(booking.status);
   const { data: hold, isPending } = useBookingHold(booking.id, relevant);
@@ -222,14 +233,38 @@ function BookingRow({ booking }: { booking: Booking }) {
   // that would come straight back as a 400.
   const canReview = booking.status === "completed" && !booking.hasReview;
 
+  const payable = booking.status === "pending_payment";
+
   return (
     <li className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium">Booking {booking.bookingNumber}</p>
+          {/* Every card reaches its own page. There was no route off this
+              list at all, so a booking's detail — and its Pay button — were
+              unreachable from the place shoppers actually look. */}
+          <Link
+            href={`/account/bookings/${booking.id}`}
+            className="press text-sm font-medium hover:underline"
+          >
+            {booking.serviceTitle ?? `Booking ${booking.bookingNumber}`}
+          </Link>
+          <p className="mt-0.5 text-xs text-muted">
+            {booking.bookingNumber}
+            {booking.packageTitle ? ` · ${booking.packageTitle}` : ""}
+          </p>
           <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
             <CalendarClock className="size-3.5 shrink-0" aria-hidden />
-            {booking.scheduledStartAt ? formatDateTime(booking.scheduledStartAt) : "Time to be confirmed"}
+            {/* The chosen day survives now. "No time scheduled yet" is only
+                honest when the customer never named one. */}
+            {booking.scheduledStartAt
+              ? formatDateTime(booking.scheduledStartAt)
+              : booking.preferredDate
+                ? `${preferredDateLabel(booking.preferredDate)}${
+                    windowLabel(booking.preferredTimeWindow)
+                      ? ` · ${windowLabel(booking.preferredTimeWindow)}`
+                      : ""
+                  } (you asked for this)`
+                : "No time scheduled yet"}
           </p>
           {(booking.locationAddress || booking.locationCity) && (
             <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
@@ -239,12 +274,30 @@ function BookingRow({ booking }: { booking: Booking }) {
           )}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <Badge tone={TONE[booking.status] ?? "neutral"}>{BOOKING_STATUS_LABELS[booking.status]}</Badge>
+          <Badge tone={TONE[booking.status] ?? "neutral"}>
+            {bookingStatusLabel(booking.status, "customer", booking.serviceTitle)}
+          </Badge>
           <span className="text-sm font-semibold tabular-nums">{formatMoney(booking.totalAmount)}</span>
         </div>
       </div>
 
-      {unpaid && booking.status !== "cancelled" && booking.status !== "declined" && (
+      {/* The payment step was unreachable from here: the list said a payment
+          was outstanding and offered no way to make it. */}
+      {payable && (
+        <div className="mt-3 rounded-xl bg-warning-soft p-3">
+          <p className="flex items-center gap-2 text-xs text-warning">
+            <Clock className="size-3.5 shrink-0" aria-hidden />
+            {booking.serviceTitle ?? "The provider"} accepted
+            {booking.paymentDeadlineAt ? ` — pay by ${untilLabel(booking.paymentDeadlineAt)}` : ""}.
+          </p>
+          <ButtonLink href={`/account/bookings/${booking.id}`} size="sm" className="mt-2">
+            <Lock className="size-4" aria-hidden />
+            Pay {formatMoney(booking.totalAmount)}
+          </ButtonLink>
+        </div>
+      )}
+
+      {unpaid && !payable && booking.status !== "cancelled" && booking.status !== "declined" && (
         <p className="mt-3 flex items-center gap-2 rounded-xl bg-warning-soft p-3 text-xs text-warning">
           <Clock className="size-3.5 shrink-0" aria-hidden />
           Payment not completed yet
