@@ -564,6 +564,11 @@ type BookingRead = {
   amount_paid: number;
   payment_status: string;
   payment_deadline_at?: string | null;
+  preferred_date?: string | null;
+  preferred_time_window?: string | null;
+  package_id?: string | null;
+  package_title?: string | null;
+  service_title?: string | null;
   assigned_member?: {
     id: string;
     full_name: string;
@@ -608,6 +613,8 @@ type QuotationRead = {
   location_mode?: string | null;
   location_city?: string | null;
   quoted_amount?: number | null;
+  budget_amount?: number | null;
+  package_id?: string | null;
   currency: string;
   provider_message?: string | null;
   estimated_duration_minutes?: number | null;
@@ -686,6 +693,11 @@ const toBooking = (b: BookingRead): Booking => ({
   amountPaid: b.amount_paid,
   paymentStatus: b.payment_status,
   paymentDeadlineAt: b.payment_deadline_at ?? null,
+  preferredDate: b.preferred_date ?? null,
+  preferredTimeWindow: (b.preferred_time_window ?? null) as Booking["preferredTimeWindow"],
+  packageId: b.package_id ?? null,
+  packageTitle: b.package_title ?? null,
+  serviceTitle: b.service_title ?? null,
 });
 
 const toQuotation = (q: QuotationRead): Quotation => ({
@@ -699,6 +711,8 @@ const toQuotation = (q: QuotationRead): Quotation => ({
   locationMode: q.location_mode ?? null,
   locationCity: q.location_city ?? null,
   quotedAmount: q.quoted_amount ?? null,
+  budgetAmount: q.budget_amount ?? null,
+  packageId: q.package_id ?? null,
   currency: q.currency,
   providerMessage: q.provider_message ?? null,
   estimatedDurationMinutes: q.estimated_duration_minutes ?? null,
@@ -943,10 +957,19 @@ export const bookingsService = {
    * Moves a booking. The backend validates both the transition and that a provider is allowed to
    * make it, so callers must derive the target from `PROVIDER_TRANSITIONS` rather than guess.
    */
+  /**
+   * Moves a booking.
+   *
+   * The body field is `to_status`, which is what `BookingTransitionRequest`
+   * requires. This sent `status` instead -- an extra field the schema ignored
+   * alongside a required one it never received -- so every vendor accept came
+   * back 422 "Field required" and the booking loop could not be completed at
+   * all. The mobile client had the name right; only the website was wrong.
+   */
   transition: (bookingId: string, status: string, note?: string | null) =>
     apiFetch<unknown>(SERVICE_ENDPOINTS.bookingTransition(bookingId), {
       method: "POST",
-      body: { status, note: note ?? null },
+      body: { to_status: status, note: note ?? null },
     }),
 
   async quotationsForProvider(): Promise<Quotation[]> {
@@ -967,6 +990,8 @@ export const bookingsService = {
       preferredDate?: string | null;
       locationMode?: string | null;
       locationCity?: string | null;
+      budgetAmount?: number | null;
+      packageId?: string | null;
     },
   ): Promise<Quotation> {
     const row = await apiFetch<QuotationRead>(
@@ -979,6 +1004,8 @@ export const bookingsService = {
           preferred_date: input.preferredDate ?? null,
           location_mode: input.locationMode ?? null,
           location_city: input.locationCity ?? null,
+          budget_amount: input.budgetAmount ?? null,
+          package_id: input.packageId ?? null,
         },
       },
     );
@@ -1063,6 +1090,20 @@ const draftBody = (draft: BookingDraft) => ({
   hours: draft.hours ?? null,
 });
 
+/**
+ * The create body: a draft plus the two things only a real booking carries.
+ *
+ * Kept separate from `draftBody` because the quote endpoint takes neither,
+ * and sending a pricing request an idempotency key reads as though repricing
+ * were something that could be replayed.
+ */
+const createBody = (draft: BookingDraft) => ({
+  ...draftBody(draft),
+  preferred_date: draft.preferredDate ?? null,
+  preferred_time_window: draft.preferredTimeWindow ?? null,
+  idempotency_key: draft.idempotencyKey ?? null,
+});
+
 export const bookingFlowService = {
   /** Bookable times on one day. Empty means the provider has nothing free, not an error. */
   async slots(serviceId: string, day: string, draft: BookingDraft = {}): Promise<BookingSlot[]> {
@@ -1103,10 +1144,19 @@ export const bookingFlowService = {
   async create(serviceId: string, draft: BookingDraft): Promise<Booking> {
     const row = await apiFetch<BookingRead>(`${SERVICE_ENDPOINTS.service(serviceId)}/bookings`, {
       method: "POST",
-      body: draftBody(draft),
+      body: createBody(draft),
       revalidate: false,
     });
     return toBooking(row);
+  },
+
+  /** One booking, as the customer or the provider reads it. */
+  async get(bookingId: string): Promise<Booking> {
+    return toBooking(
+      await apiFetch<BookingRead>(SERVICE_ENDPOINTS.booking(bookingId), {
+        revalidate: false,
+      }),
+    );
   },
 
   /** Opens a gateway checkout for the full booking amount. Returns where to send the customer. */
@@ -1127,15 +1177,24 @@ export const bookingFlowService = {
    */
   async checkout(bookingId: string): Promise<{ checkoutUrl: string | null; reference: string | null }> {
     const origin = typeof window === "undefined" ? "" : window.location.origin;
-    const row = await apiFetch<{ checkout_url?: string | null; reference?: string | null }>(
-      `${SERVICE_ENDPOINTS.booking(bookingId)}/checkout`,
-      {
-        method: "POST",
-        revalidate: false,
-        query: origin ? { callback_url: `${origin}/payment/return` } : undefined,
-      },
-    );
-    return { checkoutUrl: row.checkout_url ?? null, reference: row.reference ?? null };
+    const row = await apiFetch<{
+      authorization_url?: string | null;
+      checkout_url?: string | null;
+      reference?: string | null;
+    }>(`${SERVICE_ENDPOINTS.booking(bookingId)}/checkout`, {
+      method: "POST",
+      revalidate: false,
+      query: origin ? { callback_url: `${origin}/payment/return` } : undefined,
+    });
+    // The gateway URL comes back as `authorization_url`. This read
+    // `checkout_url`, which the endpoint has never returned, so the value was
+    // always null and the web shopper was never redirected to pay -- the flow
+    // fell into the "no gateway session" branch every single time. The mobile
+    // client had the name right; only the website was wrong.
+    return {
+      checkoutUrl: row.authorization_url ?? row.checkout_url ?? null,
+      reference: row.reference ?? null,
+    };
   },
 
   /**

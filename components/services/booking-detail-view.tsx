@@ -1,0 +1,322 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import {
+  ArrowLeft,
+  CalendarClock,
+  Loader2,
+  Lock,
+  MapPin,
+  Package,
+  ShieldCheck,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { QueryError } from "@/components/ui/query-error";
+import { DisputePanel } from "@/components/services/dispute-panel";
+import {
+  useBooking,
+  useBookingCheckout,
+  useTransitionBooking,
+} from "@/hooks/use-services";
+import { cn } from "@/libs/cn";
+import { formatDateTime, formatMoney } from "@/libs/format";
+import { BOOKING_STATUS_LABELS } from "@/libs/service-bookings";
+import { rememberPendingPayment } from "@/libs/pending-payment";
+import { TIME_WINDOWS } from "@/types/services";
+import type { Booking } from "@/types/services";
+
+const STATUS_TONE: Record<string, "neutral" | "accent" | "success" | "warning" | "danger"> = {
+  pending_provider: "warning",
+  pending_payment: "warning",
+  confirmed: "accent",
+  in_progress: "accent",
+  completed: "success",
+  cancelled: "neutral",
+  declined: "neutral",
+  expired: "neutral",
+  disputed: "danger",
+};
+
+/** Statuses far enough along to carry a dispute, matching the account tab. */
+const DISPUTABLE = ["confirmed", "in_progress", "completed", "disputed"];
+
+const windowLabel = (value: string | null) =>
+  TIME_WINDOWS.find((w) => w.value === value)?.label ?? null;
+
+/**
+ * What happens next, said plainly.
+ *
+ * The single most useful thing on this page. Before it existed, creating a
+ * booking left the customer on the service page with either nothing or an
+ * error — the by-request flow tried to open a checkout that cannot exist yet,
+ * so a booking sitting happily in the vendor's queue was reported as a
+ * failure.
+ */
+function nextStep(booking: Booking): string {
+  switch (booking.status) {
+    case "pending_provider":
+      return "Waiting for the provider to accept. You'll be able to pay once they do, and nothing is charged before then.";
+    case "pending_payment":
+      return "The provider accepted. Pay to lock in your booking — ODOS holds the money until you confirm the work is done.";
+    case "confirmed":
+      return "Booked and paid. ODOS is holding your payment until the work is done.";
+    case "in_progress":
+      return "The provider has started. You'll be asked to confirm once they mark it complete.";
+    case "completed":
+      return booking.amountPaid > 0
+        ? "Confirm the work from your bookings to release the payment, or it releases automatically 48 hours after it was marked complete."
+        : "This booking is complete.";
+    case "cancelled":
+      return "This booking was cancelled.";
+    case "declined":
+      return "The provider couldn't take this one. You haven't been charged.";
+    case "expired":
+      return "This booking expired before it was paid, and the time was released.";
+    case "disputed":
+      return "ODOS is reviewing this booking with you and the provider. The payment stays held until it's settled.";
+    default:
+      return "";
+  }
+}
+
+export function BookingDetailView({ bookingId }: { bookingId: string }) {
+  const { data: booking, isPending, isError, error, refetch } = useBooking(bookingId);
+  const checkout = useBookingCheckout();
+  const transition = useTransitionBooking();
+  const [cancelling, setCancelling] = useState(false);
+  const [paying, setPaying] = useState(false);
+
+  if (isPending) {
+    return <div className="h-72 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+  }
+  if (isError || !booking) {
+    return (
+      <QueryError
+        error={error}
+        onRetry={() => void refetch()}
+        title="We couldn't load that booking"
+      />
+    );
+  }
+
+  const payable = booking.status === "pending_payment";
+  // A customer may call off a booking the provider has not yet started. The
+  // state machine is the authority; this only stops offering what it refuses.
+  const cancellable = ["pending_provider", "pending_payment", "confirmed"].includes(
+    booking.status,
+  );
+
+  const pay = async () => {
+    setPaying(true);
+    try {
+      const { checkoutUrl, reference } = await checkout.mutateAsync(booking.id);
+      if (!checkoutUrl) {
+        toast.error("We couldn't open the payment page. Try again in a moment.");
+        return;
+      }
+      if (reference) rememberPendingPayment(reference, "booking");
+      window.location.href = checkoutUrl;
+    } catch (caught) {
+      toast.error(
+        caught instanceof Error ? caught.message : "We couldn't start that payment.",
+      );
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <Link
+        href="/account?tab=bookings"
+        className="press inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        All bookings
+      </Link>
+
+      <div className="rounded-2xl border border-line bg-surface p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-lg font-semibold tracking-tight">
+              {booking.serviceTitle ?? "Your booking"}
+            </h1>
+            <p className="mt-0.5 text-sm text-muted">Booking {booking.bookingNumber}</p>
+          </div>
+          <Badge tone={STATUS_TONE[booking.status] ?? "neutral"}>
+            {BOOKING_STATUS_LABELS[booking.status] ?? booking.status}
+          </Badge>
+        </div>
+
+        {/* What to do next, before any of the detail. */}
+        <p className="mt-4 rounded-xl bg-surface-muted p-3 text-sm leading-6">
+          {nextStep(booking)}
+        </p>
+
+        <dl className="mt-4 space-y-3 border-t border-line pt-4 text-sm">
+          {booking.packageTitle && (
+            <div className="flex items-start gap-2">
+              <Package className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+              <div>
+                <dt className="text-muted">Package</dt>
+                <dd className="font-medium">{booking.packageTitle}</dd>
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-start gap-2">
+            <CalendarClock className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+            <div>
+              <dt className="text-muted">When</dt>
+              <dd className="font-medium">
+                {booking.scheduledStartAt ? (
+                  formatDateTime(booking.scheduledStartAt)
+                ) : booking.preferredDate ? (
+                  <>
+                    {new Date(booking.preferredDate).toLocaleDateString(undefined, {
+                      weekday: "short",
+                      day: "numeric",
+                      month: "short",
+                    })}
+                    {windowLabel(booking.preferredTimeWindow) && (
+                      <span className="font-normal text-muted">
+                        {" "}
+                        · {windowLabel(booking.preferredTimeWindow)}
+                      </span>
+                    )}
+                    <span className="block text-xs font-normal text-muted">
+                      You asked for this day — the provider confirms the exact time.
+                    </span>
+                  </>
+                ) : (
+                  <span className="font-normal text-muted">To be agreed</span>
+                )}
+              </dd>
+            </div>
+          </div>
+
+          {(booking.locationAddress || booking.locationCity) && (
+            <div className="flex items-start gap-2">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+              <div>
+                <dt className="text-muted">Where</dt>
+                <dd className="font-medium">
+                  {[booking.locationAddress, booking.locationCity].filter(Boolean).join(", ")}
+                </dd>
+              </div>
+            </div>
+          )}
+
+          {booking.customerNote && (
+            <div>
+              <dt className="text-muted">What you told them</dt>
+              <dd className="mt-0.5 whitespace-pre-line">{booking.customerNote}</dd>
+            </div>
+          )}
+        </dl>
+
+        <dl className="mt-4 space-y-1.5 border-t border-line pt-4 text-sm">
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted">Service</dt>
+            <dd className="tabular-nums">{formatMoney(booking.baseAmount)}</dd>
+          </div>
+          {booking.addonsAmount > 0 && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted">Extras</dt>
+              <dd className="tabular-nums">{formatMoney(booking.addonsAmount)}</dd>
+            </div>
+          )}
+          <div className="flex justify-between gap-3 border-t border-line pt-1.5 text-base font-semibold">
+            <dt>Total</dt>
+            <dd className="tabular-nums">{formatMoney(booking.totalAmount)}</dd>
+          </div>
+          {booking.amountPaid > 0 && (
+            <p className="flex items-center gap-1.5 pt-1 text-xs text-success">
+              <ShieldCheck className="size-3.5 shrink-0" aria-hidden />
+              {formatMoney(booking.amountPaid)} paid and held by ODOS.
+            </p>
+          )}
+        </dl>
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          {payable && (
+            <Button type="button" size="lg" onClick={() => void pay()} disabled={paying}>
+              {paying ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                  Opening payment…
+                </>
+              ) : (
+                <>
+                  <Lock className="size-4" aria-hidden />
+                  Pay {formatMoney(booking.totalAmount)}
+                </>
+              )}
+            </Button>
+          )}
+          <ButtonLink
+            href={`/services/${booking.serviceId}`}
+            variant={payable ? "outline" : "primary"}
+            size="lg"
+          >
+            View the service
+          </ButtonLink>
+          {cancellable && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="lg"
+              className={cn("text-danger")}
+              onClick={() => setCancelling(true)}
+              disabled={transition.isPending}
+            >
+              Cancel booking
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <DisputePanel
+        bookingId={booking.id}
+        viewer="customer"
+        enabled={DISPUTABLE.includes(booking.status)}
+      />
+
+      <ConfirmDialog
+        open={cancelling}
+        onCancel={() => setCancelling(false)}
+        title="Cancel this booking?"
+        description={
+          booking.amountPaid > 0
+            ? "You've already paid. ODOS will review the refund with the provider under their cancellation policy."
+            : "You haven't been charged, so nothing is refunded. The provider will be told."
+        }
+        confirmLabel="Cancel booking"
+        cancelLabel="Keep it"
+        pending={transition.isPending}
+        onConfirm={() =>
+          transition.mutate(
+            { id: booking.id, status: "cancelled" },
+            {
+              onSuccess: () => {
+                toast.success("Booking cancelled.");
+                setCancelling(false);
+                void refetch();
+              },
+              onError: (caught) =>
+                toast.error(
+                  caught instanceof Error
+                    ? caught.message
+                    : "We couldn't cancel that booking.",
+                ),
+            },
+          )
+        }
+      />
+    </div>
+  );
+}

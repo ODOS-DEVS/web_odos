@@ -314,27 +314,42 @@ export function ServiceDetailView({ id }: { id: string }) {
                 </Button>
               ) : null}
 
-              {store ? (
+              {/* An enquiry, not the bare chat.
+                  This linked straight into the store's chat thread, which
+                  tracked nothing, reached no enquiry queue, and gave the
+                  provider no way to answer with a price. The same form the
+                  quote-first services use works here: a brief, photographs,
+                  a place, a date, and optionally a budget and the tier they
+                  were looking at. */}
+              <Button
+                type="button"
+                variant={bookable || byQuotation ? "outline" : "primary"}
+                size="lg"
+                className={cn("w-full", byQuotation && "mt-2")}
+                onClick={() => setRequestingQuote(true)}
+              >
+                <MessageSquare className="size-4" aria-hidden />
+                {bookable ? "Ask before you book" : "Message the provider"}
+              </Button>
+              {store && (
                 <ButtonLink
                   href={`/stores/${store.slug}/chat?service=${encodeURIComponent(service.id)}`}
-                  variant={bookable || byQuotation ? "outline" : "primary"}
-                  size="lg"
-                  className={cn("w-full", byQuotation && "mt-2")}
+                  variant="ghost"
+                  size="sm"
+                  className="mt-1 w-full"
                 >
-                  <MessageSquare className="size-4" aria-hidden />
-                  {bookable ? "Ask before you book" : "Message the provider"}
+                  Or just send a message
                 </ButtonLink>
-              ) : (
-                <p className="rounded-xl bg-surface-muted p-3 text-xs text-muted">
-                  Provider contact details are loading.
-                </p>
               )}
             </div>
           </div>
         </aside>
       </div>
 
-      {byQuotation && (
+      {/* Mounted for every listing now. Asking a question is not the same act
+          as booking, so `bookingType` should not decide whether a customer
+          may enquire -- it decides how the work is bought. */}
+      {(
         <RequestQuoteDialog
           service={service}
           open={requestingQuote}

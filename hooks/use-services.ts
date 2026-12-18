@@ -476,6 +476,8 @@ export function useRequestQuotation() {
       preferredDate?: string | null;
       locationMode?: string | null;
       locationCity?: string | null;
+      budgetAmount?: number | null;
+      packageId?: string | null;
     }) => bookingsService.requestQuotation(serviceId, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookingKeys.myQuotes }),
   });
@@ -621,6 +623,15 @@ export function useConfirmWork() {
       queryClient.invalidateQueries({ queryKey: ["services", "bookings"] });
       queryClient.invalidateQueries({ queryKey: ["services", "hold"] });
     },
+  });
+}
+
+/** One booking. Used by the detail page the booking flow now lands on. */
+export function useBooking(bookingId: string | undefined) {
+  return useQuery({
+    queryKey: ["services", "booking", bookingId] as const,
+    queryFn: () => bookingFlowService.get(bookingId!),
+    enabled: Boolean(bookingId),
   });
 }
 

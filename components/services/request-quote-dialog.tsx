@@ -61,6 +61,8 @@ export function RequestQuoteDialog({
   const [locationMode, setLocationMode] = useState("");
   const [locationCity, setLocationCity] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
+  const [budget, setBudget] = useState("");
+  const [packageId, setPackageId] = useState("");
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -107,6 +109,11 @@ export function RequestQuoteDialog({
         preferredDate: preferredDate || null,
         locationMode: locationMode || null,
         locationCity: locationCity.trim() || null,
+        // Optional, and not a cap on the quote. A provider who knows the
+        // budget can propose the job that fits it rather than guessing high
+        // and losing the work.
+        budgetAmount: budget ? Number(budget) : null,
+        packageId: packageId || null,
       },
       {
         onSuccess: async (quotation) => {
@@ -132,6 +139,8 @@ export function RequestQuoteDialog({
           onClose();
           setBrief("");
           setPhotos([]);
+          setBudget("");
+          setPackageId("");
           toast.success(
             `Sent. ${service.title} will reply with a price — we'll keep it under ${quotation.reference} in your account.`,
           );
@@ -285,6 +294,49 @@ export function RequestQuoteDialog({
               </span>
             </label>
           )}
+
+          {service.packages.length > 0 && (
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium">
+                Which package were you looking at?{" "}
+                <span className="font-normal text-muted">(optional)</span>
+              </span>
+              <select
+                className={inputClass}
+                value={packageId}
+                onChange={(event) => setPackageId(event.target.value)}
+              >
+                <option value="">Not sure yet</option>
+                {service.packages.map((pkg) => (
+                  <option key={pkg.id} value={pkg.id}>
+                    {pkg.name}
+                  </option>
+                ))}
+              </select>
+              <span className="mt-1 block text-xs text-muted">
+                &ldquo;Like your Standard, but for two rooms&rdquo; is a perfectly good brief.
+              </span>
+            </label>
+          )}
+
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium">
+              Your budget <span className="font-normal text-muted">(optional)</span>
+            </span>
+            <input
+              className={inputClass}
+              inputMode="decimal"
+              value={budget}
+              onChange={(event) =>
+                setBudget(event.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"))
+              }
+              placeholder="GH₵"
+            />
+            <span className="mt-1 block text-xs text-muted">
+              Saying what you have often gets a better answer than not — they can shape the job
+              around it, or tell you early that it can&apos;t be done for that.
+            </span>
+          </label>
         </div>
 
         <div className="mt-6 flex flex-col gap-2.5">
