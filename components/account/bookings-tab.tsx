@@ -9,6 +9,8 @@ import { LeaveReviewDialog } from "@/components/services/leave-review-dialog";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { RaiseDisputeDialog } from "@/components/services/dispute-dialog";
+import { DisputePanel } from "@/components/services/dispute-panel";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryError } from "@/components/ui/query-error";
 import { formatDateTime, formatMoney } from "@/libs/format";
@@ -18,7 +20,6 @@ import {
   useBookingHold,
   useConfirmWork,
   useMyBookings,
-  useTransitionBooking,
   useVerifyBookingPayment,
 } from "@/hooks/use-services";
 import type { Booking } from "@/types/services";
@@ -113,11 +114,17 @@ function ReturnedFromPayment() {
  * Only fetched once the booking is far enough along to be holding money, so browsing a list of
  * old bookings does not fire a hold request per row.
  */
+/**
+ * Statuses far enough along to be holding money, and therefore the only ones
+ * that can carry a dispute. Shared so the escrow panel and the dispute panel
+ * cannot disagree about which rows are worth a request.
+ */
+const DISPUTABLE_STATUSES = ["confirmed", "in_progress", "completed", "disputed"];
+
 function EscrowPanel({ booking }: { booking: Booking }) {
-  const relevant = ["confirmed", "in_progress", "completed", "disputed"].includes(booking.status);
+  const relevant = DISPUTABLE_STATUSES.includes(booking.status);
   const { data: hold, isPending } = useBookingHold(booking.id, relevant);
   const confirm = useConfirmWork();
-  const dispute = useTransitionBooking();
   const [confirming, setConfirming] = useState(false);
   const [disputing, setDisputing] = useState(false);
 
@@ -191,26 +198,16 @@ function EscrowPanel({ booking }: { booking: Booking }) {
         }
       />
 
-      <ConfirmDialog
+      {/* Replaces a bare confirm dialog that moved the booking to `disputed`
+          and recorded nothing — leaving support to decide where real money
+          goes from a status, and the provider with no idea what they were
+          accused of. */}
+      <RaiseDisputeDialog
+        bookingId={booking.id}
+        bookingNumber={booking.bookingNumber}
+        amountHeld={hold.amountHeld}
         open={disputing}
-        onCancel={() => setDisputing(false)}
-        title="Raise a problem with this booking?"
-        description="The payment stays with ODOS and our team reviews it with you and the provider. Use this if the work wasn't done, or wasn't done properly."
-        confirmLabel="Raise a problem"
-        cancelLabel="Cancel"
-        pending={dispute.isPending}
-        onConfirm={() =>
-          dispute.mutate(
-            { id: booking.id, status: "disputed" },
-            {
-              onSuccess: () => {
-                toast.success("Raised. ODOS will be in touch.");
-                setDisputing(false);
-              },
-              onError: (e) => toast.error(e instanceof Error ? e.message : "We couldn't raise that."),
-            },
-          )
-        }
+        onClose={() => setDisputing(false)}
       />
     </div>
   );
@@ -256,6 +253,14 @@ function BookingRow({ booking }: { booking: Booking }) {
       )}
 
       <EscrowPanel booking={booking} />
+
+      {/* Only queried for statuses that can carry one — most bookings are
+          never disputed, and a 404 per row is three wasted requests. */}
+      <DisputePanel
+        bookingId={booking.id}
+        viewer="customer"
+        enabled={DISPUTABLE_STATUSES.includes(booking.status)}
+      />
 
       <div className="mt-3 flex flex-wrap gap-2">
         <ButtonLink href={`/services/${booking.serviceId}`} variant="ghost" size="sm">

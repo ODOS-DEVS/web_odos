@@ -8,6 +8,7 @@ import { cn } from "@/libs/cn";
 import { formatMoney } from "@/libs/format";
 import { formatDuration } from "@/libs/service-duration";
 import { useCounterQuotation } from "@/hooks/use-services";
+import { QuotationAttachments } from "./quotation-attachments";
 import type { Quotation, QuotationOffer } from "@/types/services";
 
 /** Prices are money, so decimals are allowed. */
@@ -88,7 +89,9 @@ function OfferRow({
  * its conclusion.
  *
  * Talking and offering are deliberately separate. People need to ask "does
- * that include the paint?" without it counting as a bid.
+ * that include the paint?" without it counting as a bid. Photographs sit
+ * alongside for the same reason: a picture of the room is part of the brief,
+ * not part of the price.
  */
 export function QuotationThread({
   quotation,
@@ -133,18 +136,32 @@ export function QuotationThread({
     );
   };
 
+  // Attachments are offered even before the first price, which is the point:
+  // a photograph of the job is what lets a provider quote at all.
+  const attachments = (
+    <QuotationAttachments
+      quotationId={quotation.id}
+      attachments={quotation.attachments ?? []}
+      viewer={viewer}
+      canAttach={!closed}
+    />
+  );
+
   if (offers.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-line p-5 text-center">
-        <MessageSquareQuote className="mx-auto size-7 text-muted" aria-hidden />
-        <p className="mt-2 text-sm font-medium">
-          {viewer === "customer" ? "Waiting for their price" : "Send them a price"}
-        </p>
-        <p className="mt-1 text-sm text-muted">
-          {viewer === "customer"
-            ? "You'll be able to accept it, or offer your own."
-            : "They can accept it, or come back with their own."}
-        </p>
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-dashed border-line p-5 text-center">
+          <MessageSquareQuote className="mx-auto size-7 text-muted" aria-hidden />
+          <p className="mt-2 text-sm font-medium">
+            {viewer === "customer" ? "Waiting for their price" : "Send them a price"}
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            {viewer === "customer"
+              ? "You'll be able to accept it, or offer your own."
+              : "They can accept it, or come back with their own."}
+          </p>
+        </div>
+        {attachments}
       </div>
     );
   }
@@ -194,6 +211,8 @@ export function QuotationThread({
           );
         })}
       </ul>
+
+      {attachments}
 
       {countering && !closed && (
         <form onSubmit={submit} className="rounded-2xl border border-line bg-surface-muted p-4">

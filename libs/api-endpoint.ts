@@ -137,6 +137,15 @@ export const SERVICE_ENDPOINTS = {
   /** Accepting turns the quote into a real booking and returns it. */
   quotation: (quotationId: string) => `/quotations/${enc(quotationId)}`,
   quotationOffers: (quotationId: string) => `/quotations/${enc(quotationId)}/offers`,
+  /** Photographs and documents on a quotation thread. Either side may post. */
+  /** The case around a disputed booking. Both parties use these. */
+  bookingDispute: (bookingId: string) => `/bookings/${enc(bookingId)}/dispute`,
+  bookingDisputeRespond: (bookingId: string) => `/bookings/${enc(bookingId)}/dispute/respond`,
+  bookingDisputeEvidence: (bookingId: string) => `/bookings/${enc(bookingId)}/dispute/evidence`,
+  bookingDisputeWithdraw: (bookingId: string) => `/bookings/${enc(bookingId)}/dispute/withdraw`,
+  quotationAttachments: (quotationId: string) => `/quotations/${enc(quotationId)}/attachments`,
+  quotationAttachment: (quotationId: string, attachmentId: string) =>
+    `/quotations/${enc(quotationId)}/attachments/${enc(attachmentId)}`,
   quotationAccept: (quotationId: string) => `/quotations/${enc(quotationId)}/accept`,
   quotationDecline: (quotationId: string) => `/quotations/${enc(quotationId)}/decline`,
   vendorServices: "/vendor/services",

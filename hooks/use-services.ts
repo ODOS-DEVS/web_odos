@@ -5,6 +5,7 @@ import {
   availabilityService,
   bookingFlowService,
   bookingsService,
+  disputesService,
   quotationThreadService,
   servicesService,
   teamService,
@@ -146,6 +147,39 @@ export function useCounterQuotation(quotationId: string) {
       quotationThreadService.counter(quotationId, input),
     onSuccess: (quotation) => {
       queryClient.setQueryData(["quotations", quotationId], quotation);
+      queryClient.invalidateQueries({ queryKey: ["quotations"] });
+      queryClient.invalidateQueries({ queryKey: ["vendor", "quotations"] });
+    },
+  });
+}
+
+/**
+ * Attaching photographs or documents to a quotation thread.
+ *
+ * Invalidates the lists as well as the thread, same reasoning as
+ * `useCounterQuotation`: a provider's inbox shows these threads too, and a
+ * file landing on one changes what both screens have to show.
+ */
+export function useAddQuotationAttachments(quotationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ files, caption }: { files: File[]; caption?: string | null }) =>
+      quotationThreadService.addAttachments(quotationId, files, caption),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["quotations", quotationId] });
+      queryClient.invalidateQueries({ queryKey: ["quotations"] });
+      queryClient.invalidateQueries({ queryKey: ["vendor", "quotations"] });
+    },
+  });
+}
+
+export function useRemoveQuotationAttachment(quotationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (attachmentId: string) =>
+      quotationThreadService.removeAttachment(quotationId, attachmentId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["quotations", quotationId] });
       queryClient.invalidateQueries({ queryKey: ["quotations"] });
       queryClient.invalidateQueries({ queryKey: ["vendor", "quotations"] });
     },
@@ -596,6 +630,81 @@ export function useBookingHold(bookingId: string | undefined, enabled = true) {
     queryFn: () => bookingFlowService.hold(bookingId!),
     enabled: enabled && Boolean(bookingId),
     retry: false,
+  });
+}
+
+/* ---------- Disputes ---------- */
+
+/**
+ * The dispute on a booking, if there is one.
+ *
+ * `retry: false` because a 404 is the normal answer for most bookings — the
+ * overwhelming majority are never disputed, and retrying that is three
+ * pointless requests per row.
+ *
+ * Only enabled for statuses that can carry one, so a list of old bookings
+ * does not fire a request each.
+ */
+export function useBookingDispute(bookingId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ["services", "dispute", bookingId] as const,
+    queryFn: () => disputesService.get(bookingId!),
+    enabled: enabled && Boolean(bookingId),
+    retry: false,
+  });
+}
+
+/**
+ * Raising a dispute.
+ *
+ * Invalidates the bookings list and the hold as well as the case: the booking
+ * moves to `disputed` and the escrow stops counting down, and both of those
+ * are rendered elsewhere on the same screen.
+ */
+export function useRaiseDispute(bookingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      reasonCode: string;
+      description: string;
+      desiredOutcome?: string | null;
+    }) => disputesService.raise(bookingId, input),
+    onSuccess: (dispute) => {
+      queryClient.setQueryData(["services", "dispute", bookingId], dispute);
+      queryClient.invalidateQueries({ queryKey: ["services", "bookings"] });
+      queryClient.invalidateQueries({ queryKey: ["services", "hold", bookingId] });
+      queryClient.invalidateQueries({ queryKey: ["vendor", "bookings"] });
+    },
+  });
+}
+
+export function useRespondToDispute(bookingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (statement: string) => disputesService.respond(bookingId, statement),
+    onSuccess: (dispute) =>
+      queryClient.setQueryData(["services", "dispute", bookingId], dispute),
+  });
+}
+
+export function useAddDisputeEvidence(bookingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ files, caption }: { files: File[]; caption?: string | null }) =>
+      disputesService.addEvidence(bookingId, files, caption),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["services", "dispute", bookingId] }),
+  });
+}
+
+export function useWithdrawDispute(bookingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => disputesService.withdraw(bookingId),
+    onSuccess: (dispute) => {
+      queryClient.setQueryData(["services", "dispute", bookingId], dispute);
+      queryClient.invalidateQueries({ queryKey: ["services", "bookings"] });
+    },
   });
 }
 

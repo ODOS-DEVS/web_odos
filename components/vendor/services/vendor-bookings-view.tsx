@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { CalendarClock, MapPin, MessageSquareQuote, Wrench } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DisputePanel } from "@/components/services/dispute-panel";
 import { EmptyState } from "@/components/ui/empty-state";
 import { inputClass } from "@/components/ui/field";
 import { cn } from "@/libs/cn";
@@ -48,6 +49,12 @@ const STATUS_TONE: Record<string, BadgeTone> = {
  * dropdown. Inactive members are left out — the API refuses them anyway, so
  * offering one would only produce an error.
  */
+/**
+ * Statuses that can carry a dispute. Matches the customer side, so one list
+ * of bookings does not query for a case the other would not.
+ */
+const DISPUTABLE_STATUSES = ["confirmed", "in_progress", "completed", "disputed"];
+
 function AssigneePicker({ booking, team }: { booking: Booking; team: TeamMember[] }) {
   const assign = useAssignBookingMember();
   const assignable = team.filter((member) => member.isActive);
@@ -123,6 +130,15 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
       <div className="mt-3">
         <AssigneePicker booking={booking} team={team} />
       </div>
+
+      {/* A provider accused of bad work needs to see the accusation and
+          answer it. Without this their payment is frozen by a complaint they
+          never read, and support decides it on one side's account. */}
+      <DisputePanel
+        bookingId={booking.id}
+        viewer="provider"
+        enabled={DISPUTABLE_STATUSES.includes(booking.status)}
+      />
 
       {actions.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">

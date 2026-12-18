@@ -1,13 +1,15 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { useState } from "react";
+import { type ChangeEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { ImagePlus, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/field";
 import { useScrollLockedEscape } from "@/hooks/use-scroll-locked-escape";
 import { useRequestQuotation } from "@/hooks/use-services";
+import { quotationThreadService } from "@/services/services.service";
 import { useSession } from "@/hooks/use-auth";
 import { cn } from "@/libs/cn";
 import { LOCATION_MODES } from "@/libs/service-bookings";
@@ -16,6 +18,11 @@ import type { ServiceDetail } from "@/types/services";
 
 /** The API rejects a brief under ten characters, so the form says so up front. */
 const MIN_BRIEF = 10;
+
+/** Matches `MAX_QUOTATION_ATTACHMENTS` on the API. */
+const MAX_PHOTOS = 12;
+
+const ACCEPT = "image/jpeg,image/png,image/webp,image/heic,application/pdf";
 
 /**
  * Asking a provider what a job would cost.
@@ -30,6 +37,11 @@ const MIN_BRIEF = 10;
  * Only the brief is required. Date and place are genuinely optional on the
  * API, and a provider can quote without them — asking for more than is needed
  * is how an enquiry form stops being filled in.
+ *
+ * Photographs are optional too, and are the single thing most likely to get an
+ * accurate price back: "paint my living room" and a picture of the living room
+ * are different requests. They upload after the quotation exists, because the
+ * API hangs files off a thread rather than accepting them alongside the brief.
  */
 export function RequestQuoteDialog({
   service,
@@ -48,6 +60,9 @@ export function RequestQuoteDialog({
   const [preferredDate, setPreferredDate] = useState("");
   const [locationMode, setLocationMode] = useState("");
   const [locationCity, setLocationCity] = useState("");
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   useScrollLockedEscape(open, onClose);
 
@@ -58,7 +73,27 @@ export function RequestQuoteDialog({
   );
 
   const trimmed = brief.trim();
-  const canSubmit = !request.isPending && trimmed.length >= MIN_BRIEF;
+  const busy = request.isPending || uploading;
+  const canSubmit = !busy && trimmed.length >= MIN_BRIEF;
+
+  const pickPhotos = (event: ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (picked.length === 0) return;
+
+    setPhotos((current) => {
+      const room = MAX_PHOTOS - current.length;
+      if (room <= 0) {
+        toast.error(`You can attach ${MAX_PHOTOS} files.`);
+        return current;
+      }
+      if (picked.length > room) toast.info(`Only ${room} more will fit.`);
+      return [...current, ...picked.slice(0, room)];
+    });
+  };
+
+  const dropPhoto = (index: number) =>
+    setPhotos((current) => current.filter((_, i) => i !== index));
 
   const submit = () => {
     if (!session) {
@@ -74,9 +109,29 @@ export function RequestQuoteDialog({
         locationCity: locationCity.trim() || null,
       },
       {
-        onSuccess: (quotation) => {
+        onSuccess: async (quotation) => {
+          // The enquiry is already safely sent. A failed upload must not read
+          // as a failed request, so it is reported as the lesser problem it is
+          // and the customer is still taken to the thread, where they can try
+          // again.
+          if (photos.length > 0) {
+            setUploading(true);
+            try {
+              await quotationThreadService.addAttachments(quotation.id, photos);
+            } catch (error) {
+              toast.error(
+                error instanceof ApiError
+                  ? `Request sent, but the photos didn't attach: ${error.message}`
+                  : "Request sent, but the photos didn't attach. You can add them from the thread.",
+              );
+            } finally {
+              setUploading(false);
+            }
+          }
+
           onClose();
           setBrief("");
+          setPhotos([]);
           toast.success(
             `Sent. ${service.title} will reply with a price — we'll keep it under ${quotation.reference} in your account.`,
           );
@@ -130,6 +185,54 @@ export function RequestQuoteDialog({
                 : `${trimmed.length} characters.`}
             </span>
           </label>
+
+          <div className="block">
+            <span className="mb-1.5 block text-sm font-medium">
+              Photos of the job <span className="font-normal text-muted">(optional)</span>
+            </span>
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              accept={ACCEPT}
+              className="sr-only"
+              onChange={pickPhotos}
+              aria-label="Add photos of the job"
+            />
+            {photos.length > 0 && (
+              <ul className="mb-2 flex flex-wrap gap-2">
+                {photos.map((photo, index) => (
+                  <li
+                    key={`${photo.name}-${index}`}
+                    className="flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface-muted py-1 pl-3 pr-1.5 text-xs"
+                  >
+                    <span className="truncate">{photo.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => dropPhoto(index)}
+                      aria-label={`Remove ${photo.name}`}
+                      className="grid size-5 shrink-0 place-items-center rounded-full hover:bg-foreground/10"
+                    >
+                      <X className="size-3" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => fileInput.current?.click()}
+              disabled={busy || photos.length >= MAX_PHOTOS}
+            >
+              <ImagePlus className="size-4" aria-hidden />
+              {photos.length > 0 ? "Add more" : "Add photos"}
+            </Button>
+            <span className="mt-1 block text-xs text-muted">
+              A photo gets you a far more accurate price than a description does.
+            </span>
+          </div>
 
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium">
@@ -186,7 +289,18 @@ export function RequestQuoteDialog({
 
         <div className="mt-6 flex flex-col gap-2.5">
           <Button type="button" size="lg" className="w-full" onClick={submit} disabled={!canSubmit}>
-            {request.isPending ? "Sending…" : session ? "Send my request" : "Log in to send"}
+            {uploading ? (
+              <>
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+                Attaching photos…
+              </>
+            ) : request.isPending ? (
+              "Sending…"
+            ) : session ? (
+              "Send my request"
+            ) : (
+              "Log in to send"
+            )}
           </Button>
           <Button
             type="button"
@@ -194,7 +308,7 @@ export function RequestQuoteDialog({
             size="lg"
             className="w-full"
             onClick={onClose}
-            disabled={request.isPending}
+            disabled={busy}
           >
             Cancel
           </Button>

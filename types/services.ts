@@ -266,6 +266,80 @@ export type QuotationOffer = {
   createdAt: string;
 };
 
+/* ---------- Disputes ---------- */
+
+/** Why a booking is being disputed. Mirrors `DISPUTE_REASONS` on the API. */
+export const DISPUTE_REASONS = [
+  { value: "work_not_done", label: "The work was never done" },
+  { value: "work_incomplete", label: "It was started but not finished" },
+  { value: "work_unsatisfactory", label: "It was done badly" },
+  { value: "not_as_described", label: "It wasn't the service I was sold" },
+  { value: "provider_no_show", label: "They never turned up" },
+  { value: "scope_disagreement", label: "We disagree about what was agreed" },
+  { value: "overcharged", label: "I was charged more than agreed" },
+  { value: "other", label: "Something else" },
+] as const;
+
+/** What the customer wants done about it. Mirrors `DISPUTE_OUTCOMES_SOUGHT`. */
+export const DISPUTE_OUTCOMES = [
+  { value: "full_refund", label: "A full refund" },
+  { value: "partial_refund", label: "A partial refund" },
+  { value: "work_completed", label: "The job finished" },
+  { value: "redo", label: "The work done again" },
+  { value: "other", label: "Something else" },
+] as const;
+
+/** A file either side filed to support their account of the work. */
+export type DisputeEvidence = {
+  id: string;
+  actorRole: "customer" | "provider" | "admin";
+  fileUrl: string;
+  fileKind: "image" | "file";
+  fileName: string | null;
+  caption: string | null;
+  createdAt: string;
+};
+
+/**
+ * A dispute as either party reads it.
+ *
+ * Both sides see the same record, including the resolution and its reasoning.
+ * Showing a provider an accusation without its evidence, or a customer an
+ * outcome without the reason, is how a settled case still feels arbitrary.
+ */
+export type BookingDispute = {
+  id: string;
+  reference: string;
+  bookingId: string;
+  raisedByRole: "customer" | "provider";
+  reasonCode: string;
+  description: string;
+  desiredOutcome: string | null;
+  /** The other side's account. Null until they answer. */
+  respondentStatement: string | null;
+  respondentRespondedAt: string | null;
+  status: "open" | "resolved" | "withdrawn";
+  /** `completed` released to the provider; `cancelled` returned it. */
+  resolution: "completed" | "cancelled" | null;
+  resolutionNote: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+  evidence: DisputeEvidence[];
+};
+
+/** A photograph or document on a quotation thread. */
+export type QuotationAttachment = {
+  id: string;
+  /** Which side sent it. Set by the server, never by the sender. */
+  actorRole: "customer" | "provider";
+  fileUrl: string;
+  /** `image` renders inline; `file` becomes a download link. */
+  fileKind: "image" | "file";
+  fileName: string | null;
+  caption: string | null;
+  createdAt: string;
+};
+
 export type Quotation = {
   id: string;
   reference: string;
@@ -285,6 +359,13 @@ export type Quotation = {
   createdAt: string;
   /** The whole thread, oldest first. Superseded offers included. */
   offers: QuotationOffer[];
+  /**
+   * Photographs and documents from either side, oldest first.
+   *
+   * Usually pictures of the job the price is being argued over — a brief is
+   * words about work, and a provider pricing words is guessing.
+   */
+  attachments: QuotationAttachment[];
   /**
    * Whether *you* may accept what is on the table. Computed by the server
    * per reader — nobody accepts their own offer — so the client never has to
@@ -398,7 +479,7 @@ export type VendorServiceStatus = "draft" | "pending_review" | "paused" | "archi
 export type ProviderServicesState = {
   hasStore: boolean;
   servicesEnabled: boolean;
-  verification: "unverified" | "pending" | "verified";
+  verification: "unverified" | "pending" | "changes_requested" | "verified";
   /**
    * Whether an application was actually submitted.
    *
@@ -412,6 +493,32 @@ export type ProviderServicesState = {
   canSubmitListings: boolean;
   /** Why an application was turned down, so a refusal is actionable. */
   rejectionReason: string | null;
+  /**
+   * What a reviewer still needs before they can decide.
+   *
+   * Deliberately separate from `rejectionReason`. A refusal says the
+   * application failed; this says it is still open and names what is missing.
+   * One field holding both would make "send a clearer certificate" arrive as
+   * "no".
+   */
+  changesRequested: string | null;
+  /** When a reviewer last decided anything. */
+  reviewedAt: string | null;
+  /**
+   * The answers already on file.
+   *
+   * Carried so a vendor asked for one more thing corrects an answer rather
+   * than retyping all of them — which is what the application form did,
+   * despite claiming otherwise, until these were sent.
+   */
+  headline: string | null;
+  bio: string | null;
+  yearsExperience: number | null;
+  categoryIds: string[];
+  serviceAreas: string[];
+  locationModes: string[];
+  credentials: string[];
+  portfolioUrls: string[];
 };
 
 /** What a vendor answers to be listed as a service provider. */

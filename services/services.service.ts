@@ -4,23 +4,26 @@ import type {
   AvailabilityException,
   AvailabilityRule,
   Booking,
+  BookingDispute,
   BookingDraft,
   BookingHold,
   BookingQuote,
   BookingSlot,
+  DisputeEvidence,
   ProviderApplicationInput,
-  ServiceAddonInput,
-  ServiceImage,
-  ServicePackageInput,
   ProviderServicesState,
   PublicTeamMember,
   Quotation,
+  QuotationAttachment,
   QuotationOffer,
   ServiceAddon,
+  ServiceAddonInput,
   ServiceCategory,
   ServiceDetail,
+  ServiceImage,
   ServiceInput,
   ServicePackage,
+  ServicePackageInput,
   ServiceSummary,
   TeamMember,
   TeamMemberInput,
@@ -241,6 +244,16 @@ type ProviderStateRead = {
   applied_at?: string | null;
   can_submit_listings?: boolean;
   rejection_reason?: string | null;
+  changes_requested?: string | null;
+  reviewed_at?: string | null;
+  headline?: string | null;
+  bio?: string | null;
+  years_experience?: number | null;
+  category_ids?: string[] | null;
+  service_areas?: string[] | null;
+  location_modes?: string[] | null;
+  credentials?: string[] | null;
+  portfolio_urls?: string[] | null;
 };
 
 /**
@@ -260,6 +273,16 @@ function toProviderState(row: ProviderStateRead): ProviderServicesState {
     appliedAt: row.applied_at ?? null,
     canSubmitListings: row.can_submit_listings ?? false,
     rejectionReason: row.rejection_reason ?? null,
+    changesRequested: row.changes_requested ?? null,
+    reviewedAt: row.reviewed_at ?? null,
+    headline: row.headline ?? null,
+    bio: row.bio ?? null,
+    yearsExperience: row.years_experience ?? null,
+    categoryIds: row.category_ids ?? [],
+    serviceAreas: row.service_areas ?? [],
+    locationModes: row.location_modes ?? [],
+    credentials: row.credentials ?? [],
+    portfolioUrls: row.portfolio_urls ?? [],
   };
 }
 
@@ -561,8 +584,19 @@ type QuotationOfferRead = {
   created_at: string;
 };
 
+type QuotationAttachmentRead = {
+  id: string;
+  actor_role: string;
+  file_url: string;
+  file_kind: string;
+  file_name?: string | null;
+  caption?: string | null;
+  created_at: string;
+};
+
 type QuotationRead = {
   offers?: QuotationOfferRead[];
+  attachments?: QuotationAttachmentRead[];
   can_accept?: boolean;
   id: string;
   reference: string;
@@ -683,9 +717,22 @@ const toQuotation = (q: QuotationRead): Quotation => ({
       createdAt: o.created_at,
     }),
   ),
+  attachments: (q.attachments ?? []).map(toQuotationAttachment),
   // Defaults closed. A cached bundle talking to an older API should hide the
   // accept button, not offer one the server will refuse.
   canAccept: q.can_accept ?? false,
+});
+
+const toQuotationAttachment = (a: QuotationAttachmentRead): QuotationAttachment => ({
+  id: a.id,
+  actorRole: a.actor_role as QuotationAttachment["actorRole"],
+  fileUrl: a.file_url,
+  // Anything the server does not call an image is offered as a download
+  // rather than rendered into a broken <img>.
+  fileKind: a.file_kind === "image" ? "image" : "file",
+  fileName: a.file_name ?? null,
+  caption: a.caption ?? null,
+  createdAt: a.created_at,
 });
 
 export const quotationThreadService = {
@@ -705,6 +752,35 @@ export const quotationThreadService = {
    * quotation, so there is no field here that could claim to be the other
    * party.
    */
+  /**
+   * Attach photographs or documents to the thread.
+   *
+   * One call for both sides, like `counter`: the server reads which side you
+   * are from the quotation, so nothing here can claim to be the other party.
+   */
+  async addAttachments(
+    quotationId: string,
+    files: File[],
+    caption?: string | null,
+  ): Promise<QuotationAttachment[]> {
+    const form = new FormData();
+    for (const file of files) form.append("files", file);
+    if (caption?.trim()) form.append("caption", caption.trim());
+    const rows = await apiFetch<QuotationAttachmentRead[]>(
+      SERVICE_ENDPOINTS.quotationAttachments(quotationId),
+      { method: "POST", body: form, revalidate: false },
+    );
+    return rows.map(toQuotationAttachment);
+  },
+
+  /** Remove a file you attached, while the thread is still open. */
+  async removeAttachment(quotationId: string, attachmentId: string): Promise<void> {
+    await apiFetch<void>(SERVICE_ENDPOINTS.quotationAttachment(quotationId, attachmentId), {
+      method: "DELETE",
+      revalidate: false,
+    });
+  },
+
   async counter(
     quotationId: string,
     input: { amount: number; message?: string | null; estimatedDurationMinutes?: number | null },
@@ -718,6 +794,133 @@ export const quotationThreadService = {
           message: input.message ?? null,
           estimated_duration_minutes: input.estimatedDurationMinutes ?? null,
         },
+      }),
+    );
+  },
+};
+
+type DisputeEvidenceRead = {
+  id: string;
+  actor_role: string;
+  file_url: string;
+  file_kind: string;
+  file_name?: string | null;
+  caption?: string | null;
+  created_at: string;
+};
+
+type DisputeRead = {
+  id: string;
+  reference: string;
+  booking_id: string;
+  raised_by_role: string;
+  reason_code: string;
+  description: string;
+  desired_outcome?: string | null;
+  respondent_statement?: string | null;
+  respondent_responded_at?: string | null;
+  status: string;
+  resolution?: string | null;
+  resolution_note?: string | null;
+  resolved_at?: string | null;
+  created_at: string;
+  evidence?: DisputeEvidenceRead[];
+};
+
+const toDisputeEvidence = (e: DisputeEvidenceRead): DisputeEvidence => ({
+  id: e.id,
+  actorRole: e.actor_role as DisputeEvidence["actorRole"],
+  fileUrl: e.file_url,
+  fileKind: e.file_kind === "image" ? "image" : "file",
+  fileName: e.file_name ?? null,
+  caption: e.caption ?? null,
+  createdAt: e.created_at,
+});
+
+const toDispute = (d: DisputeRead): BookingDispute => ({
+  id: d.id,
+  reference: d.reference,
+  bookingId: d.booking_id,
+  raisedByRole: d.raised_by_role as BookingDispute["raisedByRole"],
+  reasonCode: d.reason_code,
+  description: d.description,
+  desiredOutcome: d.desired_outcome ?? null,
+  respondentStatement: d.respondent_statement ?? null,
+  respondentRespondedAt: d.respondent_responded_at ?? null,
+  status: d.status as BookingDispute["status"],
+  resolution: (d.resolution ?? null) as BookingDispute["resolution"],
+  resolutionNote: d.resolution_note ?? null,
+  resolvedAt: d.resolved_at ?? null,
+  createdAt: d.created_at,
+  evidence: (d.evidence ?? []).map(toDisputeEvidence),
+});
+
+/**
+ * The case around a disputed booking.
+ *
+ * Raising one moves the booking to `disputed`, which stops the escrow sweeper
+ * paying the provider while it is open. The money is not touched here — an
+ * administrator settles it either way through the admin path.
+ */
+export const disputesService = {
+  /** The dispute on a booking, open or settled. 404 when there is none. */
+  async get(bookingId: string): Promise<BookingDispute> {
+    return toDispute(
+      await apiFetch<DisputeRead>(SERVICE_ENDPOINTS.bookingDispute(bookingId), {
+        revalidate: false,
+      }),
+    );
+  },
+
+  async raise(
+    bookingId: string,
+    input: { reasonCode: string; description: string; desiredOutcome?: string | null },
+  ): Promise<BookingDispute> {
+    return toDispute(
+      await apiFetch<DisputeRead>(SERVICE_ENDPOINTS.bookingDispute(bookingId), {
+        method: "POST",
+        revalidate: false,
+        body: {
+          reason_code: input.reasonCode,
+          description: input.description,
+          desired_outcome: input.desiredOutcome ?? null,
+        },
+      }),
+    );
+  },
+
+  /** The other side's account of the same work. */
+  async respond(bookingId: string, statement: string): Promise<BookingDispute> {
+    return toDispute(
+      await apiFetch<DisputeRead>(SERVICE_ENDPOINTS.bookingDisputeRespond(bookingId), {
+        method: "POST",
+        revalidate: false,
+        body: { statement },
+      }),
+    );
+  },
+
+  async addEvidence(
+    bookingId: string,
+    files: File[],
+    caption?: string | null,
+  ): Promise<DisputeEvidence[]> {
+    const form = new FormData();
+    for (const file of files) form.append("files", file);
+    if (caption?.trim()) form.append("caption", caption.trim());
+    const rows = await apiFetch<DisputeEvidenceRead[]>(
+      SERVICE_ENDPOINTS.bookingDisputeEvidence(bookingId),
+      { method: "POST", body: form, revalidate: false },
+    );
+    return rows.map(toDisputeEvidence);
+  },
+
+  /** Drop a dispute you raised. An administrator still closes the booking. */
+  async withdraw(bookingId: string): Promise<BookingDispute> {
+    return toDispute(
+      await apiFetch<DisputeRead>(SERVICE_ENDPOINTS.bookingDisputeWithdraw(bookingId), {
+        method: "POST",
+        revalidate: false,
       }),
     );
   },
