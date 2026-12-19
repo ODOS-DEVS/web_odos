@@ -54,10 +54,18 @@ export function ChatConversation({
   threadId,
   about,
   isOpening = false,
+  peerIsStore = true,
   onBack,
   className,
 }: {
   peer: ChatPeer;
+  /**
+   * Whether the other party is a shop.
+   *
+   * False in Seller Center, where the counterpart is a customer — and a
+   * customer has no advertised response time.
+   */
+  peerIsStore?: boolean;
   threadId: string | undefined;
   /** What this conversation is about, shown above the messages. */
   about?: ChatSubject | null;
@@ -115,7 +123,12 @@ export function ChatConversation({
         <Media src={peer.logoUrl} name={peerName} sizes="40px" className="size-10 shrink-0 rounded-full" />
         <div className="min-w-0">
           <p className="truncate font-semibold">{peerName}</p>
-          <p className="text-xs text-muted">Usually replies within a few hours</p>
+          {/* A promise about how fast a *shop* answers. Shown to the vendor it
+              described the customer instead, telling a provider that the
+              person waiting on them usually replies within a few hours. */}
+          {peerIsStore && (
+            <p className="text-xs text-muted">Usually replies within a few hours</p>
+          )}
         </div>
       </div>
 

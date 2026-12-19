@@ -122,6 +122,7 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
           </p>
           <p className="mt-0.5 truncate text-xs text-muted">
             {booking.customerName ?? "Customer"} · {booking.bookingNumber}
+            {booking.quotationReference ? ` · from ${booking.quotationReference}` : ""}
           </p>
           <p className="mt-0.5 text-xs text-muted">
             {booking.scheduledStartAt ? (
@@ -179,7 +180,18 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
         enabled={DISPUTABLE_STATUSES.includes(booking.status)}
       />
 
-      {actions.length > 0 && (
+      {/* A booking the vendor made on their own service. The actor resolution
+          matches the customer first, so their own Accept comes back as a
+          permission error; new ones are refused outright. */}
+      {booking.isSelfBooking && (
+        <p className="mt-3 rounded-xl bg-surface-muted p-3 text-xs text-muted">
+          You can&apos;t accept your own booking — this one was made from the
+          account that owns the service. Book from a different account to test
+          the flow.
+        </p>
+      )}
+
+      {!booking.isSelfBooking && actions.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
           {actions.map((next) => (
             <Button

@@ -574,6 +574,7 @@ type BookingRead = {
   payment_timing?: string;
   customer_name?: string | null;
   quotation_reference?: string | null;
+  is_self_booking?: boolean;
   assigned_member?: {
     id: string;
     full_name: string;
@@ -708,6 +709,7 @@ const toBooking = (b: BookingRead): Booking => ({
   paymentTiming: b.payment_timing ?? "upfront",
   customerName: b.customer_name ?? null,
   quotationReference: b.quotation_reference ?? null,
+  isSelfBooking: b.is_self_booking ?? false,
 });
 
 const toQuotation = (q: QuotationRead): Quotation => ({

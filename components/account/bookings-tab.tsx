@@ -264,6 +264,8 @@ function BookingRow({ booking }: { booking: Booking }) {
           <p className="mt-0.5 text-xs text-muted">
             {booking.bookingNumber}
             {booking.packageTitle ? ` · ${booking.packageTitle}` : ""}
+            {/* Where it came from, as the booking page already shows. */}
+            {booking.quotationReference ? ` · from ${booking.quotationReference}` : ""}
           </p>
           <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
             <CalendarClock className="size-3.5 shrink-0" aria-hidden />

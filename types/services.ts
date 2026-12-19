@@ -265,6 +265,8 @@ export type Booking = {
   customerName: string | null;
   /** The enquiry this came from, when it was quoted rather than booked. */
   quotationReference: string | null;
+  /** Customer and provider are the same person; nothing can act on it. */
+  isSelfBooking: boolean;
   /** Who the provider assigned. Null is normal, and the only state a one-person trade has. */
   assignedMember: PublicTeamMember | null;
 };

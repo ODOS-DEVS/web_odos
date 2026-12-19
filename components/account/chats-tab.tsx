@@ -112,7 +112,7 @@ export function ChatsTab({ scope = "customer" }: { scope?: ChatScope } = {}) {
       {/* Narrow screens: the list, or the open thread full-width with a back button. */}
       <div className="lg:hidden">
         {activeThread ? (
-          <ChatConversation peer={peerOf(activeThread)} threadId={activeThread.id} about={activeThread.about} onBack={() => setActiveId(null)} />
+          <ChatConversation peer={peerOf(activeThread)} peerIsStore={scope !== "vendor"} threadId={activeThread.id} about={activeThread.about} onBack={() => setActiveId(null)} />
         ) : isPending ? (
           <div className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((i) => (
@@ -166,7 +166,7 @@ export function ChatsTab({ scope = "customer" }: { scope?: ChatScope } = {}) {
 
         <div className="flex-1">
           {activeThread ? (
-            <ChatConversation peer={peerOf(activeThread)} threadId={activeThread.id} about={activeThread.about} className="h-full rounded-none border-0" />
+            <ChatConversation peer={peerOf(activeThread)} peerIsStore={scope !== "vendor"} threadId={activeThread.id} about={activeThread.about} className="h-full rounded-none border-0" />
           ) : (
             <div className="grid h-full place-items-center p-6 text-center">
               <div>
