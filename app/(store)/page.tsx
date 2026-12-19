@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { HydrationBoundary } from "@tanstack/react-query";
 import { HomeSections } from "@/components/home/home-sections";
-import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
+import type { Category } from "@/types/catalog";
+import { dehydrated, fetchQueryOrFallback, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
 import { organizationJsonLd, webSiteJsonLd } from "@/libs/structured-data";
 import { catalogQueries, feedQueries } from "@/services/queries";
 import { HOME_PRODUCT_QUERY } from "@/libs/catalog";
@@ -31,7 +32,14 @@ export default async function HomePage() {
    * document is a few kilobytes against nine fewer round trips. When the
    * backend ships `product_count` this loop finds nothing to do and stops.
    */
-  const categories = await queryClient.fetchQuery(catalogQueries.categories());
+  // Degrades rather than throwing: this is an optimisation (it decides which
+  // stock probes to prefetch), and letting it abort the prerender made the
+  // whole site undeployable whenever the API blinked.
+  const categories = await fetchQueryOrFallback(
+    queryClient,
+    catalogQueries.categories(),
+    [] as Category[],
+  );
   const stockProbes = categories
     .filter((category) => category.productCount === null)
     .map((category) => catalogQueries.products({ category: category.slug, limit: 1 }));
