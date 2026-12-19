@@ -16,11 +16,12 @@ import { useSession } from "./use-auth";
 import type {
   AvailabilityException,
   AvailabilityRule,
+  Booking,
   BookingDraft,
   ProviderApplicationInput,
   ServiceAddonInput,
-  ServicePackageInput,
   ServiceInput,
+  ServicePackageInput,
   TeamMemberInput,
   VendorServiceStatus,
 } from "@/types/services";
@@ -553,8 +554,19 @@ export function useTransitionBooking() {
   return useMutation({
     mutationFn: ({ id, status, note }: { id: string; status: string; note?: string | null }) =>
       bookingsService.transition(id, status, note),
-    onSuccess: () => {
+    onSuccess: (updated) => {
+      // Write the row the server just returned, so the list changes on the
+      // click rather than when a refetch lands. Accepting a booking used to
+      // leave the vendor looking at the old status until they reloaded.
+      const patch = (rows: Booking[] | undefined) =>
+        rows?.map((row) => (row.id === updated.id ? updated : row));
+      queryClient.setQueryData<Booking[]>(bookingKeys.provider, patch);
+      queryClient.setQueryData<Booking[]>(bookingKeys.mine, patch);
+      queryClient.setQueryData(["services", "booking", updated.id], updated);
+
+      // Then confirm against the server, and move anything derived from it.
       queryClient.invalidateQueries({ queryKey: ["services", "bookings"] });
+      queryClient.invalidateQueries({ queryKey: ["services", "booking", updated.id] });
       queryClient.invalidateQueries({ queryKey: ["vendor", "wallet"] });
     },
   });

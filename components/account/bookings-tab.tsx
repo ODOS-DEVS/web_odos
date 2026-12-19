@@ -37,14 +37,27 @@ const TONE: Record<string, BadgeTone> = {
   disputed: "danger",
 };
 
-/** "in 31 hours", so the grace window reads as a deadline rather than a timestamp. */
-function untilLabel(iso: string) {
+/**
+ * "47 hours" — how long is left, with no preposition on the front.
+ *
+ * `untilLabel` baked "in " into the string, so a caller that wanted a
+ * different one got "pay by in 47 hours". The preposition belongs to the
+ * sentence, not to the duration.
+ */
+function remainingLabel(iso: string): string | null {
   const ms = Date.parse(iso) - Date.now();
-  if (!Number.isFinite(ms) || ms <= 0) return "any moment now";
+  if (!Number.isFinite(ms) || ms <= 0) return null;
   const hours = Math.floor(ms / 3_600_000);
-  if (hours < 1) return `in ${Math.max(1, Math.floor(ms / 60_000))} minutes`;
-  if (hours < 48) return `in ${hours} hour${hours === 1 ? "" : "s"}`;
-  return `in ${Math.floor(hours / 24)} days`;
+  if (hours < 1) return `${Math.max(1, Math.floor(ms / 60_000))} minutes`;
+  if (hours < 48) return `${hours} hour${hours === 1 ? "" : "s"}`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"}`;
+}
+
+/** "in 31 hours", so a grace window reads as a deadline rather than a timestamp. */
+function untilLabel(iso: string) {
+  const left = remainingLabel(iso);
+  return left ? `in ${left}` : "any moment now";
 }
 
 /**
@@ -288,7 +301,10 @@ function BookingRow({ booking }: { booking: Booking }) {
           <p className="flex items-center gap-2 text-xs text-warning">
             <Clock className="size-3.5 shrink-0" aria-hidden />
             {booking.serviceTitle ?? "The provider"} accepted
-            {booking.paymentDeadlineAt ? ` — pay by ${untilLabel(booking.paymentDeadlineAt)}` : ""}.
+            {remainingLabel(booking.paymentDeadlineAt ?? "")
+              ? ` — pay within ${remainingLabel(booking.paymentDeadlineAt!)}`
+              : ""}
+            .
           </p>
           <ButtonLink href={`/account/bookings/${booking.id}`} size="sm" className="mt-2">
             <Lock className="size-4" aria-hidden />
@@ -301,7 +317,10 @@ function BookingRow({ booking }: { booking: Booking }) {
         <p className="mt-3 flex items-center gap-2 rounded-xl bg-warning-soft p-3 text-xs text-warning">
           <Clock className="size-3.5 shrink-0" aria-hidden />
           Payment not completed yet
-          {booking.paymentDeadlineAt ? ` — due ${untilLabel(booking.paymentDeadlineAt)}` : ""}.
+          {remainingLabel(booking.paymentDeadlineAt ?? "")
+            ? ` — due within ${remainingLabel(booking.paymentDeadlineAt!)}`
+            : ""}
+          .
         </p>
       )}
 

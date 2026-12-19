@@ -54,6 +54,7 @@ type SummaryRead = {
   pricing_model: string;
   booking_type: string;
   base_price: number;
+  from_price?: number | null;
   currency: string;
   duration_minutes?: number | null;
   location_modes?: string[] | null;
@@ -159,6 +160,7 @@ const toSummary = (s: SummaryRead): ServiceSummary => ({
   pricingModel: s.pricing_model,
   bookingType: s.booking_type,
   basePrice: s.base_price,
+  fromPrice: s.from_price ?? null,
   currency: s.currency,
   durationMinutes: s.duration_minutes ?? null,
   locationModes: s.location_modes ?? [],
@@ -571,6 +573,7 @@ type BookingRead = {
   service_title?: string | null;
   payment_timing?: string;
   customer_name?: string | null;
+  quotation_reference?: string | null;
   assigned_member?: {
     id: string;
     full_name: string;
@@ -704,6 +707,7 @@ const toBooking = (b: BookingRead): Booking => ({
   serviceTitle: b.service_title ?? null,
   paymentTiming: b.payment_timing ?? "upfront",
   customerName: b.customer_name ?? null,
+  quotationReference: b.quotation_reference ?? null,
 });
 
 const toQuotation = (q: QuotationRead): Quotation => ({
@@ -974,11 +978,24 @@ export const bookingsService = {
    * back 422 "Field required" and the booking loop could not be completed at
    * all. The mobile client had the name right; only the website was wrong.
    */
-  transition: (bookingId: string, status: string, note?: string | null) =>
-    apiFetch<unknown>(SERVICE_ENDPOINTS.bookingTransition(bookingId), {
-      method: "POST",
-      body: { to_status: status, note: note ?? null },
-    }),
+  /**
+   * Moves a booking and returns it in its new state.
+   *
+   * The endpoint has always answered with the updated `BookingRead` and this
+   * discarded it, so a vendor accepting a booking saw nothing change until
+   * they reloaded — the row could only update once an invalidation round
+   * trip came back. Returning it lets the caller write the new row straight
+   * into the cache.
+   */
+  async transition(bookingId: string, status: string, note?: string | null): Promise<Booking> {
+    return toBooking(
+      await apiFetch<BookingRead>(SERVICE_ENDPOINTS.bookingTransition(bookingId), {
+        method: "POST",
+        revalidate: false,
+        body: { to_status: status, note: note ?? null },
+      }),
+    );
+  },
 
   async quotationsForProvider(): Promise<Quotation[]> {
     const rows = await apiFetch<QuotationRead[]>(SERVICE_ENDPOINTS.vendorQuotations, { revalidate: false });

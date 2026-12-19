@@ -7,7 +7,7 @@ import {
   type ProductListParams,
   type StoreListParams,
 } from "./catalog.service";
-import { chatService } from "./chat.service";
+import { chatService, type ChatScope } from "./chat.service";
 import { deliveryService, type DeliveryQuoteInput } from "./delivery.service";
 import { feedService } from "./feed.service";
 import { homepageService } from "./homepage.service";
@@ -84,7 +84,10 @@ export const queryKeys = {
   loyalty: ["loyalty", "account"] as const,
   loyaltyHistory: ["loyalty", "history"] as const,
   wishlist: ["wishlist"] as const,
-  chatThreads: ["chat", "threads"] as const,
+  // Keyed by scope: a vendor's shopper inbox and their Seller Center inbox
+  // are different lists, and sharing one key meant whichever loaded first
+  // answered for both.
+  chatThreads: (scope: string) => ["chat", "threads", scope] as const,
   chatSupportThread: ["chat", "thread", "support"] as const,
   chatStoreThread: (storeId: string) => ["chat", "store-thread", storeId] as const,
   chatMessages: (threadId: string) => ["chat", "messages", threadId] as const,
@@ -289,10 +292,10 @@ export const accountQueries = {
 };
 
 export const chatQueries = {
-  threads: () =>
+  threads: (scope: ChatScope = "customer") =>
     queryOptions({
-      queryKey: queryKeys.chatThreads,
-      queryFn: () => chatService.threads(),
+      queryKey: queryKeys.chatThreads(scope),
+      queryFn: () => chatService.threads(scope),
       staleTime: 15_000,
     }),
   supportThread: (subject?: string) =>

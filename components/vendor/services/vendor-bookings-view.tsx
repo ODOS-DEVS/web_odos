@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { CalendarClock, MapPin, MessageSquareQuote, Wrench } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { TIME_WINDOWS } from "@/types/services";
+import { HOUR, WORKING_DAY } from "@/libs/service-duration";
 import { Media } from "@/components/ui/media";
 import { Button } from "@/components/ui/button";
 import { DisputePanel } from "@/components/services/dispute-panel";
@@ -214,8 +215,11 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
  * the work and multiplied on the way out.
  */
 const DURATION_UNITS = {
-  hours: { label: "hours", minutes: 60 },
-  days: { label: "days", minutes: 60 * 24 },
+  hours: { label: "hours", minutes: HOUR },
+  // A working day, taken from the formatter rather than redeclared. This said
+  // `60 * 24`, so five days was stored as 7200 minutes and rendered as
+  // "About 15 days" to the provider who typed it and the customer reading it.
+  days: { label: "days", minutes: WORKING_DAY },
 } as const;
 
 type DurationUnit = keyof typeof DURATION_UNITS;

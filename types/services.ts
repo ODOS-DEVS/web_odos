@@ -50,6 +50,14 @@ export type ServiceSummary = {
   pricingModel: ServicePricingModel;
   bookingType: ServiceBookingType;
   basePrice: number;
+  /**
+   * The lowest price actually on sale: the cheapest active package where
+   * there is a menu, the base price otherwise.
+   *
+   * `basePrice` alone advertised figures nobody could buy at — PGL showed
+   * "From GH₵1,000" above a menu starting at GH₵1,500.
+   */
+  fromPrice: number | null;
   currency: string;
   durationMinutes: number | null;
   locationModes: string[];
@@ -255,6 +263,8 @@ export type Booking = {
   paymentTiming: string;
   /** Who the job is for. No contact details — those stay behind the chat. */
   customerName: string | null;
+  /** The enquiry this came from, when it was quoted rather than booked. */
+  quotationReference: string | null;
   /** Who the provider assigned. Null is normal, and the only state a one-person trade has. */
   assignedMember: PublicTeamMember | null;
 };

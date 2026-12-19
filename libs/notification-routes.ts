@@ -10,6 +10,19 @@ import type { AppNotification } from "@/types/notification";
  * An unmapped route returns `null` and the row renders as plain text rather than a link that
  * goes nowhere.
  */
+/**
+ * The thread out of a chat notification's target.
+ *
+ * The backend sends `"{store_id}:{thread_id}"` — the store so a client can
+ * tell which shop it belongs to, the thread so it can be opened. Only the
+ * second half addresses a conversation.
+ */
+function threadId(target: string | null): string | null {
+  if (!target) return null;
+  const thread = target.split(":").pop()?.trim();
+  return thread || null;
+}
+
 export function notificationHref(notification: AppNotification): string | null {
   const { routeType, routeTargetId, kind } = notification;
   const id = routeTargetId?.trim() || null;
@@ -31,7 +44,9 @@ export function notificationHref(notification: AppNotification): string | null {
     case "customer_vouchers":
       return "/account?tab=vouchers";
     case "customer_chat":
-      return "/account?tab=chats";
+      return threadId(id)
+        ? `/account?tab=chats&thread=${threadId(id)}`
+        : "/account?tab=chats";
     case "vendor_order":
       return id ? `/seller/orders/${id}` : "/seller/orders";
     case "vendor_wallet":
@@ -39,7 +54,10 @@ export function notificationHref(notification: AppNotification): string | null {
     case "vendor_vouchers":
       return "/seller/vouchers";
     case "vendor_chat":
-      return "/seller/chats";
+      // Both chat routes landed on the list and dropped the id the backend
+      // had always sent, so "Message from Test User 26" opened an inbox and
+      // left the vendor to find the conversation themselves.
+      return threadId(id) ? `/seller/chats?thread=${threadId(id)}` : "/seller/chats";
     case "vendor_product":
       return id ? `/seller/products/${id}` : "/seller/products";
     case "negotiation":

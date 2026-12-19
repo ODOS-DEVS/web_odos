@@ -27,8 +27,11 @@ import type { ServiceSummary } from "@/types/services";
  * offer -- and to a plain invitation where it is not.
  */
 export function formatServicePrice(
-  service: Pick<ServiceSummary, "pricingModel" | "basePrice"> & { fromPrice?: number | null },
+  service: Pick<ServiceSummary, "pricingModel" | "basePrice" | "fromPrice">,
 ) {
+  // The server's figure, which is the cheapest active package wherever a menu
+  // exists. `fromPrice` was an optional field nothing ever set, so this fell
+  // back to `basePrice` and advertised prices the listing would not honour.
   const from = service.fromPrice ?? null;
 
   switch (service.pricingModel) {
@@ -39,11 +42,10 @@ export function formatServicePrice(
     case "hourly":
       return `${formatMoney(service.basePrice)}/hr`;
     case "starting_at":
-      return `From ${formatMoney(service.basePrice)}`;
     case "package":
       return from !== null ? `From ${formatMoney(from)}` : "See packages";
     default:
-      return formatMoney(service.basePrice);
+      return from !== null ? formatMoney(from) : formatMoney(service.basePrice);
   }
 }
 

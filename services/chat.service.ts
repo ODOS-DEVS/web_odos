@@ -1,4 +1,6 @@
 import { CHAT_ENDPOINTS } from "@/libs/api-endpoint";
+export type ChatScope = "customer" | "vendor" | "support";
+
 import type { ChatMessage, ChatSubjectInput, ChatThread } from "@/types/chat";
 import { titleFromSlugLike } from "@/libs/format";
 import { apiFetch } from "./http";
@@ -78,8 +80,19 @@ function toMessage(m: ChatMessageRead): ChatMessage {
 }
 
 export const chatService = {
-  async threads(): Promise<ChatThread[]> {
-    const rows = await apiFetch<ChatThreadRead[]>(CHAT_ENDPOINTS.threads, { revalidate: false });
+  /**
+   * Conversations for one side of the marketplace.
+   *
+   * `scope` is not optional in practice: the API defaults to `customer`, so
+   * omitting it asked for the vendor's own *shopper* conversations. Seller
+   * Center did exactly that and showed "No conversations found" while chat
+   * notifications kept arriving for threads it was not asking about.
+   */
+  async threads(scope: ChatScope = "customer"): Promise<ChatThread[]> {
+    const rows = await apiFetch<ChatThreadRead[]>(CHAT_ENDPOINTS.threads, {
+      query: { scope },
+      revalidate: false,
+    });
     // Most recently active first — the API does not guarantee an order.
     return rows
       .map(toThread)

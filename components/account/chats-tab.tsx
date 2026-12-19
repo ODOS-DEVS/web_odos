@@ -5,6 +5,7 @@ import { ChevronRight, MessageCircle, Search } from "lucide-react";
 import { ChatConversation } from "@/components/chat/chat-view";
 import { Media } from "@/components/ui/media";
 import { useChatThreads } from "@/hooks/use-chats";
+import type { ChatScope } from "@/services/chat.service";
 import { useQueryParam } from "@/hooks/use-query-param";
 import { cn } from "@/libs/cn";
 import { formatChatListTime } from "@/libs/format";
@@ -77,8 +78,16 @@ function SidebarRow({ thread, active, onOpen }: { thread: ChatThread; active: bo
   );
 }
 
-export function ChatsTab() {
-  const { threads, isPending } = useChatThreads();
+/**
+ * One inbox, rendered for whichever side is reading it.
+ *
+ * `scope` has to be passed: the API defaults to the shopper's conversations,
+ * so Seller Center rendered a vendor's own *shopper* inbox -- empty for a
+ * vendor account -- and showed "No conversations found" while chat
+ * notifications kept arriving for threads it was not asking about.
+ */
+export function ChatsTab({ scope = "customer" }: { scope?: ChatScope } = {}) {
+  const { threads, isPending } = useChatThreads(scope);
   // Kept in the URL (like the other account tabs) so refreshing an open thread doesn't drop back to the list.
   const [activeId, setActiveId] = useQueryParam("thread");
   const [search, setSearch] = useState("");

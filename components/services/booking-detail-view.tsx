@@ -8,10 +8,12 @@ import {
   Loader2,
   Lock,
   MapPin,
+  FileText,
   Package,
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ApiError } from "@/services/http";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -89,6 +91,7 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
   const transition = useTransitionBooking();
   const [cancelling, setCancelling] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [paymentsOff, setPaymentsOff] = useState<string | null>(null);
 
   if (isPending) {
     return <div className="h-72 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
@@ -121,6 +124,13 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
       if (reference) rememberPendingPayment(reference, "booking");
       window.location.href = checkoutUrl;
     } catch (caught) {
+      // 503 is "this environment cannot take payments", not "try again in a
+      // minute". On staging that is a box with no gateway credentials, and
+      // the generic retry message sent testers round the same loop.
+      if (caught instanceof ApiError && caught.status === 503) {
+        setPaymentsOff(caught.message);
+        return;
+      }
       toast.error(
         caught instanceof Error ? caught.message : "We couldn't start that payment.",
       );
@@ -158,6 +168,16 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
         </p>
 
         <dl className="mt-4 space-y-3 border-t border-line pt-4 text-sm">
+          {booking.quotationReference && (
+            <div className="flex items-start gap-2">
+              <FileText className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+              <div>
+                <dt className="text-muted">From your enquiry</dt>
+                <dd className="font-medium">{booking.quotationReference}</dd>
+              </div>
+            </div>
+          )}
+
           {booking.packageTitle && (
             <div className="flex items-start gap-2">
               <Package className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
@@ -241,6 +261,16 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
             </p>
           )}
         </dl>
+
+        {paymentsOff && (
+          <p
+            role="status"
+            className="mt-4 rounded-xl border border-warning/30 bg-warning-soft p-3 text-sm leading-6 text-warning"
+          >
+            {paymentsOff} Your booking is safe and still awaiting payment — nothing
+            has been charged.
+          </p>
+        )}
 
         <div className="mt-5 flex flex-wrap gap-2">
           {payable && (
