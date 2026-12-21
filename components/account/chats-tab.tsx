@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, MessageCircle, Search } from "lucide-react";
+import { Loader2, ChevronRight, MessageCircle, Search } from "lucide-react";
 import { ChatConversation } from "@/components/chat/chat-view";
 import { Media } from "@/components/ui/media";
 import { useChatThreads } from "@/hooks/use-chats";
@@ -149,8 +149,21 @@ export function ChatsTab({ scope = "customer" }: { scope?: ChatScope } = {}) {
             </div>
           </div>
           <div className="flex-1 overflow-y-auto">
-            {filtered.length === 0 ? (
-              <p className="p-4 text-center text-xs text-muted">No conversations found</p>
+            {/* "No conversations found" is a statement of fact and was being
+                made before anything had been looked up, so a shopper with a
+                full inbox was told it had none for as long as the request
+                took. */}
+            {isPending ? (
+              <p className="flex items-center justify-center gap-2 p-4 text-xs text-muted">
+                <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                Loading your conversations…
+              </p>
+            ) : filtered.length === 0 ? (
+              <p className="p-4 text-center text-xs text-muted">
+                {search.trim()
+                  ? "No conversations match that search."
+                  : "No conversations yet."}
+              </p>
             ) : (
               filtered.map((thread) => (
                 <SidebarRow

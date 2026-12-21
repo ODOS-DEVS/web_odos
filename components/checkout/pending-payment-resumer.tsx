@@ -38,10 +38,18 @@ export function PendingPaymentResumer() {
     pathname.startsWith("/checkout/success") || pathname.startsWith("/account");
   if (!pending || onResultScreen) return null;
 
+  // A booking goes to the booking, not to the order result page. That page
+  // looks a reference up as an order, does not find a booking one, and tells
+  // somebody who was paying for a service that the session was not found
+  // while offering them their orders and their cart.
   const href =
     pending.kind === "topup"
       ? `/account?tab=wallet&topup=${encodeURIComponent(pending.reference)}`
-      : `/checkout/success?reference=${encodeURIComponent(pending.reference)}`;
+      : pending.kind === "booking"
+        ? pending.targetId
+          ? `/account/bookings/${encodeURIComponent(pending.targetId)}`
+          : "/account?tab=bookings"
+        : `/checkout/success?reference=${encodeURIComponent(pending.reference)}`;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
@@ -52,7 +60,11 @@ export function PendingPaymentResumer() {
       >
         <Loader2 className="size-4 shrink-0 animate-spin text-muted" aria-hidden />
         <span className="truncate">
-          {pending.kind === "topup" ? "A top-up is still unconfirmed." : "A payment is still unconfirmed."}
+          {pending.kind === "topup"
+            ? "A top-up is still unconfirmed."
+            : pending.kind === "booking"
+              ? "A booking payment is still unconfirmed."
+              : "A payment is still unconfirmed."}
         </span>
         <Link href={href} className="press shrink-0 font-medium text-accent underline-offset-4 hover:underline">
           Check it

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import {
+  forgetPendingPayment,
   pendingPaymentServerSnapshot,
   pendingPaymentSnapshot,
   subscribePendingPayment,
@@ -23,11 +24,17 @@ export function PaymentReturn({
   reference,
   cancelled,
   kind,
+  bookingId,
+  payment,
 }: {
   reference?: string;
   cancelled?: boolean;
-  /** "order" or "topup", stated by the backend in the redirect it built. */
+  /** "order", "topup" or "booking", stated by the backend in the redirect. */
   kind?: string;
+  /** Which booking, when this was one. The backend names it in the redirect. */
+  bookingId?: string;
+  /** "paid" or "failed", so the destination can say so without guessing. */
+  payment?: string;
 }) {
   const router = useRouter();
 
@@ -72,15 +79,20 @@ export function PaymentReturn({
       return;
     }
 
-    // A booking settles on the bookings tab, where the escrow state the customer now cares
-    // about ("ODOS is holding this until you confirm") actually lives.
+    // A booking settles on its own page, which shows the escrow state the
+    // customer now cares about and can say plainly whether the payment landed.
+    //
+    // This used to pass the *payment reference* as `?booking=` to the account
+    // tab, which matches no booking id and so highlighted nothing. The id is
+    // in the URL the backend built; the stash is the fallback.
     if (resolvedKind === "booking") {
-      const bookingRef = reference ?? pending?.reference;
-      router.replace(
-        bookingRef
-          ? `/account?tab=bookings&booking=${encodeURIComponent(bookingRef)}`
-          : "/account?tab=bookings",
-      );
+      const id = bookingId ?? pending?.targetId;
+      // The payment is settled by now -- the simulator settles server-side,
+      // the real gateway by webhook -- so the stash has done its job. Clearing
+      // it here is what takes the "still unconfirmed" banner away.
+      forgetPendingPayment();
+      const outcome = payment ? `?payment=${encodeURIComponent(payment)}` : "";
+      router.replace(id ? `/account/bookings/${id}${outcome}` : "/account?tab=bookings");
       return;
     }
 
@@ -88,7 +100,7 @@ export function PaymentReturn({
     // handles a missing reference honestly, and is the right place to land
     // if this browser has lost track of what was being paid for.
     router.replace(`/checkout/success${query ? `?${query}` : ""}`);
-  }, [cancelled, hydrated, pending, reference, resolvedKind, router]);
+  }, [bookingId, cancelled, hydrated, payment, pending, reference, resolvedKind, router]);
 
   return (
     <Container className="grid place-items-center py-24 text-center">

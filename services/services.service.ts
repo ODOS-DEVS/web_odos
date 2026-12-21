@@ -1238,11 +1238,32 @@ export const bookingFlowService = {
    * Confirms a payment by reference. The gateway is the authority — the UI never marks a booking
    * paid on its own, it asks the backend to go and check.
    */
-  verifyPayment: (reference: string) =>
-    apiFetch<unknown>(`/bookings/payments/${encodeURIComponent(reference)}/verify`, {
+  /**
+   * Settle a booking payment by its reference, and say what happened.
+   *
+   * The response was typed `unknown` and thrown away, so nothing could use
+   * it to find out *which* booking a reference belonged to — which is what
+   * the order result page needs when a service reference lands on it.
+   * Idempotent: it reports an already-settled payment rather than re-taking
+   * it, so calling it to identify a reference is safe.
+   */
+  async verifyPayment(
+    reference: string,
+  ): Promise<{ bookingId: string | null; paid: boolean; paymentStatus: string }> {
+    const row = await apiFetch<{
+      booking_id?: string | null;
+      paid?: boolean;
+      payment_status?: string;
+    }>(`/bookings/payments/${encodeURIComponent(reference)}/verify`, {
       method: "POST",
       revalidate: false,
-    }),
+    });
+    return {
+      bookingId: row.booking_id ?? null,
+      paid: Boolean(row.paid),
+      paymentStatus: row.payment_status ?? "",
+    };
+  },
 
   /**
    * The customer's one review, which the API accepts only on a completed

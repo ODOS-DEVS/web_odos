@@ -10,6 +10,7 @@ import { Container } from "@/components/ui/container";
 import { useQuery } from "@tanstack/react-query";
 import { useCart } from "@/hooks/use-cart";
 import { useCancelOrder } from "@/hooks/use-orders";
+import { useBookingPaymentByReference } from "@/hooks/use-services";
 import {
   forgetPendingPayment,
   pendingPaymentServerSnapshot,
@@ -71,6 +72,12 @@ export function CheckoutResult({
   );
 
   const verification = useQuery({ ...paymentQueries.verify(reference ?? ""), enabled: Boolean(reference) });
+
+  // Only consulted once the order lookup has failed: a reference that is not
+  // an order payment may still be a service booking one, and telling somebody
+  // who just paid for a service that their session was not found — then
+  // offering them their cart — is the outcome this avoids.
+  const bookingPayment = useBookingPaymentByReference(reference, verification.isError);
 
   // Only one of the two ever runs: a reference means a provider payment to
   // verify, an order id means one already settled from the wallet.
@@ -177,6 +184,35 @@ export function CheckoutResult({
         <Loader2 className="size-10 animate-spin text-muted" aria-hidden />
         <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Confirming your payment…</h1>
         <p className="mt-3 max-w-md text-muted">This only takes a moment. Please don’t close this page.</p>
+      </>
+    );
+  } else if (verification.isError && bookingPayment.data?.bookingId) {
+    // A service booking reference reached the order result page.
+    //
+    // It looks a reference up as an order, does not find a booking one, and
+    // told somebody who had just paid for a service that the session was not
+    // found -- then offered them their orders and their cart. The booking
+    // verify endpoint recognises the reference, so this says what actually
+    // happened and sends them to the booking.
+    const { bookingId: paidBookingId, paid } = bookingPayment.data;
+    body = (
+      <>
+        <span className="rise-in grid size-20 place-items-center rounded-full bg-success-soft">
+          <CheckCircle2 className="size-10 text-success" aria-hidden />
+        </span>
+        <h1 className="rise-in mt-6 text-3xl font-semibold sm:text-4xl">
+          {paid ? "Payment received" : "That payment didn’t go through"}
+        </h1>
+        <p className="rise-in mt-3 max-w-md text-muted">
+          {paid
+            ? "This was a service booking. ODOS is holding the payment until you confirm the work is done."
+            : "This was a service booking, and nothing has been charged. You can try paying again from the booking."}
+        </p>
+        <div className="mt-8">
+          <ButtonLink href={`/account/bookings/${paidBookingId}`} size="lg">
+            Go to your booking
+          </ButtonLink>
+        </div>
       </>
     );
   } else if (verification.isError) {

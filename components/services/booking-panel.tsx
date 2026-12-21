@@ -173,7 +173,7 @@ export function BookingPanel({
       }
 
       // Stashed so the return screen knows what came back, even on a bare redirect.
-      if (reference) rememberPendingPayment(reference, "booking");
+      if (reference) rememberPendingPayment(reference, "booking", booking.id);
       window.location.href = checkoutUrl;
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "We couldn't start that booking.");

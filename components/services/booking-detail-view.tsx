@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   CalendarClock,
@@ -27,7 +28,7 @@ import {
 import { cn } from "@/libs/cn";
 import { formatDateTime, formatMoney } from "@/libs/format";
 import { BOOKING_STATUS_LABELS } from "@/libs/service-bookings";
-import { rememberPendingPayment } from "@/libs/pending-payment";
+import { forgetPendingPayment, rememberPendingPayment } from "@/libs/pending-payment";
 import { TIME_WINDOWS } from "@/types/services";
 import type { Booking } from "@/types/services";
 
@@ -87,6 +88,18 @@ function nextStep(booking: Booking): string {
 
 export function BookingDetailView({ bookingId }: { bookingId: string }) {
   const { data: booking, isPending, isError, error, refetch } = useBooking(bookingId);
+  const searchParams = useSearchParams();
+  // Stated by the redirect the backend built, so the outcome can be shown on
+  // arrival rather than after a round trip.
+  const paymentOutcome = searchParams.get("payment");
+
+  // Whatever brought them here, a booking that is paid has no outstanding
+  // payment — so the site-wide "still unconfirmed" banner goes. It used to
+  // sit there indefinitely after a successful booking payment, because
+  // nothing on this side ever cleared the stash.
+  useEffect(() => {
+    if (booking && booking.amountPaid > 0) forgetPendingPayment();
+  }, [booking]);
   const checkout = useBookingCheckout();
   const transition = useTransitionBooking();
   const [cancelling, setCancelling] = useState(false);
@@ -121,7 +134,7 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
         toast.error("We couldn't open the payment page. Try again in a moment.");
         return;
       }
-      if (reference) rememberPendingPayment(reference, "booking");
+      if (reference) rememberPendingPayment(reference, "booking", booking.id);
       window.location.href = checkoutUrl;
     } catch (caught) {
       // 503 is "this environment cannot take payments", not "try again in a
@@ -261,6 +274,32 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
             </p>
           )}
         </dl>
+
+        {/* How the payment went, said plainly on arrival. The simulated page
+            and the real gateway both come back through /payment/return, which
+            names the outcome, so this reads the same either way. */}
+        {paymentOutcome === "paid" && booking.amountPaid > 0 && (
+          <p
+            role="status"
+            className="mt-4 flex items-start gap-2 rounded-xl border border-success/30 bg-success-soft p-3 text-sm leading-6 text-success"
+          >
+            <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              Payment received. ODOS is holding{" "}
+              <strong>{formatMoney(booking.amountPaid)}</strong> until you confirm the
+              work is done.
+            </span>
+          </p>
+        )}
+        {paymentOutcome === "failed" && booking.amountPaid <= 0 && (
+          <p
+            role="status"
+            className="mt-4 rounded-xl border border-warning/30 bg-warning-soft p-3 text-sm leading-6 text-warning"
+          >
+            That payment didn&apos;t go through, so nothing has been charged. Your
+            booking is still held — you can try paying again below.
+          </p>
+        )}
 
         {paymentsOff && (
           <p

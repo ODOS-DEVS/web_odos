@@ -626,6 +626,25 @@ export function useVerifyBookingPayment() {
   });
 }
 
+/**
+ * Resolve a payment reference to its booking, if it is one.
+ *
+ * Used where a service booking reference has landed on a screen built for
+ * orders: the order lookup fails, and this says which booking it was so the
+ * shopper can be sent there instead of being told the session was not found.
+ *
+ * `retry: false` because "not a booking payment" is a normal answer here.
+ */
+export function useBookingPaymentByReference(reference: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ["services", "booking-payment", reference] as const,
+    queryFn: () => bookingFlowService.verifyPayment(reference!),
+    enabled: enabled && Boolean(reference),
+    retry: false,
+    staleTime: 30_000,
+  });
+}
+
 /** The customer releasing escrow. Invalidates the hold as well as the booking lists. */
 export function useConfirmWork() {
   const queryClient = useQueryClient();
