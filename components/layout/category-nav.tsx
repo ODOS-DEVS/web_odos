@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useCategories } from "@/hooks/use-catalog";
 import { useServices } from "@/hooks/use-services";
 import { cn } from "@/libs/cn";
-import { BROWSE_LINKS, isActivePath, RESOURCE_LINKS, SERVICES_LINK } from "./nav-links";
+import { browseLinks, isActivePath, SUPPORT_LINKS } from "./nav-links";
 
 const linkClass = "press shrink-0 rounded-full px-3 py-1.5 text-sm transition-colors";
 
@@ -133,7 +133,7 @@ export function CategoryNav() {
   const services = useServices({ limit: 1 });
   const hasServices = (services.data?.length ?? 0) > 0;
 
-  const links = hasServices ? [...BROWSE_LINKS, SERVICES_LINK] : BROWSE_LINKS;
+  const links = browseLinks(hasServices);
 
   return (
     <>
@@ -147,7 +147,7 @@ export function CategoryNav() {
         />
       ))}
       <span className="mx-2 h-4 w-px shrink-0 bg-line" aria-hidden />
-      {RESOURCE_LINKS.map((link) => (
+      {SUPPORT_LINKS.map((link) => (
         <Link
           key={link.href}
           href={link.href}

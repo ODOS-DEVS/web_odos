@@ -21,6 +21,8 @@ import { notificationsService } from "./notifications.service";
 import { ordersService } from "./orders.service";
 import { paymentsService } from "./payments.service";
 import { reviewsService } from "./reviews.service";
+import { resourcesService } from "./resources.service";
+import type { ResourceListParams } from "@/types/resources";
 import { vendorService } from "./vendor.service";
 import { vendorInsightsService } from "./vendor-insights.service";
 import { vouchersService } from "./vouchers.service";
@@ -114,6 +116,19 @@ export const queryKeys = {
   paymentVerification: (reference: string) => ["payments", "verify", reference] as const,
   walletTopUpVerification: (reference: string) => ["wallet", "topup-verify", reference] as const,
   order: (id: string) => ["orders", id] as const,
+  /**
+   * Resources. `viewer` is "guest" or the user id: the API personalises the
+   * home's "for you" row and the detail's bookmark/feedback state, so a
+   * signed-in answer must never be served from the anonymous one the server
+   * rendered (or the other way round).
+   */
+  resources: ["resources"] as const,
+  resourceHome: (viewer: string) => ["resources", "home", viewer] as const,
+  resourceList: (params: ResourceListParams) => ["resources", "list", params] as const,
+  resourceCategories: ["resources", "categories"] as const,
+  resourceDetail: (slug: string, viewer: string) => ["resources", "detail", slug, viewer] as const,
+  resourceBookmarks: ["resources", "me", "bookmarks"] as const,
+  resourceHistory: ["resources", "me", "history"] as const,
 };
 
 /**
@@ -668,5 +683,61 @@ export const orderQueries = {
       queryKey: queryKeys.order(id),
       queryFn: () => ordersService.get(id),
       staleTime: 15_000,
+    }),
+};
+
+export const RESOURCE_PAGE_SIZE = 24;
+
+export const resourceQueries = {
+  home: (viewer = "guest") =>
+    queryOptions({
+      queryKey: queryKeys.resourceHome(viewer),
+      queryFn: () => resourcesService.home(),
+      staleTime: 2 * MINUTE,
+      // New API: a 404 means "not here yet", which the hub says plainly.
+      retry: false,
+    }),
+  categories: () =>
+    queryOptions({
+      queryKey: queryKeys.resourceCategories,
+      queryFn: () => resourcesService.categories(),
+      staleTime: 5 * MINUTE,
+      retry: false,
+    }),
+  /** One filter combination, a page at a time as the reader scrolls. */
+  browse: (params: ResourceListParams = {}, pageSize = RESOURCE_PAGE_SIZE) =>
+    infiniteQueryOptions({
+      queryKey: [...queryKeys.resourceList(params), "pages", pageSize],
+      queryFn: ({ pageParam }) => resourcesService.list({ ...params, limit: pageSize, offset: pageParam }),
+      initialPageParam: 0,
+      getNextPageParam: (last, pages) => {
+        const loaded = pages.reduce((total, page) => total + page.items.length, 0);
+        return last.items.length > 0 && loaded < last.total ? loaded : undefined;
+      },
+      staleTime: MINUTE,
+      retry: false,
+      // The last results stay on screen while a new filter loads.
+      placeholderData: (previous) => previous,
+    }),
+  detail: (slug: string, viewer = "guest") =>
+    queryOptions({
+      queryKey: queryKeys.resourceDetail(slug, viewer),
+      queryFn: () => resourcesService.detail(slug),
+      staleTime: MINUTE,
+      retry: false,
+    }),
+  bookmarks: () =>
+    queryOptions({
+      queryKey: queryKeys.resourceBookmarks,
+      queryFn: () => resourcesService.bookmarks(),
+      staleTime: MINUTE,
+      retry: false,
+    }),
+  history: () =>
+    queryOptions({
+      queryKey: queryKeys.resourceHistory,
+      queryFn: () => resourcesService.history(),
+      staleTime: MINUTE,
+      retry: false,
     }),
 };

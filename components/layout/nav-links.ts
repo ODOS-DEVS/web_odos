@@ -34,7 +34,7 @@ export const BROWSE_LINKS: NavLink[] = [
 ];
 
 /** Shown after a divider: help rather than shopping. */
-export const RESOURCE_LINKS: NavLink[] = [
+export const SUPPORT_LINKS: NavLink[] = [
   { href: "/help", label: "Help", hint: "Support and answers" },
 ];
 
@@ -43,6 +43,25 @@ export const SERVICES_LINK: NavLink = {
   label: "Services",
   hint: "Book a provider near you",
 };
+
+/**
+ * The explore-and-learn hub: videos, guides, spotlights and what's new.
+ *
+ * A first-class destination rather than a help link -- it is where shoppers,
+ * sellers and providers discover what ODOS can do, not where they go when
+ * something has gone wrong -- so it sits at the end of the browse row, before
+ * the divider, and is always shown (the hub explains itself when it is empty).
+ */
+export const RESOURCES_LINK: NavLink = {
+  href: "/resources",
+  label: "Resources",
+  hint: "Videos, guides and what's new on ODOS",
+};
+
+/** The browse row in order: shopping destinations, Services when live, then Resources. */
+export function browseLinks(hasServices: boolean): NavLink[] {
+  return [...BROWSE_LINKS, ...(hasServices ? [SERVICES_LINK] : []), RESOURCES_LINK];
+}
 
 /**
  * Whether `pathname` is inside `href`.

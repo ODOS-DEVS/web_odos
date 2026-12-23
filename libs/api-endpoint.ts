@@ -430,3 +430,22 @@ export const VENDOR_ENDPOINTS = {
   voucherAnalytics: "/vendor/analytics/vouchers",
   campaignAnalytics: "/vendor/analytics/campaigns",
 } as const;
+
+/**
+ * The Resources hub (explore, learn, get more out of ODOS). Everything public is readable
+ * signed out; bookmarks and history need a session. `visitor_id` in view/play/feedback bodies
+ * is an anonymous random id, so signed-out counts can be de-duplicated.
+ */
+export const RESOURCE_ENDPOINTS = {
+  home: "/resources/home",
+  list: "/resources",
+  categories: "/resources/categories",
+  detail: (slug: string) => `/resources/${enc(slug)}`,
+  view: (slug: string) => `/resources/${enc(slug)}/view`,
+  play: (slug: string) => `/resources/${enc(slug)}/play`,
+  feedback: (slug: string) => `/resources/${enc(slug)}/feedback`,
+  bookmark: (slug: string) => `/resources/${enc(slug)}/bookmark`,
+  bookmarks: "/resources/me/bookmarks",
+  history: "/resources/me/history",
+  suggestions: "/resources/suggestions",
+} as const;
