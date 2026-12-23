@@ -417,7 +417,12 @@ export function VendorServicesView() {
   // is live, the shop simply has services off, and nothing anywhere let a
   // vendor turn them on. `eligibility` is the one route that answers instead
   // of refusing, so the two cases can finally be told apart.
-  if (query.isError && eligibility.data && !eligibility.data.servicesEnabled) {
+  //
+  // UX-011: this used to wait for the list query to fail as well. While
+  // React Query was still retrying the 403, a product-only shop saw "0 services
+  // listed" and an "Add service" button that could only fail. Eligibility
+  // alone decides it now.
+  if (eligibility.data && !eligibility.data.servicesEnabled) {
     return (
       <div className="space-y-5">
         <PageHeader title="Services" description="List the work you do and take bookings through ODOS." />
@@ -487,9 +492,11 @@ export function VendorServicesView() {
 
       <PageHeader
         title="Services"
-        description={`${rows.length} service${rows.length === 1 ? "" : "s"} listed.`}
+        description={
+          query.isSuccess ? `${rows.length} service${rows.length === 1 ? "" : "s"} listed.` : "Loading your services…"
+        }
         actions={
-          !creating && !editing ? (
+          query.isSuccess && !creating && !editing ? (
             <Button type="button" onClick={() => setCreating(true)}>
               <Plus className="size-4" aria-hidden />
               Add service
