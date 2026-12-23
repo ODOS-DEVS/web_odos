@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, Images, MapPin, SplitSquareHorizontal, X } from "lucide-react";
+import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { Media } from "@/components/ui/media";
 import { cn } from "@/libs/cn";
 import { useScrollLockedEscape } from "@/hooks/use-scroll-locked-escape";
@@ -12,6 +13,8 @@ import { BeforeAfter } from "./before-after";
 export { buildGalleryItems } from "@/libs/work-gallery";
 
 const SHOWN_AT_FIRST = 7;
+/** Revealed per step as the reader scrolls: two full rows of the four-column mosaic. */
+const REVEAL_STEP = 8;
 
 function yearOf(iso: string | null): string | null {
   if (!iso) return null;
@@ -24,7 +27,7 @@ function yearOf(iso: string | null): string | null {
 /** The gallery: a mosaic of past work, each card opening the full story. */
 export function WorkGallery({ items, providerName }: { items: GalleryItem[]; providerName: string }) {
   const [tag, setTag] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [count, setCount] = useState(SHOWN_AT_FIRST);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const tags = useMemo(() => {
@@ -47,7 +50,9 @@ export function WorkGallery({ items, providerName }: { items: GalleryItem[]; pro
         : items.filter((item) => item.id !== spotlight?.id),
     [items, tag, spotlight],
   );
-  const shown = expanded ? filtered : filtered.slice(0, SHOWN_AT_FIRST);
+  // More pieces appear on their own as the reader scrolls past the mosaic.
+  const shown = filtered.slice(0, count);
+  const revealMore = useCallback(() => setCount((current) => current + REVEAL_STEP), []);
 
   // A project can be linked to: `?work=<id>` opens it on arrival.
   useEffect(() => {
@@ -96,7 +101,7 @@ export function WorkGallery({ items, providerName }: { items: GalleryItem[]; pro
                 type="button"
                 onClick={() => {
                   setTag(value);
-                  setExpanded(false);
+                  setCount(SHOWN_AT_FIRST);
                 }}
                 aria-pressed={tag === value}
                 className={cn(
@@ -252,17 +257,13 @@ export function WorkGallery({ items, providerName }: { items: GalleryItem[]; pro
         })}
       </ul>
 
-      {filtered.length > SHOWN_AT_FIRST && (
-        <div className="mt-5 flex justify-center">
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            className="press rounded-full border border-line bg-surface px-5 py-2 text-sm font-semibold hover:border-foreground/40"
-          >
-            {expanded ? "Show less" : `Show all ${filtered.length}`}
-          </button>
-        </div>
-      )}
+      <InfiniteSentinel
+        hasMore={shown.length < filtered.length}
+        loading={false}
+        onLoadMore={revealMore}
+        rootMargin="400px 0px"
+        className="min-h-0 py-0"
+      />
 
       {openItem && (
         <ProjectViewer

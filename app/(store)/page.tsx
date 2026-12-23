@@ -4,7 +4,8 @@ import { HomeSections } from "@/components/home/home-sections";
 import type { Category } from "@/types/catalog";
 import { dehydrated, fetchQueryOrFallback, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
 import { organizationJsonLd, webSiteJsonLd } from "@/libs/structured-data";
-import { catalogQueries, feedQueries } from "@/services/queries";
+import { catalogQueries, feedQueries, serviceQueries } from "@/services/queries";
+import { HOME_SERVICES_QUERY } from "@/libs/home-rows";
 import { HOME_PRODUCT_QUERY } from "@/libs/catalog";
 import { heroCategorySlugs } from "@/libs/hero-photos";
 
@@ -66,6 +67,8 @@ export default async function HomePage() {
     // looks empty on first paint — including the default card that fills it when nothing is on.
     catalogQueries.campaigns(),
     feedQueries.home(),
+    serviceQueries.list(HOME_SERVICES_QUERY),
+    serviceQueries.categories(),
   );
 
   // UX-003: the hero's tiles, photographed on the server so they arrive in the

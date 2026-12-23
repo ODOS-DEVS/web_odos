@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { ProductListParams, StoreListParams } from "@/services/catalog.service";
 import { catalogQueries, reviewQueries } from "@/services/queries";
 import type { Store } from "@/types/catalog";
@@ -24,6 +24,9 @@ export const useUpcomingFlashEvents = () => useQuery(catalogQueries.upcomingFlas
  * a campaign of 193 products be more than the first 30.
  */
 export const useCampaign = (slug: string, pages = 1) => useQuery(catalogQueries.campaign(slug, pages));
+
+/** A campaign with its products loaded a page at a time as the shopper scrolls. */
+export const useCampaignPages = (slug: string) => useInfiniteQuery(catalogQueries.campaignPages(slug));
 
 export const usePromoBanners = () => useQuery(catalogQueries.promoBanners());
 

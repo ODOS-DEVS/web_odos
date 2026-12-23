@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MapPin, Search, ShieldCheck, SlidersHorizontal, Sparkles, Star, Wrench } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Carousel } from "@/components/ui/carousel";
 import { Container } from "@/components/ui/container";
 import { Drawer } from "@/components/ui/drawer";
 import { EmptyState } from "@/components/ui/empty-state";
+import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getCitiesForRegion } from "@/libs/ghana-locations";
 import { useServiceBrowse, useServiceCategories, useServices } from "@/hooks/use-services";
@@ -73,6 +74,15 @@ export function ServicesView() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [showAllTrades, setShowAllTrades] = useState(false);
 
+  // Arriving from a trade link elsewhere (the home page's chips) opens that
+  // trade. Read once after mount so the server render and hydration agree.
+  useEffect(() => {
+    const linked = new URLSearchParams(window.location.search).get("category");
+    if (!linked) return;
+    const timer = window.setTimeout(() => setCategory(linked), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const categories = useServiceCategories();
   const activeFilterCount = countActiveFilters(filters);
   const browsing = Boolean(query.trim() || category || city || activeFilterCount > 0);
@@ -89,7 +99,6 @@ export function ServicesView() {
     ...(filters.locationMode ? { location_mode: filters.locationMode } : {}),
     ...(filters.bookingType ? { booking_type: filters.bookingType } : {}),
     sort,
-    limit: 48,
   });
 
   // Every listing, unfiltered, so the trade tiles can say how many are
@@ -119,8 +128,8 @@ export function ServicesView() {
     );
   }
 
-  const rows = results.data?.items ?? [];
-  const total = results.data?.total ?? rows.length;
+  const rows = results.items;
+  const total = results.total;
   const everything = allServices.data ?? [];
   const groups = (categories.data ?? []).filter((c) => !c.parentId);
   const trades = (categories.data ?? []).filter((c) => c.parentId);
@@ -138,6 +147,28 @@ export function ServicesView() {
    */
   const tradeTiles = tradesWithImagery(trades, everything, 8);
   const activeTrade = category ? (trades.find((t) => t.id === category) ?? null) : null;
+
+  // The next page of results arrives on its own as the visitor nears the end of the grid.
+  const moreResults = results.isLoadMoreError ? (
+    <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm text-muted" role="alert">
+      <span>More services couldn’t be loaded.</span>
+      <button
+        type="button"
+        onClick={results.loadMore}
+        className="press rounded-full border border-line bg-surface px-4 py-2 font-medium text-foreground hover:border-foreground"
+      >
+        Try again
+      </button>
+    </div>
+  ) : (
+    <InfiniteSentinel
+      className="mt-4"
+      hasMore={results.hasMore}
+      loading={results.isLoadingMore}
+      onLoadMore={results.loadMore}
+      endLabel={rows.length > 24 ? `All ${total} services shown` : undefined}
+    />
+  );
   const topRated = rows
     .filter((s) => s.rating !== null && s.reviewCount > 0)
     .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
@@ -346,15 +377,18 @@ export function ServicesView() {
                   }
                 />
               ) : (
-                <div className="grid gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-                  {rows.map((service) => (
-                    <ServiceCard
-                      key={service.id}
-                      service={service}
-                      sizes="(min-width:1024px) 28vw, (min-width:640px) 45vw, 90vw"
-                    />
-                  ))}
-                </div>
+                <>
+                  <div className="grid gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+                    {rows.map((service) => (
+                      <ServiceCard
+                        key={service.id}
+                        service={service}
+                        sizes="(min-width:1024px) 28vw, (min-width:640px) 45vw, 90vw"
+                      />
+                    ))}
+                  </div>
+                  {moreResults}
+                </>
               )}
             </div>
           </div>
@@ -422,12 +456,13 @@ export function ServicesView() {
           )}
 
           <section>
-            <SectionHeading title="All services" description={`${rows.length} available on ODOS`} />
+            <SectionHeading title="All services" description={`${total} available on ODOS`} />
             <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {rows.map((service) => (
                 <ServiceCard key={service.id} service={service} />
               ))}
             </div>
+            {moreResults}
           </section>
         </div>
       )}

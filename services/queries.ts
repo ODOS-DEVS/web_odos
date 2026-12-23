@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type { ChatSubjectInput } from "@/types/chat";
 import { accountService } from "./account.service";
 import { authService } from "./auth.service";
@@ -22,6 +22,7 @@ import { ordersService } from "./orders.service";
 import { paymentsService } from "./payments.service";
 import { reviewsService } from "./reviews.service";
 import { vendorService } from "./vendor.service";
+import { vendorInsightsService } from "./vendor-insights.service";
 import { vouchersService } from "./vouchers.service";
 import { walletService } from "./wallet.service";
 import { wishlistService } from "./wishlist.service";
@@ -42,6 +43,8 @@ export const queryKeys = {
   myFlashReminders: ["catalog", "flash", "reminders"] as const,
   campaign: (slug: string, pages = 1) =>
     (pages === 1 ? (["catalog", "campaign", slug] as const) : (["catalog", "campaign", slug, pages] as const)),
+  /** The campaign page's scroll-loaded product pages. Under the campaign's key, so invalidating it reaches these. */
+  campaignPages: (slug: string) => ["catalog", "campaign", slug, "pages"] as const,
   stores: (params: StoreListParams = {}) =>
     ["catalog", "stores", params] as const,
   store: (idOrSlug: string) => ["catalog", "store", idOrSlug] as const,
@@ -73,6 +76,11 @@ export const queryKeys = {
   vendorCustomers: ["vendor", "customers"] as const,
   vendorAnalytics: (period: string) => ["vendor", "analytics", period] as const,
   vendorDashboard: ["vendor", "dashboard"] as const,
+  // Under the analytics and orders branches on purpose: every write that already
+  // invalidates those branches refreshes these too.
+  vendorInsights: (period: string) => ["vendor", "analytics", "insights", period] as const,
+  vendorOrderSummary: ["vendor", "orders", "summary"] as const,
+  vendorOrdersFeed: (queue: string, q: string) => ["vendor", "orders", "feed", queue, q] as const,
   vendorReturns: ["vendor", "returns"] as const,
   vendorRefunds: ["vendor", "refunds"] as const,
   vendorReviews: ["vendor", "reviews"] as const,
@@ -86,7 +94,7 @@ export const queryKeys = {
   serviceList: (params: ServiceListParams) => ["services", "list", params] as const,
   serviceSearch: (params: ServiceSearchParams) => ["services", "search", params] as const,
   serviceDetail: (id: string) => ["services", "detail", id] as const,
-  serviceReviews: (id: string, limit: number) => ["services", "reviews", id, limit] as const,
+  serviceReviews: (id: string, pageSize: number) => ["services", "reviews", id, pageSize] as const,
   feedSection: (key: string) => ["feed", "section", key] as const,
   notifications: ["notifications"] as const,
   wallet: ["wallet"] as const,
@@ -168,6 +176,22 @@ export const catalogQueries = {
     queryOptions({
       queryKey: queryKeys.campaign(slug, pages),
       queryFn: () => catalogService.campaign(slug, pages),
+      staleTime: 5 * MINUTE,
+    }),
+  /**
+   * A campaign's products a page at a time, for infinite scroll. Already-loaded
+   * pages are kept as they are when the next one arrives, rather than the whole
+   * list being refetched with a bigger limit.
+   */
+  campaignPages: (slug: string) =>
+    infiniteQueryOptions({
+      queryKey: queryKeys.campaignPages(slug),
+      queryFn: ({ pageParam }) => catalogService.campaignPage(slug, pageParam),
+      initialPageParam: 0,
+      getNextPageParam: (last, pages) =>
+        last.hasMore && last.products.length > 0
+          ? pages.reduce((total, page) => total + page.products.length, 0)
+          : undefined,
       staleTime: 5 * MINUTE,
     }),
   promoBanners: () =>
@@ -420,6 +444,18 @@ export const vendorQueries = {
       queryFn: () => vendorService.dashboard(),
       staleTime: 30_000,
     }),
+  insights: (period: VendorAnalyticsPeriod = "30d") =>
+    queryOptions({
+      queryKey: queryKeys.vendorInsights(period),
+      queryFn: () => vendorInsightsService.insights(period),
+      staleTime: 30_000,
+    }),
+  orderSummary: () =>
+    queryOptions({
+      queryKey: queryKeys.vendorOrderSummary,
+      queryFn: () => vendorInsightsService.orderSummary(),
+      staleTime: 15_000,
+    }),
   applicationCategories: () =>
     queryOptions({
       queryKey: queryKeys.vendorApplicationCategories,
@@ -464,6 +500,26 @@ export const serviceQueries = {
       // adjusting a price slider does not blank the grid on every keystroke.
       placeholderData: (previous) => previous,
     }),
+  /**
+   * The browse grid: one filter combination's results, a page at a time as the
+   * visitor scrolls. `limit`/`offset` are owned here, so they are not part of
+   * the key and a new filter always starts again from the first page.
+   */
+  browse: (params: Omit<ServiceSearchParams, "limit" | "offset"> = {}, pageSize = 24) =>
+    infiniteQueryOptions({
+      queryKey: [...queryKeys.serviceSearch(params), "pages", pageSize],
+      queryFn: ({ pageParam }) => servicesService.search({ ...params, limit: pageSize, offset: pageParam }),
+      initialPageParam: 0,
+      getNextPageParam: (last, pages) =>
+        last.hasMore && last.items.length > 0
+          ? pages.reduce((total, page) => total + page.items.length, 0)
+          : undefined,
+      staleTime: MINUTE,
+      retry: false,
+      // The last results stay on screen while a new filter combination loads,
+      // so adjusting a price slider does not blank the grid on every keystroke.
+      placeholderData: (previous) => previous,
+    }),
   detail: (serviceId: string) =>
     queryOptions({
       queryKey: queryKeys.serviceDetail(serviceId),
@@ -471,10 +527,16 @@ export const serviceQueries = {
       staleTime: MINUTE,
       retry: false,
     }),
-  reviews: (serviceId: string, limit = 6) =>
-    queryOptions({
-      queryKey: queryKeys.serviceReviews(serviceId, limit),
-      queryFn: () => servicesService.reviews(serviceId, { limit }),
+  /** Published reviews a page at a time, appended as the reader scrolls. */
+  reviews: (serviceId: string, pageSize = 6) =>
+    infiniteQueryOptions({
+      queryKey: queryKeys.serviceReviews(serviceId, pageSize),
+      queryFn: ({ pageParam }) => servicesService.reviews(serviceId, { limit: pageSize, offset: pageParam }),
+      initialPageParam: 0,
+      getNextPageParam: (last, pages) =>
+        last.hasMore && last.items.length > 0
+          ? pages.reduce((total, page) => total + page.items.length, 0)
+          : undefined,
       staleTime: 5 * MINUTE,
       retry: false,
     }),
@@ -518,6 +580,22 @@ export const notificationQueries = {
       // narrower one in whichever order they happened to settle.
       queryKey: limit === undefined ? queryKeys.notifications : [...queryKeys.notifications, limit],
       queryFn: () => notificationsService.list(limit),
+      staleTime: 30_000,
+    }),
+  /**
+   * The notifications a page at a time, appended as the reader scrolls. Under
+   * the list's key, so marking read (which invalidates it) refreshes every
+   * loaded page's read flags too.
+   */
+  pages: (pageSize = 20) =>
+    infiniteQueryOptions({
+      queryKey: [...queryKeys.notifications, "pages", pageSize],
+      queryFn: ({ pageParam }) => notificationsService.list(pageSize, pageParam),
+      initialPageParam: 0,
+      getNextPageParam: (last, pages) =>
+        last.hasMore && last.items.length > 0
+          ? pages.reduce((total, page) => total + page.items.length, 0)
+          : undefined,
       staleTime: 30_000,
     }),
 };

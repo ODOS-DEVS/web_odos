@@ -18,6 +18,7 @@ import type {
   VendorProductStatus,
 } from "@/types/vendor";
 import { apiFetch } from "./http";
+import { fetchAllVendorPages } from "./vendor-paging";
 
 /** The endpoint's maximum. Asking for more is clamped, not honoured. */
 const VENDOR_PAGE_SIZE = 100;
@@ -654,9 +655,22 @@ export const vendorService = {
     return collected.map(toVendorProduct).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   },
 
+  /** Every order, all pages — the dashboard and customer screens count off this. */
   async orders(): Promise<VendorOrder[]> {
-    const rows = await apiFetch<VendorOrderRead[]>(VENDOR_ENDPOINTS.orders, { revalidate: false });
+    const rows = await fetchAllVendorPages<VendorOrderRead>(VENDOR_ENDPOINTS.orders);
     return rows.map(toVendorOrder).sort((a, b) => Date.parse(b.placedAt) - Date.parse(a.placedAt));
+  },
+
+  /**
+   * One page of a queue, already filtered and ordered by the server (oldest first
+   * while work is owed, newest first once done), so the next page follows on.
+   */
+  async ordersPage(params: { queue: "new" | "active" | "done"; q?: string; offset: number; limit: number }) {
+    const rows = await apiFetch<VendorOrderRead[]>(VENDOR_ENDPOINTS.orders, {
+      query: { queue: params.queue, q: params.q?.trim() || undefined, offset: params.offset, limit: params.limit },
+      revalidate: false,
+    });
+    return rows.map(toVendorOrder);
   },
 
   /**
@@ -672,7 +686,7 @@ export const vendorService = {
   },
 
   async customers(): Promise<VendorCustomer[]> {
-    const rows = await apiFetch<VendorCustomerRead[]>(VENDOR_ENDPOINTS.customers, { revalidate: false });
+    const rows = await fetchAllVendorPages<VendorCustomerRead>(VENDOR_ENDPOINTS.customers);
     return rows.map((c) => ({
       key: c.customer_key,
       name: c.customer_name,

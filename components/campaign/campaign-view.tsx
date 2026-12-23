@@ -1,17 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { CalendarRange, Clock, Package, SearchX, Store as StoreIcon } from "lucide-react";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-grid";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
+import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { Media } from "@/components/ui/media";
 import { QueryError } from "@/components/ui/query-error";
 import { SearchInput } from "@/components/vendor/vendor-ui";
 import { campaignTiming } from "@/libs/campaign-timing";
 import { cn } from "@/libs/cn";
 import { inkFor } from "@/libs/contrast";
-import { useCampaign, useStoreMap } from "@/hooks/use-catalog";
+import { useCampaignPages, useStoreMap } from "@/hooks/use-catalog";
+import { useScrollToListTop } from "@/hooks/use-scroll-to-list-top";
+import { CAMPAIGN_PAGE_SIZE } from "@/services/catalog.service";
 import type { Product } from "@/types/catalog";
 
 const DATE = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long" });
@@ -42,16 +45,27 @@ const discountOf = (product: Product) =>
  */
 export function CampaignView({ slug }: { slug: string }) {
   // The card advertised 193 products while this page showed the first 30 and
-  // offered no way to the rest. `has_more` was fetched and dropped.
-  const [pages, setPages] = useState(1);
-  const campaign = useCampaign(slug, pages);
+  // offered no way to the rest. Now each page of products loads on its own as
+  // the shopper nears the end of the grid; loaded pages are never refetched.
+  const campaign = useCampaignPages(slug);
   const { map: stores } = useStoreMap();
 
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("featured");
   const [storeId, setStoreId] = useState<string | null>(null);
 
-  const products = campaign.data?.products;
+  const first = campaign.data?.pages[0];
+  // De-duplicated by id: a product pinned or re-sorted between two page loads
+  // could otherwise arrive twice and collide on its key.
+  const products = useMemo(() => {
+    if (!campaign.data) return undefined;
+    const seen = new Set<string>();
+    return campaign.data.pages.flatMap((page) => page.products).filter((product) => {
+      if (seen.has(product.id)) return false;
+      seen.add(product.id);
+      return true;
+    });
+  }, [campaign.data]);
 
   const vendors = useMemo(() => {
     if (!products) return [];
@@ -78,7 +92,16 @@ export function CampaignView({ slug }: { slug: string }) {
     return sorted;
   }, [products, query, sort, storeId]);
 
-  if (campaign.isError) {
+  // A new vendor or sort starts the shopper at the top of the grid, not the footer.
+  const gridRef = useRef<HTMLDivElement>(null);
+  useScrollToListTop(gridRef, `${storeId ?? ""}|${sort}`);
+
+  const { fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = campaign;
+  const loadMore = useCallback(() => {
+    void fetchNextPage();
+  }, [fetchNextPage]);
+
+  if (campaign.isError && !campaign.data) {
     return (
       <Container className="py-12">
         <QueryError error={campaign.error} onRetry={() => campaign.refetch()} title="We couldn’t load this campaign" />
@@ -86,7 +109,7 @@ export function CampaignView({ slug }: { slug: string }) {
     );
   }
 
-  if (!campaign.data) {
+  if (!first || !products) {
     return (
       <Container className="py-8 sm:py-12">
         <div className="h-72 animate-pulse rounded-[1.75rem] bg-surface-muted" aria-busy="true" />
@@ -95,7 +118,7 @@ export function CampaignView({ slug }: { slug: string }) {
     );
   }
 
-  const detail = campaign.data;
+  const detail = { ...first, products };
   const timing = campaignTiming(detail);
   const accent = detail.themeColor ?? "var(--accent)";
   const ink = inkFor(detail.themeColor);
@@ -205,23 +228,22 @@ export function CampaignView({ slug }: { slug: string }) {
         </div>
       )}
 
-      <div className="mt-8">
+      <div ref={gridRef} className="mt-8 scroll-mt-40">
         {visible.length > 0 ? (
           <>
             <ProductGrid products={visible} stores={stores} columns={4} scrollOnMobile={false} priority />
-            {detail.hasMore && !query && (
-              <div className="mt-8 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setPages((current) => current + 1)}
-                  disabled={campaign.isFetching}
-                  className="press rounded-full border border-line bg-surface px-6 py-3 text-sm font-semibold hover:border-foreground disabled:opacity-60"
-                >
-                  {campaign.isFetching
-                    ? "Loading…"
-                    : `Show more (${Math.max(detail.productCount - detail.products.length, 0)} left)`}
-                </button>
+            {isFetchNextPageError ? (
+              <div className="mt-8">
+                <QueryError error={campaign.error} onRetry={loadMore} title="We couldn’t load more of this campaign" />
               </div>
+            ) : (
+              <InfiniteSentinel
+                className="mt-6"
+                hasMore={Boolean(hasNextPage)}
+                loading={isFetchingNextPage}
+                onLoadMore={loadMore}
+                endLabel={products.length > CAMPAIGN_PAGE_SIZE ? "You’ve seen everything in this campaign" : undefined}
+              />
             )}
           </>
         ) : detail.products.length > 0 ? (

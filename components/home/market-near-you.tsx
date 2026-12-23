@@ -6,6 +6,7 @@ import { Media } from "@/components/ui/media";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { useMarkets, useStores } from "@/hooks/use-catalog";
 import type { Market } from "@/types/catalog";
+import { MARKETS_SHOWN } from "@/libs/home-rows";
 
 /**
  * The physical markets ODOS vendors trade in — Kaneshie, Makola and the rest.
@@ -69,7 +70,7 @@ export function MarketNearYou({
         hrefLabel="All markets"
       />
       <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto overscroll-x-contain px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-5">
-        {stocked.slice(0, limit ?? stocked.length).map(({ market, storeCount }) => (
+        {stocked.slice(0, Math.min(limit ?? MARKETS_SHOWN, MARKETS_SHOWN)).map(({ market, storeCount }) => (
           <li key={market.id} className="w-[84%] shrink-0 snap-start sm:w-auto sm:shrink">
             <MarketCard market={market} storeCount={storeCount} />
           </li>

@@ -5,16 +5,17 @@ import { AlertTriangle, Boxes, History, Search } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Media } from "@/components/ui/media";
-import { Pagination } from "@/components/ui/pagination";
+import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { QueryError } from "@/components/ui/query-error";
 import { TogglePill } from "@/components/ui/toggle-pill";
 import { useVendorProducts, useSetVendorProductStock } from "@/hooks/use-vendor";
 import { useVendorMovements, useVendorPerformance } from "@/hooks/use-vendor-ops";
+import { useVendorReveal } from "@/hooks/use-vendor-reveal";
 import { formatDate, formatMoney } from "@/libs/format";
 import { VENDOR_PRODUCT_STATUS_LABELS } from "@/libs/vendor-orders";
 import type { VendorProduct } from "@/types/vendor";
 
-const PAGE_SIZE = 8;
+const STEP = 15;
 const LOW_STOCK_AT = 5;
 const PERFORMANCE_WINDOW_DAYS = 30;
 
@@ -136,7 +137,6 @@ export function VendorStockTab() {
 
   const [filter, setFilter] = useState<StockFilter>("all");
   const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
   const [showFeed, setShowFeed] = useState(false);
   // Only the row being saved shows as busy, not every row at once.
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -150,6 +150,8 @@ export function VendorStockTab() {
       return !q || p.name.toLowerCase().includes(q);
     });
   }, [products.data, filter, query]);
+  // A screenful at a time as the seller scrolls; back to the top on a new filter.
+  const reveal = useVendorReveal(rows.length, STEP, `${filter}|${query}`);
 
   if (products.isPending) return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
   if (products.isError) return <QueryError error={products.error} onRetry={() => products.refetch()} />;
@@ -160,9 +162,7 @@ export function VendorStockTab() {
   const unitCount = all.reduce((sum, p) => sum + Math.max(0, p.stock), 0);
   const stockValue = all.reduce((sum, p) => sum + Math.max(0, p.stock) * p.price, 0);
 
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const pageRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const pageRows = rows.slice(0, reveal.count);
 
   const handleSet = (product: VendorProduct, stock: number) => {
     setSavingId(product.id);
@@ -190,13 +190,13 @@ export function VendorStockTab() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <TogglePill selected={filter === "all"} onClick={() => { setFilter("all"); setPage(1); }}>
+        <TogglePill selected={filter === "all"} onClick={() => setFilter("all")}>
           All
         </TogglePill>
-        <TogglePill selected={filter === "low"} onClick={() => { setFilter("low"); setPage(1); }}>
+        <TogglePill selected={filter === "low"} onClick={() => setFilter("low")}>
           Low stock{lowCount > 0 && ` (${lowCount})`}
         </TogglePill>
-        <TogglePill selected={filter === "out"} onClick={() => { setFilter("out"); setPage(1); }}>
+        <TogglePill selected={filter === "out"} onClick={() => setFilter("out")}>
           Out of stock{outCount > 0 && ` (${outCount})`}
         </TogglePill>
 
@@ -217,7 +217,7 @@ export function VendorStockTab() {
         <input
           type="search"
           value={query}
-          onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+          onChange={(e) => setQuery(e.target.value)}
           placeholder="Search products"
           className="h-11 w-full rounded-full border border-line bg-surface pr-4 pl-10 text-sm placeholder:text-muted/70 focus:border-foreground focus:outline-none"
         />
@@ -236,7 +236,7 @@ export function VendorStockTab() {
               />
             ))}
           </ul>
-          <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
+          <InfiniteSentinel {...reveal.sentinel} endLabel={rows.length > STEP ? `All ${rows.length} products shown.` : undefined} />
         </>
       ) : (
         <EmptyState

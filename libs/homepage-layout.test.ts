@@ -90,6 +90,13 @@ describe("normaliseLayout — honouring the arrangement", () => {
 });
 
 describe("normaliseLayout — the two apps deploy separately", () => {
+  it("puts a section the layout predates where it was designed to sit", () => {
+    const stored = SECTION_KEYS.filter((key) => key !== "services").map((key) => ({ key }));
+    const keys = normaliseLayout({ sections: stored }).sections.map((section) => section.key);
+    expect(keys.indexOf("services")).toBe(keys.indexOf("new_arrivals") + 1);
+    expect(keys.at(-1)).toBe("faq");
+  });
+
   it("drops a section this build cannot render", () => {
     // It would occupy a position and draw nothing.
     const layout = normaliseLayout({ sections: [{ key: "testimonials" }, { key: "hero" }] });

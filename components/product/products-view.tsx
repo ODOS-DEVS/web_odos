@@ -1,17 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { SearchX } from "lucide-react";
 import { ProductFilters, type ActiveFilters } from "@/components/product/product-filters";
 import { FilterChip } from "@/components/product/filter-chip";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-grid";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
+import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { QueryError } from "@/components/ui/query-error";
 import { filterProducts, type ProductSort } from "@/libs/catalog";
 import { buildHref } from "@/libs/url";
+import { useScrollToListTop } from "@/hooks/use-scroll-to-list-top";
 import { useCategories, useProducts, useProductSearch, useStores } from "@/hooks/use-catalog";
 import type { ProductTag } from "@/types/catalog";
 
@@ -87,15 +89,20 @@ export function ProductsView({ filters }: { filters: ActiveFilters }) {
   // An effect would paint the new results at the old limit first and then
   // correct itself, which is a visible flash of too many cards and an extra
   // render of every one of them.
-  const signature = `${filters.category ?? ""}|${filters.store ?? ""}|${filters.q ?? ""}|${sort}|${tag ?? ""}`;
+  const signature = [filters.category, filters.subcategory, filters.store, filters.q, sort, tag, filters.free]
+    .map((part) => String(part ?? ""))
+    .join("|");
   const [lastSignature, setLastSignature] = useState(signature);
   if (signature !== lastSignature) {
     setLastSignature(signature);
     setLimit(PAGE_SIZE);
   }
 
+  const resultsRef = useRef<HTMLElement>(null);
+  useScrollToListTop(resultsRef, signature);
+
   const shown = useMemo(() => results.slice(0, limit), [results, limit]);
-  const showMore = () => setLimit((current) => current + PAGE_SIZE);
+  const showMore = useCallback(() => setLimit((current) => current + PAGE_SIZE), []);
 
   const sortHref = (value: ProductSort) => buildHref("/products", filters, { sort: value === "featured" ? undefined : value });
 
@@ -113,7 +120,7 @@ export function ProductsView({ filters }: { filters: ActiveFilters }) {
           <ProductFilters active={filters} categories={categories.data ?? []} stores={storeList} />
         </div>
 
-        <section aria-label="Results">
+        <section ref={resultsRef} aria-label="Results" className="scroll-mt-40">
           <div className="no-scrollbar -mx-4 mb-6 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             <span className="shrink-0 text-sm text-muted">Sort by</span>
             {SORTS.map((option) => (
@@ -134,16 +141,14 @@ export function ProductsView({ filters }: { filters: ActiveFilters }) {
           ) : results.length > 0 ? (
             <>
               <ProductGrid products={shown} stores={storeMap} columns={3} scrollOnMobile={false} priority />
-              {shown.length < results.length && (
-                <div className="mt-10 flex flex-col items-center gap-3">
-                  <p className="text-sm text-muted tabular-nums" aria-live="polite">
-                    Showing {shown.length} of {results.length}
-                  </p>
-                  <Button variant="outline" size="lg" onClick={showMore}>
-                    Show more products
-                  </Button>
-                </div>
-              )}
+              {/* Loads the next batch on its own as the shopper nears the end of the grid. */}
+              <InfiniteSentinel
+                className="mt-6"
+                hasMore={shown.length < results.length}
+                loading={false}
+                onLoadMore={showMore}
+                endLabel={results.length > PAGE_SIZE ? `All ${results.length} products shown` : undefined}
+              />
             </>
           ) : (
             <EmptyState

@@ -17,6 +17,9 @@ const PRODUCT_PAGE_SIZE = 100;
  */
 const PRODUCT_PAGE_BUDGET = 20;
 
+/** Campaign products per scroll-loaded page: whole rows of both the 3- and 4-column grids. */
+export const CAMPAIGN_PAGE_SIZE = 48;
+
 /** Query params accepted by GET /catalog/products (the API caps `limit` at 100). */
 export type ProductListParams = {
   audience?: string;
@@ -267,6 +270,23 @@ export const catalogService = {
       ...toCampaign(row as Row),
       products: products.map(toProduct),
       hasMore,
+    };
+  },
+
+  /**
+   * One page of a campaign's products, for infinite scroll. Every page carries
+   * the campaign record too, so the first page alone is enough to render the
+   * hero, and later pages only append products.
+   */
+  async campaignPage(slug: string, offset = 0, limit = CAMPAIGN_PAGE_SIZE): Promise<CampaignDetail> {
+    type Row = MerchandisingCampaignRead & { products?: ProductRead[]; has_more?: boolean };
+    const row = await apiFetch<Row>(CATALOG_ENDPOINTS.campaign(slug), { query: { limit, offset } });
+    const products = row.products ?? [];
+    return {
+      ...toCampaign(row),
+      products: products.map(toProduct),
+      // A short page is the end, whatever `has_more` says.
+      hasMore: Boolean(row.has_more) && products.length >= limit,
     };
   },
 
