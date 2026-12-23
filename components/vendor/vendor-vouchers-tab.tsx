@@ -452,10 +452,8 @@ export function VendorVouchersTab() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted">
-          Discount codes for your store. New ones are checked by ODOS before shoppers can see them.
-        </p>
+      {/* The page header already says what vouchers are and that ODOS reviews them. */}
+      <div className="flex items-center justify-end gap-3">
         <Button size="sm" onClick={() => setEditor("create")}>
           <Plus className="size-4" aria-hidden />
           New voucher
