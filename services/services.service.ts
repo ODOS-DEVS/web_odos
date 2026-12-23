@@ -29,6 +29,7 @@ import type {
   TeamMember,
   TeamMemberInput,
   VendorServiceStatus,
+  ProviderProject,
 } from "@/types/services";
 import { apiFetch } from "./http";
 
@@ -88,7 +89,52 @@ type ProviderRead = {
   years_experience?: number | null;
   rating?: number | null;
   logo_url?: string | null;
+  cover_url?: string | null;
+  bio?: string | null;
+  credentials?: string[] | null;
+  service_areas?: string[] | null;
+  member_since?: string | null;
+  completed_jobs?: number | null;
+  review_count?: number | null;
 };
+
+export type ProjectRead = {
+  id: string;
+  service_id?: string | null;
+  title: string;
+  summary?: string | null;
+  description?: string | null;
+  location?: string | null;
+  completed_on?: string | null;
+  duration_label?: string | null;
+  tags?: string[] | null;
+  is_published?: boolean;
+  sort_order?: number;
+  cover_url?: string | null;
+  images?: { id: string; image_url: string; caption?: string | null; kind?: string; sort_order?: number }[];
+};
+
+export const toProject = (p: ProjectRead): ProviderProject => ({
+  id: p.id,
+  serviceId: p.service_id ?? null,
+  title: p.title,
+  summary: p.summary ?? null,
+  description: p.description ?? null,
+  location: p.location ?? null,
+  completedOn: p.completed_on ?? null,
+  durationLabel: p.duration_label ?? null,
+  tags: p.tags ?? [],
+  isPublished: p.is_published ?? true,
+  sortOrder: p.sort_order ?? 0,
+  coverUrl: p.cover_url ?? null,
+  images: (p.images ?? []).map((i) => ({
+    id: i.id,
+    url: i.image_url,
+    caption: i.caption ?? null,
+    kind: i.kind === "before" || i.kind === "after" ? i.kind : "gallery",
+    sortOrder: i.sort_order ?? 0,
+  })),
+});
 
 type DetailRead = SummaryRead & {
   provider?: ProviderRead | null;
@@ -105,6 +151,7 @@ type DetailRead = SummaryRead & {
   packages?: PackageRead[];
   addons?: AddonRead[];
   images?: { image_url?: string | null; caption?: string | null; is_portfolio?: boolean }[];
+  projects?: ProjectRead[];
 };
 
 type PackageRead = {
@@ -241,8 +288,16 @@ const toDetail = (d: DetailRead): ServiceDetail => ({
         yearsExperience: d.provider.years_experience ?? null,
         rating: d.provider.rating ?? null,
         logoUrl: d.provider.logo_url ?? null,
+        coverUrl: d.provider.cover_url ?? null,
+        bio: d.provider.bio ?? null,
+        credentials: d.provider.credentials ?? [],
+        serviceAreas: d.provider.service_areas ?? [],
+        memberSince: d.provider.member_since ?? null,
+        completedJobs: d.provider.completed_jobs ?? null,
+        reviewCount: d.provider.review_count ?? null,
       }
     : null,
+  projects: (d.projects ?? []).map(toProject),
   description: d.description ?? null,
   paymentTiming: d.payment_timing,
   serviceAreas: d.service_areas ?? [],

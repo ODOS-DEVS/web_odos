@@ -1,17 +1,26 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, ArrowRight, BadgeCheck, Check, Clock, FileText, MessageSquare, Star, Wrench } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Clock, FileText, MessageSquare, Star, Wrench } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Media } from "@/components/ui/media";
 import { cn } from "@/libs/cn";
 import { formatDuration } from "@/libs/service-duration";
 import { formatMoney } from "@/libs/format";
 import { BookingPanel } from "./booking-panel";
+import { PackagePlans } from "./package-plans";
+import { ProviderHero } from "./provider-hero";
+import { WorkGallery, buildGalleryItems } from "./work-gallery";
+import {
+  AtAGlance,
+  HowBookingWorks,
+  MeetProvider,
+  MoreFromProvider,
+  SectionTabs,
+  type PageSection,
+} from "./service-sections";
 import { RequestQuoteDialog } from "./request-quote-dialog";
 import { ServiceReviews } from "./service-reviews";
 import { useService } from "@/hooks/use-services";
@@ -24,8 +33,21 @@ export function ServiceDetailView({ id }: { id: string }) {
   // booking panel because the choice is made in the main column, where
   // there is room to show what each one includes.
   const [packageId, setPackageId] = useState<string | null>(null);
-  const [frame, setFrame] = useState(0);
+  const bookingCard = useRef<HTMLElement>(null);
   const { data: service, isPending, isError } = useService(id);
+  // True once the reader has scrolled past the booking card: the tabs and the
+  // phone bar then offer a way back to it.
+  const [pastBooking, setPastBooking] = useState(false);
+  const loaded = Boolean(service);
+  useEffect(() => {
+    const node = bookingCard.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setPastBooking(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [loaded]);
 
   const [requestingQuote, setRequestingQuote] = useState(false);
 
@@ -72,115 +94,87 @@ export function ServiceDetailView({ id }: { id: string }) {
   // not booked directly."
   const byQuotation = service.bookingType === "quote" || service.bookingType === "consultation";
   const bookable = service.bookingType === "instant" || service.bookingType === "request";
-  const gallery = service.images.length ? service.images : service.imageUrl ? [service.imageUrl] : [];
+  const chosen = service.packages.find((p) => p.id === packageId) ?? null;
+
+  const galleryItems = buildGalleryItems(
+    service.projects,
+    [
+      ...service.portfolio,
+      ...service.images.map((url) => ({ url, caption: null })),
+    ],
+    service.title,
+  );
+  const providerName = store?.name ?? service.providerName ?? "this provider";
+  const choosePackage = (id: string) => {
+    setPackageId(id);
+    // Beside the plans on a wide screen; below them on a narrow one.
+    if (!window.matchMedia("(min-width: 1024px)").matches) {
+      bookingCard.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  const sections: PageSection[] = [
+    { id: "overview", label: "Overview" },
+    ...(galleryItems.length > 0 ? [{ id: "work", label: "Work", count: galleryItems.length }] : []),
+    ...(service.packages.some((p) => p.isActive)
+      ? [{ id: "service-packages", label: "Packages", count: service.packages.filter((p) => p.isActive).length }]
+      : []),
+    ...(store ? [{ id: "provider", label: "About them" }] : []),
+    ...(service.reviewCount > 0 ? [{ id: "reviews", label: "Reviews", count: service.reviewCount }] : []),
+  ];
+  const priceLabel = chosen ? `${chosen.name} · ${formatMoney(chosen.price)}` : formatServicePrice(service);
+  const bookingAction = bookable ? "Book now" : "Request a quote";
+  const goToBooking = () =>
+    bookable
+      ? bookingCard.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+      : setRequestingQuote(true);
 
   return (
-    <Container className="py-8 sm:py-10">
-      <Link href="/services" className="press inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden />
-        All services
-      </Link>
-
-      <div className="mt-5 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
-        <div className="min-w-0">
-          {/* A gallery you can actually browse.
-              The main frame was pinned to `gallery[0]` and the thumbnails were
-              plain images, so the extra photographs could be seen only as
-              96px squares and nothing happened when you pressed one. */}
-          <Media
-            src={gallery[frame] ?? gallery[0] ?? null}
-            name={service.title}
-            sizes="(min-width:1024px) 60vw, 100vw"
-            className="aspect-[16/10] w-full rounded-2xl"
-          />
-
-          {gallery.length > 1 && (
-            <div
-              className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto pb-1"
-              role="group"
-              aria-label={`Photographs of ${service.title}`}
-            >
-              {gallery.map((url, index) => (
-                <button
-                  key={url}
-                  type="button"
-                  onClick={() => setFrame(index)}
-                  aria-label={`Show photograph ${index + 1} of ${gallery.length}`}
-                  aria-current={index === frame}
-                  className={cn(
-                    "shrink-0 overflow-hidden rounded-xl outline-none transition-opacity",
-                    "focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                    index === frame
-                      ? "ring-2 ring-accent"
-                      : "opacity-70 hover:opacity-100",
-                  )}
-                >
-                  <Media src={url} name={service.title} sizes="120px" className="size-24" />
-                </button>
-              ))}
-            </div>
-          )}
-
-          <h1 className="mt-6 text-2xl font-bold tracking-tight sm:text-3xl">{service.title}</h1>
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+    <>
+    <ProviderHero service={service} />
+    {/* A direct child of the page, not wrapped: a sticky element only sticks
+        within its parent, and a wrapper its own height pins it nowhere. */}
+    <SectionTabs
+      className="mt-8 sm:mt-10"
+      sections={sections}
+      showBooking={pastBooking}
+      price={priceLabel}
+      action={bookingAction}
+      onAction={goToBooking}
+    />
+    <Container className="pt-10 pb-16 sm:pt-12">
+      <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr] xl:gap-14">
+        <div id="overview" className="min-w-0 scroll-mt-20">
+          <div className="flex flex-wrap items-center gap-2">
             {service.bookingType === "instant" ? (
               <Badge tone="success">Book instantly</Badge>
+            ) : byQuotation ? (
+              <Badge tone="neutral">Quote first</Badge>
             ) : (
               <Badge tone="neutral">By request</Badge>
             )}
-            {service.rating !== null && service.reviewCount > 0 && (
-              <Badge tone="neutral">
-                <Star className="size-3.5 fill-current text-warning" aria-hidden />
-                {service.rating.toFixed(1)} · {service.reviewCount} review{service.reviewCount === 1 ? "" : "s"}
-              </Badge>
-            )}
-            {service.bookingCount > 0 && <Badge tone="neutral">{service.bookingCount} booked</Badge>}
             {service.durationMinutes && (
               <Badge tone="neutral">
                 <Clock className="size-3.5" aria-hidden />
                 {formatDuration(service.durationMinutes)}
               </Badge>
             )}
+            {service.rating !== null && service.reviewCount > 0 && (
+              <Badge tone="neutral">
+                <Star className="size-3.5 fill-current text-warning" aria-hidden />
+                {service.rating.toFixed(1)} for this service
+              </Badge>
+            )}
           </div>
 
-          {/* Who is doing the work, before what it costs.
-              This sat at the bottom of the right rail, under two other
-              cards -- so the page answered "how much" and "when" before it
-              answered "who are you", which is the first thing anyone asks
-              about letting a stranger into their home. */}
-          {store && (
-            <Link
-              href={`/stores/${store.slug}/services`}
-              className="press mt-6 flex items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 hover:border-foreground/40"
-            >
-              <Media
-                src={store.logoUrl}
-                name={store.name}
-                sizes="48px"
-                className="size-12 shrink-0 rounded-xl"
-              />
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <span className="truncate text-sm font-semibold">{store.name}</span>
-                  {store.verification === "verified" && (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
-                      <BadgeCheck className="size-3.5" aria-hidden />
-                      Checked
-                    </span>
-                  )}
-                </span>
-                <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted">
-                  {store.yearsExperience && store.yearsExperience > 0 && (
-                    <span>{store.yearsExperience} years doing this work</span>
-                  )}
-                  {store.rating !== null && store.rating > 0 && <span>★ {store.rating.toFixed(1)}</span>}
-                  {store.city && <span>{store.city}</span>}
-                </span>
-              </span>
-              <ArrowRight className="size-4 shrink-0 text-muted" aria-hidden />
-            </Link>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-4xl lg:text-5xl">{service.title}</h1>
+          {service.summary && (
+            <p className="mt-3 max-w-prose text-lg leading-8 text-muted">{service.summary}</p>
           )}
+
+          <div className="mt-8">
+            <AtAGlance service={service} />
+          </div>
 
           {service.description && (
             <div className="mt-8">
@@ -189,60 +183,15 @@ export function ServiceDetailView({ id }: { id: string }) {
             </div>
           )}
 
-          {service.packages.length > 0 && (
-            <section id="service-packages" className="mt-12 scroll-mt-24">
-              <h2 className="text-lg font-semibold tracking-tight">Choose what you want</h2>
-              <ul className="mt-3 space-y-2">
-                {service.packages.map((pkg) => (
-                  <li key={pkg.id}>
-                    <button
-                      type="button"
-                      onClick={() => setPackageId(pkg.id)}
-                      aria-pressed={packageId === pkg.id}
-                      className={cn(
-                        "press w-full rounded-2xl border p-4 text-left",
-                        packageId === pkg.id
-                          ? "border-accent bg-accent-soft"
-                          : "border-line bg-surface hover:border-foreground/40",
-                      )}
-                    >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <p className="text-base font-semibold">{pkg.name}</p>
-                        {pkg.description && <p className="mt-0.5 text-xs text-muted">{pkg.description}</p>}
-                        <p className="mt-1 text-xs text-muted">{formatDuration(pkg.durationMinutes)}</p>
-                      </div>
-                      <span className="shrink-0 text-right">
-                        <span className="block text-sm font-semibold tabular-nums">
-                          {formatMoney(pkg.price)}
-                        </span>
-                        {pkg.minQuantity > 1 && (
-                          /* A caterer's floor: GH₵45 a plate is only an offer
-                             alongside "minimum 50". */
-                          <span className="block text-xs text-muted">
-                            each, min {pkg.minQuantity}
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                    {pkg.inclusions.length > 0 && (
-                      /* What the customer actually reads. The price says how
-                         much; this says what for. */
-                      <ul className="mt-2.5 space-y-1 border-t border-line pt-2.5">
-                        {pkg.inclusions.map((item) => (
-                          <li key={item} className="flex items-start gap-2 text-xs text-muted">
-                            <Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
-                            {item}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
+          {service.packages.some((p) => p.isActive) && (
+            <div className="mt-12">
+              <PackagePlans packages={service.packages} selectedId={packageId} onChoose={choosePackage} />
+            </div>
           )}
+
+          <div className="mt-12">
+            <HowBookingWorks service={service} providerName={providerName} />
+          </div>
 
           {service.addons.length > 0 && (
             <section className="mt-12">
@@ -282,14 +231,6 @@ export function ServiceDetailView({ id }: { id: string }) {
             </section>
           )}
 
-          {/* Last in the column on purpose: the rating badge at the top makes
-              a claim, and this is where someone who wants to check it lands
-              after reading what the work actually involves. */}
-          <ServiceReviews
-            serviceId={service.id}
-            rating={service.rating}
-            reviewCount={service.reviewCount}
-          />
         </div>
 
         {/* min-w-0: a grid item defaults to min-width:auto, so it refuses to
@@ -304,7 +245,7 @@ export function ServiceDetailView({ id }: { id: string }) {
             boxes competed for the same glance. Price leads, the booking
             follows it, and the provider moved into the main column where
             "who is this person" belongs. */}
-        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+        <aside id="book" ref={bookingCard} className="min-w-0 scroll-mt-20 lg:sticky lg:top-[4.5rem] lg:self-start">
           <div className="overflow-hidden rounded-2xl border border-line bg-surface">
             <div className="border-b border-line p-5">
               <p className="text-3xl font-bold tracking-tight tabular-nums">
@@ -392,6 +333,28 @@ export function ServiceDetailView({ id }: { id: string }) {
         </aside>
       </div>
 
+      {galleryItems.length > 0 && (
+        <div className="mt-20 sm:mt-28">
+          <WorkGallery items={galleryItems} providerName={providerName} />
+        </div>
+      )}
+
+      <div className="mt-20 empty:hidden sm:mt-28">
+        <MeetProvider service={service} />
+      </div>
+
+      <div id="reviews" className="mt-16 max-w-3xl scroll-mt-20 empty:hidden sm:mt-20">
+        <ServiceReviews
+          serviceId={service.id}
+          rating={service.rating}
+          reviewCount={service.reviewCount}
+        />
+      </div>
+
+      <div className="mt-20 empty:hidden sm:mt-28">
+        <MoreFromProvider service={service} />
+      </div>
+
       {/* Mounted for every listing now. Asking a question is not the same act
           as booking, so `bookingType` should not decide whether a customer
           may enquire -- it decides how the work is bought. */}
@@ -403,5 +366,54 @@ export function ServiceDetailView({ id }: { id: string }) {
         />
       )}
     </Container>
+    <StickyBookBar
+      visible={pastBooking}
+      label={priceLabel}
+      title={service.title}
+      action={bookingAction}
+      onAction={goToBooking}
+      hidden={requestingQuote}
+    />
+    </>
+  );
+}
+
+/**
+ * A slim bar that follows the reader once the booking card is out of sight,
+ * so the gallery and the packages below are never a dead end.
+ */
+function StickyBookBar({
+  visible,
+  label,
+  title,
+  action,
+  onAction,
+  hidden,
+}: {
+  visible: boolean;
+  label: string;
+  title: string;
+  action: string;
+  onAction: () => void;
+  hidden: boolean;
+}) {
+  return (
+    <div
+      aria-hidden={!visible || hidden}
+      className={cn(
+        "fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-xl lg:hidden transition-all duration-300 ease-[var(--ease-snap)] sm:bottom-5 motion-reduce:transition-none",
+        visible && !hidden ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0",
+      )}
+    >
+      <div className="flex items-center gap-3 rounded-full border border-line bg-surface/95 py-2 pr-2 pl-5 shadow-xl backdrop-blur-xl">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs text-muted">{title}</p>
+          <p className="truncate text-sm font-semibold tabular-nums">{label}</p>
+        </div>
+        <Button type="button" size="sm" variant="primary" className="shrink-0 rounded-full px-5" onClick={onAction} tabIndex={visible ? 0 : -1}>
+          {action}
+        </Button>
+      </div>
+    </div>
   );
 }
