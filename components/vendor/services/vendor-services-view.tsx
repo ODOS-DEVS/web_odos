@@ -516,6 +516,7 @@ export function VendorServicesView() {
         <ServiceMenuEditor
           serviceId={pricing.id}
           title={pricing.title}
+          status={pricing.status}
           onDone={() => setPricing(null)}
         />
       )}

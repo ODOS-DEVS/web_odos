@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editTriggersReview, photoTriggersReview } from "./service-review";
+import { editTriggersReview, menuEditTriggersReview, photoTriggersReview } from "./service-review";
 
 const base = { title: "Deep clean", summary: "Whole house", description: "", categoryId: "c1" };
 
@@ -24,5 +24,22 @@ describe("photoTriggersReview", () => {
   it("is true only for live or paused listings", () => {
     expect(photoTriggersReview("active")).toBe(true);
     expect(photoTriggersReview("pending_review")).toBe(false);
+  });
+});
+
+describe("menuEditTriggersReview (D18)", () => {
+  const pkg = { name: "Knotless — medium", inclusions: ["Hair included", "Wash"] };
+  it("flags a new package or add-on on a live listing", () => {
+    expect(menuEditTriggersReview("active", null, pkg)).toBe(true);
+    expect(menuEditTriggersReview("paused", null, { name: "Hair treatment" })).toBe(true);
+  });
+  it("flags name or inclusion changes, not price-only saves", () => {
+    expect(menuEditTriggersReview("active", pkg, { ...pkg, inclusions: ["Hair included", "Wash", "Edges"] })).toBe(true);
+    expect(menuEditTriggersReview("active", pkg, { ...pkg, name: "Knotless — long" })).toBe(true);
+    expect(menuEditTriggersReview("active", pkg, { ...pkg, inclusions: ["Hair included ", "Wash", ""] })).toBe(false);
+  });
+  it("never flags a listing that isn't live", () => {
+    expect(menuEditTriggersReview("draft", null, pkg)).toBe(false);
+    expect(menuEditTriggersReview("pending_review", pkg, { ...pkg, name: "x" })).toBe(false);
   });
 });

@@ -17,6 +17,7 @@ import {
   useServicePackages,
 } from "@/hooks/use-services";
 import type { ServiceAddon, ServicePackage } from "@/types/services";
+import { menuEditTriggersReview } from "@/libs/service-review";
 
 const inputClass =
   "w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-foreground";
@@ -64,10 +65,13 @@ const emptyPackage: PackageDraft = {
 export function ServiceMenuEditor({
   serviceId,
   title,
+  status,
   onDone,
 }: {
   serviceId: string;
   title: string;
+  /** The listing's status: on a live one, menu text edits go back to review (D18). */
+  status?: string;
   onDone: () => void;
 }) {
   const packages = useServicePackages(serviceId);
@@ -82,6 +86,17 @@ export function ServiceMenuEditor({
     null,
   );
   const [error, setError] = useState<string | null>(null);
+  // What the package said when its form opened, to tell whether this
+  // save changes reviewed text (D18). null = a new one.
+  const [draftBefore, setDraftBefore] = useState<{ name: string; inclusions: string[] } | null>(null);
+  const packageToReview =
+    draft !== null &&
+    menuEditTriggersReview(status, draft.id ? draftBefore : null, { name: draft.name, inclusions: splitLines(draft.inclusions) });
+  const addonToReview =
+    // Extras are only ever added here, and a new one always counts.
+    addonDraft !== null && menuEditTriggersReview(status, null, { name: addonDraft.name });
+  const reviewNote =
+    "This changes what shoppers read, so the listing goes back to ODOS for review and is off your storefront until it is approved. Price, duration and quantity changes go live straight away.";
 
   const rows = packages.data ?? [];
   const cheapest = rows.filter((p) => p.isActive).reduce<number | null>(
@@ -89,7 +104,8 @@ export function ServiceMenuEditor({
     null,
   );
 
-  const editPackage = (row: ServicePackage) =>
+  const editPackage = (row: ServicePackage) => {
+    setDraftBefore({ name: row.name, inclusions: row.inclusions });
     setDraft({
       id: row.id,
       name: row.name,
@@ -98,6 +114,7 @@ export function ServiceMenuEditor({
       inclusions: row.inclusions.join("\n"),
       minQuantity: String(row.minQuantity),
     });
+  };
 
   const submitPackage = (event: FormEvent) => {
     event.preventDefault();
@@ -326,6 +343,12 @@ export function ServiceMenuEditor({
               </span>
             </label>
 
+            {packageToReview && (
+              <p role="status" className="rounded-xl bg-warning-soft p-3 text-sm text-foreground">
+                {reviewNote}
+              </p>
+            )}
+
             {error && (
               <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm text-danger">
                 {error}
@@ -339,6 +362,8 @@ export function ServiceMenuEditor({
                     <Loader2 className="size-4 animate-spin" aria-hidden />
                     Saving…
                   </>
+                ) : packageToReview ? (
+                  "Save and send for review"
                 ) : (
                   "Save package"
                 )}
@@ -415,8 +440,13 @@ export function ServiceMenuEditor({
                 />
               </label>
               <Button type="submit" disabled={saveAddon.isPending}>
-                Add
+                {addonToReview ? "Add and send for review" : "Add"}
               </Button>
+              {addonToReview && (
+                <p role="status" className="basis-full rounded-xl bg-warning-soft p-3 text-sm text-foreground">
+                  {reviewNote}
+                </p>
+              )}
               <Button type="button" variant="outline" onClick={() => setAddonDraft(null)}>
                 Cancel
               </Button>

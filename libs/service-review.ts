@@ -20,3 +20,19 @@ export function editTriggersReview(status: string | undefined, initial: Reviewed
 export function photoTriggersReview(status: string | undefined): boolean {
   return status === "active" || status === "paused";
 }
+
+/**
+ * Packages and add-ons (D18 / BIZ-016 bypass): on an `active`/`paused`
+ * listing, adding one, or changing its name, description or inclusions,
+ * sends the listing back to review. Price, duration and quantity don't.
+ * `initial` is null for a new package or add-on.
+ */
+type MenuText = { name: string; description?: string | null; inclusions?: readonly string[] };
+
+export function menuEditTriggersReview(status: string | undefined, initial: MenuText | null, next: MenuText): boolean {
+  if (status !== "active" && status !== "paused") return false;
+  if (!initial) return true;
+  const text = (m: MenuText) =>
+    [m.name.trim(), (m.description ?? "").trim(), ...(m.inclusions ?? []).map((i) => i.trim()).filter(Boolean)].join("\n");
+  return text(initial) !== text(next);
+}
