@@ -1,29 +1,15 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { HydrationBoundary } from "@tanstack/react-query";
 import { StoreServicesView } from "@/components/store/store-services-view";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
-import { catalogQueries, serviceQueries } from "@/services/queries";
-import type { Store } from "@/types/catalog";
+import { loadStoreBySlug as loadStore } from "@/libs/store-by-slug.server";
+import { isCanonicalStoreSlug } from "@/libs/store-lookup";
+import { serviceQueries } from "@/services/queries";
 
-/**
- * The provider, fetched by slug rather than found in the shop list.
- *
- * This used to pull the whole catalogue and search it for a matching slug. That
- * list is the shopper's "shops on ODOS" and drops stores with nothing to sell,
- * so a provider who only does services was never in it — and the profile their
- * own service listings link to rendered as not-found. `GET /catalog/stores/{id}`
- * accepts a slug now, which answers for both kinds of business.
- */
-async function loadStore(slug: string): Promise<Store | undefined> {
-  const queryClient = getServerQueryClient();
-  try {
-    return await queryClient.fetchQuery(catalogQueries.store(slug));
-  } catch {
-    // A slug nobody owns is a 404 for the page, not an error for the request.
-    return undefined;
-  }
-}
+// The provider, fetched by slug with the single-store endpoint (see
+// `resolveStoreBySlug`): the shop list drops stores with nothing to sell, so a
+// services-only provider was never in it.
 
 /**
  * Metadata written for the share, not for the crawler alone.
@@ -67,6 +53,7 @@ export default async function StoreServicesPage({ params }: PageProps<"/stores/[
   const { slug } = await params;
   const store = await loadStore(slug);
   if (!store) notFound();
+  if (!isCanonicalStoreSlug(store, slug)) redirect(`/stores/${store.slug}/services`);
   // A shop with no services has no services face. 404 rather than an empty
   // page, so this never becomes a second, emptier address for the same shop.
   if (!store.offerings.includes("services")) notFound();

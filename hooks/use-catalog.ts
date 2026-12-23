@@ -67,10 +67,6 @@ export const useHomepageLayout = () => useQuery(catalogQueries.homepageLayout())
 export const useProductReviews = (productId: string) => useQuery(reviewQueries.forProduct(productId));
 
 /**
- * The backend fetches a store by id, but URLs use the slug. Stores are a short list that is already
- * cached everywhere, so resolve the slug from it instead of adding a request.
- */
-/**
  * One storefront, fetched by slug.
  *
  * This used to pull the whole store list and search it. That list is the
