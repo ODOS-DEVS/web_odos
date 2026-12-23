@@ -1,3 +1,5 @@
+import { MAX_LINE_QUANTITY } from "./cart";
+
 /** The cart fields a checkout refusal is matched against. */
 export type ProblemLine = { key: string; productId: string; name: string; quantity: number };
 
@@ -28,7 +30,12 @@ const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * messages also carry a raw product id ("Product vendor-product-… is no longer
  * available for checkout.") — mapped back to the name in the cart here.
  */
-export function describeCheckoutProblem(rawMessage: string, lines: ProblemLine[]): CheckoutProblem {
+export function describeCheckoutProblem(
+  rawMessage: string,
+  lines: ProblemLine[],
+  /** The cart's own per-line cap: offering "Change to 50" when a line can hold 20 would not do what it says. */
+  maxPerLine: number = MAX_LINE_QUANTITY,
+): CheckoutProblem {
   let message = rawMessage.trim();
 
   // The line the refusal names: by id (then rewritten to the name), else by name.
@@ -51,12 +58,12 @@ export function describeCheckoutProblem(rawMessage: string, lines: ProblemLine[]
 
   const onlyLeft = message.match(/Only (\d+) left/i);
   if (onlyLeft) {
-    const left = Number(onlyLeft[1]);
+    const left = Math.min(Number(onlyLeft[1]), maxPerLine);
     return { message, lineKey: line.key, fix: left > 0 && left < line.quantity ? { kind: "setQuantity", quantity: left } : { kind: "remove" } };
   }
   const canAdd = message.match(/you can add (\d+) more/i);
   if (canAdd) {
-    const more = Number(canAdd[1]);
+    const more = Math.min(Number(canAdd[1]), maxPerLine);
     return { message, lineKey: line.key, fix: more > 0 && more < line.quantity ? { kind: "setQuantity", quantity: more } : { kind: "remove" } };
   }
   if (/out of stock|no longer available|sold out|reached it/i.test(message)) {

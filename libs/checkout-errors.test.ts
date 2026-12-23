@@ -14,6 +14,13 @@ describe("describeCheckoutProblem", () => {
     });
   });
 
+  it("never offers more than the cart lets one line hold", () => {
+    const big = { ...rice, quantity: 60 };
+    expect(describeCheckoutProblem("Only 50 left in stock for Jasmine Rice 5kg.", [big])).toMatchObject({
+      fix: { kind: "setQuantity", quantity: 20 },
+    });
+  });
+
   it("offers to remove an out-of-stock line", () => {
     expect(describeCheckoutProblem("Leather Sandals is out of stock.", lines)).toMatchObject({ lineKey: "b", fix: { kind: "remove" } });
   });
