@@ -44,18 +44,13 @@ export function PackagePlans({
 
   if (plans.length === 0) return null;
 
+  // Sized for the main column beside the booking card.
   const columns =
-    plans.length === 1
-      ? "max-w-md"
-      : plans.length === 2
-        ? "md:grid-cols-2 max-w-4xl"
-        : plans.length === 3
-          ? "md:grid-cols-3"
-          : "md:grid-cols-2 xl:grid-cols-4";
+    plans.length === 1 ? "max-w-md" : plans.length === 3 ? "sm:grid-cols-2 xl:grid-cols-3" : "sm:grid-cols-2";
 
   return (
     <section id="service-packages" aria-labelledby="packages-heading" className="scroll-mt-24">
-      <h2 id="packages-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">
+      <h2 id="packages-heading" className="text-xl font-bold tracking-tight sm:text-2xl">
         Packages
       </h2>
       <p className="mt-1.5 text-sm text-muted">Pick the one that fits. You can still add extras when you book.</p>
@@ -87,7 +82,7 @@ export function PackagePlans({
                 )}
 
                 <p className="mt-5 flex items-baseline gap-1.5">
-                  <span className="text-4xl font-bold tracking-tight tabular-nums">{formatMoney(plan.price)}</span>
+                  <span className="text-3xl font-bold tracking-tight tabular-nums">{formatMoney(plan.price)}</span>
                   {plan.minQuantity > 1 && (
                     <span className={cn("text-sm", featured ? "text-background/70" : "text-muted")}>
                       each, min {plan.minQuantity}

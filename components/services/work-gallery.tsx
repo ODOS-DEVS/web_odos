@@ -229,17 +229,17 @@ function ProjectViewer({
   ].filter(Boolean) as { icon: typeof MapPin; label: string; value: string }[];
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex bg-black/95" role="presentation" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex bg-neutral-950" role="presentation" onClick={onClose}>
       <div
         ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="project-viewer-title"
-        className="flex size-full flex-col lg:flex-row"
+        className="flex size-full flex-col overflow-y-auto overscroll-contain lg:flex-row lg:overflow-hidden"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Stage */}
-        <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="relative flex shrink-0 flex-col lg:min-h-0 lg:flex-1 lg:shrink">
           <div className="flex items-center justify-between gap-3 px-4 py-3 text-white/80 lg:px-6">
             <span className="text-sm tabular-nums">
               {frames.length > 1 ? `Photo ${index + 1} of ${frames.length}` : "\u00a0"}
@@ -254,7 +254,7 @@ function ProjectViewer({
             </button>
           </div>
 
-          <div className="relative min-h-[45vh] flex-1 px-4 lg:px-16">
+          <div className="relative h-[52vh] px-4 lg:h-auto lg:min-h-0 lg:flex-1 lg:px-16">
             {frame.type === "compare" ? (
               <BeforeAfter
                 key={`${frame.before}|${frame.after}`}
@@ -312,7 +312,7 @@ function ProjectViewer({
         </div>
 
         {/* Story */}
-        <aside className="max-h-[45vh] shrink-0 overflow-y-auto border-t border-line bg-surface text-foreground lg:max-h-none lg:w-[24rem] lg:border-t-0 lg:border-l">
+        <aside className="shrink-0 border-t border-line bg-surface text-foreground lg:w-[24rem] lg:overflow-y-auto lg:border-t-0 lg:border-l">
           <div className="sticky top-0 z-10 hidden items-center justify-end gap-2 bg-surface/95 px-5 pt-4 backdrop-blur lg:flex">
             <button
               type="button"

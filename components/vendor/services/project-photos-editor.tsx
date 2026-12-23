@@ -83,6 +83,9 @@ function PhotoGroup({
     );
   };
 
+  // "More photos" reads as "more photos", not "more photos photos".
+  const noun = kind === "gallery" ? "more" : title.toLowerCase();
+
   return (
     <section aria-labelledby={`${inputId}-title`} className="rounded-2xl border border-line p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -101,7 +104,7 @@ function PhotoGroup({
           multiple
           className="hidden"
           onChange={onPick}
-          aria-label={`Add ${title.toLowerCase()} photos`}
+          aria-label={`Add ${noun} photos`}
         />
         <Button
           type="button"
@@ -125,7 +128,7 @@ function PhotoGroup({
       </div>
 
       {photos.length > 0 ? (
-        <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+        <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
           {photos.map((photo, index) => (
             <li key={photo.id} className="relative">
               <Media
@@ -143,9 +146,9 @@ function PhotoGroup({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="absolute top-1 right-1 bg-surface/90"
+                className="absolute top-1 right-1 size-7 bg-surface/90 p-0"
                 disabled={removeImage.isPending}
-                aria-label={`Remove ${title.toLowerCase()} photo ${index + 1}`}
+                aria-label={`Remove ${noun === "more" ? "" : `${noun} `}photo ${index + 1}`}
                 onClick={() =>
                   removeImage.mutate(photo.id, {
                     onSuccess: () => toast.success("Photo removed"),
@@ -160,7 +163,7 @@ function PhotoGroup({
         </ul>
       ) : (
         <p className="mt-3 rounded-xl border border-dashed border-line p-4 text-center text-xs text-muted">
-          No {title.toLowerCase()} photos yet
+          No {noun} photos yet
         </p>
       )}
 

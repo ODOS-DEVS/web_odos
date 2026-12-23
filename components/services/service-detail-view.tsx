@@ -87,7 +87,10 @@ export function ServiceDetailView({ id }: { id: string }) {
   const providerName = store?.name ?? service.providerName ?? "this provider";
   const choosePackage = (id: string) => {
     setPackageId(id);
-    bookingCard.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Beside the plans on a wide screen; below them on a narrow one.
+    if (!window.matchMedia("(min-width: 1024px)").matches) {
+      bookingCard.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   };
 
   return (
@@ -175,6 +178,12 @@ export function ServiceDetailView({ id }: { id: string }) {
                   )}
                 </dl>
               )}
+            </div>
+          )}
+
+          {service.packages.some((p) => p.isActive) && (
+            <div className="mt-12">
+              <PackagePlans packages={service.packages} selectedId={packageId} onChoose={choosePackage} />
             </div>
           )}
 
@@ -324,11 +333,6 @@ export function ServiceDetailView({ id }: { id: string }) {
         </div>
       )}
 
-      {service.packages.some((p) => p.isActive) && (
-        <div className="mt-16 sm:mt-20">
-          <PackagePlans packages={service.packages} selectedId={packageId} onChoose={choosePackage} />
-        </div>
-      )}
 
       <div id="reviews" className="mt-4 max-w-3xl scroll-mt-24">
         <ServiceReviews
