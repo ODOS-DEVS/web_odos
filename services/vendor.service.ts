@@ -1,4 +1,5 @@
 import { ORDERS_ENDPOINTS, VENDOR_ENDPOINTS } from "@/libs/api-endpoint";
+import { cedisWire } from "@/libs/price-input";
 import { toVendorOrderStatus, toVendorProductStatus } from "@/libs/vendor-orders";
 
 const humaniseStatus = (status: string) =>
@@ -754,10 +755,10 @@ export const vendorService = {
     form.append("name", input.name.trim());
     form.append("description", input.description.trim());
     form.append("category", input.category.trim());
-    form.append("price", String(Math.round(input.price)));
+    form.append("price", cedisWire(input.price));
     form.append("stock", String(input.stock));
     if (typeof input.compareAtPrice === "number" && Number.isFinite(input.compareAtPrice)) {
-      form.append("old_price", String(Math.round(input.compareAtPrice)));
+      form.append("old_price", cedisWire(input.compareAtPrice));
     }
     if (input.categorySlug?.trim()) form.append("category_slug", input.categorySlug.trim());
     if (input.subcategory?.trim()) form.append("subcategory", input.subcategory.trim());
@@ -770,7 +771,7 @@ export const vendorService = {
     // Only sent when negotiation is on: the API treats an absent value as "leave alone", and
     // turning negotiation off retires the floor there rather than here.
     if (input.isNegotiable) {
-      if (input.minAcceptablePrice != null) form.append("min_acceptable_price", String(input.minAcceptablePrice));
+      if (input.minAcceptablePrice != null) form.append("min_acceptable_price", cedisWire(input.minAcceptablePrice));
       if (input.negotiationMaxQuantity != null) {
         form.append("negotiation_max_quantity", String(input.negotiationMaxQuantity));
       }
@@ -797,11 +798,11 @@ export const vendorService = {
     form.append("category", next.category);
     if (next.categorySlug?.trim()) form.append("category_slug", next.categorySlug.trim());
     form.append("subcategory", next.subcategory ?? "");
-    form.append("price", String(Math.round(next.price)));
+    form.append("price", cedisWire(next.price));
     form.append(
       "old_price",
       typeof next.compareAtPrice === "number" && Number.isFinite(next.compareAtPrice)
-        ? String(Math.round(next.compareAtPrice))
+        ? cedisWire(next.compareAtPrice)
         : "",
     );
     form.append("stock", String(next.stock));

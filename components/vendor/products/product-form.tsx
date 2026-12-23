@@ -1,5 +1,6 @@
 "use client";
 
+import { CedisInput } from "@/components/vendor/cedis-input";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -372,12 +373,11 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
                     label="Lowest price you would accept"
                     hint="Private — never shown to shoppers, and never mentioned when an offer is too low. Leave blank to judge every offer yourself."
                   >
-                    <input
+                    <CedisInput
                       className={inputClass}
-                      inputMode="numeric"
                       placeholder="e.g. 400"
                       value={draft.minAcceptablePrice}
-                      onChange={(e) => set("minAcceptablePrice", e.target.value.replace(/[^0-9]/g, ""))}
+                      onChange={(v) => set("minAcceptablePrice", v)}
                     />
                   </Labelled>
                   <Labelled
@@ -417,21 +417,19 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
           <Panel>
             <PanelHeader title="Pricing and stock" />
             <div className="space-y-4 p-5">
-              <Labelled label="Price (GH₵)" hint="Whole cedis only — the catalogue does not store pesewas.">
-                <input
+              <Labelled label="Price (GH₵)" hint="Up to two decimal places, e.g. 150.50.">
+                <CedisInput
                   className={inputClass}
-                  inputMode="numeric"
                   value={draft.price}
-                  onChange={(e) => set("price", digitsOnly(e.target.value))}
+                  onChange={(v) => set("price", v)}
                   required
                 />
               </Labelled>
               <Labelled label="Compare-at price (GH₵)" hint="Optional. Shows as a struck-through was-price.">
-                <input
+                <CedisInput
                   className={inputClass}
-                  inputMode="numeric"
                   value={draft.compareAtPrice}
-                  onChange={(e) => set("compareAtPrice", digitsOnly(e.target.value))}
+                  onChange={(v) => set("compareAtPrice", v)}
                 />
               </Labelled>
               <Labelled label="Stock on hand">

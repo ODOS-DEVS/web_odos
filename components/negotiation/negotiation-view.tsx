@@ -1,5 +1,6 @@
 "use client";
 
+import { CedisInput } from "@/components/vendor/cedis-input";
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -17,7 +18,6 @@ import { cn } from "@/libs/cn";
 import { formatMoney } from "@/libs/format";
 import type { NegotiationActor } from "@/types/negotiation";
 
-const digitsOnly = (value: string) => value.replace(/[^0-9]/g, "");
 
 /** Counts a server-issued deadline down without trusting the browser's clock for the start. */
 function Countdown({ seconds }: { seconds: number }) {
@@ -223,12 +223,11 @@ export function NegotiationView({
                 <div className="mt-3 space-y-3">
                   <label className="block">
                     <span className="mb-1.5 block text-sm font-medium">Your price per unit</span>
-                    <input
+                    <CedisInput
                       className={inputClass}
-                      inputMode="numeric"
                       autoFocus
                       value={price}
-                      onChange={(event) => setPrice(digitsOnly(event.target.value))}
+                      onChange={setPrice}
                     />
                   </label>
                   <textarea

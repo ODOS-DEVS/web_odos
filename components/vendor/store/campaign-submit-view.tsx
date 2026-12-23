@@ -1,5 +1,6 @@
 "use client";
 
+import { CedisInput } from "@/components/vendor/cedis-input";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -28,7 +29,6 @@ import type { CampaignBrief, VendorProduct } from "@/types/vendor";
 
 const TONE: Record<string, BadgeTone> = { approved: "success", pending: "warning", rejected: "danger" };
 
-const digitsOnly = (value: string) => value.replace(/[^0-9]/g, "");
 
 const discountPercent = (from: number, to: number) =>
   from > 0 && to > 0 && to < from ? Math.round((1 - to / from) * 100) : 0;
@@ -250,15 +250,15 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
                         <label className="flex items-center gap-2 text-xs font-medium">
                           <Tag className="size-3.5 text-muted" aria-hidden />
                           Campaign price
-                          <input
+                          <CedisInput
                             className={cn(inputClass, "h-9 w-28 text-sm", (belowFloor || tooHigh) && "border-danger")}
-                            inputMode="numeric"
                             value={draft.price}
                             aria-label={`Campaign price for ${product.name}`}
-                            onChange={(event) =>
+                            noticeClassName="max-w-56"
+                            onChange={(price) =>
                               setPicked((current) => ({
                                 ...current,
-                                [product.id]: { price: digitsOnly(event.target.value) },
+                                [product.id]: { price },
                               }))
                             }
                           />
