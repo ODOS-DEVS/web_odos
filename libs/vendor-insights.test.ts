@@ -44,3 +44,11 @@ describe("vendor insights helpers", () => {
     expect(formatAge("2026-06-14T12:00:00Z", now)).toBe("3d");
   });
 });
+
+describe("formatChange for big jumps", () => {
+  it("shows ten times or more as a multiple", () => {
+    expect(formatChange(354.4)).toBe("×355");
+    expect(formatChange(9)).toBe("×10");
+    expect(formatChange(8.5)).toBe("+850%");
+  });
+});

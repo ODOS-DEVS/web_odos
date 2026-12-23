@@ -10,8 +10,13 @@ export function relativeChange(current: number, previous: number): number | null
   return (current - previous) / previous;
 }
 
-/** "+12%", "−8%", "0%" — rounded, with a real minus sign. */
+/**
+ * "+12%", "−8%", "0%" — rounded, with a real minus sign. Growth of ten times
+ * or more reads as a multiple ("×355"): a five-digit percentage off a tiny
+ * previous window is noise nobody can picture.
+ */
 export function formatChange(change: number): string {
+  if (change >= 9) return `×${Math.round(change + 1)}`;
   const pct = Math.round(change * 100);
   if (pct === 0) return "0%";
   return `${pct > 0 ? "+" : "−"}${Math.abs(pct)}%`;

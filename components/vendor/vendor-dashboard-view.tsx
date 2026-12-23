@@ -195,7 +195,7 @@ export function VendorDashboardView() {
   return (
     <div className="space-y-6">
       {/* Hero: who, how today is going, and the window everything below follows. */}
-      <section className="relative overflow-hidden rounded-3xl border border-line bg-surface p-5 sm:p-7">
+      <section className="relative overflow-clip rounded-3xl border border-line bg-surface p-5 sm:p-7">
         <div
           className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-accent-soft opacity-70 blur-3xl"
           aria-hidden
@@ -256,7 +256,7 @@ export function VendorDashboardView() {
       {dashboard.isPending || !d ? (
         <KpiGridSkeleton />
       ) : (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))]">
           {sellsProducts ? (
             <KpiTile
               label={`Revenue · ${words}`}
