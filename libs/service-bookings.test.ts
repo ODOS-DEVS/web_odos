@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missingBookingField } from "./service-bookings";
+import { completionOpensAt, missingBookingField } from "./service-bookings";
 
 /**
  * The panel used to check its requirements inline, one `if` per rule, and two
@@ -117,5 +117,16 @@ describe("missingBookingField", () => {
         preferredDate: "2026-12-23",
       }),
     ).toBeNull();
+  });
+});
+
+describe("completionOpensAt (BIZ-011)", () => {
+  const now = Date.parse("2026-12-23T10:00:00Z");
+  it("blocks completion until the scheduled start", () => {
+    expect(completionOpensAt("2026-12-24T09:00:00Z", now)?.toISOString()).toBe("2026-12-24T09:00:00.000Z");
+  });
+  it("allows it once the start has passed, or when there is no start time", () => {
+    expect(completionOpensAt("2026-12-23T09:00:00Z", now)).toBeNull();
+    expect(completionOpensAt(null, now)).toBeNull();
   });
 });

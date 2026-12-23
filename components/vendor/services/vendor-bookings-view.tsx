@@ -19,6 +19,7 @@ import {
   BOOKING_STATUS_LABELS,
   isBookingOpen,
   providerActions,
+  completionOpensAt,
   quotationStatusLabel,
 } from "@/libs/service-bookings";
 import {
@@ -106,6 +107,11 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
   const actions = providerActions(booking.status, {
     takesPaymentUpfront: booking.paymentTiming === "upfront" && booking.totalAmount > 0,
   });
+  // Read once when the row mounts, not on every render. The API is the
+  // authority, and a row left open past the start time still gets a clear
+  // 400 message.
+  const [mountedAt] = useState(() => Date.now());
+  const completeOpensAt = completionOpensAt(booking.scheduledStartAt, mountedAt);
 
   return (
     <li className="px-5 py-4">
@@ -199,7 +205,12 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
               type="button"
               size="sm"
               variant={next === "declined" || next === "cancelled" ? "ghost" : "outline"}
-              disabled={transition.isPending}
+              disabled={transition.isPending || (next === "completed" && Boolean(completeOpensAt))}
+              title={
+                next === "completed" && completeOpensAt
+                  ? `You can mark this complete once the work is done, from ${formatDateTime(completeOpensAt.toISOString())}.`
+                  : undefined
+              }
               onClick={() =>
                 transition.mutate(
                   { id: booking.id, status: next },
@@ -213,6 +224,11 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
               {BOOKING_ACTION_LABELS[next] ?? BOOKING_STATUS_LABELS[next]}
             </Button>
           ))}
+          {actions.includes("completed") && completeOpensAt && (
+            <p className="w-full text-xs text-muted">
+              Mark complete opens at the scheduled start, {formatDateTime(completeOpensAt.toISOString())}.
+            </p>
+          )}
         </div>
       )}
     </li>

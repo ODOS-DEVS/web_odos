@@ -247,3 +247,17 @@ export const quotationStatusLabel = (
   const table = viewer === "provider" ? PROVIDER_QUOTATION_LABELS : QUOTATION_STATUS_LABELS;
   return table[status] ?? status.replace(/_/g, " ");
 };
+
+/**
+ * When "Mark complete" becomes possible (BIZ-011 / D6): not before the
+ * booking's scheduled start. The API refuses earlier completion with 400,
+ * because completing starts the escrow's release clock. Returns the start
+ * time while it is still in the future, otherwise null (no start time on
+ * record also means null, as the API allows it then).
+ */
+export function completionOpensAt(scheduledStartAt: string | null | undefined, now: number): Date | null {
+  if (!scheduledStartAt) return null;
+  const start = Date.parse(scheduledStartAt);
+  if (!Number.isFinite(start) || start <= now) return null;
+  return new Date(start);
+}
