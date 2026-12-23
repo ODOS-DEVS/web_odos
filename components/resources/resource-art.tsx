@@ -3,7 +3,7 @@ import {
   BookOpen,
   Briefcase,
   Compass,
-  Flashlight,
+  Star,
   FolderOpen,
   Layers,
   Lightbulb,
@@ -24,7 +24,7 @@ import type { ResourceKind, ResourceSummary } from "@/types/resources";
 export const KIND_ICON: Record<ResourceKind, LucideIcon> = {
   video: Play,
   guide: ListChecks,
-  spotlight: Flashlight,
+  spotlight: Star,
   tip: Lightbulb,
   update: Megaphone,
   story: BookOpen,

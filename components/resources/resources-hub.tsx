@@ -194,25 +194,8 @@ function HubBody({ interest }: { interest: InterestKey }) {
     >
       <RecentStrip signedIn={Boolean(session)} />
 
-      <section aria-labelledby="topics-heading" className="mt-10 sm:mt-14">
-        <h2 id="topics-heading" className="text-xl font-semibold tracking-tight sm:text-2xl">
-          Browse by topic
-        </h2>
-        {loading ? (
-          <TopicSkeleton />
-        ) : topics.length ? (
-          <TopicIndex topics={topics} />
-        ) : library.isError ? (
-          <div className="mt-6">
-            <QueryError error={library.error} onRetry={() => library.refetch()} />
-          </div>
-        ) : (
-          <p className="mt-6 text-[15px] text-muted">Nothing is written {label} yet. Try Everything.</p>
-        )}
-      </section>
-
       {(loading || startHere.length > 0) && (
-        <section aria-labelledby="start-heading" className="mt-16 sm:mt-20">
+        <section aria-labelledby="start-heading" className="mt-10 sm:mt-14">
           <h2 id="start-heading" className="text-xl font-semibold tracking-tight sm:text-2xl">
             Start here
           </h2>
@@ -234,6 +217,24 @@ function HubBody({ interest }: { interest: InterestKey }) {
           </ul>
         </section>
       )}
+
+
+      <section aria-labelledby="topics-heading" className="mt-16 sm:mt-20">
+        <h2 id="topics-heading" className="text-xl font-semibold tracking-tight sm:text-2xl">
+          Browse by topic
+        </h2>
+        {loading ? (
+          <TopicSkeleton />
+        ) : topics.length ? (
+          <TopicIndex topics={topics} />
+        ) : library.isError ? (
+          <div className="mt-6">
+            <QueryError error={library.error} onRetry={() => library.refetch()} />
+          </div>
+        ) : (
+          <p className="mt-6 text-[15px] text-muted">Nothing is written {label} yet. Try Everything.</p>
+        )}
+      </section>
 
       <div className="mt-16 grid gap-12 sm:mt-20 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16 xl:grid-cols-[minmax(0,1fr)_20rem]">
         {whatsNew.length > 0 && <WhatsNew items={whatsNew} className="lg:order-2" />}
