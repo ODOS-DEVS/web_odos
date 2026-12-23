@@ -1,5 +1,6 @@
 "use client";
 
+import { ApiError } from "@/services/http";
 import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -467,8 +468,16 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
           toast.success("Vendor application submitted — we'll email you once it's reviewed.");
           onSubmitted();
         },
-        onError: (error) =>
-          toast.error(error instanceof Error ? error.message : "We couldn't submit your application. Please try again."),
+        onError: (error) => {
+          // UX-007: an application already on file is not a failure to retry.
+          // Show its status instead of leaving the person on a 30-field form.
+          if (error instanceof ApiError && error.status === 409) {
+            toast.info("You've already applied. Here's where your application stands.");
+            onSubmitted();
+            return;
+          }
+          toast.error(error instanceof Error ? error.message : "We couldn't submit your application. Please try again.");
+        },
       },
     );
   };
@@ -486,7 +495,9 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
             <ChevronLeft className="size-4" aria-hidden />
           </button>
           <div>
-            <h2 className="text-lg font-semibold tracking-normal">Become a Vendor</h2>
+            {/* The card above already says "Become a Vendor"; a third copy of
+                it here was UX-007. */}
+            <h2 className="text-lg font-semibold tracking-normal">Your application</h2>
             <p className="mt-1 text-sm text-muted">
               Submit your business and store details once. Customers keep the same account, and approved vendors unlock
               store management in the same app.
@@ -926,7 +937,11 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
 export function VendorTab() {
   const user = useSession()?.user;
   const [submitted, setSubmitted] = useState(false);
-  const application = useMyVendorApplication().data ?? null;
+  const applicationQuery = useMyVendorApplication();
+  const application = applicationQuery.data ?? null;
+  // UX-007: Apply was offered before /vendor/applications/me answered, so
+  // someone who had already applied filled in the whole form and got a 409.
+  const checkingApplication = applicationQuery.isPending && applicationQuery.fetchStatus !== "idle";
 
   // Kept in the URL (like the outer account tab) so a refresh or shared link doesn't drop the open form.
   const [applyParam, setApplyParam] = useQueryParam("apply");
@@ -937,7 +952,11 @@ export function VendorTab() {
   // a suspended vendor into somebody who had never applied -- "Not Applied" over a
   // blank form, while /seller said their application was under review. Five states
   // now, shared with the gate, so neither screen can represent fewer than exist.
-  const baseStatus = normaliseVendorStatus(user?.vendor_status);
+  // The session can be older than the application (applied on another device,
+  // or before this login was refreshed). The application on file wins.
+  const sessionStatus = normaliseVendorStatus(user?.vendor_status);
+  const baseStatus =
+    sessionStatus === "not_applied" && application ? normaliseVendorStatus(application.status) : sessionStatus;
   const status: VendorStatus = submitted ? "pending" : baseStatus;
   // Cleared server-side the moment an application is resubmitted, so this is
   // never the reason some earlier attempt was turned down.
@@ -957,7 +976,11 @@ export function VendorTab() {
             account after approval.
           </p>
         </div>
-        {copy.canApply ? (
+        {checkingApplication ? (
+          <span className="shrink-0 text-sm text-muted" aria-live="polite">
+            Checking…
+          </span>
+        ) : copy.canApply ? (
           <button
             type="button"
             onClick={() => setApplying(true)}
