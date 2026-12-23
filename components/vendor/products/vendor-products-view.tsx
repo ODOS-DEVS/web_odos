@@ -137,7 +137,11 @@ export function VendorProductsView() {
     <div className="space-y-5">
       <PageHeader
         title="Products"
-        description={`${all.length} product${all.length === 1 ? "" : "s"} in your catalogue.`}
+        description={
+          productsQuery.isPending
+            ? "Loading your catalogue…"
+            : `${all.length} product${all.length === 1 ? "" : "s"} in your catalogue.`
+        }
         actions={
           <ButtonLink href="/seller/products/new">
             <Plus className="size-4" aria-hidden />
@@ -147,6 +151,8 @@ export function VendorProductsView() {
       />
 
       <div className="flex flex-wrap items-center gap-3">
+        {/* Its own full-width row on a phone, so it never collapses beside the filters (UX-035). */}
+        <div className="w-full sm:w-auto sm:min-w-[16rem] sm:flex-1">
         <SearchInput
           value={query}
           onChange={(next) => {
@@ -157,6 +163,7 @@ export function VendorProductsView() {
           placeholder="Search by name or category"
           icon={<Search className="size-4" aria-hidden />}
         />
+        </div>
         <Select label="Filter by status" value={status} onChange={(v) => { setStatus(v as StatusFilter); setPage(1); }} options={STATUS_FILTERS} />
         <Select label="Sort products" value={sort} onChange={(v) => setSort(v as SortKey)} options={SORTS} />
       </div>
@@ -201,6 +208,41 @@ export function VendorProductsView() {
               Live once they are.
             </p>
           )}
+          {/* On a phone each product is a card with everything a seller checks
+              (price, stock, visibility) and Edit in view — the table needed
+              sideways scrolling to reach any of them (UX-035). */}
+          <ul className="divide-y divide-line sm:hidden">
+            {pageRows.map((product) => {
+              const stock = stockBadge(product);
+              return (
+                <li key={product.id} className="flex gap-3 py-3 first:pt-0">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${product.name}`}
+                    checked={selected.has(product.id)}
+                    onChange={() => toggle(product.id)}
+                    className="mt-3 size-4 shrink-0 accent-[var(--accent)]"
+                  />
+                  <Media src={product.imageUrl} name={product.name} sizes="48px" className="size-12 shrink-0 rounded-lg" />
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/seller/products/${product.id}`} className="line-clamp-2 text-sm font-medium break-words hover:text-accent">
+                      {product.name}
+                    </Link>
+                    <Price value={product.price} compareAt={product.compareAtPrice ?? undefined} className="mt-0.5 text-sm" />
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <Badge tone={STATUS_TONE[product.status]}>{VENDOR_PRODUCT_STATUS_LABELS[product.status]}</Badge>
+                      <Badge tone={stock.tone}>{stock.label}</Badge>
+                    </div>
+                  </div>
+                  <ButtonLink href={`/seller/products/${product.id}`} variant="ghost" size="sm" className="shrink-0 self-start" aria-label={`Edit ${product.name}`}>
+                    <Pencil className="size-3.5" aria-hidden />
+                    Edit
+                  </ButtonLink>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden sm:block">
           <TableScroll>
             <table className="w-full text-sm">
               <caption className="sr-only">Your products, with price, stock and visibility</caption>
@@ -283,6 +325,7 @@ export function VendorProductsView() {
               </tbody>
             </table>
           </TableScroll>
+          </div>
           <div className="mt-4">
             <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
           </div>
