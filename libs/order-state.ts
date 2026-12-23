@@ -218,7 +218,7 @@ export function cancellability(order: Order): Cancellability {
     if (["delivered", "completed"].includes(lifecycle)) {
       return {
         can: false,
-        reason: "This order has been delivered. Start a return instead and we'll refund you once it's back.",
+        reason: "This order has been delivered. To send something back, use \"Return or refund\" next to the item below.",
         requiresReview: false,
       };
     }
