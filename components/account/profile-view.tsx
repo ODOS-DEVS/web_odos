@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -57,6 +58,19 @@ const TABS = [
 const HIDDEN_TAB_IDS = [] as const;
 
 type TabId = (typeof TABS)[number]["id"] | (typeof HIDDEN_TAB_IDS)[number];
+
+/**
+ * UX-025 / ODOS-15: fourteen tabs in one horizontal strip were cut off
+ * mid-word with no cue that the strip scrolled, and Orders wasn't there at all.
+ * They are now grouped: a sidebar on desktop, a single grouped picker on phones.
+ * Orders has its own page, so it is a link.
+ */
+const TAB_GROUPS: { label: string; items: (TabId | { href: string; label: string })[] }[] = [
+  { label: "Shopping", items: [{ href: "/orders", label: "Orders" }, "bookings", "quotes", "returns", "reviews", "saved-stores"] },
+  { label: "Money", items: ["wallet", "payment", "vouchers", "loyalty"] },
+  { label: "Activity", items: ["chats", "help"] },
+  { label: "Settings", items: ["profile", "address", "vendor"] },
+];
 
 /**
  * The two values the API accepts. A record holding anything else — set before
@@ -320,6 +334,15 @@ function ProfileTabs() {
   });
   // The become-a-vendor form must never render for someone already approved.
   const activeTab = visibleTabs.some((t) => t.id === tab) ? tab : "profile";
+  type NavEntry = { href: string; label: string } | { id: TabId; label: string };
+  const groups: { label: string; items: NavEntry[] }[] = TAB_GROUPS.map((group) => ({
+    label: group.label,
+    items: group.items.flatMap((item): NavEntry[] => {
+      if (typeof item !== "string") return [item];
+      const tabDef = visibleTabs.find((t) => t.id === item);
+      return tabDef ? [{ id: tabDef.id, label: tabDef.label }] : [];
+    }),
+  })).filter((group) => group.items.length > 0);
 
   return (
     <div className="space-y-6">
@@ -341,25 +364,76 @@ function ProfileTabs() {
         )}
       </div>
 
-      <div role="tablist" className="no-scrollbar flex gap-5 overflow-x-auto border-b border-line">
-        {visibleTabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === t.id}
-            onClick={() => setTab(t.id)}
-            className={cn(
-              "press shrink-0 border-b-2 pb-3 text-sm font-medium transition-colors",
-              activeTab === t.id ? "border-foreground text-foreground" : "border-transparent text-muted hover:text-foreground",
-            )}
+      <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
+        {/* Phones: one grouped picker, so nothing is ever clipped off-screen. */}
+        <label className="block lg:hidden">
+          <span className="mb-1.5 block text-sm font-medium">Account section</span>
+          <select
+            className="h-12 w-full rounded-xl border border-line bg-surface px-4 text-sm font-medium"
+            value={activeTab}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value.startsWith("/")) router.push(value);
+              else if (isTabId(value)) setTab(value);
+            }}
           >
-            {t.label}
-          </button>
-        ))}
-      </div>
+            {groups.map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.items.map((item) =>
+                  "href" in item ? (
+                    <option key={item.href} value={item.href}>
+                      {item.label}
+                    </option>
+                  ) : (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ),
+                )}
+              </optgroup>
+            ))}
+          </select>
+        </label>
 
-      <div className="mt-6">
+        <nav aria-label="Account" className="hidden lg:block">
+          <div className="sticky top-24 space-y-5">
+            {groups.map((group) => (
+              <div key={group.label}>
+                <p className="px-3 text-xs font-semibold text-muted">{group.label}</p>
+                <ul className="mt-1.5 space-y-0.5">
+                  {group.items.map((item) => (
+                    <li key={"href" in item ? item.href : item.id}>
+                      {"href" in item ? (
+                        <Link
+                          href={item.href}
+                          className="press block rounded-xl px-3 py-2 text-sm font-medium text-muted hover:bg-surface-muted hover:text-foreground"
+                        >
+                          {item.label}
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-current={activeTab === item.id ? "page" : undefined}
+                          onClick={() => setTab(item.id)}
+                          className={cn(
+                            "press block w-full rounded-xl px-3 py-2 text-left text-sm font-medium",
+                            activeTab === item.id
+                              ? "bg-accent-soft text-accent"
+                              : "text-muted hover:bg-surface-muted hover:text-foreground",
+                          )}
+                        >
+                          {item.label}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </nav>
+
+      <div className="min-w-0">
         {activeTab === "profile" && <ProfileDetailsForm user={user} />}
         {activeTab === "saved-stores" && <SavedStoresPanel />}
         {activeTab === "payment" && <PaymentMethodsTab />}
@@ -375,13 +449,14 @@ function ProfileTabs() {
         {activeTab === "chats" && <ChatsTab />}
         {activeTab === "loyalty" && <LoyaltyTab />}
       </div>
+      </div>
     </div>
   );
 }
 
 export function ProfileView() {
   return (
-    <Container className="max-w-4xl py-8 sm:py-12">
+    <Container className="max-w-6xl py-8 sm:py-12">
       <h1 className="mb-8 text-3xl font-semibold sm:text-4xl">Account</h1>
       <RequireLogin next="/account" message="Log in to view and update your account.">
         <Suspense fallback={<div className="h-72 animate-pulse rounded-3xl bg-surface-muted" aria-busy="true" />}>
