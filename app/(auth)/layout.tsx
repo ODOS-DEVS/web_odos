@@ -22,12 +22,15 @@ const fallbackMosaic = [
  */
 async function loadMosaic(): Promise<{ src: string; alt: string }[]> {
   try {
-    const products = await catalogService.products({ limit: 18 });
+    const products = await catalogService.products({ limit: 60 });
     const tiles = products
       .filter((p) => Boolean(p.images[0]))
       .slice(0, 6)
       .map((p) => ({ src: p.images[0], alt: p.name }));
-    return tiles.length === 6 ? tiles : fallbackMosaic;
+    // Many listings have no photo yet. Three real ones, repeated, still beat
+    // stock photos of things ODOS doesn't sell.
+    if (tiles.length < 3) return fallbackMosaic;
+    return Array.from({ length: 6 }, (_, i) => tiles[i % tiles.length]);
   } catch {
     return fallbackMosaic;
   }
