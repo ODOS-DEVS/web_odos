@@ -9,6 +9,7 @@ import { formatMoneyCompact } from "@/libs/format";
 import { swatchColor } from "@/libs/color";
 import { cn } from "@/libs/cn";
 import { AddToCartButton } from "./add-to-cart-button";
+import { initialOption, missingChoice } from "@/libs/variant-choice";
 
 /**
  * Phones: once the inline Add to cart button has scrolled up out of view, a
@@ -112,10 +113,11 @@ function ColorGroup({
 
 export function PurchasePanel({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1);
-  // Default to the first option, same as the card's quick-add — picking a size/colour is optional,
-  // not a prerequisite for adding to cart.
-  const [size, setSize] = useState<string | null>(product.sizes[0] ?? null);
-  const [color, setColor] = useState<string | null>(product.colors[0] ?? null);
+  // UX-016: only a sole option is preselected. Preselecting the first one
+  // meant a shopper who never chose a size got an S.
+  const [size, setSize] = useState<string | null>(initialOption(product.sizes));
+  const [color, setColor] = useState<string | null>(initialOption(product.colors));
+  const toChoose = missingChoice(product, size, color);
 
   const soldOut = product.stock <= 0;
   const max = Math.min(Math.max(product.stock, 1), 20);
@@ -136,7 +138,8 @@ export function PurchasePanel({ product }: { product: Product }) {
           quantity={quantity}
           size={size}
           color={color}
-          disabled={soldOut}
+          disabled={soldOut || Boolean(toChoose)}
+          label={toChoose ?? undefined}
           className="min-w-52 flex-1"
         />
       </div>
@@ -161,7 +164,17 @@ export function PurchasePanel({ product }: { product: Product }) {
                 {variant || product.name}
               </p>
             </div>
-            <AddToCartButton product={product} quantity={quantity} size={size} color={color} className="shrink-0" />
+            {toChoose ? (
+              <button
+                type="button"
+                onClick={() => inlineRow.current?.scrollIntoView({ behavior: "smooth", block: "center" })}
+                className="press shrink-0 rounded-full border border-foreground px-4 py-2.5 text-sm font-semibold"
+              >
+                {toChoose}
+              </button>
+            ) : (
+              <AddToCartButton product={product} quantity={quantity} size={size} color={color} className="shrink-0" />
+            )}
           </div>
         </div>
       )}
