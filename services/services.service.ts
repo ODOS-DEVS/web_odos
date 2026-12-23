@@ -99,6 +99,8 @@ type DetailRead = SummaryRead & {
   max_advance_days: number;
   requirements_note?: string | null;
   cancellation_policy?: string | null;
+  cancellation_free_hours?: number | null;
+  cancellation_fee_percent?: number | null;
   booking_count?: number;
   packages?: PackageRead[];
   addons?: AddonRead[];
@@ -248,6 +250,8 @@ const toDetail = (d: DetailRead): ServiceDetail => ({
   maxAdvanceDays: d.max_advance_days,
   requirementsNote: d.requirements_note ?? null,
   cancellationPolicy: d.cancellation_policy ?? null,
+  cancellationFreeHours: d.cancellation_free_hours ?? null,
+  cancellationFeePercent: d.cancellation_fee_percent ?? null,
   bookingCount: d.booking_count ?? 0,
   packages: (d.packages ?? []).map(toPackage),
   addons: (d.addons ?? []).map(toAddon),
@@ -647,6 +651,8 @@ function toWire(input: Partial<ServiceInput>) {
     service_areas: input.serviceAreas,
     requirements_note: input.requirementsNote,
     cancellation_policy: input.cancellationPolicy,
+    cancellation_free_hours: input.cancellationFreeHours,
+    cancellation_fee_percent: input.cancellationFeePercent,
   };
 }
 

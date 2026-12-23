@@ -16,6 +16,7 @@ import { RequestQuoteDialog } from "./request-quote-dialog";
 import { ServiceReviews } from "./service-reviews";
 import { useService } from "@/hooks/use-services";
 import { formatServicePrice } from "./services-view";
+import { cancellationTermsText } from "@/libs/booking-terms";
 
 /** One service, its provider, and how to get in touch. */
 export function ServiceDetailView({ id }: { id: string }) {
@@ -54,6 +55,10 @@ export function ServiceDetailView({ id }: { id: string }) {
   // services-only provider was absent and the block below simply never
   // rendered. The page answered how much and when, and never who.
   const store = service.provider;
+  const cancelTerms = cancellationTermsText({
+    freeHours: service.cancellationFreeHours,
+    feePercent: service.cancellationFeePercent,
+  });
   // `bookingType` alone decides how a service is engaged, and it splits the
   // four types cleanly in two. The API's rules, which these mirror exactly:
   //
@@ -256,7 +261,7 @@ export function ServiceDetailView({ id }: { id: string }) {
             </section>
           )}
 
-          {(service.requirementsNote || service.cancellationPolicy) && (
+          {(service.requirementsNote || service.cancellationPolicy || cancelTerms) && (
             <section className="mt-12 space-y-5">
               {service.requirementsNote && (
                 <div>
@@ -264,10 +269,14 @@ export function ServiceDetailView({ id }: { id: string }) {
                   <p className="mt-1.5 text-sm leading-6 text-muted">{service.requirementsNote}</p>
                 </div>
               )}
-              {service.cancellationPolicy && (
+              {(service.cancellationPolicy || cancelTerms) && (
                 <div>
                   <h2 className="text-sm font-semibold">Cancellation</h2>
-                  <p className="mt-1.5 text-sm leading-6 text-muted">{service.cancellationPolicy}</p>
+                  {/* D23: the terms the refund actually follows, in plain words. */}
+                  {cancelTerms && <p className="mt-1.5 text-sm font-medium leading-6">{cancelTerms}</p>}
+                  {service.cancellationPolicy && (
+                    <p className="mt-1.5 text-sm leading-6 text-muted">{service.cancellationPolicy}</p>
+                  )}
                 </div>
               )}
             </section>

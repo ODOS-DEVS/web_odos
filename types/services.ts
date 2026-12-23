@@ -163,6 +163,10 @@ export type ServiceDetail = ServiceSummary & {
   maxAdvanceDays: number;
   requirementsNote: string | null;
   cancellationPolicy: string | null;
+  /** D23: free to cancel until this many hours before the start. null = no terms. */
+  cancellationFreeHours: number | null;
+  /** D23: what the provider keeps after that, in percent. null = no terms. */
+  cancellationFeePercent: number | null;
   bookingCount: number;
   packages: ServicePackage[];
   addons: ServiceAddon[];
@@ -193,6 +197,9 @@ export type ServiceInput = {
   serviceAreas?: string[];
   requirementsNote?: string | null;
   cancellationPolicy?: string | null;
+  /** D23 refund terms. Both null = full refund whenever the customer cancels. */
+  cancellationFreeHours?: number | null;
+  cancellationFeePercent?: number | null;
 };
 
 /* ---------- The provider's team ---------- */

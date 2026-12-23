@@ -33,6 +33,7 @@ import {
 } from "@/hooks/use-services";
 import { QuotationThread } from "@/components/services/quotation-thread";
 import type { Booking, Quotation, TeamMember } from "@/types/services";
+import { bookingPaymentLabel, cancelledPaymentNote } from "@/libs/booking-terms";
 
 const STATUS_TONE: Record<string, BadgeTone> = {
   pending_provider: "warning",
@@ -162,13 +163,19 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
             </p>
           )}
           {booking.customerNote && <p className="mt-1.5 text-xs text-muted">“{booking.customerNote}”</p>}
+          {booking.status === "cancelled" && cancelledPaymentNote(booking.paymentStatus, "provider") && (
+            <p className="mt-1.5 text-xs text-muted">{cancelledPaymentNote(booking.paymentStatus, "provider")}</p>
+          )}
         </div>
 
         <div className="flex shrink-0 flex-col items-end gap-1.5">
           <Badge tone={STATUS_TONE[booking.status] ?? "neutral"}>{BOOKING_STATUS_LABELS[booking.status]}</Badge>
           <span className="text-sm font-semibold tabular-nums">{formatMoney(booking.totalAmount)}</span>
-          {booking.amountPaid > 0 && (
+          {booking.amountPaid > 0 && !bookingPaymentLabel(booking.paymentStatus) && (
             <span className="text-xs text-success">{formatMoney(booking.amountPaid)} paid</span>
+          )}
+          {bookingPaymentLabel(booking.paymentStatus) && (
+            <span className="text-xs text-muted">{bookingPaymentLabel(booking.paymentStatus)}</span>
           )}
         </div>
       </div>

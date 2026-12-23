@@ -23,8 +23,15 @@ import { DisputePanel } from "@/components/services/dispute-panel";
 import {
   useBooking,
   useBookingCheckout,
+  useService,
   useTransitionBooking,
 } from "@/hooks/use-services";
+import {
+  bookingPaymentLabel,
+  cancellationRefundPreview,
+  cancellationTermsText,
+  cancelledPaymentNote,
+} from "@/libs/booking-terms";
 import { cn } from "@/libs/cn";
 import { formatDateTime, formatMoney } from "@/libs/format";
 import { BOOKING_STATUS_LABELS } from "@/libs/service-bookings";
@@ -73,12 +80,16 @@ function nextStep(booking: Booking): string {
       return booking.amountPaid > 0
         ? "Confirm the work from your bookings to release the payment, or it releases automatically 48 hours after it was marked complete."
         : "This booking is complete.";
-    case "cancelled":
-      // D15: a paid booking that doesn't go ahead is refunded in full to the
-      // customer's ODOS wallet (KutanaPay has no refund endpoint).
+    case "cancelled": {
+      // D15: a paid booking that doesn't go ahead is refunded to the
+      // customer's ODOS wallet (KutanaPay has no refund endpoint). D23: a late
+      // cancel under the provider's terms is refunded in part.
+      const note = cancelledPaymentNote(booking.paymentStatus, "customer");
+      if (note) return `This booking was cancelled. ${note}`;
       return booking.amountPaid > 0
         ? "This booking was cancelled. What you paid is refunded to your ODOS wallet."
         : "This booking was cancelled.";
+    }
     case "declined":
       return "The provider couldn't take this one. You haven't been charged.";
     case "expired":
@@ -104,6 +115,8 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
   useEffect(() => {
     if (booking && booking.amountPaid > 0) forgetPendingPayment();
   }, [booking]);
+  // The listing's cancellation terms (D23), to say what a cancel returns.
+  const { data: service } = useService(booking?.serviceId ?? "");
   const checkout = useBookingCheckout();
   const transition = useTransitionBooking();
   const [cancelling, setCancelling] = useState(false);
@@ -124,6 +137,11 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
   }
 
   const payable = booking.status === "pending_payment";
+  const terms = { freeHours: service?.cancellationFreeHours ?? null, feePercent: service?.cancellationFeePercent ?? null };
+  const termsText = cancellationTermsText(terms);
+  // Read when the dialog is open, not during every render of the page.
+  const refundPreview = cancelling ? cancellationRefundPreview(terms, booking) : null;
+  const paymentBadge = bookingPaymentLabel(booking.paymentStatus);
   // A customer may call off a booking the provider has not yet started. The
   // state machine is the authority; this only stops offering what it refuses.
   const cancellable = ["pending_provider", "pending_payment", "confirmed"].includes(
@@ -174,9 +192,12 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
             </h1>
             <p className="mt-0.5 text-sm text-muted">Booking {booking.bookingNumber}</p>
           </div>
-          <Badge tone={STATUS_TONE[booking.status] ?? "neutral"}>
-            {BOOKING_STATUS_LABELS[booking.status] ?? booking.status}
-          </Badge>
+          <div className="flex flex-col items-end gap-1.5">
+            <Badge tone={STATUS_TONE[booking.status] ?? "neutral"}>
+              {BOOKING_STATUS_LABELS[booking.status] ?? booking.status}
+            </Badge>
+            {paymentBadge && <Badge tone="neutral">{paymentBadge}</Badge>}
+          </div>
         </div>
 
         {/* What to do next, before any of the detail. */}
@@ -369,9 +390,11 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
         onCancel={() => setCancelling(false)}
         title="Cancel this booking?"
         description={
-          booking.amountPaid > 0
-            ? "You've already paid, so the full amount is refunded to your ODOS wallet when the booking is cancelled. The provider will be told."
-            : "You haven't been charged, so nothing is refunded. The provider will be told."
+          booking.amountPaid <= 0
+            ? "You haven't been charged, so nothing is refunded. The provider will be told."
+            : refundPreview?.late
+              ? `It's inside the provider's notice window, so you get ${formatMoney(refundPreview.refund)} of the ${formatMoney(booking.amountPaid)} you paid back in your ODOS wallet; the provider keeps ${formatMoney(refundPreview.kept)}. ${termsText ?? ""} The provider will be told.`
+              : `You've already paid, so the full ${formatMoney(booking.amountPaid)} is refunded to your ODOS wallet when the booking is cancelled.${termsText ? ` ${termsText}` : ""} The provider will be told.`
         }
         confirmLabel="Cancel booking"
         cancelLabel="Keep it"

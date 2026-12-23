@@ -31,6 +31,7 @@ import { editTriggersReview } from "@/libs/service-review";
 import { ServicePhotosEditor } from "./service-photos-editor";
 import { ProviderStatusBanner } from "./provider-status-banner";
 import { newIdempotencyKey } from "@/libs/confirm-create";
+import { cancellationTermsText } from "@/libs/booking-terms";
 
 const STATUS_TONE: Record<string, BadgeTone> = {
   published: "success",
@@ -143,6 +144,8 @@ function ServiceForm({
     basePrice: String(detail?.basePrice ?? service?.basePrice ?? ""),
     durationMinutes: String(detail?.durationMinutes ?? service?.durationMinutes ?? ""),
     serviceAreas: (detail?.serviceAreas ?? []).join(", "),
+    cancelFreeHours: detail?.cancellationFreeHours != null ? String(detail.cancellationFreeHours) : "",
+    cancelFeePercent: detail?.cancellationFeePercent != null ? String(detail.cancellationFeePercent) : "",
   });
   const [error, setError] = useState<string | null>(null);
   // What the listing was when the form opened, to tell the provider before
@@ -164,7 +167,20 @@ function ServiceForm({
       return setError("Set a price, or choose a different way of charging.");
     }
 
+    // D23: both or neither. Blank = a full refund whenever the customer cancels.
+    const freeHours = form.cancelFreeHours === "" ? null : Number(form.cancelFreeHours);
+    const feePercent = form.cancelFeePercent === "" ? null : Number(form.cancelFeePercent);
+    if ((freeHours === null) !== (feePercent === null)) {
+      return setError("Fill in both cancellation boxes, or leave both empty for a full refund.");
+    }
+    if (freeHours !== null && (freeHours < 1 || freeHours > 720)) {
+      return setError("The free cancellation window is 1 to 720 hours.");
+    }
+    if (feePercent !== null && feePercent > 100) return setError("The cancellation fee is 0 to 100%.");
+
     const payload = {
+      cancellationFreeHours: freeHours,
+      cancellationFeePercent: feePercent,
       title: form.title.trim(),
       summary: form.summary.trim() || null,
       description: form.description.trim() || null,
@@ -331,6 +347,41 @@ function ServiceForm({
           />
           <span className="mt-1 block text-xs text-muted">Comma separated.</span>
         </label>
+
+        <fieldset className="rounded-2xl border border-line p-4">
+          <legend className="px-1 text-sm font-medium">Cancellation terms (optional)</legend>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium">Free to cancel until (hours before)</span>
+              <input
+                className={inputClass}
+                inputMode="numeric"
+                value={form.cancelFreeHours}
+                onChange={(e) => set("cancelFreeHours", e.target.value.replace(/\D/g, "").slice(0, 3))}
+                placeholder="24"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium">You keep after that (%)</span>
+              <input
+                className={inputClass}
+                inputMode="numeric"
+                value={form.cancelFeePercent}
+                onChange={(e) => set("cancelFeePercent", e.target.value.replace(/\D/g, "").slice(0, 3))}
+                placeholder="50"
+              />
+            </label>
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            {cancellationTermsText(
+              {
+                freeHours: form.cancelFreeHours === "" ? null : Number(form.cancelFreeHours),
+                feePercent: form.cancelFeePercent === "" ? null : Number(form.cancelFeePercent),
+              },
+              "customers",
+            ) ?? "Leave both empty and customers who cancel always get everything back."}
+          </p>
+        </fieldset>
 
         {error && (
           <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-sm text-danger">
