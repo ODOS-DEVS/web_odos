@@ -8,15 +8,20 @@
  */
 export type MobileTab = "home" | "categories" | "search" | "cart" | "account";
 
-/** Pages where bottom chrome would sit on top of the page's own primary action. */
-const NO_TAB_BAR = [/^\/checkout/, /^\/payment/];
+/**
+ * Pages where bottom chrome would sit on top of the page's own primary
+ * action: Pay, and the message box of every chat (UX-030), which loaded
+ * underneath the bar so tapping "where you type" opened Home or Cart.
+ */
+const CHAT_PAGES = [/^\/assistant$/, /^\/stores\/[^/]+\/chat$/, /^\/help\/chat$/];
+const NO_TAB_BAR = [/^\/checkout/, /^\/payment/, ...CHAT_PAGES];
 
 export function showMobileTabBar(pathname: string): boolean {
   return !NO_TAB_BAR.some((pattern) => pattern.test(pathname));
 }
 
 /** Pages where the floating Help launcher would cover the thing the shopper came to press. */
-const NO_HELP_LAUNCHER = [/^\/assistant$/, /^\/stores\/[^/]+\/chat$/, /^\/checkout/, /^\/cart$/, /^\/payment/];
+const NO_HELP_LAUNCHER = [...CHAT_PAGES, /^\/checkout/, /^\/cart$/, /^\/payment/];
 
 export function showHelpLauncher(pathname: string): boolean {
   return !NO_HELP_LAUNCHER.some((pattern) => pattern.test(pathname));

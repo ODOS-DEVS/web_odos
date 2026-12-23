@@ -8,6 +8,15 @@ describe("mobile chrome (UX-010)", () => {
     expect(showMobileTabBar("/products/x")).toBe(true);
   });
 
+  it("keeps the tab bar off chat pages, so the message box is never under it (UX-030)", () => {
+    expect(showMobileTabBar("/assistant")).toBe(false);
+    expect(showMobileTabBar("/stores/kofi-gadgets/chat")).toBe(false);
+    expect(showMobileTabBar("/help/chat")).toBe(false);
+    expect(showMobileTabBar("/stores/kofi-gadgets")).toBe(true);
+    expect(showMobileTabBar("/help")).toBe(true);
+    expect(showHelpLauncher("/help/chat")).toBe(false);
+  });
+
   it("hides Help on cart and checkout but keeps it on product pages", () => {
     expect(showHelpLauncher("/cart")).toBe(false);
     expect(showHelpLauncher("/checkout")).toBe(false);
