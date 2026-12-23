@@ -41,8 +41,8 @@ export function ServiceDetailView({ id }: { id: string }) {
       <Container className="py-10">
         <EmptyState
           icon={<Wrench className="size-10 text-muted" aria-hidden />}
-          title="Service not available"
-          description="This service isn't listed right now. It may have been unpublished, or the services marketplace isn't open yet."
+          title="We couldn't load this service"
+          description="Something went wrong on our side. Try again in a moment, or browse the other services."
           action={<ButtonLink href="/services">All services</ButtonLink>}
         />
       </Container>
