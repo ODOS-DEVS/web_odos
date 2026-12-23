@@ -350,7 +350,10 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
   // requires a service category and there are none, so offering the choice
   // would be offering a dead end.
   const serviceCategories = useServiceCategories();
-  const servicesAvailable = (serviceCategories.data?.length ?? 0) > 0;
+  // UX-006: only an answer of "no categories" hides the services options.
+  // Loading or a failed request used to hide them as well, so a plumber saw a
+  // shop-only form and was never told why.
+  const servicesAvailable = !(serviceCategories.isSuccess && serviceCategories.data.length === 0);
 
   const sellsProducts = offerings.includes("products");
   const offersServices = offerings.includes("services");
@@ -546,6 +549,18 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
             );
           })}
         </div>
+        {serviceCategories.isError && offersServices && (
+          <p role="alert" className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+            We couldn&apos;t load the service categories, so a services application can&apos;t be sent yet.
+            <button
+              type="button"
+              onClick={() => void serviceCategories.refetch()}
+              className="font-semibold underline underline-offset-4"
+            >
+              Try again
+            </button>
+          </p>
+        )}
       </div>
 
       <div className="mt-6 space-y-5">
