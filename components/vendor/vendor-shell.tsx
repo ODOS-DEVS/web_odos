@@ -1,12 +1,13 @@
 "use client";
 
+import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
 import { useState, type ReactNode } from "react";
 import { VendorDelayedOrdersBanner } from "@/components/vendor/vendor-delayed-orders-banner";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeftRight, LockKeyhole, Menu, PanelsTopLeft, Store, X } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { cn } from "@/libs/cn";
@@ -109,12 +110,15 @@ export function VendorShell({ children }: { children: ReactNode }) {
   if (!mounted) return <div className="min-h-screen animate-pulse bg-surface-muted" aria-busy="true" />;
 
   if (!session) {
+    // UX-002: this was a bare card on an empty page, with no logo, no way back
+    // and no h1. It now sits in the storefront chrome and says what the Seller
+    // Center is, with "How selling works" pointing to /sell.
     return (
       <Gate
-        title="Log in to the Seller Center"
-        description="Your store, orders and earnings live behind a login."
-        primary={{ href: `/login?next=${encodeURIComponent(pathname)}`, label: "Log in" }}
-        secondary={{ href: `/signup?next=${encodeURIComponent(pathname)}`, label: "Create an account" }}
+        title="Sell on ODOS"
+        description="The Seller Center is where ODOS vendors and service providers run their shop: listings, orders, bookings and payouts. Log in to open yours, or see how selling works and apply."
+        primary={{ href: `/login?next=${encodeURIComponent(pathname)}`, label: "Log in to your Seller Center" }}
+        secondary={{ href: "/sell", label: "How selling works" }}
       />
     );
   }
@@ -238,14 +242,18 @@ function Gate({
   secondary?: { href: string; label: string };
 }) {
   return (
-    <div className="mx-auto grid min-h-screen max-w-xl place-items-center px-4">
-      <EmptyState
-        icon={<LockKeyhole className="size-6 text-muted" aria-hidden />}
-        iconBadge
-        title={title}
-        description={description}
-        action={
-          <div className="flex flex-wrap justify-center gap-3">
+    // Inside the storefront header and footer, so whoever lands here (logged
+    // out, pending, rejected or suspended) can get back to shopping (UX-002).
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main id="main" className="mx-auto grid w-full max-w-xl flex-1 place-items-center px-4 py-16">
+        <div className="w-full rounded-3xl border border-line bg-surface p-8 text-center sm:p-10">
+          <span className="mx-auto grid size-12 place-items-center rounded-full bg-accent-soft text-accent">
+            <LockKeyhole className="size-6" aria-hidden />
+          </span>
+          <h1 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-muted sm:text-base">{description}</p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
             {primary && (
               <ButtonLink href={primary.href} size="lg">
                 {primary.label}
@@ -257,8 +265,16 @@ function Gate({
               </ButtonLink>
             )}
           </div>
-        }
-      />
+          {!secondary && (
+            <p className="mt-6 text-sm text-muted">
+              <Link href="/" className="font-medium text-foreground underline underline-offset-4">
+                Back to shopping
+              </Link>
+            </p>
+          )}
+        </div>
+      </main>
+      <SiteFooter />
     </div>
   );
 }
