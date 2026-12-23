@@ -124,11 +124,17 @@ export const isBookingOpen = (status: BookingStatus) => OPEN_BOOKING_STATUSES.in
  * Where the work happens. Mirrors `LOCATION_MODES` in `app/models/service.py`;
  * the API rejects anything outside this set.
  */
+//
+// These are the shopper's labels, used on every public page (UX-024).
+// "They come to me" named the customer mode here but the provider mode in
+// the provider application, so a storefront could read "comes to me" next to
+// "at the provider's place". The provider-side forms keep their own
+// first-person labels ("I travel to the customer" / "They come to me").
 export const LOCATION_MODES = [
-  { value: "provider", label: "At the provider's place" },
-  { value: "customer", label: "They come to me" },
+  { value: "provider", label: "At their place" },
+  { value: "customer", label: "Comes to you" },
   { value: "remote", label: "Online" },
-  { value: "agreed", label: "We'll agree on somewhere" },
+  { value: "agreed", label: "Arranged with you" },
 ] as const;
 
 export const locationModeLabel = (mode: string | null | undefined) =>
