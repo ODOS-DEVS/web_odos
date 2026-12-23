@@ -15,6 +15,7 @@ import { cn } from "@/libs/cn";
 import { useCategories } from "@/hooks/use-catalog";
 import { useSaveVendorStoreProfile, useVendorStoreProfile } from "@/hooks/use-vendor-store";
 import { WEEKDAYS, type BusinessHours } from "@/types/vendor";
+import { refreshStorefront } from "@/libs/storefront-cache";
 
 const DEFAULT_HOURS: BusinessHours = Object.fromEntries(
   WEEKDAYS.map((day) => [day, { open: "09:00", close: "17:00", closed: day === "sunday" }]),
@@ -142,6 +143,9 @@ export function StoreProfileView() {
       },
       {
         onSuccess: () => {
+          // The public storefront is cached on the server; expire it so the
+          // change (contact details especially) shows there at once (UX-029).
+          void refreshStorefront(store.id, store.slug).catch(() => {});
           toast.success("Store profile saved");
           setLogo(null);
           setBanner(null);

@@ -1,6 +1,7 @@
 import { CATALOG_ENDPOINTS, FEED_ENDPOINTS } from "@/libs/api-endpoint";
 import type { CategoryRead, MarketRead, MerchandisingCampaignRead, ProductRead, PromoBannerRead, StoreRead, StoreSectionDetailRead, StoreSectionRead, DealsHubRead } from "@/types/api";
 import type { Campaign, CampaignDetail, Category, Market, Product, PromoBanner, Store, StoreSection, StoreSectionDetail, DealsHub, FlashEvent } from "@/types/catalog";
+import { STOREFRONTS_TAG, storefrontTag } from "@/libs/storefront-tags";
 import { apiFetch } from "./http";
 import { toCampaign, toCategory, toMarket, toProduct, toPromoBanner, toStore, toStoreSection, toVoucher } from "./mappers";
 
@@ -92,12 +93,12 @@ export const catalogService = {
   },
 
   async stores(params: StoreListParams = {}): Promise<Store[]> {
-    const rows = await apiFetch<StoreRead[]>(CATALOG_ENDPOINTS.stores, { query: params });
+    const rows = await apiFetch<StoreRead[]>(CATALOG_ENDPOINTS.stores, { query: params, tags: [STOREFRONTS_TAG] });
     return rows.map(toStore);
   },
 
   async store(id: string): Promise<Store> {
-    return toStore(await apiFetch<StoreRead>(CATALOG_ENDPOINTS.store(id)));
+    return toStore(await apiFetch<StoreRead>(CATALOG_ENDPOINTS.store(id), { tags: [storefrontTag(id)] }));
   },
 
   async storeSections(storeId: string): Promise<StoreSection[]> {

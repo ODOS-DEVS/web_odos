@@ -30,6 +30,8 @@ export type RequestOptions = {
   signal?: AbortSignal;
   /** Server-side cache lifetime in seconds for GETs (default 60); `false` disables caching. */
   revalidate?: number | false;
+  /** Server-side cache tags for GETs, so a save can expire them at once (see `libs/storefront-cache.ts`). */
+  tags?: string[];
 };
 
 /** Drops empty values so `?q=` never reaches the backend. */
@@ -58,12 +60,12 @@ function toApiError(error: unknown): unknown {
  * (`utils/axios.ts`), with the backend's errors turned into `ApiError`. Works on the server and in the browser.
  */
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", query, body, auth = true, signal, revalidate = 60 } = options;
+  const { method = "GET", query, body, auth = true, signal, revalidate = 60, tags } = options;
 
   // On the server axios runs on `fetch`, so Next's data cache honours these options.
   const cacheOptions =
     typeof window === "undefined" && method === "GET"
-      ? { fetchOptions: (revalidate === false ? { cache: "no-store" } : { next: { revalidate } }) as RequestInit }
+      ? { fetchOptions: (revalidate === false ? { cache: "no-store" } : { next: { revalidate, ...(tags ? { tags } : {}) } }) as RequestInit }
       : {};
 
   try {
