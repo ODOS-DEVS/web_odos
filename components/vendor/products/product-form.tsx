@@ -1,5 +1,6 @@
 "use client";
 
+import { LabelledField } from "@/components/vendor/labelled-field";
 import { CedisInput } from "@/components/vendor/cedis-input";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -104,15 +105,8 @@ function toDraft(p: VendorProduct): Draft {
   };
 }
 
-function Labelled({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-medium">{label}</span>
-      {children}
-      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
-    </label>
-  );
-}
+/** Label text names only the control; the hint is its description (UX-018). */
+const Labelled = LabelledField;
 
 
 /**

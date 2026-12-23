@@ -1,5 +1,6 @@
 "use client";
 
+import { LabelledField } from "@/components/vendor/labelled-field";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ExternalLink, ImagePlus, Store } from "lucide-react";
@@ -19,15 +20,8 @@ const DEFAULT_HOURS: BusinessHours = Object.fromEntries(
   WEEKDAYS.map((day) => [day, { open: "09:00", close: "17:00", closed: day === "sunday" }]),
 );
 
-function Labelled({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-medium">{label}</span>
-      {children}
-      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
-    </label>
-  );
-}
+/** Label text names only the control; the hint is its description (UX-018). */
+const Labelled = LabelledField;
 
 function ImageField({
   label,
