@@ -213,6 +213,8 @@ export const BEHAVIOR_ENDPOINTS = {
 
 export const DELIVERY_ENDPOINTS = {
   quote: "/delivery/quote",
+  /** Public: which delivery features this deployment has switched on (D16). */
+  features: "/delivery/features",
 } as const;
 
 export const CART_ENDPOINTS = {

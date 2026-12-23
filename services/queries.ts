@@ -278,6 +278,12 @@ export const reviewQueries = {
 };
 
 export const deliveryQueries = {
+  features: () =>
+    queryOptions({
+      queryKey: ["delivery", "features"] as const,
+      queryFn: () => deliveryService.features(),
+      staleTime: 5 * MINUTE,
+    }),
   quote: (input: DeliveryQuoteInput) =>
     queryOptions({
       queryKey: queryKeys.deliveryQuote(input),

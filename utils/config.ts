@@ -59,10 +59,9 @@ export const CONFIG = {
   LOCALE: "en-GH",
 
   /**
-   * ODOS couriers (D16). The API refuses "request courier" with 409 while its
-   * own COURIER_DISPATCH_ENABLED setting is off (the default) because courier
-   * approval, pickup checks and courier pay don't exist yet. The API exposes
-   * no flag to read, so this mirrors it: turn both on together.
+   * ODOS couriers (D16). Only the fallback: the live answer is the API's
+   * `GET /delivery/features` (`useDeliveryFeatures`). Used when that read
+   * fails or the API predates it, so it stays off.
    */
   COURIER_DISPATCH_ENABLED: false,
 
