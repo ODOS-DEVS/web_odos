@@ -134,6 +134,73 @@ export const LOCATION_MODES = [
 export const locationModeLabel = (mode: string | null | undefined) =>
   LOCATION_MODES.find((option) => option.value === mode)?.label ?? null;
 
+/**
+ * What a draft is still missing before `POST /bookings` would accept it.
+ *
+ * Mirrors the server's own refusals -- `_validate_location` and `_base_amount`
+ * in the backend, plus the start-time rule in `create_booking` -- and returns
+ * the same sentence the API would, so a customer reads one wording whichever
+ * side caught it.
+ *
+ * This exists because the panel silently omitted two required fields for
+ * months: `hours`, without which an hourly listing 400s on every quote, and
+ * `location_mode`, without which EVERY booking of any kind was refused with
+ * "Choose where the service should happen." Both were invisible in the UI --
+ * the panel had no control for either -- so nothing on screen suggested the
+ * customer had left anything out.
+ *
+ * Returns null when the draft is complete.
+ */
+export function missingBookingField(
+  service: {
+    pricingModel: string;
+    bookingType: string;
+    durationMinutes: number | null;
+    locationModes: string[];
+    packages?: { isActive?: boolean }[];
+  },
+  draft: {
+    packageId?: string | null;
+    hours?: number | null;
+    locationMode?: string | null;
+    locationAddress?: string | null;
+    startAt?: string | null;
+    preferredDate?: string | null;
+  },
+): string | null {
+  const activePackages = (service.packages ?? []).filter((pkg) => pkg.isActive !== false);
+  if (activePackages.length > 0 && !draft.packageId) {
+    return "Choose a package to continue.";
+  }
+  if (service.pricingModel === "hourly" && !draft.packageId) {
+    const hours = draft.hours ?? 0;
+    if (hours <= 0) return "Tell us how many hours you need.";
+    // Half-hour granularity, matching `_base_amount`.
+    if (Math.round(hours * 2) !== hours * 2) return "Hours must be given in half-hour steps.";
+  }
+
+  const modes = service.locationModes ?? [];
+  if (modes.length > 0) {
+    if (!draft.locationMode) return "Choose where the service should happen.";
+    if (!modes.includes(draft.locationMode)) {
+      return "This provider does not offer that location option.";
+    }
+    if (draft.locationMode === "customer" && !(draft.locationAddress ?? "").trim()) {
+      return "Add the address the provider should come to.";
+    }
+  }
+
+  // A listing with an appointment length is booked into a slot, whichever
+  // way it is confirmed. One without is a request against a rough day.
+  if ((service.durationMinutes ?? 0) > 0) {
+    if (!draft.startAt) return "Choose a date and time.";
+  } else if (!draft.preferredDate) {
+    return "Pick the day you'd like it done.";
+  }
+
+  return null;
+}
+
 /** Quotation states, in the customer's words rather than the column's. */
 /**
  * The six values the database allows, from the check constraint on

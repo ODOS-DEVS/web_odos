@@ -58,7 +58,8 @@ export function RaiseDisputeDialog({
   const [desiredOutcome, setDesiredOutcome] = useState("");
   const [files, setFiles] = useState<File[]>([]);
 
-  useScrollLockedEscape(open, onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useScrollLockedEscape(open, onClose, dialogRef);
 
   const trimmed = description.trim();
   const busy = raise.isPending || addEvidence.isPending;
@@ -128,6 +129,8 @@ export function RaiseDisputeDialog({
         className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]"
       />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="dispute-heading"

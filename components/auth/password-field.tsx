@@ -43,6 +43,15 @@ export function PasswordField({
   const matches = matchAgainst !== undefined && value.length > 0 && value === matchAgainst;
   const mismatched = matchAgainst !== undefined && value.length > 0 && value !== matchAgainst;
 
+  // Computed once and used for BOTH the accessibility signal and the visual one.
+  //
+  // These had drifted apart: `aria-invalid` carried this expression while the class list did
+  // not, so a screen reader announced the field as invalid while a sighted user saw an
+  // ordinary field. The only cue was the hint text below it — and because `:focus-visible`
+  // paints a 2px ring in the brand accent (#c23d0e, a burnt orange that reads as an error),
+  // a focused VALID field looked more alarming than an actually invalid one.
+  const invalid = mismatched || (verdict ? value.length > 0 && !verdict.acceptable : false);
+
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
@@ -59,8 +68,10 @@ export function PasswordField({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           aria-describedby={describedBy}
-          aria-invalid={mismatched || (verdict ? value.length > 0 && !verdict.acceptable : false)}
-          className={cn(inputClass, "pr-12")}
+          aria-invalid={invalid}
+          // `border-danger` is the convention `components/ui/field.tsx` already uses for the
+          // same state; this reuses it rather than inventing a second error style.
+          className={cn(inputClass, "pr-12", invalid && "border-danger focus:border-danger")}
         />
         <button
           type="button"

@@ -86,7 +86,11 @@ function QuoteRow({ quotation }: { quotation: Quotation }) {
     <li className="rounded-2xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-semibold">{quotation.reference}</p>
+          {/* A heading, not a bold paragraph. The thread inside this card
+              carries an `h3` ("Photos and files"), so without an `h2` here
+              the page jumped h1 → h3 — and a screen-reader user had no way
+              to move between their quotes by heading. */}
+          <h2 className="font-semibold">{quotation.reference}</h2>
           <p className="mt-0.5 text-xs text-muted">
             Asked {formatDate(quotation.createdAt)}
           </p>

@@ -24,6 +24,7 @@ import type {
   ServiceInput,
   ServicePackage,
   ServicePackageInput,
+  ServiceReview,
   ServiceSummary,
   TeamMember,
   TeamMemberInput,
@@ -44,6 +45,15 @@ type CategoryRead = {
   sort_order?: number;
 };
 
+type ReviewRead = {
+  id: string;
+  rating: number;
+  comment?: string | null;
+  provider_response?: string | null;
+  reviewer_name: string;
+  created_at: string;
+};
+
 type SummaryRead = {
   id: string;
   slug: string;
@@ -60,11 +70,28 @@ type SummaryRead = {
   location_modes?: string[] | null;
   rating?: number | null;
   review_count?: number;
+  booking_count?: number;
+  provider_name?: string | null;
+  provider_verification?: string | null;
+  provider_city?: string | null;
   image_url?: string | null;
   status?: string;
 };
 
+type ProviderRead = {
+  store_id: string;
+  slug: string;
+  name: string;
+  city?: string | null;
+  verification: string;
+  headline?: string | null;
+  years_experience?: number | null;
+  rating?: number | null;
+  logo_url?: string | null;
+};
+
 type DetailRead = SummaryRead & {
+  provider?: ProviderRead | null;
   description?: string | null;
   payment_timing: string;
   service_areas?: string[] | null;
@@ -166,6 +193,10 @@ const toSummary = (s: SummaryRead): ServiceSummary => ({
   locationModes: s.location_modes ?? [],
   rating: s.rating ?? null,
   reviewCount: s.review_count ?? 0,
+  bookingCount: s.booking_count ?? 0,
+  providerName: s.provider_name ?? null,
+  providerVerification: s.provider_verification ?? null,
+  providerCity: s.provider_city ?? null,
   imageUrl: s.image_url ?? null,
   status: s.status ?? "active",
 });
@@ -197,6 +228,19 @@ const toAddon = (a: AddonRead): ServiceAddon => ({
 
 const toDetail = (d: DetailRead): ServiceDetail => ({
   ...toSummary(d),
+  provider: d.provider
+    ? {
+        storeId: d.provider.store_id,
+        slug: d.provider.slug,
+        name: d.provider.name,
+        city: d.provider.city ?? null,
+        verification: d.provider.verification,
+        headline: d.provider.headline ?? null,
+        yearsExperience: d.provider.years_experience ?? null,
+        rating: d.provider.rating ?? null,
+        logoUrl: d.provider.logo_url ?? null,
+      }
+    : null,
   description: d.description ?? null,
   paymentTiming: d.payment_timing,
   serviceAreas: d.service_areas ?? [],
@@ -235,6 +279,11 @@ export type ServiceListParams = {
   booking_type?: string;
   limit?: number;
   offset?: number;
+};
+
+/** Everything `GET /services/search` accepts. The sort values are the API's own. */
+export type ServiceSearchParams = ServiceListParams & {
+  sort?: "relevance" | "rating" | "price_low" | "price_high" | "newest" | "popular";
 };
 
 /** The shape all three provider-state endpoints return. */
@@ -295,6 +344,31 @@ export const servicesService = {
     return rows.map(toCategory).sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title));
   },
 
+  /**
+   * One page of discovery results, with the size of the whole matching set.
+   *
+   * `total` is what lets the page say "15 services" honestly and know when to
+   * stop paging; counting the array it just received would only ever report
+   * the size of the page.
+   */
+  async search(
+    params: ServiceSearchParams = {},
+  ): Promise<{ items: ServiceSummary[]; total: number; hasMore: boolean }> {
+    const page = await apiFetch<{
+      items: SummaryRead[];
+      total: number;
+      has_more: boolean;
+    }>(SERVICE_ENDPOINTS.servicesSearch, {
+      auth: false,
+      query: { limit: 24, ...params },
+    });
+    return {
+      items: (page.items ?? []).map(toSummary),
+      total: page.total ?? 0,
+      hasMore: Boolean(page.has_more),
+    };
+  },
+
   async list(params: ServiceListParams = {}): Promise<ServiceSummary[]> {
     const rows = await apiFetch<SummaryRead[]>(SERVICE_ENDPOINTS.services, { auth: false, query: { limit: 60, ...params } });
     return rows.map(toSummary);
@@ -302,6 +376,33 @@ export const servicesService = {
 
   async detail(serviceId: string): Promise<ServiceDetail> {
     return toDetail(await apiFetch<DetailRead>(SERVICE_ENDPOINTS.service(serviceId), { auth: false }));
+  },
+
+  /** A page of published reviews for one listing. */
+  async reviews(
+    serviceId: string,
+    params: { limit?: number; offset?: number } = {},
+  ): Promise<{ items: ServiceReview[]; total: number; hasMore: boolean }> {
+    const page = await apiFetch<{
+      items: ReviewRead[];
+      total: number;
+      has_more: boolean;
+    }>(SERVICE_ENDPOINTS.serviceReviews(serviceId), {
+      auth: false,
+      query: { limit: 6, ...params },
+    });
+    return {
+      items: (page.items ?? []).map((row) => ({
+        id: row.id,
+        rating: row.rating,
+        comment: row.comment ?? null,
+        providerResponse: row.provider_response ?? null,
+        reviewerName: row.reviewer_name,
+        createdAt: row.created_at,
+      })),
+      total: page.total ?? 0,
+      hasMore: Boolean(page.has_more),
+    };
   },
 
   /* -- Provider side -- */
@@ -571,6 +672,7 @@ type BookingRead = {
   package_id?: string | null;
   package_title?: string | null;
   service_title?: string | null;
+  provider_name?: string | null;
   payment_timing?: string;
   customer_name?: string | null;
   quotation_reference?: string | null;
@@ -706,6 +808,7 @@ const toBooking = (b: BookingRead): Booking => ({
   packageId: b.package_id ?? null,
   packageTitle: b.package_title ?? null,
   serviceTitle: b.service_title ?? null,
+  providerName: b.provider_name ?? null,
   paymentTiming: b.payment_timing ?? "upfront",
   customerName: b.customer_name ?? null,
   quotationReference: b.quotation_reference ?? null,

@@ -99,6 +99,10 @@ export function VendorShell({ children }: { children: ReactNode }) {
     reason: session?.user?.vendor_rejection_reason,
   });
   const counts = useVendorPortalCounts();
+  // Same source the nav filters on, so the label and the sections can never
+  // disagree about what this business does.
+  const shellStore = useVendorStore();
+  const sellsProducts = (shellStore.data?.offerings ?? ["products"]).includes("products");
   const user = session?.user;
 
   // Until the client knows whether a session exists, show a skeleton rather than flashing a login prompt.
@@ -134,7 +138,12 @@ export function VendorShell({ children }: { children: ReactNode }) {
         <StoreCard />
         <NavList counts={counts} />
         <div className="mt-auto space-y-1 border-t border-line pt-4">
-          <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">You are selling</p>
+          {/* "Selling" is the shop's word. A plumber in here is working, not
+              selling, and the label sits directly above the switch back to
+              shopping -- so it is the one line that names which mode you are in. */}
+          <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
+            {sellsProducts ? "You are selling" : "You are working"}
+          </p>
           <Link
             href="/account"
             className="press flex items-center gap-3 rounded-xl border border-line px-3 py-2.5 text-sm font-medium hover:border-foreground"

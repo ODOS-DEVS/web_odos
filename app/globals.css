@@ -43,6 +43,24 @@
   --danger: #b3261e;
   --danger-soft: #fbe6e4;
 
+  /*
+   * Accent for content on a surface that is dark in BOTH themes -- the promo collage tiles,
+   * which sit on photography behind a dark scrim whatever the page theme is.
+   *
+   * It cannot be --accent, because --accent flips with the theme and the light value is far
+   * too dark against that scrim. Measured on the tile ground:
+   *
+   *   --accent-on-dark  #ea6734   5.38:1   passes AA
+   *   light  --accent   #c23d0e   3.29:1   FAILS AA for the 9-12px eyebrow text it is used on
+   *   dark   --accent   #ff7a45   6.73:1   passes, but only in one of the two themes
+   *
+   * Defined once outside the theme blocks on purpose: the surface does not change, so neither
+   * should the colour. Five hardcoded copies of this value in promo-collage.tsx are what
+   * prompted naming it -- the system had no token for "on an always-dark surface", so the
+   * component invented one and no longer inherited the contrast work above.
+   */
+  --accent-on-dark: #ea6734;
+
   /* Chart series. Separate from --accent because a mark on a chart surface has to sit inside
      the OKLCH lightness band for its mode; the light accent already does, the dark one does not
      (L 0.727 vs a 0.48–0.67 band), so dark mode gets its own validated step of the same hue. */
@@ -86,6 +104,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-on-dark: var(--accent-on-dark);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
@@ -214,6 +233,13 @@ h3 {
   }
   .press:active:not(:disabled) {
     transform: none;
+  }
+  /* Skeletons stop breathing. A static block still reads as "loading"; the
+     pulse is decoration, and a page of them is a lot of movement for someone
+     who asked for none. The spinner keeps turning on purpose — it is the
+     only thing saying a request is still in flight. */
+  .animate-pulse {
+    animation: none;
   }
 }
 

@@ -126,7 +126,18 @@ export const FEED_ENDPOINTS = {
 export const SERVICE_ENDPOINTS = {
   categories: "/services/categories",
   services: "/services",
+  /**
+   * Discovery: a page of listings plus how many matched in total.
+   *
+   * Separate from `services`, which returns a bare array. The array shape has
+   * callers in the app as well, so the total that result counts and paging
+   * need is served from its own route rather than bolted onto that one.
+   */
+  servicesSearch: "/services/search",
   service: (serviceId: string) => `/services/${enc(serviceId)}`,
+  /** Published reviews for one listing. The aggregate on the card came from
+   *  these rows; this is how a visitor reads what is behind the number. */
+  serviceReviews: (serviceId: string) => `/services/${enc(serviceId)}/reviews`,
   serviceSlots: (serviceId: string) => `/services/${enc(serviceId)}/slots`,
   serviceQuote: (serviceId: string) => `/services/${enc(serviceId)}/quote`,
   bookings: "/bookings",

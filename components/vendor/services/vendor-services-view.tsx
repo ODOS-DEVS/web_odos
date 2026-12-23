@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CalendarClock, Camera, Eye, EyeOff, Pencil, Plus, Tags, Wrench, X } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -12,6 +12,7 @@ import { QueryError } from "@/components/ui/query-error";
 import { PageHeader, Panel, PanelHeader, SkeletonRows } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
 import { formatMoney } from "@/libs/format";
+import { groupTrades } from "@/libs/service-categories";
 import {
   useCreateService,
   useMyServices,
@@ -115,6 +116,7 @@ function ServiceForm({
   onDone: () => void;
 }) {
   const categories = useServiceCategories();
+  const categoryGroups = useMemo(() => groupTrades(categories.data ?? []), [categories.data]);
   const create = useCreateService();
   const update = useUpdateService();
   const editing = Boolean(service);
@@ -209,12 +211,24 @@ function ServiceForm({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium">Category</span>
+            {/* Grouped, and only the trades are selectable.
+                Every category was listed flat, in API order, with two leading
+                spaces on the children -- which browsers collapse, so "Home &
+                Repairs" and "Plumbers" looked like peers in a list of fifty.
+                Picking the group is worse than useless: the discovery page
+                counts listings per TRADE, so a listing filed under a group
+                appears in no tile at all while its trade reads "0 providers".
+                An optgroup is a label, not an option, so it cannot be chosen. */}
             <select className={inputClass} value={form.categoryId} onChange={(e) => set("categoryId", e.target.value)}>
               <option value="">Choose a category</option>
-              {(categories.data ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.parentId ? `  ${c.title}` : c.title}
-                </option>
+              {categoryGroups.map((group) => (
+                <optgroup key={group.id} label={group.title}>
+                  {group.trades.map((trade) => (
+                    <option key={trade.id} value={trade.id}>
+                      {trade.title}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>
@@ -491,7 +505,15 @@ export function VendorServicesView() {
         <Panel>
           <ul className="divide-y divide-line">
             {rows.map((service) => (
-              <li key={service.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
+              <li
+                key={service.id}
+                // The actions used to sit in the same wrapping flex row as the
+                // title, competing with it for width -- which is why a listing
+                // called "Mobile mechanic — diagnostics and service" truncated
+                // on a 1440px screen with half the row empty. They are their
+                // own group now, and the title gets what is left.
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4"
+              >
                 <Media src={service.imageUrl} name={service.title} sizes="48px" className="size-12 shrink-0 rounded-xl" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{service.title}</p>
@@ -503,16 +525,52 @@ export function VendorServicesView() {
                         : formatMoney(service.basePrice)}
                     {service.durationMinutes ? ` · ${service.durationMinutes} min` : ""}
                   </p>
+                  {/* How the listing is actually doing. The row showed a
+                      price and nothing else, so "is this one working for me"
+                      -- the question a provider opens this page with -- was
+                      only answerable by leaving it. */}
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
+                    <span className="tabular-nums">
+                      {service.bookingCount > 0
+                        ? `${service.bookingCount} booked`
+                        : "Not booked yet"}
+                    </span>
+                    {service.rating !== null && service.reviewCount > 0 && (
+                      <span className="tabular-nums">
+                        {service.rating.toFixed(1)} from {service.reviewCount} review
+                        {service.reviewCount === 1 ? "" : "s"}
+                      </span>
+                    )}
+                    {!service.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setPhotos(service)}
+                        className="press font-medium text-warning hover:underline"
+                      >
+                        Add a photo
+                      </button>
+                    )}
+                  </p>
                 </div>
                 {/* Lifecycle first: a provider's first question about their own
                     listing is whether customers can see it, and the list used
                     to answer only "instant or by request". */}
-                <Badge tone={LISTING_TONE[service.status] ?? "neutral"}>
-                  {LISTING_LABEL[service.status] ?? service.status.replace(/_/g, " ")}
-                </Badge>
-                <Badge tone={STATUS_TONE[service.bookingType] ?? "neutral"}>
-                  {service.bookingType === "instant" ? "Instant booking" : "By request"}
-                </Badge>
+                {/* Badges take their own line on a phone. Beside the title
+                    they cost it half the row, and "Mobile mech…" tells a
+                    provider with several listings nothing about which one. */}
+                <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+                  <Badge tone={LISTING_TONE[service.status] ?? "neutral"}>
+                    {LISTING_LABEL[service.status] ?? service.status.replace(/_/g, " ")}
+                  </Badge>
+                  <Badge tone={STATUS_TONE[service.bookingType] ?? "neutral"}>
+                    {service.bookingType === "instant" ? "Instant booking" : "By request"}
+                  </Badge>
+                </div>
+                {/* `shrink-0` only once there is room for it. On a phone the
+                    actions take their own line and wrap; holding them rigid at
+                    every width is 583px of buttons on a 390px screen, which is
+                    horizontal scroll on the whole page. */}
+                <div className="flex w-full flex-wrap items-center gap-1 sm:w-auto sm:shrink-0">
                 <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(service)}>
                   <Pencil className="size-3.5" aria-hidden />
                   Edit
@@ -544,59 +602,72 @@ export function VendorServicesView() {
                   <CalendarClock className="size-3.5" aria-hidden />
                   Hours
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  // The server refuses this until the provider is approved;
-                  // disabling it here means the vendor learns that from the
-                  // banner above rather than from a rejected request.
-                  disabled={setStatus.isPending || !canSubmit}
-                  title={
-                    canSubmit
-                      ? undefined
-                      : "ODOS needs to approve you as a service provider first"
-                  }
-                  onClick={() =>
-                    setStatus.mutate(
-                      { id: service.id, status: "paused" },
-                      {
-                        onSuccess: () => toast.success("Service paused — it's off your storefront"),
-                        onError: (e) => toast.error(e instanceof Error ? e.message : "We couldn't change that."),
-                      },
-                    )
-                  }
-                >
-                  <EyeOff className="size-3.5" aria-hidden />
-                  <span className="sr-only">Pause {service.title}</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={setStatus.isPending}
-                  onClick={() =>
-                    setStatus.mutate(
-                      // Providers cannot approve their own listing: the API
-                      // accepts pending_review and an admin turns that into
-                      // `active`. A paused listing that was approved once goes
-                      // straight back to active, which is handled server-side.
-                      { id: service.id, status: "pending_review" },
-                      {
-                        onSuccess: () =>
-                          toast.success(
-                            service.status === "paused"
-                              ? "Back on your storefront"
-                              : "Sent for review — we'll publish it once it's approved",
-                          ),
-                        onError: (e) => toast.error(e instanceof Error ? e.message : "We couldn't change that."),
-                      },
-                    )
-                  }
-                >
-                  <Eye className="size-3.5" aria-hidden />
-                  <span className="sr-only">Submit {service.title} for review</span>
-                </Button>
+                {/* ONE lifecycle action, saying what it does.
+                    Both of these used to render on every row at once, as two
+                    unlabelled eye icons: a live listing offered "Pause" and
+                    "Submit for review" side by side, and a sighted provider
+                    had to guess which eye was which. Only one transition is
+                    ever available, so only one button should be. */}
+                {service.status === "active" || service.status === "pending_review" ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={setStatus.isPending}
+                    onClick={() =>
+                      setStatus.mutate(
+                        { id: service.id, status: "paused" },
+                        {
+                          onSuccess: () =>
+                            toast.success("Service paused — it's off your storefront"),
+                          onError: (e) =>
+                            toast.error(e instanceof Error ? e.message : "We couldn't change that."),
+                        },
+                      )
+                    }
+                  >
+                    <EyeOff className="size-3.5" aria-hidden />
+                    {service.status === "pending_review" ? "Withdraw" : "Pause"}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    // The server refuses this until the provider is approved;
+                    // disabling it here means the vendor learns that from the
+                    // banner above rather than from a rejected request.
+                    disabled={setStatus.isPending || !canSubmit}
+                    title={
+                      canSubmit
+                        ? undefined
+                        : "ODOS needs to approve you as a service provider first"
+                    }
+                    onClick={() =>
+                      setStatus.mutate(
+                        // Providers cannot approve their own listing: the API
+                        // accepts pending_review and an admin turns that into
+                        // `active`. A paused listing that was approved once
+                        // goes straight back to active, server-side.
+                        { id: service.id, status: "pending_review" },
+                        {
+                          onSuccess: () =>
+                            toast.success(
+                              service.status === "paused"
+                                ? "Back on your storefront"
+                                : "Sent for review — we'll publish it once it's approved",
+                            ),
+                          onError: (e) =>
+                            toast.error(e instanceof Error ? e.message : "We couldn't change that."),
+                        },
+                      )
+                    }
+                  >
+                    <Eye className="size-3.5" aria-hidden />
+                    {service.status === "paused" ? "Put back live" : "Submit for review"}
+                  </Button>
+                )}
+                </div>
               </li>
             ))}
           </ul>

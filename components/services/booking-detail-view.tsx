@@ -180,32 +180,38 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
           {nextStep(booking)}
         </p>
 
+        {/* `dl > div > dt/dd` is the only nesting HTML allows. These rows
+            wrapped the pair in a SECOND div to sit it beside an icon, which
+            makes `dt` and `dd` grandchildren of the list — so the whole thing
+            stopped being a description list to a screen reader. The icon
+            lives in the `dt` now and the value is indented to match. */}
         <dl className="mt-4 space-y-3 border-t border-line pt-4 text-sm">
           {booking.quotationReference && (
-            <div className="flex items-start gap-2">
-              <FileText className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-              <div>
-                <dt className="text-muted">From your enquiry</dt>
-                <dd className="font-medium">{booking.quotationReference}</dd>
-              </div>
+            <div>
+              <dt className="flex items-center gap-2 text-muted">
+                <FileText className="size-4 shrink-0" aria-hidden />
+                From your enquiry
+              </dt>
+              <dd className="ml-6 font-medium">{booking.quotationReference}</dd>
             </div>
           )}
 
           {booking.packageTitle && (
-            <div className="flex items-start gap-2">
-              <Package className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-              <div>
-                <dt className="text-muted">Package</dt>
-                <dd className="font-medium">{booking.packageTitle}</dd>
-              </div>
+            <div>
+              <dt className="flex items-center gap-2 text-muted">
+                <Package className="size-4 shrink-0" aria-hidden />
+                Package
+              </dt>
+              <dd className="ml-6 font-medium">{booking.packageTitle}</dd>
             </div>
           )}
 
-          <div className="flex items-start gap-2">
-            <CalendarClock className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-            <div>
-              <dt className="text-muted">When</dt>
-              <dd className="font-medium">
+          <div>
+            <dt className="flex items-center gap-2 text-muted">
+              <CalendarClock className="size-4 shrink-0" aria-hidden />
+              When
+            </dt>
+            <dd className="ml-6 font-medium">
                 {booking.scheduledStartAt ? (
                   formatDateTime(booking.scheduledStartAt)
                 ) : booking.preferredDate ? (
@@ -227,20 +233,19 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
                   </>
                 ) : (
                   <span className="font-normal text-muted">To be agreed</span>
-                )}
-              </dd>
-            </div>
+              )}
+            </dd>
           </div>
 
           {(booking.locationAddress || booking.locationCity) && (
-            <div className="flex items-start gap-2">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-              <div>
-                <dt className="text-muted">Where</dt>
-                <dd className="font-medium">
-                  {[booking.locationAddress, booking.locationCity].filter(Boolean).join(", ")}
-                </dd>
-              </div>
+            <div>
+              <dt className="flex items-center gap-2 text-muted">
+                <MapPin className="size-4 shrink-0" aria-hidden />
+                Where
+              </dt>
+              <dd className="ml-6 font-medium">
+                {[booking.locationAddress, booking.locationCity].filter(Boolean).join(", ")}
+              </dd>
             </div>
           )}
 

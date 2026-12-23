@@ -13,8 +13,8 @@ import { formatDuration } from "@/libs/service-duration";
 import { formatMoney } from "@/libs/format";
 import { BookingPanel } from "./booking-panel";
 import { RequestQuoteDialog } from "./request-quote-dialog";
+import { ServiceReviews } from "./service-reviews";
 import { useService } from "@/hooks/use-services";
-import { useStores } from "@/hooks/use-catalog";
 import { formatServicePrice } from "./services-view";
 
 /** One service, its provider, and how to get in touch. */
@@ -23,8 +23,9 @@ export function ServiceDetailView({ id }: { id: string }) {
   // booking panel because the choice is made in the main column, where
   // there is room to show what each one includes.
   const [packageId, setPackageId] = useState<string | null>(null);
+  const [frame, setFrame] = useState(0);
   const { data: service, isPending, isError } = useService(id);
-  const stores = useStores();
+
   const [requestingQuote, setRequestingQuote] = useState(false);
 
   if (isPending) {
@@ -48,7 +49,11 @@ export function ServiceDetailView({ id }: { id: string }) {
     );
   }
 
-  const store = stores.data?.find((s) => s.id === service.storeId);
+  // From the listing itself. This used to scan `/catalog/stores` for a
+  // matching id — a list that drops stores with nothing to sell, so every
+  // services-only provider was absent and the block below simply never
+  // rendered. The page answered how much and when, and never who.
+  const store = service.provider;
   // `bookingType` alone decides how a service is engaged, and it splits the
   // four types cleanly in two. The API's rules, which these mirror exactly:
   //
@@ -73,17 +78,40 @@ export function ServiceDetailView({ id }: { id: string }) {
 
       <div className="mt-5 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
         <div className="min-w-0">
+          {/* A gallery you can actually browse.
+              The main frame was pinned to `gallery[0]` and the thumbnails were
+              plain images, so the extra photographs could be seen only as
+              96px squares and nothing happened when you pressed one. */}
           <Media
-            src={gallery[0] ?? null}
+            src={gallery[frame] ?? gallery[0] ?? null}
             name={service.title}
             sizes="(min-width:1024px) 60vw, 100vw"
             className="aspect-[16/10] w-full rounded-2xl"
           />
 
           {gallery.length > 1 && (
-            <div className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto pb-1">
-              {gallery.slice(1).map((url) => (
-                <Media key={url} src={url} name={service.title} sizes="120px" className="size-24 shrink-0 rounded-xl" />
+            <div
+              className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto pb-1"
+              role="group"
+              aria-label={`Photographs of ${service.title}`}
+            >
+              {gallery.map((url, index) => (
+                <button
+                  key={url}
+                  type="button"
+                  onClick={() => setFrame(index)}
+                  aria-label={`Show photograph ${index + 1} of ${gallery.length}`}
+                  aria-current={index === frame}
+                  className={cn(
+                    "shrink-0 overflow-hidden rounded-xl outline-none transition-opacity",
+                    "focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                    index === frame
+                      ? "ring-2 ring-accent"
+                      : "opacity-70 hover:opacity-100",
+                  )}
+                >
+                  <Media src={url} name={service.title} sizes="120px" className="size-24" />
+                </button>
               ))}
             </div>
           )}
@@ -130,7 +158,7 @@ export function ServiceDetailView({ id }: { id: string }) {
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="truncate text-sm font-semibold">{store.name}</span>
-                  {store.providerVerification === "verified" && (
+                  {store.verification === "verified" && (
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
                       <BadgeCheck className="size-3.5" aria-hidden />
                       Checked
@@ -138,10 +166,10 @@ export function ServiceDetailView({ id }: { id: string }) {
                   )}
                 </span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted">
-                  {store.providerYearsExperience && store.providerYearsExperience > 0 && (
-                    <span>{store.providerYearsExperience} years doing this work</span>
+                  {store.yearsExperience && store.yearsExperience > 0 && (
+                    <span>{store.yearsExperience} years doing this work</span>
                   )}
-                  {store.rating > 0 && <span>★ {store.rating.toFixed(1)}</span>}
+                  {store.rating !== null && store.rating > 0 && <span>★ {store.rating.toFixed(1)}</span>}
                   {store.city && <span>{store.city}</span>}
                 </span>
               </span>
@@ -244,6 +272,15 @@ export function ServiceDetailView({ id }: { id: string }) {
               )}
             </section>
           )}
+
+          {/* Last in the column on purpose: the rating badge at the top makes
+              a claim, and this is where someone who wants to check it lands
+              after reading what the work actually involves. */}
+          <ServiceReviews
+            serviceId={service.id}
+            rating={service.rating}
+            reviewCount={service.reviewCount}
+          />
         </div>
 
         {/* min-w-0: a grid item defaults to min-width:auto, so it refuses to

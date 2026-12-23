@@ -290,7 +290,7 @@ function BookingRow({ booking }: { booking: Booking }) {
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
           <Badge tone={TONE[booking.status] ?? "neutral"}>
-            {bookingStatusLabel(booking.status, "customer", booking.serviceTitle)}
+            {bookingStatusLabel(booking.status, "customer", booking.providerName)}
           </Badge>
           <span className="text-sm font-semibold tabular-nums">{formatMoney(booking.totalAmount)}</span>
         </div>
@@ -302,7 +302,7 @@ function BookingRow({ booking }: { booking: Booking }) {
         <div className="mt-3 rounded-xl bg-warning-soft p-3">
           <p className="flex items-center gap-2 text-xs text-warning">
             <Clock className="size-3.5 shrink-0" aria-hidden />
-            {booking.serviceTitle ?? "The provider"} accepted
+            {booking.providerName ?? "The provider"} accepted
             {remainingLabel(booking.paymentDeadlineAt ?? "")
               ? ` — pay within ${remainingLabel(booking.paymentDeadlineAt!)}`
               : ""}
@@ -315,7 +315,15 @@ function BookingRow({ booking }: { booking: Booking }) {
         </div>
       )}
 
-      {unpaid && !payable && booking.status !== "cancelled" && booking.status !== "declined" && (
+      {/* A booking the provider has not answered yet owes nothing: the
+          customer pays once it is accepted, and "Payment not completed yet"
+          over a request nobody has seen reads as a missed step they could
+          have taken. The badge already says who is being waited on. */}
+      {unpaid &&
+        !payable &&
+        booking.status !== "pending_provider" &&
+        booking.status !== "cancelled" &&
+        booking.status !== "declined" && (
         <p className="mt-3 flex items-center gap-2 rounded-xl bg-warning-soft p-3 text-xs text-warning">
           <Clock className="size-3.5 shrink-0" aria-hidden />
           Payment not completed yet

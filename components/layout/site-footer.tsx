@@ -46,9 +46,13 @@ const columns = [
     ],
   },
   {
+    // "Sell" twice over named only half the audience. A plumber or caterer
+    // looking for a way in reads this column and the page behind it, and both
+    // described a shop -- so the services side of the marketplace was
+    // invisible to the people it was built for.
     title: "Sell on ODOS",
     links: [
-      { href: "/sell", label: "Become a vendor" },
+      { href: "/sell", label: "Sell or offer services" },
       { href: "/seller", label: "Seller Center" },
     ],
   },

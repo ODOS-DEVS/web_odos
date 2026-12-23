@@ -66,7 +66,8 @@ export function RequestQuoteDialog({
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  useScrollLockedEscape(open, onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useScrollLockedEscape(open, onClose, dialogRef);
 
   // Only the modes this provider actually offers; a service that is online
   // only should not invite someone to ask for a home visit.
@@ -142,7 +143,7 @@ export function RequestQuoteDialog({
           setBudget("");
           setPackageId("");
           toast.success(
-            `Sent. ${service.title} will reply with a price — we'll keep it under ${quotation.reference} in your account.`,
+            `Sent. ${service.provider?.name ?? "The provider"} will reply with a price — we'll keep it under ${quotation.reference} in your account.`,
           );
           router.push("/account?tab=quotes");
         },
@@ -165,6 +166,8 @@ export function RequestQuoteDialog({
         className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]"
       />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="request-quote-heading"
@@ -174,7 +177,7 @@ export function RequestQuoteDialog({
           Ask for a price
         </h2>
         <p className="mt-1.5 text-sm leading-6 text-muted">
-          Tell {service.title} what you need. They&apos;ll send back a price you can accept or
+          Tell {service.provider?.name ?? "the provider"} what you need. They&apos;ll send back a price you can accept or
           turn down — nothing is booked and nothing is charged until you accept.
         </p>
 

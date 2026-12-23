@@ -12,6 +12,7 @@ import {
   type ServiceListParams,
 } from "@/services/services.service";
 import { serviceQueries } from "@/services/queries";
+import type { ServiceSearchParams } from "@/services/services.service";
 import { useSession } from "./use-auth";
 import type {
   AvailabilityException,
@@ -58,6 +59,22 @@ export function useServiceSearch(query: string | undefined) {
 
 export function useService(serviceId: string) {
   return useQuery({ ...serviceQueries.detail(serviceId), enabled: Boolean(serviceId) });
+}
+
+/**
+ * Published reviews for one listing.
+ *
+ * `limit` grows rather than paging: a review list is read top to bottom, and
+ * a visitor who asks for more wants more on the same page, not to lose the
+ * ones they have just read. The previous page stays on screen while the
+ * larger one loads.
+ */
+export function useServiceReviews(serviceId: string, limit = 6) {
+  return useQuery({
+    ...serviceQueries.reviews(serviceId, limit),
+    enabled: Boolean(serviceId),
+    placeholderData: (previous) => previous,
+  });
 }
 
 /* ---------- Provider side ---------- */
@@ -781,4 +798,17 @@ export function useAddAvailabilityException() {
       availabilityService.addException(serviceId, exception),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["services", "slots"] }),
   });
+}
+
+
+/**
+ * Discovery results for a set of filters, with the total behind them.
+ *
+ * Distinct from `useServiceSearch`, which backs the header's type-ahead panel
+ * and fetches a bare array. This is what the browse grid reads: it carries
+ * the total, so the page can report how many matched rather than how many
+ * fitted on a page.
+ */
+export function useServiceBrowse(params: ServiceSearchParams = {}) {
+  return useQuery(serviceQueries.search(params));
 }

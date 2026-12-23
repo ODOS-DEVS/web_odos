@@ -383,8 +383,19 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
     { label: "Business name", met: Boolean(businessName.trim()) },
     { label: "What your business does", met: Boolean(businessDescription.trim()) },
     { label: "Phone number", met: Boolean(phoneNumber.trim()) },
-    { label: "Store name", met: Boolean(storeName.trim()) },
-    { label: "Store description", met: Boolean(storeDescription.trim()) },
+    // Named exactly as the fields above them are labelled. These read "Store
+    // name" and "Store description" unconditionally, while the form calls them
+    // "Trading name" and "Short introduction" for a business that does not sell
+    // products -- so a plumber was told to fill in two fields that, by those
+    // names, were nowhere on their form.
+    {
+      label: sellsProducts ? "Store name" : "Trading name",
+      met: Boolean(storeName.trim()),
+    },
+    {
+      label: sellsProducts ? "Store description" : "Short introduction",
+      met: Boolean(storeDescription.trim()),
+    },
     { label: "City", met: Boolean(city.trim()) },
     {
       label: `Ghana Card number (all ${GHANA_CARD_DIGITS} digits)`,
@@ -902,7 +913,11 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
       )}
 
       <Button type="submit" variant="accent" size="lg" className="mt-4 w-full" disabled={!canSubmit || submit.isPending}>
-        {submit.isPending ? "Submitting…" : "Submit Vendor Application"}
+        {submit.isPending
+          ? "Submitting…"
+          : sellsProducts
+            ? "Submit vendor application"
+            : "Submit provider application"}
       </Button>
     </form>
   );
@@ -937,7 +952,10 @@ export function VendorTab() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold">Become a Vendor</p>
-          <p className="mt-0.5 text-sm text-muted">Apply once and manage your store from the same ODOS account after approval.</p>
+          <p className="mt-0.5 text-sm text-muted">
+            Sell products or offer your services. Apply once and run it from this same ODOS
+            account after approval.
+          </p>
         </div>
         {copy.canApply ? (
           <button
@@ -989,7 +1007,9 @@ export function VendorTab() {
                 <dd className="mt-0.5 font-medium">{application.businessName}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">Store name</dt>
+                <dt className="text-xs text-muted">
+                  {application.offerings.includes("products") ? "Store name" : "Trading name"}
+                </dt>
                 <dd className="mt-0.5 font-medium">{application.storeName}</dd>
               </div>
               {application.offerings.length > 0 && (

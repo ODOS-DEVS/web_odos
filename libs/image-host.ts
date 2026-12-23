@@ -15,12 +15,36 @@
  * `res.cloudinary.com.evil.test`.
  */
 
-const ALLOWED_IMAGE_HOSTS = new Set([
+const STATIC_ALLOWED_HOSTS = [
   "res.cloudinary.com",
   "odos.market",
   "www.odos.market",
   "staging.odos.market",
-]);
+];
+
+/**
+ * Hosts this deployment's own object storage serves images from.
+ *
+ * The static list above was complete while Cloudinary was the only place an
+ * upload could land. It silently stops being complete the moment the backend
+ * has `S3_*` configured, because uploads then return URLs on the bucket's host
+ * — and an unrecognised host is not an error here, it is a silent fallback to
+ * generated artwork. The catalogue loses every photograph and nothing reports
+ * a problem.
+ *
+ * Observed exactly that: four products uploaded to a local S3 endpoint, stored
+ * correctly, every one rendering as a coloured tile with the product's initials.
+ *
+ * Comma-separated hostnames, no scheme and no port — `new URL().hostname` is
+ * what this is compared against. Mirrors `allowed_image_hosts()` in the
+ * backend's `image_host_policy.py`; keep the two in step.
+ */
+const MEDIA_HOSTS = (process.env.NEXT_PUBLIC_MEDIA_HOSTS ?? "")
+  .split(",")
+  .map((h) => h.trim().toLowerCase())
+  .filter(Boolean);
+
+const ALLOWED_IMAGE_HOSTS = new Set([...STATIC_ALLOWED_HOSTS, ...MEDIA_HOSTS]);
 
 export function isOwnedImage(src: string | null | undefined): boolean {
   if (!src) return false;

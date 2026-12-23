@@ -11,14 +11,43 @@
 export const PASSWORD_MAX = 72;
 
 /**
- * Twelve, not eight.
+ * Eight, but a short password has to earn it.
  *
- * Length is the only property that reliably resists an offline guess, and
- * character-class rules mostly produce `Password1!` — a predictable shape that
- * is weaker than three unpredictable words. So the rule is length plus a check
- * against the passwords attackers try first, and nothing else.
+ * Mirrors `app/core/password_policy.py` exactly — the backend is the authority
+ * and this exists so the form can say the same thing before a round trip. Keep
+ * the two in step; a client that promises eight while the server demands more
+ * is a form that fails after it is filled in.
+ *
+ *   under 12 characters -> all four character classes, 5+ distinct characters
+ *   12 or more          -> length is doing the work, no composition rules
+ *
+ * A flat complexity rule at every length is what produces `Password1!`, a shape
+ * attackers try early, and it penalises the long passphrase that is genuinely
+ * stronger. Asking for density only where length is missing avoids both.
  */
-export const PASSWORD_MIN = 12;
+export const PASSWORD_MIN = 8;
+
+/** At or above this, composition rules are dropped. */
+export const PASSWORD_PASSPHRASE_LENGTH = 12;
+
+/** `Aa1!Aa1!` has all four classes and four distinct characters — a 4-character password in disguise. */
+const MIN_DISTINCT_SHORT = 5;
+
+/** Which classes are missing, phrased for the person typing. */
+function missingClasses(value: string): string[] {
+  const missing: string[] = [];
+  if (!/[a-z]/.test(value)) missing.push("a lower-case letter");
+  if (!/[A-Z]/.test(value)) missing.push("a capital letter");
+  if (!/[0-9]/.test(value)) missing.push("a number");
+  // Anything not a letter or digit, matching the backend's `not c.isalnum()`.
+  if (!/[^a-zA-Z0-9]/.test(value)) missing.push("a symbol");
+  return missing;
+}
+
+function joinPlainly(items: string[]): string {
+  if (items.length === 1) return items[0];
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
 
 /**
  * The shapes credential-stuffing lists are built from. Not a serious breach
@@ -64,7 +93,7 @@ export function assessPassword(password: string, context: { email?: string; name
   if (value.length < PASSWORD_MIN) {
     return {
       acceptable: false,
-      score: value.length >= 8 ? 1 : 0,
+      score: 0,
       label: "Too short",
       hint: `${PASSWORD_MIN - value.length} more character${PASSWORD_MIN - value.length === 1 ? "" : "s"} to go.`,
     };
@@ -77,6 +106,27 @@ export function assessPassword(password: string, context: { email?: string; name
       label: "Too easy to guess",
       hint: "This is one of the first passwords an attacker tries. Pick something else.",
     };
+  }
+
+  // Short passwords only: the backend drops these rules at PASSWORD_PASSPHRASE_LENGTH.
+  if (value.length < PASSWORD_PASSPHRASE_LENGTH) {
+    const missing = missingClasses(value);
+    if (missing.length > 0) {
+      return {
+        acceptable: false,
+        score: 1,
+        label: "Needs more variety",
+        hint: `Add ${joinPlainly(missing)}, or use ${PASSWORD_PASSPHRASE_LENGTH} characters or more.`,
+      };
+    }
+    if (new Set(value).size < MIN_DISTINCT_SHORT) {
+      return {
+        acceptable: false,
+        score: 1,
+        label: "Too repetitive",
+        hint: `Repeating a few characters is not enough. Try ${PASSWORD_PASSPHRASE_LENGTH} characters or more.`,
+      };
+    }
   }
 
   // A password containing the account's own email or name is the first thing

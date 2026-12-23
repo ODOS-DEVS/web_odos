@@ -11,7 +11,11 @@ import { chatService, type ChatScope } from "./chat.service";
 import { deliveryService, type DeliveryQuoteInput } from "./delivery.service";
 import { feedService } from "./feed.service";
 import { homepageService } from "./homepage.service";
-import { servicesService, type ServiceListParams } from "./services.service";
+import {
+  servicesService,
+  type ServiceListParams,
+  type ServiceSearchParams,
+} from "./services.service";
 import { loyaltyService } from "./loyalty.service";
 import { notificationsService } from "./notifications.service";
 import { ordersService } from "./orders.service";
@@ -38,6 +42,7 @@ export const queryKeys = {
     (pages === 1 ? (["catalog", "campaign", slug] as const) : (["catalog", "campaign", slug, pages] as const)),
   stores: (params: StoreListParams = {}) =>
     ["catalog", "stores", params] as const,
+  store: (idOrSlug: string) => ["catalog", "store", idOrSlug] as const,
   storeSections: (storeId: string) =>
     ["catalog", "store-sections", storeId] as const,
   storeSection: (storeId: string, sectionSlug: string) =>
@@ -77,7 +82,9 @@ export const queryKeys = {
   homeFeed: ["feed", "home"] as const,
   serviceCategories: ["services", "categories"] as const,
   serviceList: (params: ServiceListParams) => ["services", "list", params] as const,
+  serviceSearch: (params: ServiceSearchParams) => ["services", "search", params] as const,
   serviceDetail: (id: string) => ["services", "detail", id] as const,
+  serviceReviews: (id: string, limit: number) => ["services", "reviews", id, limit] as const,
   feedSection: (key: string) => ["feed", "section", key] as const,
   notifications: ["notifications"] as const,
   wallet: ["wallet"] as const,
@@ -172,6 +179,12 @@ export const catalogQueries = {
       queryKey: queryKeys.markets,
       queryFn: () => catalogService.markets(),
       staleTime: 10 * MINUTE,
+    }),
+  store: (idOrSlug: string) =>
+    queryOptions({
+      queryKey: queryKeys.store(idOrSlug),
+      queryFn: () => catalogService.store(idOrSlug),
+      staleTime: 5 * MINUTE,
     }),
   stores: (params: StoreListParams = {}) =>
     queryOptions({
@@ -414,11 +427,28 @@ export const serviceQueries = {
       staleTime: MINUTE,
       retry: false,
     }),
+  search: (params: ServiceSearchParams = {}) =>
+    queryOptions({
+      queryKey: queryKeys.serviceSearch(params),
+      queryFn: () => servicesService.search(params),
+      staleTime: MINUTE,
+      retry: false,
+      // Results stay on screen while the next filter combination loads, so
+      // adjusting a price slider does not blank the grid on every keystroke.
+      placeholderData: (previous) => previous,
+    }),
   detail: (serviceId: string) =>
     queryOptions({
       queryKey: queryKeys.serviceDetail(serviceId),
       queryFn: () => servicesService.detail(serviceId),
       staleTime: MINUTE,
+      retry: false,
+    }),
+  reviews: (serviceId: string, limit = 6) =>
+    queryOptions({
+      queryKey: queryKeys.serviceReviews(serviceId, limit),
+      queryFn: () => servicesService.reviews(serviceId, { limit }),
+      staleTime: 5 * MINUTE,
       retry: false,
     }),
 };

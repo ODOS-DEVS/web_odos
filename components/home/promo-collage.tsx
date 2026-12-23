@@ -202,7 +202,7 @@ function PromoTileCard({ tile, className }: { tile: Tile; className?: string }) 
 
         <div className="flex min-w-0 flex-grow flex-col justify-center pr-1 lg:flex-grow-0 lg:shrink-0 lg:justify-end lg:px-2 lg:pb-2">
           <div className="mb-1 flex items-center justify-between sm:mb-2 lg:mb-3">
-            <p className="text-[9px] font-bold uppercase tracking-wider text-[#ea6734] min-[380px]:text-[10px] sm:text-xs lg:text-sm">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-accent-on-dark min-[380px]:text-[10px] sm:text-xs lg:text-sm">
               {tile.eyebrow}
             </p>
             <span
@@ -212,7 +212,7 @@ function PromoTileCard({ tile, className }: { tile: Tile; className?: string }) 
               })}
             >
               {tile.cta}
-              <ArrowRight className="size-4 text-[#ea6734]" aria-hidden />
+              <ArrowRight className="size-4 text-accent-on-dark" aria-hidden />
             </span>
           </div>
 
@@ -234,7 +234,7 @@ function PromoTileCard({ tile, className }: { tile: Tile; className?: string }) 
               })}
             >
               {tile.cta}
-              <ArrowRight className="size-3.5 text-[#ea6734] sm:size-4" aria-hidden />
+              <ArrowRight className="size-3.5 text-accent-on-dark sm:size-4" aria-hidden />
             </span>
           </div>
         </div>
@@ -266,7 +266,7 @@ function PromoTileCard({ tile, className }: { tile: Tile; className?: string }) 
       </div>
 
       <div className="flex min-w-0 flex-col justify-center py-1 pr-1 sm:py-2 sm:pr-3 lg:pr-4">
-        <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-[#ea6734] min-[380px]:text-[10px] sm:mb-1.5 sm:text-xs">
+        <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-accent-on-dark min-[380px]:text-[10px] sm:mb-1.5 sm:text-xs">
           {tile.eyebrow}
         </p>
         <h3 className="mb-1 line-clamp-2 text-base font-extrabold uppercase leading-tight text-white min-[380px]:text-lg sm:mb-1.5 sm:text-xl lg:text-[clamp(1.1rem,1.6vw,1.75rem)]">
@@ -283,7 +283,7 @@ function PromoTileCard({ tile, className }: { tile: Tile; className?: string }) 
           })}
         >
           {tile.cta}
-          <ArrowRight className="size-3.5 text-[#ea6734]" aria-hidden />
+          <ArrowRight className="size-3.5 text-accent-on-dark" aria-hidden />
         </span>
       </div>
     </Link>

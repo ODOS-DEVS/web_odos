@@ -63,6 +63,12 @@ export type ServiceSummary = {
   locationModes: string[];
   rating: number | null;
   reviewCount: number;
+  /** Completed bookings. Lets a list say "popular" without asking per listing. */
+  bookingCount: number;
+  /** Who is doing the work — the first question a card has to answer. */
+  providerName: string | null;
+  providerVerification: string | null;
+  providerCity: string | null;
   imageUrl: string | null;
   /** Lifecycle, for the provider's own list. Public lists only ever carry "active". */
   status: string;
@@ -125,7 +131,31 @@ export type ServiceAddonInput = {
   sortOrder: number;
 };
 
+/** One published review, as the detail page shows it. */
+export type ServiceReview = {
+  id: string;
+  rating: number;
+  comment: string | null;
+  /** The provider's reply, when they left one. */
+  providerResponse: string | null;
+  /** A first name and an initial — never a full identity. */
+  reviewerName: string;
+  createdAt: string;
+};
+
 export type ServiceDetail = ServiceSummary & {
+  /** Who is doing the work, carried by the listing itself. */
+  provider: {
+    storeId: string;
+    slug: string;
+    name: string;
+    city: string | null;
+    verification: string;
+    headline: string | null;
+    yearsExperience: number | null;
+    rating: number | null;
+    logoUrl: string | null;
+  } | null;
   description: string | null;
   paymentTiming: string;
   serviceAreas: string[];
@@ -259,6 +289,9 @@ export type Booking = {
   packageId: string | null;
   packageTitle: string | null;
   serviceTitle: string | null;
+  /** The business doing the work. Use this wherever a sentence needs a who —
+   *  a listing title cannot accept a booking or confirm a time. */
+  providerName: string | null;
   /** upfront | free. Decides whether accepting outright is even offered. */
   paymentTiming: string;
   /** Who the job is for. No contact details — those stay behind the chat. */

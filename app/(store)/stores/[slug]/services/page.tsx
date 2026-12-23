@@ -6,11 +6,23 @@ import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-clie
 import { catalogQueries, serviceQueries } from "@/services/queries";
 import type { Store } from "@/types/catalog";
 
-/** Same slug-to-store resolution the shop page uses; the list is cached per request. */
+/**
+ * The provider, fetched by slug rather than found in the shop list.
+ *
+ * This used to pull the whole catalogue and search it for a matching slug. That
+ * list is the shopper's "shops on ODOS" and drops stores with nothing to sell,
+ * so a provider who only does services was never in it — and the profile their
+ * own service listings link to rendered as not-found. `GET /catalog/stores/{id}`
+ * accepts a slug now, which answers for both kinds of business.
+ */
 async function loadStore(slug: string): Promise<Store | undefined> {
   const queryClient = getServerQueryClient();
-  const stores = await queryClient.fetchQuery(catalogQueries.stores());
-  return stores.find((s) => s.slug === slug);
+  try {
+    return await queryClient.fetchQuery(catalogQueries.store(slug));
+  } catch {
+    // A slug nobody owns is a 404 for the page, not an error for the request.
+    return undefined;
+  }
 }
 
 /**
