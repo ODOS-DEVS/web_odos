@@ -186,13 +186,21 @@ export function VendorProductsView() {
           title={all.length === 0 ? "No products yet" : "No products match"}
           description={
             all.length === 0
-              ? "Add your first product and it goes live on the ODOS storefront straight away."
+              ? "Add your first product. ODOS checks it before it appears on the storefront."
               : "Try a different search or filter."
           }
           action={all.length === 0 ? <ButtonLink href="/seller/products/new">Add your first product</ButtonLink> : undefined}
         />
       ) : (
         <div className="rounded-2xl border border-line bg-surface p-5">
+          {/* UX-014: "Under review" on its own didn't say the product is hidden. */}
+          {all.some((p) => p.status === "pending") && (
+            <p className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-sm">
+              Products marked <span className="font-medium">Under review</span> are being checked by ODOS.
+              Shoppers can&apos;t see them or open their links until they&apos;re approved. The badge changes to
+              Live once they are.
+            </p>
+          )}
           <TableScroll>
             <table className="w-full text-sm">
               <caption className="sr-only">Your products, with price, stock and visibility</caption>
@@ -252,7 +260,15 @@ export function VendorProductsView() {
                         <Badge tone={stock.tone}>{stock.label}</Badge>
                       </td>
                       <td className="py-3 pr-4">
-                        <Badge tone={STATUS_TONE[product.status]}>{VENDOR_PRODUCT_STATUS_LABELS[product.status]}</Badge>
+                        <span
+                          title={
+                            product.status === "pending"
+                              ? "ODOS is checking this product. Shoppers can't see it or open its link until it's approved."
+                              : undefined
+                          }
+                        >
+                          <Badge tone={STATUS_TONE[product.status]}>{VENDOR_PRODUCT_STATUS_LABELS[product.status]}</Badge>
+                        </span>
                       </td>
                       <td className="py-3 pr-4 text-xs whitespace-nowrap text-muted">{formatDate(product.updatedAt)}</td>
                       <td className="py-3 text-right">
