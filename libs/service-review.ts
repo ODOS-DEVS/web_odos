@@ -3,11 +3,12 @@
  *
  * Since BIZ-016 the API sets `pending_review` when an `active`/`paused`
  * listing changes its title, summary, description, category/subcategory,
- * requirements note or cancellation policy, or gains a photo. Price,
+ * requirements note, cancellation policy or service areas, or gains a photo. Price,
  * duration and scheduling edits don't. Providers were finding out only after
  * their listing had disappeared from the storefront.
  */
-export const REVIEWED_SERVICE_FIELDS = ["title", "summary", "description", "categoryId"] as const;
+// `serviceAreas` is free text shoppers read, so it is reviewed too (D24).
+export const REVIEWED_SERVICE_FIELDS = ["title", "summary", "description", "categoryId", "serviceAreas"] as const;
 
 type ReviewedFields = Record<(typeof REVIEWED_SERVICE_FIELDS)[number], string>;
 

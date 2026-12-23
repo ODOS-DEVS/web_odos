@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { editTriggersReview, menuEditTriggersReview, photoTriggersReview } from "./service-review";
 
-const base = { title: "Deep clean", summary: "Whole house", description: "", categoryId: "c1" };
+const base = { title: "Deep clean", summary: "Whole house", description: "", categoryId: "c1", serviceAreas: "Accra" };
 
 describe("editTriggersReview", () => {
+  it("flags a service-area change (D24)", () => {
+    expect(editTriggersReview("active", base, { ...base, serviceAreas: "Accra, PAY CASH ONLY" })).toBe(true);
+  });
+
   it("flags a wording or category change on a live listing", () => {
     expect(editTriggersReview("active", base, { ...base, title: "Deep clean + windows" })).toBe(true);
     expect(editTriggersReview("paused", base, { ...base, categoryId: "c2" })).toBe(true);

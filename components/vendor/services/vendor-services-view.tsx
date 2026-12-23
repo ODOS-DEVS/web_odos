@@ -340,14 +340,14 @@ function ServiceForm({
 
         {sendsToReview ? (
           <p role="status" className="rounded-2xl bg-warning-soft p-4 text-sm text-foreground">
-            Changing the name, summary, description or category sends this service back to ODOS for
-            review. It is off your storefront until it is approved again. Price, duration and
-            scheduling changes go live straight away.
+            Changing the name, summary, description, category or areas you cover sends this service
+            back to ODOS for review. It is off your storefront until it is approved again. Price,
+            duration and scheduling changes go live straight away.
           </p>
         ) : editing && (service?.status === "active" || service?.status === "paused") ? (
           <p className="text-xs text-muted">
             Price, duration and scheduling changes go live straight away. Changing the name, summary,
-            description or category sends the service back for review.
+            description, category or areas you cover sends the service back for review.
           </p>
         ) : null}
 
@@ -653,10 +653,18 @@ export function VendorServicesView() {
                     disabled={setStatus.isPending}
                     onClick={() =>
                       setStatus.mutate(
-                        { id: service.id, status: "paused" },
+                        // Only a live listing can be paused (D24): the API
+                        // refuses it from anything else, because un-pausing
+                        // goes straight to active. Withdrawing a listing that
+                        // waits on review takes it back to a draft instead.
+                        { id: service.id, status: service.status === "active" ? "paused" : "draft" },
                         {
                           onSuccess: () =>
-                            toast.success("Service paused — it's off your storefront"),
+                            toast.success(
+                              service.status === "active"
+                                ? "Service paused — it's off your storefront"
+                                : "Withdrawn from review — it's a draft again",
+                            ),
                           onError: (e) =>
                             toast.error(e instanceof Error ? e.message : "We couldn't change that."),
                         },
