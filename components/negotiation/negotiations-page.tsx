@@ -43,7 +43,13 @@ export function NegotiationsPage({
   const body = (
     <>
       <header className="mb-6">
-        <h1 className={cn("font-semibold tracking-tight", bare ? "text-2xl" : "text-3xl sm:text-4xl")}>{title}</h1>
+        {/* Inside the seller shell (bare) the shell's top bar is the page's h1,
+            so this is an h2 there, as PageHeader is. Two h1s was UX-011. */}
+        {bare ? (
+          <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
+        ) : (
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+        )}
         <p className="mt-2 text-muted">{description}</p>
       </header>
 

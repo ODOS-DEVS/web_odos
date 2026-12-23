@@ -1,6 +1,7 @@
 import { DELIVERY_ENDPOINTS } from "@/libs/api-endpoint";
 import type { DeliveryQuoteRead, DeliveryQuoteRequest } from "@/types/api";
 import type { DeliveryQuote } from "@/types/delivery";
+import CONFIG from "@/utils/config";
 import { apiFetch } from "./http";
 
 export type DeliveryQuoteInput = {
@@ -39,7 +40,24 @@ function toQuote(q: DeliveryQuoteRead): DeliveryQuote {
   };
 }
 
+/** Delivery features this deployment has switched on (D16). */
+export type DeliveryFeatures = { courierDispatchEnabled: boolean };
+
 export const deliveryService = {
+  /**
+   * `GET /delivery/features`. An API without the endpoint (or a failed read)
+   * falls back to `CONFIG.COURIER_DISPATCH_ENABLED`, which stays off: showing
+   * a courier button the API refuses with 409 is the worse mistake.
+   */
+  async features(): Promise<DeliveryFeatures> {
+    try {
+      const f = await apiFetch<{ courier_dispatch_enabled?: boolean }>(DELIVERY_ENDPOINTS.features, { auth: false });
+      return { courierDispatchEnabled: f.courier_dispatch_enabled ?? CONFIG.COURIER_DISPATCH_ENABLED };
+    } catch {
+      return { courierDispatchEnabled: CONFIG.COURIER_DISPATCH_ENABLED };
+    }
+  },
+
   /** Public: prices each delivery speed and the per-vendor packages for a basket. */
   async quote(input: DeliveryQuoteInput): Promise<DeliveryQuote> {
     const body: DeliveryQuoteRequest = {

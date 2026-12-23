@@ -24,7 +24,20 @@ const TTL_MS = 30 * 60 * 1000;
 /** Service bookings pay through the same gateway as orders, so they need their own kind. */
 export type PendingPaymentKind = "order" | "topup" | "booking";
 
-export type PendingPayment = { reference: string; kind: PendingPaymentKind; at: number };
+export type PendingPayment = {
+  reference: string;
+  kind: PendingPaymentKind;
+  at: number;
+  /**
+   * What the payment was for, when the caller knows.
+   *
+   * Only a booking uses it so far. Without it the "still unconfirmed" banner
+   * could offer nothing better than the order result page, which looks a
+   * booking reference up as an order, fails to find it, and offers links to
+   * orders and the cart — to somebody who was paying for a service.
+   */
+  targetId?: string;
+};
 
 /** Guards what comes back out of localStorage; a stash written by an older build is discarded. */
 const KINDS = new Set<string>(["order", "topup", "booking"]);
@@ -85,12 +98,19 @@ export function pendingPaymentServerSnapshot(): PendingPayment | null {
   return null;
 }
 
-export function rememberPendingPayment(reference: string, kind: PendingPaymentKind) {
+export function rememberPendingPayment(
+  reference: string,
+  kind: PendingPaymentKind,
+  targetId?: string,
+) {
   if (typeof window === "undefined" || !reference) return;
   try {
     // One slot: a shopper cannot be at two hosted checkouts at once, and if
     // they somehow are, the one they are looking at now is the live one.
-    window.localStorage.setItem(KEY, JSON.stringify({ reference, kind, at: Date.now() }));
+    window.localStorage.setItem(
+      KEY,
+      JSON.stringify({ reference, kind, at: Date.now(), targetId }),
+    );
     announce();
   } catch {
     // A private-mode or quota-full localStorage must not take the checkout down
@@ -116,7 +136,12 @@ export function readPendingPayment(): PendingPayment | null {
       forgetPendingPayment();
       return null;
     }
-    return { reference: parsed.reference, kind: parsed.kind, at: parsed.at };
+    return {
+      reference: parsed.reference,
+      kind: parsed.kind,
+      at: parsed.at,
+      targetId: typeof parsed.targetId === "string" ? parsed.targetId : undefined,
+    };
   } catch {
     forgetPendingPayment();
     return null;

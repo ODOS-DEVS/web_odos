@@ -133,7 +133,7 @@ export function HelpSupportTab() {
 
       <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
         <h2 className="text-lg font-semibold tracking-normal">Frequently asked questions</h2>
-        <p className="mt-1 text-sm text-muted">Everything you need to know about Odos</p>
+        <p className="mt-1 text-sm text-muted">Everything you need to know about ODOS</p>
         <div className="mt-2 divide-y divide-line">
           {/* The same answers /help and the mobile app give. This used to
               import a second, separately-written list from the home page. */}

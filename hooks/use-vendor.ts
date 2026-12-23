@@ -1,5 +1,6 @@
 "use client";
 
+import { createIdempotently } from "@/libs/confirm-create";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { vendorService, type VendorProductCreate, type VendorProductUpdate } from "@/services/vendor.service";
 import { queryKeys, vendorQueries } from "@/services/queries";
@@ -108,7 +109,11 @@ export function useSaveVendorProduct() {
 export function useCreateVendorProduct() {
   const invalidate = useVendorProductInvalidation();
   return useMutation({
-    mutationFn: (input: VendorProductCreate) => vendorService.createProduct(input),
+    // UX-015: one Idempotency-Key per form, reused on every retry, so a
+    // create whose response was lost is retried safely instead of guessed at
+    // by name (A5-R6 replaced that heuristic).
+    mutationFn: ({ idempotencyKey, ...input }: VendorProductCreate & { idempotencyKey: string }) =>
+      createIdempotently((key) => vendorService.createProduct(input, key), idempotencyKey),
     onSuccess: invalidate,
   });
 }

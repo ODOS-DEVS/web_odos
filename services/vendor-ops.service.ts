@@ -103,6 +103,10 @@ type VendorWithdrawalRead = {
 type VendorWalletRead = {
   currency: string;
   available_balance: number;
+  /** BIZ-007: the part of available that can leave now; the rest is held for the return window. */
+  withdrawable_balance?: number;
+  held_balance?: number;
+  earnings_hold_days?: number;
   pending_withdrawal_balance: number;
   lifetime_earnings: number;
   total_withdrawn: number;
@@ -214,6 +218,10 @@ function toWallet(w: VendorWalletRead): VendorWallet {
   return {
     currency: w.currency,
     availableBalance: w.available_balance,
+    // Older APIs had no hold: everything available was withdrawable.
+    withdrawableBalance: w.withdrawable_balance ?? w.available_balance,
+    heldBalance: w.held_balance ?? 0,
+    earningsHoldDays: w.earnings_hold_days ?? null,
     pendingWithdrawalBalance: w.pending_withdrawal_balance,
     lifetimeEarnings: w.lifetime_earnings,
     totalWithdrawn: w.total_withdrawn,

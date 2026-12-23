@@ -4,7 +4,7 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ImagePlus, PackageSearch, X } from "lucide-react";
 import type { ReturnEligibleItem, ReturnRequestType } from "@/types/returns";
-import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, inputClass } from "@/components/ui/field";
@@ -17,6 +17,7 @@ import { useReturnRequestForItem, useReturns } from "@/hooks/use-returns";
 import { deliveredAtFrom } from "@/libs/orders";
 import { cn } from "@/libs/cn";
 import { formatDate, formatMoney } from "@/libs/format";
+import { returnStatusCopy } from "@/libs/return-status";
 import type { Order } from "@/types/order";
 
 /** Every line of a delivered package, which is exactly what the API will accept a request against. */
@@ -49,9 +50,6 @@ const REQUEST_TYPES: { id: ReturnRequestType; label: string }[] = [
   { id: "exchange", label: "Exchange" },
   { id: "return", label: "Return" },
 ];
-
-const STATUS_TONE: Record<string, BadgeTone> = { pending: "warning", approved: "success", rejected: "danger" };
-const STATUS_LABEL: Record<string, string> = { pending: "Pending review", approved: "Approved", rejected: "Rejected" };
 
 const outlinePill = "press inline-flex items-center justify-center rounded-full border border-accent px-4 py-2 text-sm font-medium text-accent hover:bg-accent-soft";
 
@@ -220,14 +218,15 @@ function ReturnRequestForm({ item, onCancel, onSubmitted }: { item: ReturnEligib
 
 function ReturnItemCard({ item, onStart }: { item: ReturnEligibleItem; onStart: () => void }) {
   const request = useReturnRequestForItem(item.id);
+  const status = request ? returnStatusCopy(request.status) : null;
 
   return (
     <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <ItemSummary item={item} />
-        {request ? (
-          <Badge tone={STATUS_TONE[request.status]} className="shrink-0">
-            {STATUS_LABEL[request.status]}
+        {status ? (
+          <Badge tone={status.tone} className="shrink-0">
+            {status.label}
           </Badge>
         ) : (
           <button type="button" onClick={onStart} className={`${outlinePill} shrink-0`}>
@@ -235,7 +234,11 @@ function ReturnItemCard({ item, onStart }: { item: ReturnEligibleItem; onStart: 
           </button>
         )}
       </div>
-      {!request && <p className="mt-3 text-xs text-muted">Photos optional</p>}
+      {status ? (
+        <p className="mt-3 text-xs text-muted">{status.next}</p>
+      ) : (
+        <p className="mt-3 text-xs text-muted">Photos optional</p>
+      )}
     </div>
   );
 }

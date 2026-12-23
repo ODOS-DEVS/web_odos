@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { HydrationBoundary } from "@tanstack/react-query";
 import { StoreServicesView } from "@/components/store/store-services-view";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
-import { catalogQueries, serviceQueries } from "@/services/queries";
-import type { Store } from "@/types/catalog";
+import { loadStoreBySlug as loadStore } from "@/libs/store-by-slug.server";
+import { isCanonicalStoreSlug } from "@/libs/store-lookup";
+import { serviceQueries } from "@/services/queries";
 
-/** Same slug-to-store resolution the shop page uses; the list is cached per request. */
-async function loadStore(slug: string): Promise<Store | undefined> {
-  const queryClient = getServerQueryClient();
-  const stores = await queryClient.fetchQuery(catalogQueries.stores());
-  return stores.find((s) => s.slug === slug);
-}
+// The provider, fetched by slug with the single-store endpoint (see
+// `resolveStoreBySlug`): the shop list drops stores with nothing to sell, so a
+// services-only provider was never in it.
 
 /**
  * Metadata written for the share, not for the crawler alone.
@@ -55,6 +53,7 @@ export default async function StoreServicesPage({ params }: PageProps<"/stores/[
   const { slug } = await params;
   const store = await loadStore(slug);
   if (!store) notFound();
+  if (!isCanonicalStoreSlug(store, slug)) redirect(`/stores/${store.slug}/services`);
   // A shop with no services has no services face. 404 rather than an empty
   // page, so this never becomes a second, emptier address for the same shop.
   if (!store.offerings.includes("services")) notFound();

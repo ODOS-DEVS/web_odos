@@ -3,16 +3,49 @@
 import Link from "next/link";
 import { toast } from "sonner";
 import { AlertTriangle, PackageCheck, Truck } from "lucide-react";
-import type { OrderPackage, TrackingEvent } from "@/types/order";
+import type { OrderItem, OrderPackage, TrackingEvent } from "@/types/order";
 import type { Store } from "@/types/catalog";
 import { useConfirmDelivery } from "@/hooks/use-orders";
+import { useMyReviewForItem } from "@/hooks/use-my-reviews";
+import { useReturnRequestForItem } from "@/hooks/use-returns";
+import { returnStatusCopy } from "@/libs/return-status";
 import { productHref } from "@/libs/product-url";
 import { formatMoney } from "@/libs/format";
 import { packageTotal, stepEvidence } from "@/libs/orders";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Media } from "@/components/ui/media";
 import { StatusBadge } from "./status-badge";
 import { StatusTimeline } from "./status-timeline";
+
+const actionLink =
+  "press inline-flex min-h-9 items-center rounded-full border border-line px-3 text-xs font-semibold text-foreground hover:border-accent hover:text-accent";
+
+/**
+ * Return and review, on the delivered line itself (UX-033) — where shoppers
+ * look for them — opening the same forms as Account → Returns / Reviews.
+ */
+function AfterSaleActions({ item, orderId }: { item: OrderItem; orderId: string }) {
+  const request = useReturnRequestForItem(item.id);
+  const review = useMyReviewForItem(orderId, item.productId);
+  const status = request ? returnStatusCopy(request.status) : null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      {status ? (
+        <Link href={`/account?tab=returns`} className="inline-flex items-center gap-1.5 text-xs text-muted hover:underline">
+          Return <Badge tone={status.tone}>{status.label}</Badge>
+        </Link>
+      ) : (
+        <Link href={`/account?tab=returns&returnItem=${encodeURIComponent(item.id)}`} className={actionLink}>
+          Return or refund
+        </Link>
+      )}
+      <Link href={`/account?tab=reviews&reviewItem=${encodeURIComponent(item.id)}`} className={actionLink}>
+        {review ? "Edit your review" : "Review this item"}
+      </Link>
+    </div>
+  );
+}
 
 /** One vendor's part of an order, with its own status, delivery and totals. */
 export function PackageCard({
@@ -120,6 +153,7 @@ export function PackageCard({
                   {(item.size || item.color) && " · "}
                   {item.quantity} × {formatMoney(item.unitPrice)}
                 </p>
+                {pkg.status === "delivered" && <AfterSaleActions item={item} orderId={orderId} />}
               </div>
               <p className="text-sm font-medium tabular-nums">{formatMoney(item.lineTotal)}</p>
             </li>

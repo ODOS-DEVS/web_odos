@@ -119,6 +119,9 @@ type VendorStoreRead = {
   market_id?: string | null;
   location?: string | null;
   phone?: string | null;
+  contact_public?: boolean | null;
+  email?: string | null;
+  contact_confirmed_at?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   instagram_url?: string | null;
@@ -236,6 +239,9 @@ export const vendorStoreService = {
       bannerUrl: s.banner_image_url ?? null,
       status: s.status,
       isOnVacation: Boolean(s.is_on_vacation),
+      contactPublic: Boolean(s.contact_public),
+      email: s.email ?? null,
+      contactConfirmedAt: s.contact_confirmed_at ?? null,
       vacationMessage: s.vacation_message ?? null,
       businessHours: s.business_hours ?? null,
       audienceSlugs: s.audience_slugs ?? [],
@@ -281,6 +287,9 @@ export const vendorStoreService = {
     }
 
     if (typeof input.isOnVacation === "boolean") form.append("is_on_vacation", String(input.isOnVacation));
+    // Sent even when empty: "" is how the vendor clears a stored email (D19).
+    if (input.email !== undefined) form.append("email", input.email ?? "");
+    if (typeof input.contactPublic === "boolean") form.append("contact_public", String(input.contactPublic));
     if (input.businessHours) form.append("business_hours", JSON.stringify(input.businessHours));
     if (input.logo) form.append("logo_image", input.logo);
     if (input.banner) form.append("banner_image", input.banner);

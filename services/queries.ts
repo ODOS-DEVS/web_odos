@@ -7,11 +7,15 @@ import {
   type ProductListParams,
   type StoreListParams,
 } from "./catalog.service";
-import { chatService } from "./chat.service";
+import { chatService, type ChatScope } from "./chat.service";
 import { deliveryService, type DeliveryQuoteInput } from "./delivery.service";
 import { feedService } from "./feed.service";
 import { homepageService } from "./homepage.service";
-import { servicesService, type ServiceListParams } from "./services.service";
+import {
+  servicesService,
+  type ServiceListParams,
+  type ServiceSearchParams,
+} from "./services.service";
 import { loyaltyService } from "./loyalty.service";
 import { notificationsService } from "./notifications.service";
 import { ordersService } from "./orders.service";
@@ -22,6 +26,8 @@ import { vouchersService } from "./vouchers.service";
 import { walletService } from "./wallet.service";
 import { wishlistService } from "./wishlist.service";
 import type { VendorAnalyticsPeriod } from "@/types/vendor";
+import { HERO_PHOTO_SAMPLE, pickHeroPhoto, type HeroPhoto } from "@/libs/hero-photos";
+import { isOwnedImage } from "@/libs/image-host";
 
 const MINUTE = 60_000;
 
@@ -38,6 +44,7 @@ export const queryKeys = {
     (pages === 1 ? (["catalog", "campaign", slug] as const) : (["catalog", "campaign", slug, pages] as const)),
   stores: (params: StoreListParams = {}) =>
     ["catalog", "stores", params] as const,
+  store: (idOrSlug: string) => ["catalog", "store", idOrSlug] as const,
   storeSections: (storeId: string) =>
     ["catalog", "store-sections", storeId] as const,
   storeSection: (storeId: string, sectionSlug: string) =>
@@ -77,14 +84,19 @@ export const queryKeys = {
   homeFeed: ["feed", "home"] as const,
   serviceCategories: ["services", "categories"] as const,
   serviceList: (params: ServiceListParams) => ["services", "list", params] as const,
+  serviceSearch: (params: ServiceSearchParams) => ["services", "search", params] as const,
   serviceDetail: (id: string) => ["services", "detail", id] as const,
+  serviceReviews: (id: string, limit: number) => ["services", "reviews", id, limit] as const,
   feedSection: (key: string) => ["feed", "section", key] as const,
   notifications: ["notifications"] as const,
   wallet: ["wallet"] as const,
   loyalty: ["loyalty", "account"] as const,
   loyaltyHistory: ["loyalty", "history"] as const,
   wishlist: ["wishlist"] as const,
-  chatThreads: ["chat", "threads"] as const,
+  // Keyed by scope: a vendor's shopper inbox and their Seller Center inbox
+  // are different lists, and sharing one key meant whichever loaded first
+  // answered for both.
+  chatThreads: (scope: string) => ["chat", "threads", scope] as const,
   chatSupportThread: ["chat", "thread", "support"] as const,
   chatStoreThread: (storeId: string) => ["chat", "store-thread", storeId] as const,
   chatMessages: (threadId: string) => ["chat", "messages", threadId] as const,
@@ -170,6 +182,12 @@ export const catalogQueries = {
       queryFn: () => catalogService.markets(),
       staleTime: 10 * MINUTE,
     }),
+  store: (idOrSlug: string) =>
+    queryOptions({
+      queryKey: queryKeys.store(idOrSlug),
+      queryFn: () => catalogService.store(idOrSlug),
+      staleTime: 5 * MINUTE,
+    }),
   stores: (params: StoreListParams = {}) =>
     queryOptions({
       queryKey: queryKeys.stores(params),
@@ -193,6 +211,22 @@ export const catalogQueries = {
       queryKey: queryKeys.products(params),
       queryFn: () => catalogService.products(params),
       staleTime: MINUTE,
+    }),
+  /** One hosted photograph per hero category (UX-003), keyed by the three slugs. */
+  heroPhotos: (slugs: readonly string[]) =>
+    queryOptions({
+      queryKey: ["catalog", "hero-photos", ...slugs] as const,
+      queryFn: async (): Promise<Record<string, HeroPhoto | null>> => {
+        const picks = await Promise.all(
+          slugs.map(async (slug) => {
+            const listings = await catalogService.products({ category: slug, limit: HERO_PHOTO_SAMPLE }).catch(() => []);
+            return [slug, pickHeroPhoto(listings, isOwnedImage)] as const;
+          }),
+        );
+        return Object.fromEntries(picks);
+      },
+      enabled: slugs.length > 0,
+      staleTime: 10 * MINUTE,
     }),
   search: (query: string) =>
     queryOptions({
@@ -244,6 +278,12 @@ export const reviewQueries = {
 };
 
 export const deliveryQueries = {
+  features: () =>
+    queryOptions({
+      queryKey: ["delivery", "features"] as const,
+      queryFn: () => deliveryService.features(),
+      staleTime: 5 * MINUTE,
+    }),
   quote: (input: DeliveryQuoteInput) =>
     queryOptions({
       queryKey: queryKeys.deliveryQuote(input),
@@ -289,10 +329,10 @@ export const accountQueries = {
 };
 
 export const chatQueries = {
-  threads: () =>
+  threads: (scope: ChatScope = "customer") =>
     queryOptions({
-      queryKey: queryKeys.chatThreads,
-      queryFn: () => chatService.threads(),
+      queryKey: queryKeys.chatThreads(scope),
+      queryFn: () => chatService.threads(scope),
       staleTime: 15_000,
     }),
   supportThread: (subject?: string) =>
@@ -411,11 +451,28 @@ export const serviceQueries = {
       staleTime: MINUTE,
       retry: false,
     }),
+  search: (params: ServiceSearchParams = {}) =>
+    queryOptions({
+      queryKey: queryKeys.serviceSearch(params),
+      queryFn: () => servicesService.search(params),
+      staleTime: MINUTE,
+      retry: false,
+      // Results stay on screen while the next filter combination loads, so
+      // adjusting a price slider does not blank the grid on every keystroke.
+      placeholderData: (previous) => previous,
+    }),
   detail: (serviceId: string) =>
     queryOptions({
       queryKey: queryKeys.serviceDetail(serviceId),
       queryFn: () => servicesService.detail(serviceId),
       staleTime: MINUTE,
+      retry: false,
+    }),
+  reviews: (serviceId: string, limit = 6) =>
+    queryOptions({
+      queryKey: queryKeys.serviceReviews(serviceId, limit),
+      queryFn: () => servicesService.reviews(serviceId, { limit }),
+      staleTime: 5 * MINUTE,
       retry: false,
     }),
 };

@@ -1,5 +1,7 @@
 import { NOTIFICATIONS_ENDPOINTS } from "@/libs/api-endpoint";
 import type { AppNotification, NotificationPage } from "@/types/notification";
+import { formatMoney } from "@/libs/format";
+import { rewriteMoneyText } from "@/libs/money-text";
 import { apiFetch } from "./http";
 
 type NotificationEventRead = {
@@ -33,8 +35,8 @@ function toNotification(n: NotificationEventRead, readKeys: Set<string>): AppNot
   return {
     id: n.id,
     kind: n.kind,
-    title: n.title,
-    body: n.body,
+    title: rewriteMoneyText(n.title, formatMoney),
+    body: rewriteMoneyText(n.body, formatMoney),
     imageUrl: n.image_url ?? null,
     actionLabel: n.action_label ?? null,
     routeType: n.route_type ?? null,

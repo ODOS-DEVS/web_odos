@@ -1,16 +1,19 @@
 import { VOUCHERS_ENDPOINTS } from "@/libs/api-endpoint";
-import type { StoreVoucherRead, VoucherWalletRead } from "@/types/api";
+import type { OrderItemCreate, StoreVoucherRead, VoucherWalletRead } from "@/types/api";
 import type { Voucher } from "@/types/catalog";
 import type { SavedVoucher } from "@/types/voucher";
+import { formatMoney } from "@/libs/format";
+import { rewriteMoneyText } from "@/libs/money-text";
 import { apiFetch } from "./http";
 import { toVoucher } from "./mappers";
 
-/** One cart line as the promotion endpoints expect it. */
-export type PromotionItemInput = {
-  product_id: string;
-  quantity: number;
-  unit_price: number;
-};
+/**
+ * One cart line as the promotion endpoints expect it. The API validates
+ * preview items with the same schema as order items (`OrderItemCreate`, where
+ * `title` is required), so build them with `toOrderItems` — a narrower shape
+ * made every code fail with a bare "Field required".
+ */
+export type PromotionItemInput = OrderItemCreate;
 
 export type VoucherPreviewInput = {
   voucher_code: string;
@@ -36,7 +39,7 @@ function toSavedVoucher(v: VoucherWalletRead): SavedVoucher & { status: string }
     id: v.id,
     code: v.code,
     label: v.title,
-    rewardText: v.reward_text,
+    rewardText: rewriteMoneyText(v.reward_text, formatMoney),
     minSpend: v.min_subtotal,
     expiresAt: v.expires_at ?? null,
     status: v.status,
@@ -66,6 +69,8 @@ export const vouchersService = {
   claim: (voucherId: string) => apiFetch<void>(VOUCHERS_ENDPOINTS.claim(voucherId), { method: "POST" }),
 
   /** Checks a code against a cart before checkout, so the shopper sees the discount first. */
-  preview: (input: VoucherPreviewInput) =>
-    apiFetch<VoucherPreview>(VOUCHERS_ENDPOINTS.preview, { method: "POST", body: input }),
+  preview: async (input: VoucherPreviewInput): Promise<VoucherPreview> => {
+    const preview = await apiFetch<VoucherPreview>(VOUCHERS_ENDPOINTS.preview, { method: "POST", body: input });
+    return { ...preview, reward_text: rewriteMoneyText(preview.reward_text, formatMoney) };
+  },
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Star, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { inputClass } from "@/components/ui/field";
 import { Media } from "@/components/ui/media";
 import { useMyReviewForItem, useMyReviews } from "@/hooks/use-my-reviews";
+import { useQueryParam } from "@/hooks/use-query-param";
 import { useOrders } from "@/hooks/use-orders";
 import { deliveredAtFrom } from "@/libs/orders";
 import { cn } from "@/libs/cn";
@@ -135,12 +136,17 @@ function ReviewForm({ item, initial, onCancel, onDone }: { item: ReviewableItem;
   );
 }
 
-function ReviewableItemRow({ item }: { item: ReviewableItem }) {
+function ReviewableItemRow({ item, linked }: { item: ReviewableItem; linked: boolean }) {
   const review = useMyReviewForItem(item.orderId, item.productId);
-  const [open, setOpen] = useState(false);
+  // Arriving from "Review this item" on the order page opens this row's form.
+  const [open, setOpen] = useState(linked);
+  const scrollTo = useCallback((node: HTMLDivElement | null) => node?.scrollIntoView({ block: "center" }), []);
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+    <div
+      ref={linked ? scrollTo : undefined}
+      className={cn("rounded-2xl border bg-surface p-4 sm:p-5", linked ? "border-accent" : "border-line")}
+    >
       <div className="flex items-center gap-3">
         <Media src={item.imageUrl} name={item.name} sizes="48px" className="size-12 shrink-0 rounded-xl" />
         <div className="min-w-0 flex-1">
@@ -182,6 +188,7 @@ function ReviewableItemRow({ item }: { item: ReviewableItem }) {
 }
 
 export function ReviewsTab() {
+  const [linkedItemId] = useQueryParam("reviewItem");
   const orders = useOrders();
   const items = reviewableItems(orders.data ?? []);
 
@@ -209,7 +216,7 @@ export function ReviewsTab() {
   return (
     <div className="space-y-4">
       {items.map((item) => (
-        <ReviewableItemRow key={item.orderItemId} item={item} />
+        <ReviewableItemRow key={item.orderItemId} item={item} linked={item.orderItemId === linkedItemId} />
       ))}
     </div>
   );

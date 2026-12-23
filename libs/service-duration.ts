@@ -22,8 +22,21 @@ export const DURATION_CHOICES: DurationChoice[] = [
   { label: "Depends on the job", minutes: null },
 ];
 
-const HOUR = 60;
-const WORKING_DAY = 480;
+export const HOUR = 60;
+
+/**
+ * What a trade means by "a day".
+ *
+ * Eight hours, not twenty-four. A carpenter quoting "five days" is quoting
+ * five working days, and `DURATION_CHOICES` has encoded that since it was
+ * written ("A full day" is 480).
+ *
+ * Exported because the input that *collects* a duration has to agree with the
+ * one that renders it. It did not: the quote form multiplied by 1440, so a
+ * provider entering 5 days had it stored as 7200 minutes and read back to
+ * both sides as "About 15 days".
+ */
+export const WORKING_DAY = 480;
 
 /**
  * A duration in plain words.

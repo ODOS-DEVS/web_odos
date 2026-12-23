@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, MessageCircle, Search } from "lucide-react";
+import { Loader2, ChevronRight, MessageCircle, Search } from "lucide-react";
 import { ChatConversation } from "@/components/chat/chat-view";
 import { Media } from "@/components/ui/media";
 import { useChatThreads } from "@/hooks/use-chats";
+import type { ChatScope } from "@/services/chat.service";
 import { useQueryParam } from "@/hooks/use-query-param";
 import { cn } from "@/libs/cn";
 import { formatChatListTime } from "@/libs/format";
@@ -77,8 +78,16 @@ function SidebarRow({ thread, active, onOpen }: { thread: ChatThread; active: bo
   );
 }
 
-export function ChatsTab() {
-  const { threads, isPending } = useChatThreads();
+/**
+ * One inbox, rendered for whichever side is reading it.
+ *
+ * `scope` has to be passed: the API defaults to the shopper's conversations,
+ * so Seller Center rendered a vendor's own *shopper* inbox -- empty for a
+ * vendor account -- and showed "No conversations found" while chat
+ * notifications kept arriving for threads it was not asking about.
+ */
+export function ChatsTab({ scope = "customer" }: { scope?: ChatScope } = {}) {
+  const { threads, isPending } = useChatThreads(scope);
   // Kept in the URL (like the other account tabs) so refreshing an open thread doesn't drop back to the list.
   const [activeId, setActiveId] = useQueryParam("thread");
   const [search, setSearch] = useState("");
@@ -103,7 +112,7 @@ export function ChatsTab() {
       {/* Narrow screens: the list, or the open thread full-width with a back button. */}
       <div className="lg:hidden">
         {activeThread ? (
-          <ChatConversation peer={peerOf(activeThread)} threadId={activeThread.id} about={activeThread.about} onBack={() => setActiveId(null)} />
+          <ChatConversation peer={peerOf(activeThread)} peerIsStore={scope !== "vendor"} threadId={activeThread.id} about={activeThread.about} onBack={() => setActiveId(null)} />
         ) : isPending ? (
           <div className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((i) => (
@@ -140,8 +149,21 @@ export function ChatsTab() {
             </div>
           </div>
           <div className="flex-1 overflow-y-auto">
-            {filtered.length === 0 ? (
-              <p className="p-4 text-center text-xs text-muted">No conversations found</p>
+            {/* "No conversations found" is a statement of fact and was being
+                made before anything had been looked up, so a shopper with a
+                full inbox was told it had none for as long as the request
+                took. */}
+            {isPending ? (
+              <p className="flex items-center justify-center gap-2 p-4 text-xs text-muted">
+                <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                Loading your conversations…
+              </p>
+            ) : filtered.length === 0 ? (
+              <p className="p-4 text-center text-xs text-muted">
+                {search.trim()
+                  ? "No conversations match that search."
+                  : "No conversations yet."}
+              </p>
             ) : (
               filtered.map((thread) => (
                 <SidebarRow
@@ -157,7 +179,7 @@ export function ChatsTab() {
 
         <div className="flex-1">
           {activeThread ? (
-            <ChatConversation peer={peerOf(activeThread)} threadId={activeThread.id} about={activeThread.about} className="h-full rounded-none border-0" />
+            <ChatConversation peer={peerOf(activeThread)} peerIsStore={scope !== "vendor"} threadId={activeThread.id} about={activeThread.about} className="h-full rounded-none border-0" />
           ) : (
             <div className="grid h-full place-items-center p-6 text-center">
               <div>

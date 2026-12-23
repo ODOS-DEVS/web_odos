@@ -12,7 +12,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { QueryError } from "@/components/ui/query-error";
 import { VendorStatusBadge } from "@/components/vendor/vendor-status-badge";
 import { PageHeader, SearchInput, SegmentedControl, SkeletonRows } from "@/components/vendor/vendor-ui";
-import { formatDate, formatMoney } from "@/libs/format";
+import { formatDate, formatDateTime, formatMoney } from "@/libs/format";
 import {
   VENDOR_ORDER_QUEUES,
   VENDOR_ORDER_STATUS_LABELS,
@@ -67,15 +67,24 @@ function OrderRow({
           </div>
 
           <p className="mt-2 truncate text-sm text-muted">
+            {primary?.quantity && primary.quantity > 1 ? `${primary.quantity} × ` : ""}
             {primary?.name ?? "No items"}
             {extraQty > 0 && ` +${extraQty} more item${extraQty === 1 ? "" : "s"}`}
           </p>
+          {/* UX-021: what to pack, on the card, without opening the order. */}
+          {primary && (primary.size || primary.color) && (
+            <p className="mt-0.5 text-sm font-medium">
+              {[primary.size && `Size ${primary.size}`, primary.color].filter(Boolean).join(" · ")}
+            </p>
+          )}
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
+            {/* UX-021: "Bag 1 of 2" read as a packing instruction. The order
+                has other sellers' packages too; this card is only yours. */}
             {order.packageCount > 1 && (
-              <Badge tone="neutral">
-                Bag {order.packageNumber} of {order.packageCount}
-              </Badge>
+              <span className="text-xs text-muted" title="The shopper's order also has packages from other sellers.">
+                Your part of a {order.packageCount}-shop order
+              </span>
             )}
             {overdue && (
               <Badge tone="danger">
@@ -83,7 +92,14 @@ function OrderRow({
                 {formatVendorOrderWaitLabel(order)}
               </Badge>
             )}
-            <Badge tone={order.isSettled ? "success" : "neutral"}>{order.isSettled ? "Settled" : "Awaiting settlement"}</Badge>
+            {/* UX-021: "Awaiting settlement" on a paid order read as "not paid
+                yet", so vendors waited instead of packing. Payment is what
+                matters here; settlement belongs on the wallet. */}
+            {order.paidAt ? (
+              <Badge tone="success">Paid {formatDateTime(order.paidAt)}</Badge>
+            ) : (
+              <Badge tone="neutral">{order.paymentLabel ?? "Payment pending"}</Badge>
+            )}
             <span className="ml-auto font-semibold tabular-nums">{formatMoney(order.total)}</span>
           </div>
         </div>

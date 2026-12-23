@@ -5,20 +5,25 @@ import {
   availabilityService,
   bookingFlowService,
   bookingsService,
+  disputesService,
+  quotationThreadService,
   servicesService,
   teamService,
   type ServiceListParams,
 } from "@/services/services.service";
 import { serviceQueries } from "@/services/queries";
+import type { ServiceSearchParams } from "@/services/services.service";
 import { useSession } from "./use-auth";
+import { createIdempotently } from "@/libs/confirm-create";
 import type {
   AvailabilityException,
   AvailabilityRule,
+  Booking,
   BookingDraft,
   ProviderApplicationInput,
   ServiceAddonInput,
-  ServicePackageInput,
   ServiceInput,
+  ServicePackageInput,
   TeamMemberInput,
   VendorServiceStatus,
 } from "@/types/services";
@@ -55,6 +60,22 @@ export function useServiceSearch(query: string | undefined) {
 
 export function useService(serviceId: string) {
   return useQuery({ ...serviceQueries.detail(serviceId), enabled: Boolean(serviceId) });
+}
+
+/**
+ * Published reviews for one listing.
+ *
+ * `limit` grows rather than paging: a review list is read top to bottom, and
+ * a visitor who asks for more wants more on the same page, not to lose the
+ * ones they have just read. The previous page stays on screen while the
+ * larger one loads.
+ */
+export function useServiceReviews(serviceId: string, limit = 6) {
+  return useQuery({
+    ...serviceQueries.reviews(serviceId, limit),
+    enabled: Boolean(serviceId),
+    placeholderData: (previous) => previous,
+  });
 }
 
 /* ---------- Provider side ---------- */
@@ -119,6 +140,68 @@ export function useMyService(serviceId: string | null) {
     queryKey: ["services", "mine", serviceId ?? ""],
     queryFn: () => servicesService.mineDetail(serviceId as string),
     enabled: Boolean(serviceId),
+  });
+}
+
+/* --- Negotiating a price ------------------------------------------------ */
+
+export function useQuotationThread(quotationId: string | null) {
+  return useQuery({
+    queryKey: ["quotations", quotationId ?? ""],
+    queryFn: () => quotationThreadService.get(quotationId as string),
+    enabled: Boolean(quotationId),
+  });
+}
+
+/**
+ * Countering, from whichever side you are.
+ *
+ * Invalidates the list as well as the thread: the list shows the live
+ * amount, so a counter changes what both screens say.
+ */
+export function useCounterQuotation(quotationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { amount: number; message?: string | null }) =>
+      quotationThreadService.counter(quotationId, input),
+    onSuccess: (quotation) => {
+      queryClient.setQueryData(["quotations", quotationId], quotation);
+      queryClient.invalidateQueries({ queryKey: ["quotations"] });
+      queryClient.invalidateQueries({ queryKey: ["vendor", "quotations"] });
+    },
+  });
+}
+
+/**
+ * Attaching photographs or documents to a quotation thread.
+ *
+ * Invalidates the lists as well as the thread, same reasoning as
+ * `useCounterQuotation`: a provider's inbox shows these threads too, and a
+ * file landing on one changes what both screens have to show.
+ */
+export function useAddQuotationAttachments(quotationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ files, caption }: { files: File[]; caption?: string | null }) =>
+      quotationThreadService.addAttachments(quotationId, files, caption),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["quotations", quotationId] });
+      queryClient.invalidateQueries({ queryKey: ["quotations"] });
+      queryClient.invalidateQueries({ queryKey: ["vendor", "quotations"] });
+    },
+  });
+}
+
+export function useRemoveQuotationAttachment(quotationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (attachmentId: string) =>
+      quotationThreadService.removeAttachment(quotationId, attachmentId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["quotations", quotationId] });
+      queryClient.invalidateQueries({ queryKey: ["quotations"] });
+      queryClient.invalidateQueries({ queryKey: ["vendor", "quotations"] });
+    },
   });
 }
 
@@ -263,7 +346,12 @@ function useServiceInvalidation() {
 
 export function useCreateService() {
   const invalidate = useServiceInvalidation();
-  return useMutation({ mutationFn: (input: ServiceInput) => servicesService.create(input), onSuccess: invalidate });
+  return useMutation({
+    // UX-015: same key on every retry, so a lost response never makes a second listing.
+    mutationFn: ({ idempotencyKey, ...input }: ServiceInput & { idempotencyKey: string }) =>
+      createIdempotently((key) => servicesService.create(input, key), idempotencyKey),
+    onSuccess: invalidate,
+  });
 }
 
 export function useUpdateService() {
@@ -412,6 +500,8 @@ export function useRequestQuotation() {
       preferredDate?: string | null;
       locationMode?: string | null;
       locationCity?: string | null;
+      budgetAmount?: number | null;
+      packageId?: string | null;
     }) => bookingsService.requestQuotation(serviceId, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bookingKeys.myQuotes }),
   });
@@ -487,8 +577,19 @@ export function useTransitionBooking() {
   return useMutation({
     mutationFn: ({ id, status, note }: { id: string; status: string; note?: string | null }) =>
       bookingsService.transition(id, status, note),
-    onSuccess: () => {
+    onSuccess: (updated) => {
+      // Write the row the server just returned, so the list changes on the
+      // click rather than when a refetch lands. Accepting a booking used to
+      // leave the vendor looking at the old status until they reloaded.
+      const patch = (rows: Booking[] | undefined) =>
+        rows?.map((row) => (row.id === updated.id ? updated : row));
+      queryClient.setQueryData<Booking[]>(bookingKeys.provider, patch);
+      queryClient.setQueryData<Booking[]>(bookingKeys.mine, patch);
+      queryClient.setQueryData(["services", "booking", updated.id], updated);
+
+      // Then confirm against the server, and move anything derived from it.
       queryClient.invalidateQueries({ queryKey: ["services", "bookings"] });
+      queryClient.invalidateQueries({ queryKey: ["services", "booking", updated.id] });
       queryClient.invalidateQueries({ queryKey: ["vendor", "wallet"] });
     },
   });
@@ -548,6 +649,25 @@ export function useVerifyBookingPayment() {
   });
 }
 
+/**
+ * Resolve a payment reference to its booking, if it is one.
+ *
+ * Used where a service booking reference has landed on a screen built for
+ * orders: the order lookup fails, and this says which booking it was so the
+ * shopper can be sent there instead of being told the session was not found.
+ *
+ * `retry: false` because "not a booking payment" is a normal answer here.
+ */
+export function useBookingPaymentByReference(reference: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ["services", "booking-payment", reference] as const,
+    queryFn: () => bookingFlowService.verifyPayment(reference!),
+    enabled: enabled && Boolean(reference),
+    retry: false,
+    staleTime: 30_000,
+  });
+}
+
 /** The customer releasing escrow. Invalidates the hold as well as the booking lists. */
 export function useConfirmWork() {
   const queryClient = useQueryClient();
@@ -560,12 +680,96 @@ export function useConfirmWork() {
   });
 }
 
+/** One booking. Used by the detail page the booking flow now lands on. */
+export function useBooking(bookingId: string | undefined) {
+  return useQuery({
+    queryKey: ["services", "booking", bookingId] as const,
+    queryFn: () => bookingFlowService.get(bookingId!),
+    enabled: Boolean(bookingId),
+  });
+}
+
 export function useBookingHold(bookingId: string | undefined, enabled = true) {
   return useQuery({
     queryKey: ["services", "hold", bookingId] as const,
     queryFn: () => bookingFlowService.hold(bookingId!),
     enabled: enabled && Boolean(bookingId),
     retry: false,
+  });
+}
+
+/* ---------- Disputes ---------- */
+
+/**
+ * The dispute on a booking, if there is one.
+ *
+ * `retry: false` because a 404 is the normal answer for most bookings — the
+ * overwhelming majority are never disputed, and retrying that is three
+ * pointless requests per row.
+ *
+ * Only enabled for statuses that can carry one, so a list of old bookings
+ * does not fire a request each.
+ */
+export function useBookingDispute(bookingId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ["services", "dispute", bookingId] as const,
+    queryFn: () => disputesService.get(bookingId!),
+    enabled: enabled && Boolean(bookingId),
+    retry: false,
+  });
+}
+
+/**
+ * Raising a dispute.
+ *
+ * Invalidates the bookings list and the hold as well as the case: the booking
+ * moves to `disputed` and the escrow stops counting down, and both of those
+ * are rendered elsewhere on the same screen.
+ */
+export function useRaiseDispute(bookingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      reasonCode: string;
+      description: string;
+      desiredOutcome?: string | null;
+    }) => disputesService.raise(bookingId, input),
+    onSuccess: (dispute) => {
+      queryClient.setQueryData(["services", "dispute", bookingId], dispute);
+      queryClient.invalidateQueries({ queryKey: ["services", "bookings"] });
+      queryClient.invalidateQueries({ queryKey: ["services", "hold", bookingId] });
+      queryClient.invalidateQueries({ queryKey: ["vendor", "bookings"] });
+    },
+  });
+}
+
+export function useRespondToDispute(bookingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (statement: string) => disputesService.respond(bookingId, statement),
+    onSuccess: (dispute) =>
+      queryClient.setQueryData(["services", "dispute", bookingId], dispute),
+  });
+}
+
+export function useAddDisputeEvidence(bookingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ files, caption }: { files: File[]; caption?: string | null }) =>
+      disputesService.addEvidence(bookingId, files, caption),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["services", "dispute", bookingId] }),
+  });
+}
+
+export function useWithdrawDispute(bookingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => disputesService.withdraw(bookingId),
+    onSuccess: (dispute) => {
+      queryClient.setQueryData(["services", "dispute", bookingId], dispute);
+      queryClient.invalidateQueries({ queryKey: ["services", "bookings"] });
+    },
   });
 }
 
@@ -600,4 +804,17 @@ export function useAddAvailabilityException() {
       availabilityService.addException(serviceId, exception),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["services", "slots"] }),
   });
+}
+
+
+/**
+ * Discovery results for a set of filters, with the total behind them.
+ *
+ * Distinct from `useServiceSearch`, which backs the header's type-ahead panel
+ * and fetches a bare array. This is what the browse grid reads: it carries
+ * the total, so the page can report how many matched rather than how many
+ * fitted on a page.
+ */
+export function useServiceBrowse(params: ServiceSearchParams = {}) {
+  return useQuery(serviceQueries.search(params));
 }

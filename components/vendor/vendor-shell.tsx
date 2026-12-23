@@ -1,12 +1,13 @@
 "use client";
 
+import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
 import { useState, type ReactNode } from "react";
 import { VendorDelayedOrdersBanner } from "@/components/vendor/vendor-delayed-orders-banner";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeftRight, LockKeyhole, Menu, PanelsTopLeft, Store, X } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { cn } from "@/libs/cn";
@@ -15,20 +16,31 @@ import { useSession } from "@/hooks/use-auth";
 import { useVendorStatusCopy, useVendorStore } from "@/hooks/use-vendor";
 import { useVendorPortalCounts } from "@/hooks/use-vendor-portal";
 import { isVendorNavItemActive, vendorPageTitle, visibleVendorNav, type VendorNavCountKey } from "./vendor-nav";
+import { SkipLink } from "@/components/layout/skip-link";
 
 function NavList({ counts, onNavigate }: { counts: Record<VendorNavCountKey, number>; onNavigate?: () => void }) {
   const pathname = usePathname();
-  const { data: profile } = useVendorStore();
-  // Until the store answers, assume products: it is what every store was
-  // before business types existed, and it is the larger menu, so nothing
-  // appears to vanish once the real answer arrives.
+  const { data: profile, isPending } = useVendorStore();
+  // UX-020: this used to assume products until the store answered, so a
+  // plumber's Seller Center opened on a shop menu (Products, Inventory, Flash
+  // sales…) that was swapped out a few seconds later. Now it waits. If the
+  // store request fails, it falls back to products, as before.
+  if (isPending) {
+    return (
+      <div className="space-y-2 px-3" aria-busy="true" aria-label="Loading the Seller Center menu">
+        {Array.from({ length: 7 }, (_, i) => (
+          <div key={i} className="h-9 animate-pulse rounded-xl bg-surface-muted" />
+        ))}
+      </div>
+    );
+  }
   const groups = visibleVendorNav(profile?.offerings ?? ["products"]);
 
   return (
     <nav className="space-y-6" aria-label="Seller Center">
       {groups.map((group) => (
         <div key={group.label}>
-          <p className="px-3 text-[11px] font-semibold tracking-wide text-muted uppercase">{group.label}</p>
+          <p className="px-3 text-xs font-semibold text-muted">{group.label}</p>
           <ul className="mt-2 space-y-0.5">
             {group.items.map((item) => {
               const active = isVendorNavItemActive(item, pathname);
@@ -99,18 +111,26 @@ export function VendorShell({ children }: { children: ReactNode }) {
     reason: session?.user?.vendor_rejection_reason,
   });
   const counts = useVendorPortalCounts();
+  // Same source the nav filters on, so the label and the sections can never
+  // disagree about what this business does.
+  const shellStore = useVendorStore();
+  const sellsProducts = (shellStore.data?.offerings ?? ["products"]).includes("products");
+  const offeringsKnown = !shellStore.isPending;
   const user = session?.user;
 
   // Until the client knows whether a session exists, show a skeleton rather than flashing a login prompt.
   if (!mounted) return <div className="min-h-screen animate-pulse bg-surface-muted" aria-busy="true" />;
 
   if (!session) {
+    // UX-002: this was a bare card on an empty page, with no logo, no way back
+    // and no h1. It now sits in the storefront chrome and says what the Seller
+    // Center is, with "How selling works" pointing to /sell.
     return (
       <Gate
-        title="Log in to the Seller Center"
-        description="Your store, orders and earnings live behind a login."
-        primary={{ href: `/login?next=${encodeURIComponent(pathname)}`, label: "Log in" }}
-        secondary={{ href: `/signup?next=${encodeURIComponent(pathname)}`, label: "Create an account" }}
+        title="Sell on ODOS"
+        description="The Seller Center is where ODOS vendors and service providers run their shop: listings, orders, bookings and payouts. Log in to open yours, or see how selling works and apply."
+        primary={{ href: `/login?next=${encodeURIComponent(pathname)}`, label: "Log in to your Seller Center" }}
+        secondary={{ href: "/sell", label: "How selling works" }}
       />
     );
   }
@@ -126,6 +146,7 @@ export function VendorShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-background">
+      <SkipLink />
       <aside className="sticky top-0 hidden h-screen w-[17rem] shrink-0 flex-col gap-5 overflow-y-auto border-r border-line bg-surface px-4 py-5 lg:flex">
         <Link href="/" className="press flex items-center gap-2 px-2 text-sm font-semibold">
           <PanelsTopLeft className="size-5 text-accent" aria-hidden />
@@ -134,7 +155,12 @@ export function VendorShell({ children }: { children: ReactNode }) {
         <StoreCard />
         <NavList counts={counts} />
         <div className="mt-auto space-y-1 border-t border-line pt-4">
-          <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">You are selling</p>
+          {/* "Selling" is the shop's word. A plumber in here is working, not
+              selling, and the label sits directly above the switch back to
+              shopping -- so it is the one line that names which mode you are in. */}
+          <p className="px-3 pb-1 text-xs font-semibold text-muted">
+            {!offeringsKnown ? "\u00a0" : sellsProducts ? "You are selling" : "You are working"}
+          </p>
           <Link
             href="/account"
             className="press flex items-center gap-3 rounded-xl border border-line px-3 py-2.5 text-sm font-medium hover:border-foreground"
@@ -229,14 +255,19 @@ function Gate({
   secondary?: { href: string; label: string };
 }) {
   return (
-    <div className="mx-auto grid min-h-screen max-w-xl place-items-center px-4">
-      <EmptyState
-        icon={<LockKeyhole className="size-6 text-muted" aria-hidden />}
-        iconBadge
-        title={title}
-        description={description}
-        action={
-          <div className="flex flex-wrap justify-center gap-3">
+    // Inside the storefront header and footer, so whoever lands here (logged
+    // out, pending, rejected or suspended) can get back to shopping (UX-002).
+    <div className="flex min-h-screen flex-col">
+      <SkipLink />
+      <SiteHeader />
+      <main id="main" className="mx-auto grid w-full max-w-xl flex-1 place-items-center px-4 py-16">
+        <div className="w-full rounded-3xl border border-line bg-surface p-8 text-center sm:p-10">
+          <span className="mx-auto grid size-12 place-items-center rounded-full bg-accent-soft text-accent">
+            <LockKeyhole className="size-6" aria-hidden />
+          </span>
+          <h1 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-muted sm:text-base">{description}</p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
             {primary && (
               <ButtonLink href={primary.href} size="lg">
                 {primary.label}
@@ -248,8 +279,16 @@ function Gate({
               </ButtonLink>
             )}
           </div>
-        }
-      />
+          {!secondary && (
+            <p className="mt-6 text-sm text-muted">
+              <Link href="/" className="font-medium text-foreground underline underline-offset-4">
+                Back to shopping
+              </Link>
+            </p>
+          )}
+        </div>
+      </main>
+      <SiteFooter />
     </div>
   );
 }

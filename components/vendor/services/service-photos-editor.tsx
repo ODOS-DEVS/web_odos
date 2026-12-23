@@ -1,5 +1,6 @@
 "use client";
 
+import { photoTriggersReview } from "@/libs/service-review";
 import { useRef, useState } from "react";
 import { Camera, ImageOff, Loader2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -30,10 +31,13 @@ const MAX_PHOTOS = 10;
 export function ServicePhotosEditor({
   serviceId,
   title,
+  status,
   onDone,
 }: {
   serviceId: string;
   title: string;
+  /** The listing's status: adding a photo to a live or paused listing sends it back to review (BIZ-016). */
+  status?: string;
   onDone: () => void;
 }) {
   const photos = useServiceImages(serviceId);
@@ -58,7 +62,11 @@ export function ServicePhotosEditor({
 
     addImages.mutate(files.slice(0, room), {
       onSuccess: (created) =>
-        toast.success(created.length === 1 ? "Photo added" : `${created.length} photos added`),
+        toast.success(
+          `${created.length === 1 ? "Photo added" : `${created.length} photos added`}${
+            photoTriggersReview(status) ? " — ODOS will review the listing again" : ""
+          }`,
+        ),
       onError: (e) =>
         setError(e instanceof Error ? e.message : "We couldn't upload that. Try again."),
     });
@@ -80,6 +88,12 @@ export function ServicePhotosEditor({
           Show work you&apos;ve finished. Customers choose a tradesperson by looking, and the first
           photo is the one your listing shows in the catalogue.
         </p>
+        {photoTriggersReview(status) && (
+          <p role="status" className="rounded-2xl bg-warning-soft p-3 text-sm text-foreground">
+            Adding a photo sends this service back to ODOS for review. It is off your storefront until
+            it is approved again. Removing a photo doesn&apos;t.
+          </p>
+        )}
 
         {photos.isPending ? (
           <p className="text-sm text-muted">Loading…</p>

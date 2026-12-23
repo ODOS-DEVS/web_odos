@@ -1,5 +1,7 @@
 "use client";
 
+import { LabelledField } from "@/components/vendor/labelled-field";
+import { CedisInput } from "@/components/vendor/cedis-input";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -24,6 +26,7 @@ import {
   canRepublishVendorProduct,
 } from "@/libs/vendor-orders";
 import type { VendorProduct } from "@/types/vendor";
+import { newIdempotencyKey } from "@/libs/confirm-create";
 
 /**
  * Prices are whole cedis end to end: the API types them as `int` and parses with a bare `int()`,
@@ -103,15 +106,8 @@ function toDraft(p: VendorProduct): Draft {
   };
 }
 
-function Labelled({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-medium">{label}</span>
-      {children}
-      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
-    </label>
-  );
-}
+/** Label text names only the control; the hint is its description (UX-018). */
+const Labelled = LabelledField;
 
 
 /**
@@ -182,6 +178,9 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
 
   const { data: categories } = useCategories();
   const create = useCreateVendorProduct();
+  // One key for this form, reused if the seller presses Add again after a
+  // failure, so a product the server did save comes back instead of a copy (UX-015).
+  const [createKey] = useState(newIdempotencyKey);
   const save = useSaveVendorProduct();
   const remove = useDeleteVendorProduct();
 
@@ -250,7 +249,7 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
     }
 
     create.mutate(
-      { ...shared, images: slots.flatMap((s) => (s.kind === "new" ? [s.file] : [])) },
+      { ...shared, images: slots.flatMap((s) => (s.kind === "new" ? [s.file] : [])), idempotencyKey: createKey },
       {
         onSuccess: () => {
           toast.success(`${draft.name} added to your catalogue`);
@@ -372,12 +371,11 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
                     label="Lowest price you would accept"
                     hint="Private — never shown to shoppers, and never mentioned when an offer is too low. Leave blank to judge every offer yourself."
                   >
-                    <input
+                    <CedisInput
                       className={inputClass}
-                      inputMode="numeric"
                       placeholder="e.g. 400"
                       value={draft.minAcceptablePrice}
-                      onChange={(e) => set("minAcceptablePrice", e.target.value.replace(/[^0-9]/g, ""))}
+                      onChange={(v) => set("minAcceptablePrice", v)}
                     />
                   </Labelled>
                   <Labelled
@@ -417,21 +415,19 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
           <Panel>
             <PanelHeader title="Pricing and stock" />
             <div className="space-y-4 p-5">
-              <Labelled label="Price (GH₵)" hint="Whole cedis only — the catalogue does not store pesewas.">
-                <input
+              <Labelled label="Price (GH₵)" hint="Up to two decimal places, e.g. 150.50.">
+                <CedisInput
                   className={inputClass}
-                  inputMode="numeric"
                   value={draft.price}
-                  onChange={(e) => set("price", digitsOnly(e.target.value))}
+                  onChange={(v) => set("price", v)}
                   required
                 />
               </Labelled>
               <Labelled label="Compare-at price (GH₵)" hint="Optional. Shows as a struck-through was-price.">
-                <input
+                <CedisInput
                   className={inputClass}
-                  inputMode="numeric"
                   value={draft.compareAtPrice}
-                  onChange={(e) => set("compareAtPrice", digitsOnly(e.target.value))}
+                  onChange={(v) => set("compareAtPrice", v)}
                 />
               </Labelled>
               <Labelled label="Stock on hand">

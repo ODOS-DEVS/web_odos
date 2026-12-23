@@ -396,6 +396,12 @@ export type VendorWithdrawal = {
 export type VendorWallet = {
   currency: string;
   availableBalance: number;
+  /** What can be withdrawn now. */
+  withdrawableBalance: number;
+  /** Earnings from recent deliveries, held until the return window closes. */
+  heldBalance: number;
+  /** Days after delivery before earnings are released (the return window). */
+  earningsHoldDays: number | null;
   pendingWithdrawalBalance: number;
   lifetimeEarnings: number;
   totalWithdrawn: number;
@@ -478,6 +484,16 @@ export type VendorStoreProfile = {
   vacationMessage: string | null;
   businessHours: BusinessHours | null;
   audienceSlugs: string[];
+  /** UX-023 / D10: whether shoppers see the store's phone and email. Off by default. */
+  contactPublic: boolean;
+  /**
+   * The store's own email (D19). Stores approved before D10 hold the owner's
+   * login email here, copied at approval; it is shown so the vendor can see,
+   * change or clear it.
+   */
+  email: string | null;
+  /** When the vendor last saved their contact details; null = never confirmed, so never public (D19). */
+  contactConfirmedAt: string | null;
   /** Whether ODOS checked this is a registered business. See `SellerProfile`. */
   verificationStatus: "unverified" | "pending" | "verified";
   verifiedAt: string | null;
@@ -507,6 +523,8 @@ export type VendorStoreUpdate = {
   audienceSlugs?: string[];
   location?: string | null;
   phone?: string | null;
+  /** "" clears the stored email; undefined leaves it alone. */
+  email?: string | null;
   instagramUrl?: string | null;
   facebookUrl?: string | null;
   tiktokUrl?: string | null;
@@ -514,6 +532,7 @@ export type VendorStoreUpdate = {
   whatsappUrl?: string | null;
   websiteUrl?: string | null;
   isOnVacation?: boolean;
+  contactPublic?: boolean;
   vacationMessage?: string | null;
   businessHours?: BusinessHours | null;
   logo?: File | null;

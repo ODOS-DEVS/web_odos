@@ -306,20 +306,81 @@ export const RETURNS_POLICY: LegalDocument = {
   ],
 };
 
-/** Becoming a vendor, again in ODOS's own published words. */
+/**
+ * Becoming a vendor, again in ODOS's own published words.
+ *
+ * This page is the only doorway the site offers: the footer links to it under
+ * "Sell on ODOS", and someone deciding whether ODOS is for them reads it before
+ * they reach the application. It described a shop and nothing else -- "open a
+ * shop", "product and stock management" -- so a plumber, caterer or tutor
+ * reading it had every reason to conclude the marketplace was not for them,
+ * while the application behind it has accepted services-only businesses all
+ * along and the Seller Center adapts to them.
+ */
 export const SELL_ON_ODOS: LegalDocument = {
   slug: "sell",
-  title: "Sell on ODOS",
-  lede: "Open a shop on a marketplace that already has the shoppers.",
+  title: "Sell or offer services on ODOS",
+  lede: "Bring your shop or your trade to a marketplace that already has the customers.",
   sections: [
+    {
+      heading: "Who ODOS is for",
+      blocks: [
+        {
+          kind: "text",
+          body:
+            "Two kinds of business run on ODOS, and you choose which you are when you apply. " +
+            "You can do one or both, and you can add the other later without applying again.",
+        },
+        {
+          kind: "list",
+          items: [
+            {
+              term: "Shops",
+              body:
+                "you sell physical or digital products. Fashion, electronics, furniture, " +
+                "groceries, beauty. You get a storefront, stock and order management, and " +
+                "delivery handled through ODOS.",
+            },
+            {
+              term: "Service providers",
+              body:
+                "you sell your work rather than goods. Electricians, plumbers, caterers, " +
+                "tailors, photographers, tutors, mechanics. You get a profile customers can " +
+                "find and book, a diary, and quote requests \u2014 no stock, no shipping.",
+            },
+          ],
+        },
+      ],
+    },
     {
       heading: "How to start",
       blocks: [
         {
           kind: "text",
           body:
-            "Apply from your profile. Once approved you get a storefront, product and stock " +
-            "management, order handling, customer messaging and a wallet to withdraw from.",
+            "Apply from your ODOS account. The form asks what you do and nothing you do not " +
+            "need: a shop is asked about its category and market, a service provider about " +
+            "the trades they work in, where the work happens, and whether customers come to " +
+            "them. Everyone is asked for a Ghana Card number, which only the ODOS " +
+            "verification team sees.",
+        },
+        {
+          kind: "text",
+          body:
+            "Approval turns the same ODOS account into a Seller Center. You do not create a " +
+            "second login, and you can switch back to shopping at any time.",
+        },
+      ],
+    },
+    {
+      heading: "What it costs",
+      blocks: [
+        {
+          kind: "text",
+          body:
+            "Applying is free and there is no monthly fee. ODOS takes a commission on what " +
+            "you complete — the rate is shown in your Seller Center before you list " +
+            "anything.",
         },
       ],
     },
@@ -329,9 +390,17 @@ export const SELL_ON_ODOS: LegalDocument = {
         {
           kind: "text",
           body:
-            "Earnings land in your ODOS wallet as orders complete, and you withdraw from there. " +
-            "Order totals are calculated on our servers, so what a shopper pays and what you are " +
-            "owed come from the same arithmetic.",
+            "Earnings land in your ODOS wallet as orders complete, and you withdraw from " +
+            "there. Order totals are calculated on our servers, so what a customer pays and " +
+            "what you are owed come from the same arithmetic.",
+        },
+        {
+          kind: "text",
+          body:
+            "Service bookings are paid up front and held by ODOS until the customer confirms " +
+            "the work is done. That is the customer's protection and yours: the money is " +
+            "already collected before you start, and it is released without you having to " +
+            "chase anyone for it.",
         },
       ],
     },

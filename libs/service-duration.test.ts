@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DURATION_CHOICES, formatDuration } from "./service-duration";
+import { DURATION_CHOICES, formatDuration, HOUR, WORKING_DAY } from "./service-duration";
 
 /**
  * The provider picks from a list and the customer reads the result. If the
@@ -39,5 +39,40 @@ describe("formatDuration", () => {
     for (const minutes of [1, 29, 61, 239, 481, 2000]) {
       expect(formatDuration(minutes)).not.toMatch(/^\d+ min/);
     }
+  });
+});
+
+/**
+ * The quote form collects a number and a unit and multiplies before sending.
+ * It used a 1440-minute day while this file has always used 480, so a
+ * provider entering "5 days" had it stored as 7200 and read back to both
+ * sides as "About 15 days". These pin the two definitions together.
+ */
+describe("the units a quote is entered in", () => {
+  it("treats a day as a working day, not a calendar day", () => {
+    expect(WORKING_DAY).toBe(480);
+  });
+
+  it("round-trips 5 days without inflating it", () => {
+    expect(formatDuration(5 * WORKING_DAY)).toBe("About 5 days");
+  });
+
+  it("round-trips 1 day as a full day", () => {
+    expect(formatDuration(1 * WORKING_DAY)).toBe("A full day");
+  });
+
+  it("round-trips 2 days", () => {
+    expect(formatDuration(2 * WORKING_DAY)).toBe("Two days");
+  });
+
+  it("round-trips hours", () => {
+    expect(formatDuration(3 * HOUR)).toBe("About 3 hours");
+    expect(formatDuration(1 * HOUR)).toBe("About an hour");
+  });
+
+  it("does not read a calendar day as five working days", () => {
+    // The exact shape of the bug: 5 x 1440 came back as "About 15 days".
+    expect(formatDuration(5 * 1440)).not.toBe("About 5 days");
+    expect(formatDuration(5 * WORKING_DAY)).toBe("About 5 days");
   });
 });

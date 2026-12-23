@@ -38,8 +38,9 @@ const splitLines = (value: string) =>
  * trades, how long, where they work, and evidence of the work itself.
  *
  * Pre-filled from whatever the store already holds, because a vendor
- * re-applying after a refusal should be correcting an answer, not retyping
- * every one of them.
+ * re-applying after a refusal — or answering a reviewer's request for one
+ * more thing — should be correcting an answer, not retyping every one of
+ * them. The answers travel on `ProviderServicesState` for exactly this.
  */
 export function ProviderApplicationForm({
   state,
@@ -51,15 +52,20 @@ export function ProviderApplicationForm({
   const categories = useServiceCategories();
   const apply = useApplyAsProvider();
   const reapplying = Boolean(state.rejectionReason);
+  const answeringRequest = state.verification === "changes_requested";
 
+  // Pre-filled from what the store already holds. This is the whole reason
+  // the answers travel on the provider state: a vendor asked for a clearer
+  // certificate is correcting one field, and making them retype their trades,
+  // coverage and credentials to do it is how the request gets ignored.
   const [form, setForm] = useState({
-    headline: "",
-    bio: "",
-    yearsExperience: "",
-    categoryIds: [] as string[],
-    serviceAreas: "",
-    locationModes: [] as string[],
-    credentials: "",
+    headline: state.headline ?? "",
+    bio: state.bio ?? "",
+    yearsExperience: state.yearsExperience != null ? String(state.yearsExperience) : "",
+    categoryIds: [...state.categoryIds] as string[],
+    serviceAreas: state.serviceAreas.join("\n"),
+    locationModes: [...state.locationModes] as string[],
+    credentials: state.credentials.join("\n"),
   });
   const [error, setError] = useState<string | null>(null);
 
@@ -98,7 +104,10 @@ export function ProviderApplicationForm({
         serviceAreas: splitLines(form.serviceAreas),
         locationModes: form.locationModes,
         credentials: splitLines(form.credentials),
-        portfolioUrls: [],
+        // Carried through rather than cleared. Resubmitting to answer one
+        // question must not silently delete the portfolio that was already
+        // reviewed — the API replaces this list wholesale.
+        portfolioUrls: state.portfolioUrls,
       },
       {
         onSuccess: () => {
@@ -113,11 +122,28 @@ export function ProviderApplicationForm({
 
   return (
     <Panel>
-      <PanelHeader title={reapplying ? "Apply again" : "Apply to offer services"} />
+      <PanelHeader
+        title={
+          answeringRequest
+            ? "Update your application"
+            : reapplying
+              ? "Apply again"
+              : "Apply to offer services"
+        }
+      />
       <form onSubmit={onSubmit} className="space-y-5 p-5">
+        {answeringRequest && state.changesRequested ? (
+          <div className="rounded-xl border border-warning/30 bg-warning-soft p-3">
+            <p className="text-xs font-semibold text-warning">ODOS asked for:</p>
+            <p className="mt-1 whitespace-pre-line text-sm text-warning/90">
+              {state.changesRequested}
+            </p>
+          </div>
+        ) : null}
         <p className="text-sm text-muted">
-          You&apos;re already a checked ODOS vendor, so this is short — we only need to know about
-          the work itself.
+          {answeringRequest
+            ? "Your previous answers are below. Change what was asked for and send it again."
+            : "You're already a checked ODOS vendor, so this is short — we only need to know about the work itself."}
         </p>
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium">What work do you do?</span>

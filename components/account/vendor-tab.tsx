@@ -1,5 +1,6 @@
 "use client";
 
+import { ApiError } from "@/services/http";
 import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -349,7 +350,10 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
   // requires a service category and there are none, so offering the choice
   // would be offering a dead end.
   const serviceCategories = useServiceCategories();
-  const servicesAvailable = (serviceCategories.data?.length ?? 0) > 0;
+  // UX-006: only an answer of "no categories" hides the services options.
+  // Loading or a failed request used to hide them as well, so a plumber saw a
+  // shop-only form and was never told why.
+  const servicesAvailable = !(serviceCategories.isSuccess && serviceCategories.data.length === 0);
 
   const sellsProducts = offerings.includes("products");
   const offersServices = offerings.includes("services");
@@ -383,8 +387,19 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
     { label: "Business name", met: Boolean(businessName.trim()) },
     { label: "What your business does", met: Boolean(businessDescription.trim()) },
     { label: "Phone number", met: Boolean(phoneNumber.trim()) },
-    { label: "Store name", met: Boolean(storeName.trim()) },
-    { label: "Store description", met: Boolean(storeDescription.trim()) },
+    // Named exactly as the fields above them are labelled. These read "Store
+    // name" and "Store description" unconditionally, while the form calls them
+    // "Trading name" and "Short introduction" for a business that does not sell
+    // products -- so a plumber was told to fill in two fields that, by those
+    // names, were nowhere on their form.
+    {
+      label: sellsProducts ? "Store name" : "Trading name",
+      met: Boolean(storeName.trim()),
+    },
+    {
+      label: sellsProducts ? "Store description" : "Short introduction",
+      met: Boolean(storeDescription.trim()),
+    },
     { label: "City", met: Boolean(city.trim()) },
     {
       label: `Ghana Card number (all ${GHANA_CARD_DIGITS} digits)`,
@@ -456,8 +471,16 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
           toast.success("Vendor application submitted — we'll email you once it's reviewed.");
           onSubmitted();
         },
-        onError: (error) =>
-          toast.error(error instanceof Error ? error.message : "We couldn't submit your application. Please try again."),
+        onError: (error) => {
+          // UX-007: an application already on file is not a failure to retry.
+          // Show its status instead of leaving the person on a 30-field form.
+          if (error instanceof ApiError && error.status === 409) {
+            toast.info("You've already applied. Here's where your application stands.");
+            onSubmitted();
+            return;
+          }
+          toast.error(error instanceof Error ? error.message : "We couldn't submit your application. Please try again.");
+        },
       },
     );
   };
@@ -475,7 +498,9 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
             <ChevronLeft className="size-4" aria-hidden />
           </button>
           <div>
-            <h2 className="text-lg font-semibold tracking-normal">Become a Vendor</h2>
+            {/* The card above already says "Become a Vendor"; a third copy of
+                it here was UX-007. */}
+            <h2 className="text-lg font-semibold tracking-normal">Your application</h2>
             <p className="mt-1 text-sm text-muted">
               Submit your business and store details once. Customers keep the same account, and approved vendors unlock
               store management in the same app.
@@ -524,6 +549,18 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
             );
           })}
         </div>
+        {serviceCategories.isError && offersServices && (
+          <p role="alert" className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+            We couldn&apos;t load the service categories, so a services application can&apos;t be sent yet.
+            <button
+              type="button"
+              onClick={() => void serviceCategories.refetch()}
+              className="font-semibold underline underline-offset-4"
+            >
+              Try again
+            </button>
+          </p>
+        )}
       </div>
 
       <div className="mt-6 space-y-5">
@@ -902,7 +939,11 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
       )}
 
       <Button type="submit" variant="accent" size="lg" className="mt-4 w-full" disabled={!canSubmit || submit.isPending}>
-        {submit.isPending ? "Submitting…" : "Submit Vendor Application"}
+        {submit.isPending
+          ? "Submitting…"
+          : sellsProducts
+            ? "Submit vendor application"
+            : "Submit provider application"}
       </Button>
     </form>
   );
@@ -911,7 +952,11 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
 export function VendorTab() {
   const user = useSession()?.user;
   const [submitted, setSubmitted] = useState(false);
-  const application = useMyVendorApplication().data ?? null;
+  const applicationQuery = useMyVendorApplication();
+  const application = applicationQuery.data ?? null;
+  // UX-007: Apply was offered before /vendor/applications/me answered, so
+  // someone who had already applied filled in the whole form and got a 409.
+  const checkingApplication = applicationQuery.isPending && applicationQuery.fetchStatus !== "idle";
 
   // Kept in the URL (like the outer account tab) so a refresh or shared link doesn't drop the open form.
   const [applyParam, setApplyParam] = useQueryParam("apply");
@@ -922,7 +967,11 @@ export function VendorTab() {
   // a suspended vendor into somebody who had never applied -- "Not Applied" over a
   // blank form, while /seller said their application was under review. Five states
   // now, shared with the gate, so neither screen can represent fewer than exist.
-  const baseStatus = normaliseVendorStatus(user?.vendor_status);
+  // The session can be older than the application (applied on another device,
+  // or before this login was refreshed). The application on file wins.
+  const sessionStatus = normaliseVendorStatus(user?.vendor_status);
+  const baseStatus =
+    sessionStatus === "not_applied" && application ? normaliseVendorStatus(application.status) : sessionStatus;
   const status: VendorStatus = submitted ? "pending" : baseStatus;
   // Cleared server-side the moment an application is resubmitted, so this is
   // never the reason some earlier attempt was turned down.
@@ -937,9 +986,16 @@ export function VendorTab() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold">Become a Vendor</p>
-          <p className="mt-0.5 text-sm text-muted">Apply once and manage your store from the same ODOS account after approval.</p>
+          <p className="mt-0.5 text-sm text-muted">
+            Sell products or offer your services. Apply once and run it from this same ODOS
+            account after approval.
+          </p>
         </div>
-        {copy.canApply ? (
+        {checkingApplication ? (
+          <span className="shrink-0 text-sm text-muted" aria-live="polite">
+            Checking…
+          </span>
+        ) : copy.canApply ? (
           <button
             type="button"
             onClick={() => setApplying(true)}
@@ -989,7 +1045,9 @@ export function VendorTab() {
                 <dd className="mt-0.5 font-medium">{application.businessName}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">Store name</dt>
+                <dt className="text-xs text-muted">
+                  {application.offerings.includes("products") ? "Store name" : "Trading name"}
+                </dt>
                 <dd className="mt-0.5 font-medium">{application.storeName}</dd>
               </div>
               {application.offerings.length > 0 && (

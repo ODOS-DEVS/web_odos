@@ -33,7 +33,7 @@ export function Faq() {
       <Container className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-center">
         <div>
           <h2 className="text-2xl font-semibold sm:text-3xl">Frequently Asked Questions</h2>
-          <p className="mt-2 text-muted">Everything you need to know about Odos</p>
+          <p className="mt-2 text-muted">Everything you need to know about ODOS</p>
           <a
             href="/help"
             className="press group mt-5 inline-flex items-center gap-1.5 text-sm font-semibold hover:text-accent"
