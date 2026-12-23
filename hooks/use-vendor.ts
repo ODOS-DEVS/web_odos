@@ -1,5 +1,6 @@
 "use client";
 
+import { createConfirmingOnTimeout, findRecentByName } from "@/libs/confirm-create";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { vendorService, type VendorProductCreate, type VendorProductUpdate } from "@/services/vendor.service";
 import { queryKeys, vendorQueries } from "@/services/queries";
@@ -108,7 +109,15 @@ export function useSaveVendorProduct() {
 export function useCreateVendorProduct() {
   const invalidate = useVendorProductInvalidation();
   return useMutation({
-    mutationFn: (input: VendorProductCreate) => vendorService.createProduct(input),
+    // A timed-out create is often saved anyway; look for it before reporting
+    // a failure the seller would "fix" by creating a duplicate (UX-015).
+    mutationFn: (input: VendorProductCreate) => {
+      const startedAt = Date.now();
+      return createConfirmingOnTimeout(
+        () => vendorService.createProduct(input),
+        async () => findRecentByName(await vendorService.products(), input.name, startedAt),
+      );
+    },
     onSuccess: invalidate,
   });
 }
