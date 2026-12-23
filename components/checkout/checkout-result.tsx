@@ -351,7 +351,7 @@ export function CheckoutResult({
           <ConfirmDialog
             open={abandoning}
             title="Give up on this payment?"
-            description="We’ll cancel the order so nothing is held for it. If your payment has already gone through, it will still be honoured and the order will reappear in your orders."
+            description="We’ll cancel the order so nothing is held for it. If your payment has already gone through, we’ll refund it in full automatically — you don’t need to do anything."
             confirmLabel={cancelOrder.isPending ? "Cancelling…" : "Cancel the order"}
             cancelLabel="Keep waiting"
             pending={cancelOrder.isPending}
