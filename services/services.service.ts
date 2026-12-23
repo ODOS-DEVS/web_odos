@@ -678,6 +678,9 @@ type BookingRead = {
   total_amount: number;
   amount_paid: number;
   payment_status: string;
+  /** D25: the terms copied onto the booking when it was made. Not sent by every API build yet. */
+  cancellation_free_hours?: number | null;
+  cancellation_fee_percent?: number | null;
   payment_deadline_at?: string | null;
   preferred_date?: string | null;
   preferred_time_window?: string | null;
@@ -814,6 +817,11 @@ const toBooking = (b: BookingRead): Booking => ({
   totalAmount: b.total_amount,
   amountPaid: b.amount_paid,
   paymentStatus: b.payment_status,
+  // D25: undefined = this API doesn't send the booking's own terms yet.
+  cancellationTerms:
+    "cancellation_free_hours" in b || "cancellation_fee_percent" in b
+      ? { freeHours: b.cancellation_free_hours ?? null, feePercent: b.cancellation_fee_percent ?? null }
+      : undefined,
   paymentDeadlineAt: b.payment_deadline_at ?? null,
   preferredDate: b.preferred_date ?? null,
   preferredTimeWindow: (b.preferred_time_window ?? null) as Booking["preferredTimeWindow"],

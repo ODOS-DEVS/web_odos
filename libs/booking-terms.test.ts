@@ -26,6 +26,16 @@ describe("cancellation terms (D23)", () => {
     expect(cancelledPaymentNote("partially_refunded", "customer")).toMatch(/cancellation fee/);
     expect(cancelledPaymentNote("refunded", "provider")).toBe("The customer was refunded in full.");
     expect(cancelledPaymentNote("paid", "customer")).toBeNull();
+    expect(cancelledPaymentNote("non_refundable", "customer")).toBe("Cancelled — non-refundable under the terms you agreed to, so no money came back.");
+  });
+
+  it("previews nothing back when the terms keep everything (D25)", () => {
+    const keepAll = { freeHours: 24, feePercent: 100 };
+    expect(cancellationRefundPreview(keepAll, { amountPaid: 200, scheduledStartAt: "2026-12-23T20:00:00Z" }, now)).toEqual({
+      refund: 0,
+      kept: 200,
+      late: true,
+    });
   });
 });
 

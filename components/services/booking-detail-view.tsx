@@ -86,7 +86,7 @@ function nextStep(booking: Booking): string {
       // customer's ODOS wallet (KutanaPay has no refund endpoint). D23: a late
       // cancel under the provider's terms is refunded in part.
       const note = cancelledPaymentNote(booking.paymentStatus, "customer");
-      if (note) return `This booking was cancelled. ${note}`;
+      if (note) return note.startsWith("Cancelled") ? note : `This booking was cancelled. ${note}`;
       return booking.amountPaid > 0
         ? "This booking was cancelled. What you paid is refunded to your ODOS wallet."
         : "This booking was cancelled.";
@@ -138,7 +138,12 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
   }
 
   const payable = booking.status === "pending_payment";
-  const terms = { freeHours: service?.cancellationFreeHours ?? null, feePercent: service?.cancellationFeePercent ?? null };
+  // D25: the refund follows the terms fixed on the booking. Older API builds
+  // don't send them, so fall back to the listing's current terms.
+  const terms = booking.cancellationTerms ?? {
+    freeHours: service?.cancellationFreeHours ?? null,
+    feePercent: service?.cancellationFeePercent ?? null,
+  };
   const termsText = cancellationTermsText(terms);
   // Read when the dialog is open, not during every render of the page.
   const refundPreview = cancelling ? cancellationRefundPreview(terms, booking) : null;
@@ -393,7 +398,9 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
         description={
           booking.amountPaid <= 0
             ? "You haven't been charged, so nothing is refunded. The provider will be told."
-            : refundPreview?.late
+            : refundPreview?.late && refundPreview.refund <= 0
+              ? `It's inside the provider's notice window and the terms you agreed to keep the full payment, so you won't get money back. ${termsText ?? ""} The provider will be told.`
+              : refundPreview?.late
               ? `It's inside the provider's notice window, so you get ${formatMoney(refundPreview.refund)} of the ${formatMoney(booking.amountPaid)} you paid back in your ODOS wallet; the provider keeps ${formatMoney(refundPreview.kept)}. ${termsText ?? ""} The provider will be told.`
               : `You've already paid, so the full ${formatMoney(booking.amountPaid)} is refunded to your ODOS wallet when the booking is cancelled.${termsText ? ` ${termsText}` : ""} The provider will be told.`
         }

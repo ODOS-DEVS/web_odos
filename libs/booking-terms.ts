@@ -50,6 +50,11 @@ export function cancellationRefundPreview(
 /** One sentence about where a cancelled booking's money went, or null. */
 export function cancelledPaymentNote(paymentStatus: string, viewer: "customer" | "provider"): string | null {
   const status = (paymentStatus || "").trim().toLowerCase();
+  if (status === "non_refundable") {
+    return viewer === "customer"
+      ? "Cancelled — non-refundable under the terms you agreed to, so no money came back."
+      : "Cancelled — non-refundable under the terms the customer agreed to. The payment is yours.";
+  }
   if (status === "partially_refunded") {
     return viewer === "customer"
       ? "It was cancelled inside the provider's notice window, so they kept a cancellation fee under their terms. The rest of what you paid is back in your ODOS wallet."
@@ -66,6 +71,8 @@ export function bookingPaymentLabel(paymentStatus: string): string | null {
   switch ((paymentStatus || "").trim().toLowerCase()) {
     case "partially_refunded":
       return "Part refunded";
+    case "non_refundable":
+      return "Non-refundable";
     case "refunded":
       return "Refunded";
     default:

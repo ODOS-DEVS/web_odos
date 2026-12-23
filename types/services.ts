@@ -282,6 +282,12 @@ export type Booking = {
   totalAmount: number;
   amountPaid: number;
   paymentStatus: string;
+  /**
+   * D25: the cancellation terms fixed on this booking when it was made. The
+   * refund follows these, not the listing's current terms. Undefined when the
+   * API doesn't send them; null fields = no terms (full refund).
+   */
+  cancellationTerms?: { freeHours: number | null; feePercent: number | null };
   paymentDeadlineAt: string | null;
   /**
    * What the customer asked for when there was no slot to pick.
