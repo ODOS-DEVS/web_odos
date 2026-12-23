@@ -18,6 +18,7 @@ import { rememberPaymentWindow } from "@/libs/payment-window";
 import { RegionCitySelect } from "@/components/ui/region-city-select";
 import { lineUnitPrice } from "@/libs/cart";
 import { toOrderItems } from "@/libs/checkout";
+import { paymentUnavailableReason, preselectPaymentMethod } from "@/libs/payment-choice";
 import { cn } from "@/libs/cn";
 import { formatMoney, titleFromSlugLike } from "@/libs/format";
 import { useDeliveryQuote } from "@/hooks/use-delivery-quote";
@@ -79,10 +80,6 @@ function CheckoutForm() {
   const [appliedVoucher, setAppliedVoucher] = useState<VoucherPreview | null>(null);
   const paymentOptions = usePaymentOptions();
   const [paymentMethodId, setPaymentMethodId] = useState<string | null>(null);
-  const paymentMethod =
-    paymentOptions.find((m) => m.id === paymentMethodId) ??
-    paymentOptions.find((m) => m.isDefault) ??
-    paymentOptions[0];
 
   // Region (not city) drives pricing, so typing a city doesn't fire a new quote per keystroke.
   const quote = useDeliveryQuote({
@@ -120,6 +117,17 @@ function CheckoutForm() {
    * stopped offering it.
    */
   const sameDayClosed = quote.data?.sameDayCutoffPassed ?? false;
+
+  // Until the shopper picks one, preselect a method that can actually pay this
+  // total — never an empty wallet (INT-006). The wallet stays in the list with
+  // its balance and the reason it can't be used.
+  const paymentContext = { total, walletBalance, walletReady };
+  const pickerOptions = paymentOptions.map((m) => ({
+    ...m,
+    unavailableReason: paymentUnavailableReason(m, paymentContext, formatMoney),
+  }));
+  const paymentMethod =
+    pickerOptions.find((m) => m.id === paymentMethodId) ?? preselectPaymentMethod(pickerOptions, paymentContext)!;
 
   const payingFromWallet = paymentMethod?.kind === "wallet";
   const shortOnWallet = payingFromWallet && walletReady && walletBalance < total;
@@ -336,7 +344,7 @@ function CheckoutForm() {
         <Step number={3} title="Payment">
           <PaymentMethodPicker
             value={paymentMethod}
-            options={paymentOptions}
+            options={pickerOptions}
             onChange={(method) => setPaymentMethodId(method.id)}
           />
         </Step>
