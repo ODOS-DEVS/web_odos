@@ -26,6 +26,8 @@ import { vouchersService } from "./vouchers.service";
 import { walletService } from "./wallet.service";
 import { wishlistService } from "./wishlist.service";
 import type { VendorAnalyticsPeriod } from "@/types/vendor";
+import { HERO_PHOTO_SAMPLE, pickHeroPhoto, type HeroPhoto } from "@/libs/hero-photos";
+import { isOwnedImage } from "@/libs/image-host";
 
 const MINUTE = 60_000;
 
@@ -209,6 +211,22 @@ export const catalogQueries = {
       queryKey: queryKeys.products(params),
       queryFn: () => catalogService.products(params),
       staleTime: MINUTE,
+    }),
+  /** One hosted photograph per hero category (UX-003), keyed by the three slugs. */
+  heroPhotos: (slugs: readonly string[]) =>
+    queryOptions({
+      queryKey: ["catalog", "hero-photos", ...slugs] as const,
+      queryFn: async (): Promise<Record<string, HeroPhoto | null>> => {
+        const picks = await Promise.all(
+          slugs.map(async (slug) => {
+            const listings = await catalogService.products({ category: slug, limit: HERO_PHOTO_SAMPLE }).catch(() => []);
+            return [slug, pickHeroPhoto(listings, isOwnedImage)] as const;
+          }),
+        );
+        return Object.fromEntries(picks);
+      },
+      enabled: slugs.length > 0,
+      staleTime: 10 * MINUTE,
     }),
   search: (query: string) =>
     queryOptions({

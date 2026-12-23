@@ -7,10 +7,11 @@ import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Media } from "@/components/ui/media";
 import { cn } from "@/libs/cn";
-import { useQueries } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCampaigns } from "@/hooks/use-catalog";
 import { catalogQueries } from "@/services/queries";
 import { hueFromSeed } from "@/libs/seed";
+import { isOwnedImage } from "@/libs/image-host";
 import { useStockedCategories } from "@/hooks/use-stocked-categories";
 
 /**
@@ -37,26 +38,26 @@ import { useStockedCategories } from "@/hooks/use-stocked-categories";
  * pointed at an empty page.
  */
 export function Hero() {
-  const { categories } = useStockedCategories();
+  const { categories, isPending: categoriesPending } = useStockedCategories();
   const { data: campaignData } = useCampaigns();
 
   const tiles = categories.slice(0, 3);
   // Keep the collage shape even before data arrives.
   const slots = [0, 1, 2].map((i) => tiles[i]);
 
-  // UX-003: a category with no photo fell back to a flat block with broken
-  // initials ("G&", "P&"). It now borrows a real listing's photo from that
-  // category. Only when there isn't one does it show the category's full name
-  // set as type, never initials.
-  const borrowed = useQueries({
-    queries: slots.map((category) => ({
-      ...catalogQueries.products({ category: category?.slug ?? "", limit: 6 }),
-      enabled: Boolean(category && !category.imageUrl),
-      staleTime: 10 * 60 * 1000,
-    })),
-  });
-  const imageFor = (index: number) =>
-    slots[index]?.imageUrl ?? borrowed[index]?.data?.find((product) => product.images[0])?.images[0] ?? null;
+  // UX-003: each tile shows a real listing's photograph from its category,
+  // picked on the server (see libs/hero-photos.ts) so it is in the HTML. A
+  // category with no photograph we host shows its name set as type; while the
+  // answer is coming the tile is a plain placeholder -- never initials.
+  const slugs = categoriesPending ? [] : tiles.map((category) => category.slug);
+  const photos = useQuery(catalogQueries.heroPhotos(slugs));
+  const photoFor = (index: number) => {
+    const category = slots[index];
+    if (!category) return null;
+    if (category.imageUrl && isOwnedImage(category.imageUrl)) return { src: category.imageUrl, alt: category.name };
+    return photos.data?.[category.slug] ?? null;
+  };
+  const settled = photos.isSuccess || photos.isError;
 
   // Featured first, then whatever the admin ranked highest -- the same order
   // the campaigns section uses, so the hero never advertises a different
@@ -144,8 +145,10 @@ export function Hero() {
           style={{ "--i": 2 } as CSSProperties}
         >
           {slots.map((category, index) => {
-            const src = imageFor(index);
-            const typographic = Boolean(category) && !src && borrowed[index]?.isFetched;
+            const photo = photoFor(index);
+            const src = photo?.src ?? null;
+            const typographic = Boolean(category) && !src && settled;
+            const waiting = !src && !typographic;
             const tile = (
               <>
                 {typographic && category ? (
@@ -162,17 +165,19 @@ export function Hero() {
                       {category.name}
                     </p>
                   </div>
+                ) : waiting ? (
+                  <div className="size-full animate-pulse bg-surface-muted motion-reduce:animate-none" />
                 ) : (
                   <Media
                     src={src}
-                    name={category?.name ?? "ODOS"}
+                    name={photo?.alt ?? category?.name ?? "ODOS"}
                     priority
                     sizes={index === 0 ? "(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, 50vw" : "(min-width: 1280px) 15vw, (min-width: 1024px) 20vw, 45vw"}
                     className="size-full"
                     imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
                   />
                 )}
-                {category && !typographic && (
+                {category && src && (
                   <div className="absolute inset-x-1.5 bottom-1.5 rounded-lg bg-black/75 px-2 py-1.5 text-white backdrop-blur-md min-[400px]:inset-x-2 min-[400px]:bottom-2 min-[400px]:rounded-xl min-[400px]:px-3 min-[400px]:py-2 sm:inset-x-3 sm:bottom-3 sm:rounded-2xl sm:px-4 sm:py-3">
                     <p className="truncate text-[11px] leading-tight font-semibold min-[400px]:text-xs sm:text-sm">{category.name}</p>
                     <p className="mt-0.5 text-[9px] leading-tight text-white/75 min-[400px]:text-[10px] sm:text-xs">Shop now</p>

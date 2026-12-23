@@ -6,6 +6,7 @@ import { dehydrated, fetchQueryOrFallback, getServerQueryClient, prefetchAll } f
 import { organizationJsonLd, webSiteJsonLd } from "@/libs/structured-data";
 import { catalogQueries, feedQueries } from "@/services/queries";
 import { HOME_PRODUCT_QUERY } from "@/libs/catalog";
+import { heroCategorySlugs } from "@/libs/hero-photos";
 
 /**
  * The catalogue is public, so every section the shopper sees first is fetched on the server and
@@ -66,6 +67,14 @@ export default async function HomePage() {
     catalogQueries.campaigns(),
     feedQueries.home(),
   );
+
+  // UX-003: the hero's tiles, photographed on the server so they arrive in the
+  // HTML. Needs the stock probes above to know which three categories show.
+  const heroSlugs = heroCategorySlugs(categories, (slug) => {
+    const probe = queryClient.getQueryData(catalogQueries.products({ category: slug, limit: 1 }).queryKey);
+    return probe ? probe.length > 0 : undefined;
+  });
+  await prefetchAll(queryClient, catalogQueries.heroPhotos(heroSlugs));
 
   return (
     <HydrationBoundary state={dehydrated(queryClient)}>
