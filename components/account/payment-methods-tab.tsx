@@ -108,7 +108,7 @@ function AddMethodForm({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <form onSubmit={onSubmit} className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+    <form onSubmit={onSubmit} className="rounded-xl border border-line bg-surface p-5 sm:p-6">
       <div className="mb-4 flex gap-2">
         <TogglePill selected={type === "momo"} onClick={() => setType("momo")}>
           Mobile Money
@@ -138,7 +138,7 @@ function AddMethodForm({ onDone }: { onDone: () => void }) {
           />
 
           {codeSent && !verifiedForThisMethod && !isVerified && (
-            <div className="rounded-2xl border border-line bg-surface-muted p-4">
+            <div className="rounded-xl border border-line bg-surface-muted p-4">
               <p className="flex items-start gap-2 text-xs text-muted">
                 <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                 We sent a verification code to {phone}. Enter it below to add this payment method.
@@ -253,7 +253,7 @@ function MethodRow({ method }: { method: SavedPaymentMethod }) {
   const expiryState = method.kind === "card" ? cardExpiryState(method.expiry) : "unknown";
 
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+    <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4">
       <LogoBadge logo={logoForMethod(method)} className="size-10" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
@@ -312,7 +312,7 @@ export function PaymentMethodsTab() {
     return (
       <div className="space-y-4" aria-busy="true">
         {[0, 1].map((i) => (
-          <div key={i} className="h-[4.5rem] animate-pulse rounded-2xl bg-surface-muted" />
+          <div key={i} className="h-[4.5rem] animate-pulse rounded-xl bg-surface-muted" />
         ))}
       </div>
     );

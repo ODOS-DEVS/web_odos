@@ -27,7 +27,7 @@ export function ReceiptView({ id }: { id: string }) {
   if (isPending) {
     return (
       <Container className="py-10">
-        <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />
+        <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />
       </Container>
     );
   }
@@ -87,7 +87,7 @@ export function ReceiptView({ id }: { id: string }) {
         </Button>
       </div>
 
-      <article className="mt-5 rounded-2xl border border-line bg-surface p-6 sm:p-8 print:rounded-none print:border-0 print:p-0">
+      <article className="mt-5 rounded-xl border border-line bg-surface p-6 sm:p-8 print:rounded-none print:border-0 print:p-0">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
           <div>
             <p className="text-2xl font-bold tracking-tight">
@@ -125,7 +125,7 @@ export function ReceiptView({ id }: { id: string }) {
 
         <section className="grid gap-6 border-b border-line py-6 sm:grid-cols-2">
           <div>
-            <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Delivered to</h2>
+            <h2 className="text-[13px] font-medium text-muted">Delivered to</h2>
             <address className="mt-2 text-sm leading-6 not-italic">
               {order.address.name}
               <br />
@@ -137,7 +137,7 @@ export function ReceiptView({ id }: { id: string }) {
             </address>
           </div>
           <div>
-            <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Payment</h2>
+            <h2 className="text-[13px] font-medium text-muted">Payment</h2>
             {/* Labelled rows rather than three stacked lines: the old block read
                 "Test payment method / failed / economy", three unrelated facts with
                 nothing saying which was which — and one of them was the delivery
@@ -160,7 +160,7 @@ export function ReceiptView({ id }: { id: string }) {
         </section>
 
         <section className="py-6">
-          <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Items</h2>
+          <h2 className="text-[13px] font-medium text-muted">Items</h2>
           <table className="mt-3 w-full text-sm">
             <caption className="sr-only">Items on order {order.number}</caption>
             <thead>
@@ -221,7 +221,7 @@ export function ReceiptView({ id }: { id: string }) {
 
         {order.packages.length > 1 && (
           <section className="mt-6 border-t border-line pt-5">
-            <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">
+            <h2 className="text-[13px] font-medium text-muted">
               Paid to each vendor
             </h2>
             {/* What each vendor was paid, since each packs and delivers separately —

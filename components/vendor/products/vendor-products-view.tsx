@@ -11,7 +11,7 @@ import { Media } from "@/components/ui/media";
 import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { Price } from "@/components/ui/price";
 import { QueryError } from "@/components/ui/query-error";
-import { PageHeader, SearchInput, Select, SkeletonRows, TableScroll } from "@/components/vendor/vendor-ui";
+import { PageHeader, SearchInput, Select, SkeletonRows, TableScroll, CountCell, CountStrip } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
 import { formatDate, formatMoney, formatMoneyCompact } from "@/libs/format";
 import { useVendorPerformance } from "@/hooks/use-vendor-ops";
@@ -48,39 +48,8 @@ const SORTS: { value: string; label: string }[] = [
 ];
 
 /** One clickable figure above the list; it doubles as the status filter. */
-function FilterTile({
-  icon,
-  label,
-  value,
-  active,
-  tone,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: React.ReactNode;
-  active: boolean;
-  tone?: "success" | "warning" | "danger";
-  onClick?: () => void;
-}) {
-  const color = tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : tone === "success" ? "text-success" : "";
-  const Tag = onClick ? "button" : "div";
-  return (
-    <Tag
-      {...(onClick ? { type: "button" as const, onClick, "aria-pressed": active } : {})}
-      className={cn(
-        "flex min-w-0 items-center gap-3 rounded-2xl border bg-surface p-3.5 text-left",
-        active ? "border-foreground" : "border-line",
-        onClick && "press hover:border-foreground/40",
-      )}
-    >
-      <span className={cn("grid size-9 shrink-0 place-items-center rounded-full bg-surface-muted", color || "text-muted")}>{icon}</span>
-      <span className="min-w-0">
-        <span className={cn("block text-lg leading-tight font-bold tabular-nums", color)}>{value}</span>
-        <span className="block truncate text-xs text-muted">{label}</span>
-      </span>
-    </Tag>
-  );
+function FilterTile(props: Omit<React.ComponentProps<typeof CountCell>, "pressed"> & { active: boolean }) {
+  return <CountCell {...props} pressed={props.onClick ? props.active : undefined} />;
 }
 
 function stockBadge(product: VendorProduct): { tone: BadgeTone; label: string } {
@@ -193,7 +162,7 @@ export function VendorProductsView() {
         description={
           productsQuery.isPending
             ? "Loading your catalogue…"
-            : `${all.length} product${all.length === 1 ? "" : "s"} in your catalogue${counts.stockValue > 0 ? ` · ${formatMoneyCompact(counts.stockValue)} of stock on hand` : ""}.`
+            : `${all.length} product${all.length === 1 ? "" : "s"} in your catalogue${counts.stockValue > 0 ? `, with ${formatMoneyCompact(counts.stockValue)} of stock on hand` : ""}.`
         }
         actions={
           <ButtonLink href="/seller/products/new">
@@ -204,7 +173,7 @@ export function VendorProductsView() {
       />
 
       {!productsQuery.isPending && all.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <CountStrip>
           <FilterTile icon={<Package className="size-4" aria-hidden />} label="All products" value={counts.all} active={status === "all"} onClick={() => setStatus("all")} />
           <FilterTile icon={<Eye className="size-4" aria-hidden />} label="Live" value={counts.active} tone="success" active={status === "active"} onClick={() => setStatus("active")} />
           <FilterTile
@@ -232,7 +201,7 @@ export function VendorProductsView() {
             active={status === "out_of_stock"}
             onClick={() => setStatus("out_of_stock")}
           />
-        </div>
+        </CountStrip>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
@@ -250,8 +219,8 @@ export function VendorProductsView() {
       </div>
 
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-accent/40 bg-accent-soft p-4">
-          <p className="text-sm font-medium text-accent">{selected.size} selected</p>
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface-muted px-4 py-3">
+          <p className="text-sm font-medium">{selected.size} selected</p>
           <div className="ml-auto flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" disabled={bulk.isPending} onClick={() => runBulk({ status: "active" }, "{n} products published")}>
               Republish
@@ -280,10 +249,10 @@ export function VendorProductsView() {
           action={all.length === 0 ? <ButtonLink href="/seller/products/new">Add your first product</ButtonLink> : undefined}
         />
       ) : (
-        <div className="rounded-2xl border border-line bg-surface p-5">
+        <div className="rounded-xl border border-line bg-surface p-5">
           {/* UX-014: "Under review" on its own didn't say the product is hidden. */}
           {all.some((p) => p.status === "pending") && (
-            <p className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-sm">
+            <p className="mb-4 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm">
               Products marked <span className="font-medium">Under review</span> are being checked by ODOS.
               Shoppers can&apos;t see them or open their links until they&apos;re approved. The badge changes to
               Live once they are.
@@ -422,7 +391,7 @@ export function VendorProductsView() {
   );
 }
 
-/** "12 sold · GH₵ 840" for the window, or a quiet dash when nothing sold. */
+/** "12 sold, GH₵ 840" for the window, or a quiet dash when nothing sold. */
 function SalesNote({
   sold,
   className,
@@ -432,10 +401,12 @@ function SalesNote({
 }) {
   if (!sold || sold.unitsSold === 0) return <span className={cn("block text-xs text-muted", className)}>No sales yet</span>;
   return (
-    <span className={cn("flex items-center gap-1 text-xs", className)}>
-      <TrendingUp className="size-3.5 text-success" aria-hidden />
-      <span className="font-medium tabular-nums">{sold.unitsSold} sold</span>
-      <span className="text-muted tabular-nums">· {formatMoney(sold.grossSales)}</span>
+    <span className={cn("flex items-center gap-2 text-xs", className)}>
+      <span className="inline-flex items-center gap-1 font-medium tabular-nums">
+        <TrendingUp className="size-3.5 text-success" aria-hidden />
+        {sold.unitsSold} sold
+      </span>
+      <span className="text-muted tabular-nums">{formatMoney(sold.grossSales)}</span>
     </span>
   );
 }

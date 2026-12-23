@@ -65,7 +65,7 @@ function QuoteRow({ quotation }: { quotation: Quotation }) {
     });
 
   return (
-    <li className="rounded-2xl border border-line bg-surface p-5">
+    <li className="rounded-xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           {/* A heading, not a bold paragraph. The thread inside this card
@@ -98,7 +98,7 @@ function QuoteRow({ quotation }: { quotation: Quotation }) {
             <dt className="sr-only">Where</dt>
             <dd>
               {locationModeLabel(quotation.locationMode)}
-              {quotation.locationCity ? ` · ${quotation.locationCity}` : ""}
+              {quotation.locationCity ? `, ${quotation.locationCity}` : ""}
             </dd>
           </div>
         )}
@@ -137,8 +137,7 @@ function QuoteRow({ quotation }: { quotation: Quotation }) {
         <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
           <Clock className="size-3.5 shrink-0" aria-hidden />
           {expiryLabel(quotation.expiresAt)}
-          {" · "}
-          {formatDateTime(quotation.expiresAt)}
+          <span className="ml-2 tabular-nums">{formatDateTime(quotation.expiresAt)}</span>
         </p>
       )}
 
@@ -193,7 +192,7 @@ export function QuotesTab() {
     return (
       <div className="space-y-3" aria-busy="true">
         {[0, 1].map((i) => (
-          <div key={i} className="h-40 animate-pulse rounded-2xl bg-surface-muted" />
+          <div key={i} className="h-40 animate-pulse rounded-xl bg-surface-muted" />
         ))}
       </div>
     );
@@ -227,9 +226,9 @@ export function QuotesTab() {
     <div className="space-y-4">
       <p className="text-sm text-muted">
         {data.length} quote{data.length === 1 ? "" : "s"}
-        {waiting > 0 ? ` · ${waiting} waiting on your answer` : ""}. Accepting one creates a
-        booking at that price —{" "}
-        <Link href="/account?tab=bookings" className="press font-medium text-accent">
+        {waiting > 0 ? `, ${waiting} waiting on your answer` : ""}. Accepting one creates a
+        booking at that price.{" "}
+        <Link href="/account?tab=bookings" className="font-medium text-foreground underline underline-offset-2">
           see your bookings
         </Link>
         .

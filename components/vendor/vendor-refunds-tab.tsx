@@ -51,14 +51,14 @@ export function VendorRefundsTab() {
     return <QueryError title="We couldn't load your refunds" error={query.error} onRetry={() => query.refetch()} />;
   }
   if (query.isPending) {
-    return <div className="h-80 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+    return <div className="h-80 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   }
 
   const openCount = (query.data ?? []).filter((r) => !SETTLED.has(r.status)).length;
 
   return (
     <div className="space-y-5">
-      <div className="flex items-start gap-2.5 rounded-xl border border-line bg-surface-muted/50 p-3.5 text-sm text-muted">
+      <div className="flex items-start gap-2.5 rounded-lg border border-line bg-surface-muted/50 p-3.5 text-sm text-muted">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
         <p>
           You are paid when an order is delivered, so a cancelled order was never settled to you.
@@ -85,7 +85,7 @@ export function VendorRefundsTab() {
       ) : (
         <ul className="space-y-3">
           {rows.map((refund) => (
-            <li key={refund.id} className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+            <li key={refund.id} className="rounded-xl border border-line bg-surface p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -102,7 +102,7 @@ export function VendorRefundsTab() {
                     {refund.wholeOrder && <Badge tone="neutral">Whole order</Badge>}
                   </div>
                   <p className="mt-1 text-sm text-muted">
-                    {refund.customerName ?? "Customer"} · cancelled{" "}
+                    {refund.customerName ?? "Customer"} cancelled on{" "}
                     <time dateTime={refund.createdAt}>{formatDate(refund.createdAt)}</time>
                   </p>
                   {refund.reasonNote && (

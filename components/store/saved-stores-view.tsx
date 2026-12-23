@@ -25,7 +25,7 @@ export function SavedStoresView() {
     return (
       <Container className="py-10">
         <header className="mb-8">
-          <h1 className="text-3xl font-semibold sm:text-4xl">Saved stores</h1>
+          <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Saved stores</h1>
         </header>
         <EmptyState
           icon={<Bookmark className="size-10 text-muted" aria-hidden />}
@@ -54,8 +54,8 @@ export function SavedStoresView() {
   return (
     <Container className="py-10">
       <header className="mb-8">
-        <h1 className="text-3xl font-semibold sm:text-4xl">Saved stores</h1>
-        <p className="mt-2 text-muted">
+        <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Saved stores</h1>
+        <p className="mt-2 text-[15px] leading-7 text-muted">
           {saved.isPending
             ? "Loading your stores…"
             : rows.length === 0
@@ -67,7 +67,7 @@ export function SavedStoresView() {
       {saved.isPending ? (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((i) => (
-            <li key={i} className="h-52 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />
+            <li key={i} className="h-52 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />
           ))}
         </ul>
       ) : rows.length === 0 ? (

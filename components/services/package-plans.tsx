@@ -63,7 +63,7 @@ export function PackagePlans({
             <li key={plan.id} className="flex">
               <article
                 className={cn(
-                  "relative flex w-full flex-col rounded-3xl border p-6 transition-colors",
+                  "relative flex w-full flex-col rounded-2xl border p-6 transition-colors",
                   featured ? "bg-foreground text-background border-foreground" : "bg-surface border-line",
                   selected && !featured && "border-accent ring-1 ring-accent",
                   selected && featured && "ring-2 ring-accent ring-offset-2 ring-offset-background",

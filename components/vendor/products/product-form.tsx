@@ -366,7 +366,7 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
               {/* Only shown once negotiation is on: a floor and a cap mean nothing on a
                   product that accepts no offers. */}
               {draft.isNegotiable && (
-                <div className="space-y-4 rounded-2xl border border-line p-4">
+                <div className="space-y-4 rounded-xl border border-line p-4">
                   <Labelled
                     label="Lowest price you would accept"
                     hint="Private — never shown to shoppers, and never mentioned when an offer is too low. Leave blank to judge every offer yourself."
@@ -443,7 +443,7 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
           </Panel>
 
           {error && (
-            <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-sm text-danger">
+            <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm text-danger">
               {error}
             </p>
           )}

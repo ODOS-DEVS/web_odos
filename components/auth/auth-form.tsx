@@ -59,7 +59,7 @@ export function AuthForm({ mode, next = "/" }: { mode: "login" | "signup"; next?
 
   return (
     <div className="w-full max-w-sm">
-      <h1 className="text-3xl font-semibold">{isLogin ? "Welcome back" : "Create your account"}</h1>
+      <h1 className="text-3xl font-bold tracking-[-0.03em]">{isLogin ? "Welcome back" : "Create your account"}</h1>
       <p className="mt-2 text-sm text-muted">
         {isLogin ? "Log in to track orders and check out faster." : "Shop many vendors and check out once."}
       </p>
@@ -92,7 +92,7 @@ export function AuthForm({ mode, next = "/" }: { mode: "login" | "signup"; next?
             {isLogin && (
               <Link
                 href="/forgot-password"
-                className="press text-xs font-medium text-accent hover:underline"
+                className="text-[13px] text-muted underline-offset-2 hover:text-foreground hover:underline"
               >
                 Forgot password?
               </Link>
@@ -123,7 +123,7 @@ export function AuthForm({ mode, next = "/" }: { mode: "login" | "signup"; next?
         </div>
 
         {message && (
-          <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
             {message}
           </p>
         )}

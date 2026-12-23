@@ -36,16 +36,16 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
     <section
       aria-labelledby={heading}
       className={cn(
-        "overflow-hidden rounded-2xl border bg-surface",
+        "overflow-hidden rounded-xl border bg-surface",
         group.unavailable ? "border-warning/50" : "border-line",
       )}
     >
-      <header className="flex items-center gap-3 border-b border-line bg-surface-muted/50 px-4 py-3 sm:px-5">
-        <Media src={store?.logoUrl} name={name} sizes="40px" className="size-10 shrink-0 rounded-full" imgClassName="object-contain p-0.5" />
+      <header className="flex items-center gap-3 border-b border-line px-4 py-3.5 sm:px-5">
+        <Media src={store?.logoUrl} name={name} sizes="36px" className="size-9 shrink-0 rounded-full ring-1 ring-line" imgClassName="object-contain p-0.5" />
         <div className="min-w-0 flex-1">
-          <h2 id={heading} className="truncate font-semibold tracking-normal">
+          <h2 id={heading} className="truncate text-[15px] font-semibold">
             {store ? (
-              <Link href={`/stores/${store.slug}`} className="hover:underline">
+              <Link href={`/stores/${store.slug}`} className="underline-offset-2 hover:underline">
                 {name}
               </Link>
             ) : (
@@ -70,16 +70,16 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
         {lines.map((line) => (
           <li key={line.key} className="flex gap-4 p-4 sm:p-5">
             <Link href={productHref({ id: line.productId, name: line.name })} className="shrink-0" aria-label={line.name}>
-              <Media src={line.imageUrl} name={line.name} sizes="96px" className="size-20 rounded-xl sm:size-24" />
+              <Media src={line.imageUrl} name={line.name} sizes="96px" className="size-20 rounded-lg sm:size-24" />
             </Link>
             <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
               <div className="flex flex-col gap-1 min-[400px]:flex-row min-[400px]:items-start min-[400px]:justify-between min-[400px]:gap-3">
                 <div className="min-w-0">
-                  <Link href={productHref({ id: line.productId, name: line.name })} className="line-clamp-2 text-sm font-medium hover:underline sm:text-base">
+                  <Link href={productHref({ id: line.productId, name: line.name })} className="line-clamp-2 text-sm font-medium underline-offset-2 hover:underline sm:text-[15px]">
                     {line.name}
                   </Link>
                   {(line.size || line.color) && (
-                    <p className="mt-0.5 text-xs text-muted">{[line.size && `Size ${line.size}`, line.color].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-0.5 text-[13px] text-muted">{[line.size && `Size ${line.size}`, line.color].filter(Boolean).join(", ")}</p>
                   )}
                   {line.negotiatedUnitPrice != null ? (
                     // The shopper negotiated this one. Showing list here, as
@@ -87,10 +87,10 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
                     // be charged -- and struck through it is also the proof
                     // the agreement survived the trip to the basket.
                     <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
-                      <span className="font-semibold text-accent">
+                      <span className="font-semibold tabular-nums">
                         {formatMoney(line.negotiatedUnitPrice)}
                       </span>
-                      <span className="text-muted line-through">{formatMoney(line.price)}</span>
+                      <span className="text-muted tabular-nums line-through">{formatMoney(line.price)}</span>
                       <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
                         Your agreed price
                       </span>
@@ -115,7 +115,7 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
                 <button
                   type="button"
                   onClick={() => removeLine(line.key, line.name)}
-                  className="press inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm text-muted hover:bg-surface-muted hover:text-danger"
+                  className="press inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted hover:bg-surface-muted hover:text-danger"
                 >
                   <Trash2 className="size-4" aria-hidden />
                   <span className="hidden min-[400px]:inline">Remove</span>
@@ -127,7 +127,7 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
         ))}
       </ul>
 
-      <footer className="border-t border-line bg-surface-muted/50 px-4 py-4 text-sm sm:px-5">
+      <footer className="border-t border-line px-4 py-4 text-sm sm:px-5">
         {threshold !== null && (
           <div className="mb-4">
             <p className={unlocked ? "font-medium text-success" : "text-muted"}>

@@ -10,6 +10,7 @@ import { inputClass } from "@/components/ui/field";
 import { QueryError } from "@/components/ui/query-error";
 import { useLoyalty, useRedeemPoints } from "@/hooks/use-loyalty";
 import { cn } from "@/libs/cn";
+import { AccountSection } from "./account-section";
 import { formatDateTime, formatMoney } from "@/libs/format";
 import { POINTS_PER_GHS } from "@/types/loyalty";
 
@@ -39,13 +40,11 @@ function RedeemForm({ totalPoints }: { totalPoints: number }) {
     });
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-      <h2 className="text-lg font-semibold tracking-normal">Redeem points</h2>
-      <p className="mt-1 text-sm text-muted">
-        {POINTS_PER_GHS} points = {formatMoney(1)}. Redeemed points are added to your ODOS Wallet.
-      </p>
-
-      <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+    <AccountSection
+      title="Redeem points"
+      description={`${POINTS_PER_GHS} points = ${formatMoney(1)}. Redeemed points are added to your ODOS Wallet.`}
+    >
+      <div className="flex max-w-md flex-col gap-2.5 sm:flex-row">
         <input
           type="number"
           min={POINTS_PER_GHS}
@@ -62,7 +61,7 @@ function RedeemForm({ totalPoints }: { totalPoints: number }) {
       </div>
 
       {amount > totalPoints && <p className="mt-2 text-xs text-danger">You only have {totalPoints} points.</p>}
-    </div>
+    </AccountSection>
   );
 }
 
@@ -72,8 +71,8 @@ export function LoyaltyTab() {
   if (account.isPending) {
     return (
       <div className="space-y-5" aria-busy="true">
-        <div className="h-36 animate-pulse rounded-2xl bg-surface-muted" />
-        <div className="h-32 animate-pulse rounded-2xl bg-surface-muted" />
+        <div className="h-36 animate-pulse rounded-xl bg-surface-muted" />
+        <div className="h-32 animate-pulse rounded-xl bg-surface-muted" />
       </div>
     );
   }
@@ -88,59 +87,70 @@ export function LoyaltyTab() {
   const { benefits } = data;
 
   return (
-    <div className="space-y-5">
-      <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm text-muted">
-            <Award className="size-4" aria-hidden />
-            Points balance
-          </div>
-          <Badge tone="accent">{TIER_LABEL[data.tier] ?? data.tier}</Badge>
-        </div>
-
-        <p className="mt-2 text-4xl font-semibold tabular-nums">{data.totalPoints.toLocaleString()}</p>
+    <div>
+      <AccountSection
+        title="Points balance"
+        action={<Badge tone="accent">{TIER_LABEL[data.tier] ?? data.tier}</Badge>}
+      >
+        <p className="text-4xl font-bold tracking-[-0.03em] tabular-nums">{data.totalPoints.toLocaleString()}</p>
         <p className="mt-1 text-sm text-muted">Worth {formatMoney(data.pointsValue)}</p>
 
-        <div className="mt-5">
-          <div className="flex items-center justify-between text-xs text-muted">
-            <span>Tier progress</span>
+        <div className="mt-6 max-w-md">
+          <div className="flex items-center justify-between text-[13px] text-muted">
+            <span>Progress to the next tier</span>
             <span className="tabular-nums">{Math.round(data.tierProgressPercent)}%</span>
           </div>
-          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-muted">
-            <div className="h-full rounded-full bg-accent" style={{ width: `${data.tierProgressPercent}%` }} />
+          <div
+            className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted"
+            role="progressbar"
+            aria-label="Tier progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(data.tierProgressPercent)}
+          >
+            <div className="h-full rounded-full bg-foreground" style={{ width: `${data.tierProgressPercent}%` }} />
           </div>
-          <p className="mt-2 text-xs text-muted">Lifetime spend {formatMoney(data.lifetimeSpend)}</p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-line bg-surface p-4">
-          <Gift className="size-4 text-accent" aria-hidden />
-          <p className="mt-2 text-sm font-semibold">{benefits.discountPercent}% off</p>
-          <p className="text-xs text-muted">On your tier</p>
-        </div>
-        <div className="rounded-2xl border border-line bg-surface p-4">
-          <Award className="size-4 text-accent" aria-hidden />
-          <p className="mt-2 text-sm font-semibold">{benefits.pointsMultiplier}× points</p>
-          <p className="text-xs text-muted">On every order</p>
-        </div>
-        <div className="rounded-2xl border border-line bg-surface p-4">
-          <Truck className="size-4 text-accent" aria-hidden />
-          <p className="mt-2 text-sm font-semibold">
-            {benefits.freeShippingThreshold > 0 ? `Over ${formatMoney(benefits.freeShippingThreshold)}` : "Not yet"}
+          <p className="mt-2 text-[13px] text-muted">
+            Lifetime spend <span className="tabular-nums">{formatMoney(data.lifetimeSpend)}</span>
           </p>
-          <p className="text-xs text-muted">Free delivery</p>
         </div>
-      </div>
+
+        {/* What the tier gives, as a plain list -- three icon cards made these
+            look like marketing tiles rather than facts about the account. */}
+        <dl className="mt-7 grid grid-cols-1 divide-y divide-line border-y border-line text-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="flex items-center gap-3 py-3 sm:px-4 sm:first:pl-0">
+            <Gift className="size-4 shrink-0 text-muted" aria-hidden />
+            <div>
+              <dt className="text-[13px] text-muted">Tier discount</dt>
+              <dd className="font-medium tabular-nums">{benefits.discountPercent}% off</dd>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 py-3 sm:px-4">
+            <Award className="size-4 shrink-0 text-muted" aria-hidden />
+            <div>
+              <dt className="text-[13px] text-muted">Points on every order</dt>
+              <dd className="font-medium tabular-nums">{benefits.pointsMultiplier}× points</dd>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 py-3 sm:px-4">
+            <Truck className="size-4 shrink-0 text-muted" aria-hidden />
+            <div>
+              <dt className="text-[13px] text-muted">Free delivery</dt>
+              <dd className="font-medium tabular-nums">
+                {benefits.freeShippingThreshold > 0 ? `Over ${formatMoney(benefits.freeShippingThreshold)}` : "Not yet"}
+              </dd>
+            </div>
+          </div>
+        </dl>
+      </AccountSection>
 
       <RedeemForm totalPoints={data.totalPoints} />
 
-      <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-        <h2 className="text-lg font-semibold tracking-normal">Points history</h2>
+      <AccountSection title="Points history">
         {history.isPending ? (
-          <div className="mt-4 space-y-2" aria-busy="true">
+          <div className="space-y-2" aria-busy="true">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-10 animate-pulse rounded-xl bg-surface-muted" />
+              <div key={i} className="h-10 animate-pulse rounded-lg bg-surface-muted" />
             ))}
           </div>
         ) : (history.data ?? []).length === 0 ? (
@@ -149,10 +159,10 @@ export function LoyaltyTab() {
             iconBadge
             title="No points yet"
             description="You'll earn points on every order you place."
-            className="mt-2"
+            className="py-10"
           />
         ) : (
-          <ul className="mt-4 divide-y divide-line">
+          <ul className="divide-y divide-line">
             {(history.data ?? []).map((tx) => (
               <li key={tx.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0">
@@ -167,7 +177,7 @@ export function LoyaltyTab() {
             ))}
           </ul>
         )}
-      </div>
+      </AccountSection>
     </div>
   );
 }

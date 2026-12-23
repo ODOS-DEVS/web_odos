@@ -60,8 +60,8 @@ export function AccountMenu() {
             className="size-9 text-xs min-[320px]:size-10 min-[320px]:text-sm"
           />
         </summary>
-        <div className="absolute right-0 z-50 mt-3 w-[min(24rem,calc(100vw-1rem))] rounded-[1.5rem] border border-line bg-surface p-2 shadow-[0_24px_70px_rgba(22,20,15,0.18)]">
-          <div className="flex items-center gap-3.5 rounded-[1.15rem] bg-surface-muted p-4">
+        <div className="absolute right-0 z-50 mt-3 w-[min(24rem,calc(100vw-1rem))] rounded-xl border border-line bg-surface p-2 shadow-lg">
+          <div className="flex items-center gap-3.5 rounded-lg bg-surface-muted p-4">
             <UserAvatar
               name={name}
               avatarUrl={avatarUrl}

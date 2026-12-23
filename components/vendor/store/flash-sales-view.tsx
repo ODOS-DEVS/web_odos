@@ -116,7 +116,7 @@ export function FlashSalesView() {
                 <span className="mt-1 block text-xs text-muted">
                   Normally {formatMoney(selected.price)}
                   {price && Number(price) < selected.price &&
-                    ` · ${Math.round((1 - Number(price) / selected.price) * 100)}% off`}
+                    `, so ${Math.round((1 - Number(price) / selected.price) * 100)}% off`}
                 </span>
               )}
             </label>
@@ -162,7 +162,7 @@ export function FlashSalesView() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{n.productTitle ?? n.productId}</p>
                       <p className="mt-0.5 text-xs text-muted">
-                        {n.eventTitle ?? "Any event"} · submitted {formatDate(n.createdAt)}
+                        {n.eventTitle ?? "Any event"}, submitted {formatDate(n.createdAt)}
                       </p>
                       {n.proposedPrice !== null && (
                         <p className="mt-1 text-xs">
@@ -176,7 +176,7 @@ export function FlashSalesView() {
                       {n.reviewNotes && <p className="mt-1 text-xs text-muted">ODOS said: {n.reviewNotes}</p>}
                       {n.status === "approved" && n.unitsSold !== null && (
                         <p className="mt-1 text-xs text-success">
-                          {n.unitsSold} sold{n.unitsRemaining !== null && ` · ${n.unitsRemaining} left`}
+                          {n.unitsSold} sold{n.unitsRemaining !== null && `, ${n.unitsRemaining} left`}
                         </p>
                       )}
                     </div>

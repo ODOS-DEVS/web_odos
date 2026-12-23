@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {
   Bell,
-  ChevronRight,
   MessageSquare,
   Package,
   PackageX,
@@ -64,7 +63,7 @@ export function NotificationItem({
         className={cn(
           "grid shrink-0 place-items-center rounded-full",
           iconClass,
-          compact ? "size-10" : "size-12 sm:size-13",
+          compact ? "size-10" : "size-10 sm:size-11",
         )}
       >
         <Icon className={compact ? "size-4" : "size-5"} aria-hidden />
@@ -72,12 +71,12 @@ export function NotificationItem({
 
       <span className="min-w-0 flex-1">
         <span className={cn("flex items-start", compact ? "gap-2" : "gap-3")}>
-          <span className={cn("min-w-0 flex-1 font-bold tracking-normal", compact ? "text-sm" : "text-base sm:text-lg")}>
+          <span className={cn("min-w-0 flex-1", isUnread ? "font-semibold" : "font-medium", compact ? "text-sm" : "text-[15px]")}>
             {notification.title}
           </span>
           <time
             dateTime={notification.createdAt}
-            className={cn("shrink-0 text-muted", compact ? "text-[11px]" : "text-xs sm:text-sm")}
+            className={cn("shrink-0 text-muted", compact ? "text-[11px]" : "text-[13px] tabular-nums")}
           >
             {formatChatListTime(notification.createdAt)}
           </time>
@@ -89,14 +88,13 @@ export function NotificationItem({
           )}
         </span>
 
-        <span className={cn("mt-1 block text-muted", compact ? "text-xs leading-5" : "text-sm leading-6 sm:text-base")}>
+        <span className={cn("mt-1 block text-muted", compact ? "text-xs leading-5" : "text-sm leading-6")}>
           {notification.body}
         </span>
 
         {href && notification.actionLabel && (
-          <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-accent">
+          <span className="mt-1.5 inline-flex text-[13px] font-medium text-foreground underline underline-offset-2">
             {notification.actionLabel}
-            <ChevronRight className="size-3.5" aria-hidden />
           </span>
         )}
       </span>
@@ -105,7 +103,7 @@ export function NotificationItem({
 
   const shell = compact
     ? "flex gap-3 border-t border-line px-4 py-4"
-    : "flex gap-4 rounded-3xl border border-line bg-surface p-5 sm:items-center sm:px-6";
+    : "flex gap-4 px-4 py-4 sm:px-5";
 
   // No destination, but still readable. This used to render as a plain article with no
   // click handler at all, so a notification the backend sent without a route could never
@@ -120,7 +118,7 @@ export function NotificationItem({
         type="button"
         onClick={markOnOpen}
         aria-label={`Mark as read: ${notification.title}`}
-        className={cn(shell, "press w-full text-left hover:border-foreground", !compact && "border-accent/40")}
+        className={cn(shell, "w-full text-left hover:bg-surface-muted/60", !compact && "bg-surface-muted/40")}
       >
         {body}
       </button>
@@ -131,7 +129,7 @@ export function NotificationItem({
     <Link
       href={href}
       onClick={markOnOpen}
-      className={cn(shell, "press text-left hover:border-foreground", isUnread && !compact && "border-accent/40")}
+      className={cn(shell, "text-left hover:bg-surface-muted/60", isUnread && !compact && "bg-surface-muted/40")}
     >
       {body}
     </Link>

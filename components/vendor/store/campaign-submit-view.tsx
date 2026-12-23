@@ -158,7 +158,7 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
       <CampaignBrief campaign={campaign} />
 
       {closed && (
-        <p className="flex items-start gap-2 rounded-2xl border border-line bg-surface-muted px-5 py-4 text-sm text-muted">
+        <p className="flex items-start gap-2 rounded-lg border border-line bg-surface-muted px-5 py-4 text-sm text-muted">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           Submissions for this campaign have closed. Anything you already sent is still being
           reviewed and is listed below.
@@ -237,8 +237,9 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
 
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{product.name}</p>
-                        <p className="mt-0.5 truncate text-xs text-muted">
-                          {formatMoney(product.price)} · {product.availableStock} in stock
+                        <p className="mt-0.5 flex gap-3 truncate text-xs text-muted tabular-nums">
+                          <span>{formatMoney(product.price)}</span>
+                          <span>{product.availableStock} in stock</span>
                         </p>
                       </div>
 
@@ -246,7 +247,7 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
                     </div>
 
                     {draft && campaign.requiresProposedPrice && (
-                      <div className="mt-3 ml-8 flex flex-wrap items-center gap-3 rounded-xl bg-surface-muted p-3">
+                      <div className="mt-3 ml-8 flex flex-wrap items-center gap-3 rounded-lg bg-surface-muted p-3">
                         <label className="flex items-center gap-2 text-xs font-medium">
                           <Tag className="size-3.5 text-muted" aria-hidden />
                           Campaign price
@@ -391,7 +392,7 @@ function CampaignBrief({ campaign }: { campaign: CampaignBrief }) {
           sizes="96px"
         />
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-bold tracking-tight">{campaign.title}</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{campaign.title}</h1>
           {campaign.subtitle && <p className="mt-1 text-sm opacity-80">{campaign.subtitle}</p>}
           {campaign.description && (
             <p className="mt-2 line-clamp-2 text-sm opacity-75">{campaign.description}</p>
@@ -418,11 +419,11 @@ function CampaignBrief({ campaign }: { campaign: CampaignBrief }) {
 function Stat({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {
   return (
     <div className="px-4 py-3">
-      <dt className="flex items-center gap-1.5 text-[10px] font-bold tracking-[0.1em] text-muted uppercase">
+      <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
         {icon}
         {label}
       </dt>
-      <dd className="mt-1 truncate text-sm font-semibold">{value}</dd>
+      <dd className="mt-0.5 truncate text-sm font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }

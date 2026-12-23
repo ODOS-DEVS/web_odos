@@ -55,8 +55,8 @@ export function MarketView({ filters }: { filters: MarketActiveFilters }) {
   return (
     <Container className="py-8 sm:py-12">
       <header className="mb-8">
-        <h1 className="text-3xl font-semibold sm:text-4xl">Market</h1>
-        <p className="mt-2 text-muted">Markets are physical trading hubs. Pick one to see the vendors trading there.</p>
+        <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Markets</h1>
+        <p className="mt-2 text-[15px] leading-7 text-muted">Markets are physical trading hubs. Pick one to see the vendors trading there.</p>
       </header>
 
       <MarketStrip
@@ -85,7 +85,7 @@ export function MarketView({ filters }: { filters: MarketActiveFilters }) {
                     title={store.name}
                     className={cn(
                       "press block shrink-0 rounded-full p-0.75 transition-colors duration-200",
-                      selectedStore?.id === store.id ? "bg-accent" : "bg-transparent hover:bg-line",
+                      selectedStore?.id === store.id ? "bg-foreground" : "bg-transparent hover:bg-line",
                     )}
                   >
                     <span className="block size-14 overflow-hidden rounded-full ring-2 ring-background">
@@ -103,7 +103,7 @@ export function MarketView({ filters }: { filters: MarketActiveFilters }) {
             <>
               <div className="mb-6 flex items-end justify-between gap-4">
                 <div>
-                  <h2 className="text-2xl font-semibold">{selectedStore.name}</h2>
+                  <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">{selectedStore.name}</h2>
                   <p className="mt-1 text-muted">
                     {results.length} {results.length === 1 ? "product" : "products"}
                   </p>

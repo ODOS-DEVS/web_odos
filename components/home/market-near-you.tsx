@@ -71,7 +71,7 @@ export function MarketNearYou({
       />
       <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto overscroll-x-contain px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-5">
         {stocked.slice(0, Math.min(limit ?? MARKETS_SHOWN, MARKETS_SHOWN)).map(({ market, storeCount }) => (
-          <li key={market.id} className="w-[84%] shrink-0 snap-start sm:w-auto sm:shrink">
+          <li key={market.id} className="w-[62%] shrink-0 snap-start sm:w-auto sm:shrink">
             <MarketCard market={market} storeCount={storeCount} />
           </li>
         ))}
@@ -82,17 +82,16 @@ export function MarketNearYou({
 
 function MarketCard({ market, storeCount }: { market: Market; storeCount: number }) {
   return (
-    <Link href={`/market?market=${market.slug}`} className="press group block touch-manipulation select-none">
+    <Link href={`/market?market=${market.slug}`} className="group block touch-manipulation select-none">
       <Media
         src={market.imageUrl}
         name={market.name}
-        className="aspect-3/4 rounded-3xl"
+        className="aspect-3/4 rounded-xl"
         sizes="(min-width: 1024px) 18vw, (min-width: 640px) 30vw, 60vw"
-        imgClassName="transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
       />
-      <p className="mt-3 truncate text-sm font-semibold">{market.name}</p>
+      <p className="mt-2.5 truncate text-[15px] font-semibold underline-offset-4 group-hover:underline">{market.name}</p>
       {storeCount > 0 && (
-        <p className="mt-0.5 text-xs text-muted tabular-nums">
+        <p className="mt-0.5 text-[13px] text-muted tabular-nums">
           {storeCount} {storeCount === 1 ? "store" : "stores"}
         </p>
       )}

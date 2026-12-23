@@ -87,7 +87,7 @@ function PhotoGroup({
   const noun = kind === "gallery" ? "more" : title.toLowerCase();
 
   return (
-    <section aria-labelledby={`${inputId}-title`} className="rounded-2xl border border-line p-4">
+    <section aria-labelledby={`${inputId}-title`} className="rounded-xl border border-line p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h4 id={`${inputId}-title`} className="text-sm font-semibold">
@@ -194,7 +194,7 @@ export function ProjectPhotosEditor({ project }: { project: ProviderProject }) {
         </span>
       </div>
 
-      <p className="flex items-start gap-2 rounded-2xl bg-accent-soft p-3 text-sm text-foreground">
+      <p className="flex items-start gap-2 rounded-lg border border-line bg-surface-muted p-3 text-sm text-foreground">
         <ArrowLeftRight className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
         <span>
           Before and after photos are paired in the order you add them: the first before goes with the

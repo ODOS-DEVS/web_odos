@@ -57,26 +57,29 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
         <main className="grid flex-1 place-items-center py-12">{children}</main>
       </div>
 
-      <aside className="relative hidden overflow-hidden bg-surface-muted p-12 lg:flex lg:flex-col lg:justify-between" aria-hidden>
-        <div className="grid grid-cols-3 gap-4">
-          {mosaic.map((tile, index) => (
-            <Media
-              key={`${index}-${tile.src}`}
-              src={tile.src}
-              alt={tile.alt}
-              name={tile.alt}
-              sizes="20vw"
-              className={`rounded-3xl ${index % 2 === 0 ? "aspect-3/4" : "aspect-square"}`}
-            />
-          ))}
+      {/* Real listings, in an even grid, with a plain line under them. The
+          staggered mosaic and the half-accented tagline read as a template. */}
+      <aside className="hidden border-l border-line bg-surface-muted/60 p-12 lg:flex lg:flex-col lg:justify-center" aria-hidden>
+        <div className="mx-auto w-full max-w-xl">
+          <div className="grid grid-cols-3 gap-3">
+            {mosaic.map((tile, index) => (
+              <Media
+                key={`${index}-${tile.src}`}
+                src={tile.src}
+                alt={tile.alt}
+                name={tile.alt}
+                sizes="15vw"
+                className="aspect-square rounded-xl"
+              />
+            ))}
+          </div>
+          {/* The same promise the home page leads with. Someone arriving here
+              from the hero should not be met with a different tagline for the
+              same product. */}
+          <p className="mt-10 max-w-sm text-2xl leading-snug font-semibold tracking-tight">
+            Everything you love. Every store. One marketplace.
+          </p>
         </div>
-        {/* The same promise the home page leads with. Someone arriving here
-            from the hero should not be met with a different tagline for the
-            same product. */}
-        <p className="max-w-sm text-2xl leading-snug font-semibold">
-          Everything you love. Every store.{" "}
-          <span className="text-accent">One marketplace.</span>
-        </p>
       </aside>
     </div>
   );

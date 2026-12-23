@@ -55,7 +55,7 @@ export function StoreVerificationCard({ profile }: { profile: VerificationState 
 
   if (status === "verified") {
     return (
-      <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+      <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-success-soft text-success">
             <BadgeCheck className="size-5" aria-hidden />
@@ -92,7 +92,7 @@ export function StoreVerificationCard({ profile }: { profile: VerificationState 
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+    <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
       <div className="flex items-start gap-3">
         <span
           className={cn(

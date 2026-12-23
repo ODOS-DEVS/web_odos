@@ -25,8 +25,7 @@ function Block({ block }: { block: LegalBlock }) {
           <span>
             {item.term ? (
               <>
-                <strong className="font-medium text-foreground">{item.term}</strong>
-                {" — "}
+                <strong className="font-medium text-foreground">{item.term}:</strong>{" "}
               </>
             ) : null}
             {item.body}
@@ -60,15 +59,13 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
           aria-label="On this page"
           className="hidden lg:block lg:sticky lg:top-24 lg:self-start"
         >
-          <p className="text-xs font-semibold tracking-wide text-muted uppercase">
-            On this page
-          </p>
-          <ul className="mt-3 space-y-1.5">
+          <p className="text-[13px] font-medium text-muted">On this page</p>
+          <ul className="mt-3">
             {document.sections.map((section) => (
               <li key={section.heading}>
                 <a
                   href={`#${slug(section.heading)}`}
-                  className="press block text-sm text-muted transition-colors hover:text-foreground"
+                  className="block border-l border-line py-1 pl-3 text-sm text-muted transition-colors hover:border-foreground hover:text-foreground"
                 >
                   {section.heading}
                 </a>
@@ -78,7 +75,7 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
         </nav>
 
         <article className="max-w-[65ch]">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">
             {document.title}
           </h1>
           <p className="mt-3 text-base leading-7 text-muted">{document.lede}</p>
@@ -96,7 +93,7 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
             ))}
           </div>
 
-          <section className="mt-12 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <section className="mt-14 border-t border-line pt-8">
             <h2 className="text-base font-semibold">Questions about this?</h2>
             <p className="mt-1 text-sm text-muted">
               A real person reads this inbox. For anything about a specific order, use{" "}
@@ -107,7 +104,7 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
             </p>
             <a
               href={`mailto:${LEGAL_EMAIL}`}
-              className="press mt-4 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-foreground"
+              className="press mt-4 inline-flex h-10 items-center gap-2 rounded-lg border border-line px-4 text-sm font-medium hover:border-foreground/40 hover:bg-surface-muted/60"
             >
               <Mail className="size-4" aria-hidden />
               {LEGAL_EMAIL}

@@ -46,7 +46,7 @@ export function ForgotPasswordForm() {
         <span className="grid size-12 place-items-center rounded-full bg-success-soft text-success">
           <MailCheck className="size-6" aria-hidden />
         </span>
-        <h1 className="mt-4 text-3xl font-semibold">Check your email</h1>
+        <h1 className="mt-4 text-3xl font-bold tracking-[-0.03em]">Check your email</h1>
         <p className="mt-2 text-sm leading-6 text-muted">
           If <span className="font-medium text-foreground">{email.trim().toLowerCase()}</span> has an ODOS account,
           we&apos;ve sent it a six-digit code. It expires shortly, so use it soon.
@@ -101,7 +101,7 @@ export function ForgotPasswordForm() {
         Back to log in
       </Link>
 
-      <h1 className="mt-5 text-3xl font-semibold">Forgot your password?</h1>
+      <h1 className="mt-5 text-3xl font-bold tracking-[-0.03em]">Forgot your password?</h1>
       <p className="mt-2 text-sm leading-6 text-muted">
         Enter the email address on your ODOS account and we&apos;ll send you a code to set a new password.
       </p>
@@ -123,7 +123,7 @@ export function ForgotPasswordForm() {
         />
 
         {message && (
-          <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
             {message}
           </p>
         )}

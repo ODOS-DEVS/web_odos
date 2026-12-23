@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { notFound, useSearchParams } from "next/navigation";
-import { ArrowRight, PackageSearch } from "lucide-react";
+import { ChevronRight, PackageSearch } from "lucide-react";
 import { FilterChip } from "@/components/product/filter-chip";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-grid";
 import { ButtonLink } from "@/components/ui/button";
@@ -99,7 +99,7 @@ export function CategoryLanding({ slug }: { slug: string }) {
   if (categories.isPending) {
     return (
       <Container className="py-10">
-        <div className="h-9 w-56 animate-pulse rounded-full bg-surface-muted" aria-busy="true" />
+        <div className="h-9 w-56 animate-pulse rounded-md bg-surface-muted" aria-busy="true" />
         <div className="mt-8">
           <ProductGridSkeleton count={8} />
         </div>
@@ -145,18 +145,18 @@ export function CategoryLanding({ slug }: { slug: string }) {
   return (
     <Container className="py-8 sm:py-10">
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link href="/categories" className="press hover:text-foreground">
+        <Link href="/categories" className="hover:text-foreground">
           Categories
         </Link>
-        <span aria-hidden> / </span>
-        <span className="text-foreground">{category.name}</span>
+        <ChevronRight className="mx-1 inline size-3.5 align-[-2px]" aria-hidden />
+        <span className="text-foreground" aria-current="page">{category.name}</span>
       </nav>
 
-      <header className="mt-4 flex flex-wrap items-center justify-between gap-4">
+      <header className="mt-5 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
         <div className="flex items-center gap-4">
-          <Media src={category.imageUrl} name={category.name} sizes="64px" className="size-16 shrink-0 rounded-2xl" />
+          <Media src={category.imageUrl} name={category.name} sizes="64px" className="size-16 shrink-0 rounded-xl" />
           <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{category.name}</h1>
+            <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">{category.name}</h1>
             <p className="mt-1 text-sm text-muted">
               {category.subtitle || `${countLabel} on ODOS`}
             </p>
@@ -166,13 +166,12 @@ export function CategoryLanding({ slug }: { slug: string }) {
             "Browse all" continues the refinement rather than discarding it. */}
         <ButtonLink href={browseAllHref} variant="outline">
           {activeType ? `Browse all ${activeType.toLowerCase()}` : "Browse all"}
-          <ArrowRight className="size-4" aria-hidden />
         </ButtonLink>
       </header>
 
       {category.subcategories.length > 0 && (
         <section className="mt-8" aria-label="Shop by type">
-          <h2 className="text-sm font-semibold">Shop by type</h2>
+          <h2 className="text-sm font-medium text-muted">Shop by type</h2>
           {/* Links rather than buttons, and to this page rather than away from
               it: the type is in the URL, so each chip is a real address that
               can be opened in a new tab, shared, and stepped back through. */}
@@ -230,21 +229,17 @@ export function CategoryLanding({ slug }: { slug: string }) {
           {!activeType && (
             <section className="mt-10">
               <SectionHeading title="New in" href={browseAllHref} />
-              <div className="mt-5">
-                <ProductGrid products={newest} stores={storeMap} />
-              </div>
+              <ProductGrid products={newest} stores={storeMap} />
             </section>
           )}
 
-          <section className={activeType ? "mt-10" : "mt-14"}>
+          <section className={activeType ? "mt-10" : "mt-16"}>
             <SectionHeading
               title={activeType ?? `All ${category.name.toLowerCase()}`}
               description={countLabel}
               href={browseAllHref}
             />
-            <div className="mt-5">
-              <ProductGrid products={inCategory.slice(0, activeType ? 24 : 12)} stores={storeMap} />
-            </div>
+            <ProductGrid products={inCategory.slice(0, activeType ? 24 : 12)} stores={storeMap} />
           </section>
         </div>
       )}

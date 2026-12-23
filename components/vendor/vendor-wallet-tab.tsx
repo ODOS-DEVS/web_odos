@@ -19,6 +19,7 @@ import {
 import { formatDate, formatMoney } from "@/libs/format";
 import type { VendorWallet } from "@/types/vendor";
 import { walletKindTag } from "@/libs/wallet-kinds";
+import { MetaList } from "@/components/vendor/vendor-ui";
 
 /** Mirrors the API's vendor_withdrawal_minimum; the server enforces it either way. */
 const WITHDRAWAL_MINIMUM = 20;
@@ -157,7 +158,7 @@ export function VendorWalletTab() {
   const [note, setNote] = useState("");
   const [confirming, setConfirming] = useState(false);
 
-  if (wallet.isPending) return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+  if (wallet.isPending) return <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   if (wallet.isError) return <QueryError error={wallet.error} onRetry={() => wallet.refetch()} />;
 
   const w = wallet.data;
@@ -193,24 +194,24 @@ export function VendorWalletTab() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-xl border border-line bg-surface p-4">
           <p className="text-xs text-muted">Ready to withdraw</p>
           <p className="mt-1 text-xl font-semibold tabular-nums">{formatMoney(withdrawable)}</p>
           <p className="mt-0.5 text-xs text-muted">
             {w.heldBalance > 0 ? `+ ${formatMoney(w.heldBalance)} on hold` : "Nothing on hold"}
           </p>
         </div>
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-xl border border-line bg-surface p-4">
           <p className="text-xs text-muted">Pending withdrawals</p>
           <p className="mt-1 text-xl font-semibold tabular-nums">{formatMoney(w.pendingWithdrawalBalance)}</p>
           <p className="mt-0.5 text-xs text-muted">Awaiting ODOS review</p>
         </div>
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-xl border border-line bg-surface p-4">
           <p className="text-xs text-muted">Lifetime earnings</p>
           <p className="mt-1 text-xl font-semibold tabular-nums">{formatMoney(w.lifetimeEarnings)}</p>
           <p className="mt-0.5 text-xs text-muted">{formatMoney(w.totalWithdrawn)} withdrawn so far</p>
         </div>
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-xl border border-line bg-surface p-4">
           <p className="text-xs text-muted">ODOS commission</p>
           <p className="mt-1 text-xl font-semibold tabular-nums">{formatMoney(w.totalCommission)}</p>
           <p className="mt-0.5 text-xs text-muted">{(w.commissionRate * 100).toFixed(1)}% of goods sold</p>
@@ -218,17 +219,19 @@ export function VendorWalletTab() {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-        <section className="rounded-2xl border border-line bg-surface p-5">
+        <section className="rounded-xl border border-line bg-surface p-5">
           <h3 className="font-semibold tracking-normal">Payout account</h3>
           {hasPayoutDetails ? (
             <div className="mt-3 flex items-start justify-between gap-3 text-sm">
               <div>
-                <p className="font-medium">
-                  {w.payoutProvider} · {w.payoutAccountNumberMasked}
+                <p className="flex flex-wrap gap-x-2 font-medium">
+                  <span>{w.payoutProvider}</span>
+                  <span className="tabular-nums">{w.payoutAccountNumberMasked}</span>
                 </p>
-                <p className="mt-0.5 text-muted">
-                  {w.payoutAccountName} · {w.payoutMethodType === "bank_transfer" ? "Bank transfer" : "Mobile money"}
-                </p>
+                <MetaList
+                  className="mt-0.5 text-muted"
+                  items={[w.payoutAccountName, w.payoutMethodType === "bank_transfer" ? "Bank transfer" : "Mobile money"]}
+                />
               </div>
               <Button size="sm" variant="outline" onClick={() => setEditingPayout(true)}>
                 Change
@@ -244,7 +247,7 @@ export function VendorWalletTab() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-line bg-surface p-5">
+        <section className="rounded-xl border border-line bg-surface p-5">
           <h3 className="font-semibold tracking-normal">Withdraw</h3>
           <form
             onSubmit={(e) => {
@@ -288,7 +291,7 @@ export function VendorWalletTab() {
               maxLength={255}
             />
             {w.heldBalance > 0 && (
-              <p className="rounded-xl bg-surface-muted p-3 text-xs leading-5 text-muted">
+              <p className="rounded-lg bg-surface-muted p-3 text-xs leading-5 text-muted">
                 <span className="font-medium text-foreground">{formatMoney(w.heldBalance)} is on hold.</span>{" "}
                 Earnings from an order are released {holdDays} days after it’s delivered, once the
                 customer’s return window has closed. Up to {formatMoney(withdrawable)} can be withdrawn now.
@@ -310,15 +313,19 @@ export function VendorWalletTab() {
       {w.withdrawalRequests.length > 0 && (
         <section>
           <h3 className="mb-2 font-semibold tracking-normal">Withdrawal requests</h3>
-          <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
+          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
             {w.withdrawalRequests.map((req) => (
               <li key={req.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                 <div className="min-w-0">
                   <p className="font-medium tabular-nums">{formatMoney(req.amount)}</p>
-                  <p className="mt-0.5 truncate text-xs text-muted">
-                    {req.payoutProvider ?? req.payoutMethodType} · {req.payoutAccountNumberMasked} ·{" "}
-                    <time dateTime={req.createdAt}>{formatDate(req.createdAt)}</time>
-                  </p>
+                  <MetaList
+                    className="mt-0.5 text-xs text-muted"
+                    items={[
+                      req.payoutProvider ?? req.payoutMethodType,
+                      <span key="acct" className="tabular-nums">{req.payoutAccountNumberMasked}</span>,
+                      <time key="at" dateTime={req.createdAt}>{formatDate(req.createdAt)}</time>,
+                    ]}
+                  />
                   {(req.adminNote || req.transferFailureReason) && (
                     <p className="mt-0.5 text-xs text-danger">{req.transferFailureReason ?? req.adminNote}</p>
                   )}
@@ -335,7 +342,7 @@ export function VendorWalletTab() {
       <section>
         <h3 className="mb-2 font-semibold tracking-normal">Recent activity</h3>
         {w.recentTransactions.length > 0 ? (
-          <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
+          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
             {w.recentTransactions.map((tx) => (
               <li key={tx.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                 <div className="min-w-0">
@@ -344,7 +351,7 @@ export function VendorWalletTab() {
                   <p className="mt-0.5 text-xs text-muted">
                     <time dateTime={tx.createdAt}>{formatDate(tx.createdAt)}</time>
                     {tx.commissionAmount !== null && tx.commissionAmount > 0 && (
-                      <> · after {formatMoney(tx.commissionAmount)} commission</>
+                      <>, after {formatMoney(tx.commissionAmount)} commission</>
                     )}
                   </p>
                 </div>
@@ -356,7 +363,7 @@ export function VendorWalletTab() {
             ))}
           </ul>
         ) : (
-          <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted">
+          <p className="rounded-xl border border-line bg-surface p-4 text-sm text-muted">
             Your share of each delivered order lands here, and withdrawals leave from here.
           </p>
         )}

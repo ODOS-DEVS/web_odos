@@ -365,7 +365,7 @@ function VoucherCard({
 }) {
   const live = voucher.isActive && voucher.approvalStatus === "approved";
   return (
-    <li className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+    <li className="rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -399,14 +399,17 @@ function VoucherCard({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-xs text-muted">
-        <p>
-          {voucher.redemptionCount} {voucher.redemptionCount === 1 ? "use" : "uses"}
-          {voucher.usageLimit !== null && <> of {voucher.usageLimit}</>} · {formatMoney(voucher.totalDiscountAmount)} given
+        <p className="flex flex-wrap gap-x-3 gap-y-0.5 tabular-nums">
+          <span>
+            {voucher.redemptionCount} {voucher.redemptionCount === 1 ? "use" : "uses"}
+            {voucher.usageLimit !== null && <> of {voucher.usageLimit}</>}
+          </span>
+          <span>{formatMoney(voucher.totalDiscountAmount)} given</span>
           {voucher.endsAt && (
-            <>
-              {" · Expires "}
+            <span>
+              {"Expires "}
               <time dateTime={voucher.endsAt}>{formatDate(voucher.endsAt)}</time>
-            </>
+            </span>
           )}
         </p>
         <Button size="sm" variant="outline" onClick={onToggle} disabled={toggling}>
@@ -432,7 +435,7 @@ export function VendorVouchersTab() {
   const [deleting, setDeleting] = useState<VendorVoucher | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
-  if (vouchers.isPending) return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+  if (vouchers.isPending) return <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   if (vouchers.isError) return <QueryError error={vouchers.error} onRetry={() => vouchers.refetch()} />;
 
   const rows = vouchers.data ?? [];

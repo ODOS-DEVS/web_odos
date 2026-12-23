@@ -83,7 +83,7 @@ export function ProviderHero({ service }: { service: ServiceDetail }) {
               src={provider?.logoUrl}
               name={name}
               sizes="128px"
-              className="size-20 shrink-0 rounded-2xl bg-white shadow-2xl ring-2 ring-white/90 sm:size-28 lg:size-32 lg:rounded-3xl"
+              className="size-20 shrink-0 rounded-2xl bg-white shadow-md ring-2 ring-white/90 sm:size-28 lg:size-32"
             />
             <div className="min-w-0 pb-1 text-white">
               {city && (

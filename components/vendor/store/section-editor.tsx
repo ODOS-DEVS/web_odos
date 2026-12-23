@@ -154,7 +154,7 @@ export function SectionEditor({
               className="size-16 shrink-0 rounded-xl"
               sizes="64px"
             />
-            <label className="press inline-flex cursor-pointer items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-foreground/40">
+            <label className="press inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-medium hover:border-foreground/40">
               <ImagePlus className="size-4" aria-hidden />
               {uploadCover.isPending ? "Uploading…" : section.coverImageUrl ? "Replace cover" : "Add cover"}
               <input
@@ -186,7 +186,7 @@ export function SectionEditor({
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value as keyof typeof STATUS_FILTERS)}
               aria-label="Filter products"
-              className="h-9 rounded-full border border-line bg-surface px-3 text-xs"
+              className="h-9 rounded-lg border border-line bg-surface px-3 text-xs"
             >
               {Object.entries(STATUS_FILTERS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -240,8 +240,9 @@ export function SectionEditor({
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{product.name}</span>
-                        <span className="mt-0.5 block truncate text-xs text-muted">
-                          {formatMoney(product.price)} · {product.availableStock} in stock
+                        <span className="mt-0.5 flex gap-3 truncate text-xs text-muted tabular-nums">
+                          <span>{formatMoney(product.price)}</span>
+                          <span>{product.availableStock} in stock</span>
                         </span>
                       </span>
                       {product.status !== "active" && <Badge tone="neutral">{product.status}</Badge>}
@@ -257,7 +258,7 @@ export function SectionEditor({
           <Button type="button" className="w-full" disabled={busy || assigned.isPending} onClick={save}>
             {busy
               ? "Saving…"
-              : `Save section · ${selection.length} ${selection.length === 1 ? "product" : "products"}`}
+              : `Save section (${selection.length} ${selection.length === 1 ? "product" : "products"})`}
           </Button>
         </div>
       </div>

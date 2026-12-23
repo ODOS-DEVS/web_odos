@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { cn } from "@/libs/cn";
 import { FAQ_ITEMS, HOME_FAQ_IDS } from "@/libs/faq-content";
@@ -29,30 +29,29 @@ export function Faq() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   return (
-    <section className="mt-24 py-16">
-      <Container className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-center">
+    <section className="mt-16 sm:mt-24">
+      <Container className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] lg:gap-16">
         <div>
-          <h2 className="text-2xl font-semibold sm:text-3xl">Frequently Asked Questions</h2>
-          <p className="mt-2 text-muted">Everything you need to know about ODOS</p>
+          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Common questions</h2>
+          <p className="mt-2 max-w-xs text-sm leading-6 text-muted">Ordering, delivery and returns. Anything else is in the Help Centre.</p>
           <a
             href="/help"
-            className="press group mt-5 inline-flex items-center gap-1.5 text-sm font-semibold hover:text-accent"
+            className="mt-4 inline-flex items-center gap-0.5 text-sm font-medium underline underline-offset-4 decoration-line hover:decoration-foreground"
           >
             Visit the Help Centre
-            <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
           </a>
         </div>
 
-        <div className="rounded-3xl bg-surface px-5 shadow-2xl shadow-black/5 sm:px-6 dark:shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
-          {SHOWN.map((item, index) => {
+        <div className="border-t border-line">
+          {SHOWN.map((item) => {
             const isOpen = openId === item.id;
             return (
-              <div key={item.id} className={cn("py-1", index !== 0 && "border-t border-dashed border-line")}>
+              <div key={item.id} className="border-b border-line">
                 <button
                   type="button"
                   onClick={() => setOpenId(isOpen ? null : item.id)}
                   aria-expanded={isOpen}
-                  className="flex w-full cursor-pointer items-center justify-between gap-4 py-3.5 text-left text-sm font-semibold"
+                  className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left text-[15px] font-medium"
                 >
                   {item.question}
                   <ChevronDown
@@ -70,7 +69,7 @@ export function Faq() {
                     {/* The canonical answers are paragraphs, not one string —
                         a delivery answer that lists three speeds reads as
                         three lines and ran together as one. */}
-                    <div className="space-y-2 pb-4 text-sm leading-6 text-muted">
+                    <div className="max-w-[65ch] space-y-2 pb-5 text-sm leading-6 text-muted">
                       {item.answer.map((paragraph) => (
                         <p key={paragraph}>{paragraph}</p>
                       ))}

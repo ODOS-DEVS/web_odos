@@ -23,7 +23,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Media } from "@/components/ui/media";
 import { QueryError } from "@/components/ui/query-error";
 import { VendorStatusBadge } from "@/components/vendor/vendor-status-badge";
-import { Panel, PanelHeader } from "@/components/vendor/vendor-ui";
+import { Panel, PanelHeader, MetaList } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
 import { formatDate, formatDateTime, formatMoney } from "@/libs/format";
 import {
@@ -109,7 +109,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
     return <QueryError title="We couldn't load this order" error={query.error} onRetry={() => query.refetch()} />;
   }
   if (query.isPending) {
-    return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+    return <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   }
 
   const order = query.data;
@@ -152,10 +152,10 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Order {order.number}</h2>
+          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Order {order.number}</h2>
           <p className="mt-1 text-sm text-muted">
             Placed <time dateTime={order.placedAt}>{formatDate(order.placedAt)}</time>
-            {order.packageCount > 1 && ` · bag ${order.packageNumber} of ${order.packageCount}`}
+            {order.packageCount > 1 && `, bag ${order.packageNumber} of ${order.packageCount}`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -169,7 +169,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
       </div>
 
       {order.packageCount > 1 && (
-        <p className="rounded-2xl bg-surface-muted p-4 text-sm text-muted">
+        <p className="rounded-lg bg-surface-muted p-4 text-sm text-muted">
           This order has items from {order.packageCount} shops. Everything below is your bag only — the customer may ask
           about items another vendor is fulfilling.
         </p>
@@ -185,12 +185,14 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
                   <Media src={item.imageUrl} name={item.name} sizes="48px" className="size-12 shrink-0 rounded-xl" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{item.name}</p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      Qty {item.quantity} · {formatMoney(item.unitPrice)} each
-                      {(item.size || item.color) && (
-                        <> · {[item.color, item.size].filter(Boolean).join(" / ")}</>
-                      )}
-                    </p>
+                    <MetaList
+                      className="mt-0.5 text-xs text-muted tabular-nums"
+                      items={[
+                        `Qty ${item.quantity}`,
+                        `${formatMoney(item.unitPrice)} each`,
+                        (item.size || item.color) && [item.color, item.size].filter(Boolean).join(" / "),
+                      ]}
+                    />
                   </div>
                   <p className="shrink-0 text-sm font-semibold tabular-nums">{formatMoney(item.unitPrice * item.quantity)}</p>
                 </li>
@@ -219,7 +221,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
                 // A cancelled order pays the vendor nothing; the shopper is refunded.
                 <div className="flex justify-between font-semibold text-muted">
                   <dt>You receive</dt>
-                  <dd className="tabular-nums">{formatMoney(0)} · cancelled</dd>
+                  <dd className="tabular-nums">{formatMoney(0)} (cancelled)</dd>
                 </div>
               ) : (
                 order.netAmount !== null && (
@@ -277,7 +279,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
                 {formatVendorDeliveryMethod(order.deliveryMethod)}
               </p>
               {order.deliveryInstructions && (
-                <p className="rounded-xl bg-surface-muted p-3 text-xs text-muted">“{order.deliveryInstructions}”</p>
+                <p className="rounded-lg bg-surface-muted p-3 text-xs text-muted">“{order.deliveryInstructions}”</p>
               )}
               {order.deliveryProblem && (
                 <p className="rounded-xl bg-danger-soft p-3 text-xs text-danger">{order.deliveryProblem}</p>
@@ -295,7 +297,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
               <div className="flex items-center justify-between gap-3">
                 <span className="text-muted">Settlement</span>
                 {order.status === "cancelled" ? (
-                  <Badge tone="neutral">None · refunded to the shopper</Badge>
+                  <Badge tone="neutral">None, refunded to the shopper</Badge>
                 ) : (
                   <Badge tone={order.isSettled ? "success" : "neutral"}>{order.isSettled ? "Settled" : "Awaiting"}</Badge>
                 )}
@@ -326,7 +328,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
 
               {isVendorOrderOpen(order.status) && (
                 <>
-                  <label className="press flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-line bg-surface text-sm font-medium hover:border-foreground">
+                  <label className="press flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-surface text-sm font-medium hover:border-foreground">
                     <Camera className="size-4" aria-hidden />
                     {order.dispatchPhotoUrl ? "Replace dispatch photo" : "Add dispatch photo"}
                     <input

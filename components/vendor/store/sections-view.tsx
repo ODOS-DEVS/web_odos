@@ -9,7 +9,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { inputClass } from "@/components/ui/field";
 import { QueryError } from "@/components/ui/query-error";
-import { PageHeader, Panel, SkeletonRows } from "@/components/vendor/vendor-ui";
+import { PageHeader, Panel, SkeletonRows, MetaList } from "@/components/vendor/vendor-ui";
 import {
   useCreateStoreSection,
   useDeleteStoreSection,
@@ -166,10 +166,13 @@ export function StoreSectionsView() {
                       className="press text-left"
                     >
                       <span className="block font-medium">{section.title}</span>
-                      <span className="block text-xs text-muted">
-                        {section.productCount} product{section.productCount === 1 ? "" : "s"}
-                        {section.description ? ` · ${section.description}` : " · tap to rename"}
-                      </span>
+                      <MetaList
+                        className="flex text-xs text-muted"
+                        items={[
+                          `${section.productCount} product${section.productCount === 1 ? "" : "s"}`,
+                          section.description || "Tap to rename",
+                        ]}
+                      />
                     </button>
                   )}
                 </div>

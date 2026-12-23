@@ -15,13 +15,13 @@ export function StoreHeader({ store }: { store: Store }) {
 
   return (
     <>
-      <div className="relative h-44 overflow-hidden rounded-2xl bg-surface-muted sm:h-64 sm:rounded-3xl">
+      <div className="relative h-44 overflow-hidden rounded-2xl bg-surface-muted sm:h-64">
         <Media src={store.bannerUrl ?? store.logoUrl} name={store.name} priority sizes="100vw" className="size-full" />
         {/* Soft top scrim keeps the back control legible over any banner. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-foreground/20 to-transparent" aria-hidden />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-linear-to-b from-black/25 to-transparent" aria-hidden />
         <Link
           href="/stores"
-          className="press absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-surface/90 py-2 pr-3.5 pl-3 text-xs font-medium shadow-sm backdrop-blur-md min-[360px]:top-4 min-[360px]:left-4 min-[360px]:pr-4 min-[360px]:text-sm hover:bg-surface"
+          className="press absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-lg bg-surface py-2 pr-3.5 pl-3 text-xs font-medium shadow-sm min-[360px]:top-4 min-[360px]:left-4 min-[360px]:pr-4 min-[360px]:text-sm hover:bg-surface"
         >
           <ArrowLeft className="size-4" aria-hidden />
           All stores
@@ -34,7 +34,7 @@ export function StoreHeader({ store }: { store: Store }) {
           name={store.name}
           priority
           sizes="112px"
-          className="-mt-8 size-16 shrink-0 rounded-2xl bg-surface ring-4 ring-background min-[360px]:-mt-10 min-[360px]:size-20 min-[400px]:-mt-12 min-[400px]:size-24 min-[400px]:rounded-3xl sm:-mt-14 sm:size-28"
+          className="-mt-8 size-16 shrink-0 rounded-xl bg-surface ring-4 ring-background min-[360px]:-mt-10 min-[360px]:size-20 min-[400px]:-mt-12 min-[400px]:size-24 min-[400px]:rounded-2xl sm:-mt-14 sm:size-28"
           imgClassName="object-cover"
         />
 
@@ -44,11 +44,11 @@ export function StoreHeader({ store }: { store: Store }) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             {/* The badge lives inside the heading so it wraps with the name rather than
                 orphaning onto its own line on a narrow screen. */}
-            <h1 className="max-w-full text-xl leading-tight font-semibold min-[360px]:text-2xl min-[400px]:text-3xl sm:text-4xl">
+            <h1 className="max-w-full text-xl leading-tight font-bold tracking-[-0.03em] min-[360px]:text-2xl min-[400px]:text-3xl sm:text-4xl">
               {store.name}
               {store.verificationStatus === "verified" && <VerifiedBadge size="lg" className="ml-1.5" />}
             </h1>
-            <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-1 text-xs font-semibold min-[400px]:px-2.5 min-[400px]:text-sm">
+            <span className="inline-flex items-center gap-1 text-sm font-medium tabular-nums">
               {/* UX-026: a star beside "New" read as a rating. The star now
                   appears only when there is a rating. */}
               {store.rating > 0 ? (
@@ -61,7 +61,15 @@ export function StoreHeader({ store }: { store: Store }) {
               )}
             </span>
           </div>
-          <p className="mt-1 text-[13px] leading-5 text-muted min-[400px]:text-base sm:text-lg">{[store.category, place].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted sm:text-[15px]">
+            {store.category && <span>{store.category}</span>}
+            {place && (
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="size-3.5 shrink-0" aria-hidden />
+                {place}
+              </span>
+            )}
+          </p>
           {store.verificationStatus === "verified" && <VerifiedNote className="mt-2.5" />}
         </div>
 
@@ -110,10 +118,10 @@ function Cell({
 }) {
   const content = (
     <>
-      <span className="hidden size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent min-[400px]:grid">{icon}</span>
+      <span className="hidden shrink-0 text-muted min-[400px]:block">{icon}</span>
       <div className="min-w-0">
         <dt className="text-xs text-muted">{label}</dt>
-        <dd className="text-sm leading-snug font-semibold">{children}</dd>
+        <dd className="mt-0.5 text-sm leading-snug font-medium">{children}</dd>
       </div>
     </>
   );
@@ -148,7 +156,7 @@ export function StoreInfoBar({ store, servicesOnly = false }: { store: Store; se
   const directionsHref = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
 
   return (
-    <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-line bg-line min-[320px]:grid-cols-2 lg:grid-cols-4">
+    <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line min-[320px]:grid-cols-2 lg:grid-cols-4">
       <Cell icon={<Star className="size-5" aria-hidden />} label="Rating">
         {store.rating > 0 ? <span className="tabular-nums">{store.rating.toFixed(1)} / 5</span> : "New on ODOS"}
       </Cell>

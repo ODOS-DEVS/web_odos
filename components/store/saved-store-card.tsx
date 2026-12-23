@@ -21,7 +21,7 @@ export function SavedStoreCard({
   const place = [store.city, store.region].filter(Boolean).join(", ");
 
   return (
-    <li className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
+    <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
       <Link href={`/stores/${store.slug}`} className="press flex min-w-0 items-start gap-3 p-4">
         <Media src={store.logoUrl} name={store.name} sizes="64px" className="size-16 shrink-0 rounded-xl" />
         <span className="min-w-0 flex-1">

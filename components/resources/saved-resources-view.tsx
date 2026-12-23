@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Bookmark, History } from "lucide-react";
+import { Bookmark, ChevronRight, History } from "lucide-react";
 import { RequireLogin } from "@/components/auth/require-login";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -11,7 +11,7 @@ import { QueryError } from "@/components/ui/query-error";
 import { useRecentResources, useSavedResources } from "@/hooks/use-resources";
 import { cn } from "@/libs/cn";
 import type { ResourceSummary } from "@/types/resources";
-import { ResourceCard, ResourceCardSkeleton } from "./resource-card";
+import { ResourceListRow, ResourceListSkeleton } from "./resource-card";
 
 type Tab = "saved" | "history";
 
@@ -19,13 +19,21 @@ type Tab = "saved" | "history";
 export function SavedResourcesView() {
   return (
     <Container className="py-8 sm:py-10">
-      <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link href="/resources" className="hover:text-foreground">
-          Resources
-        </Link>
+      <nav aria-label="Breadcrumb">
+        <ol className="flex items-center gap-1.5 text-sm text-muted">
+          <li>
+            <Link href="/resources" className="hover:text-foreground">
+              Resources
+            </Link>
+          </li>
+          <li className="inline-flex items-center gap-1.5">
+            <ChevronRight className="size-3.5" aria-hidden />
+            <span aria-current="page">Saved</span>
+          </li>
+        </ol>
       </nav>
-      <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-4xl">Your resources</h1>
-      <div className="mt-6">
+      <h1 className="mt-3 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Your resources</h1>
+      <div className="mt-8 max-w-3xl">
         <RequireLogin next="/resources/saved" message="Sign in to see the videos and guides you've saved.">
           <Tabs />
         </RequireLogin>
@@ -41,7 +49,7 @@ function Tabs() {
 
   return (
     <>
-      <div role="tablist" aria-label="Your resources" className="flex gap-2">
+      <div role="tablist" aria-label="Your resources" className="flex gap-6 border-b border-line">
         {(
           [
             ["saved", "Saved", Bookmark],
@@ -57,8 +65,9 @@ function Tabs() {
             aria-controls={`panel-${key}`}
             onClick={() => setTab(key)}
             className={cn(
-              "press inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold",
-              tab === key ? "border-foreground bg-foreground text-background" : "border-line hover:border-foreground",
+              "-mb-px inline-flex items-center gap-2 border-b-2 pt-1 pb-3 text-sm font-medium transition-colors pointer-coarse:min-h-11",
+              "outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-accent",
+              tab === key ? "border-foreground text-foreground" : "border-transparent text-muted hover:text-foreground",
             )}
           >
             <Icon className="size-4" aria-hidden />
@@ -66,7 +75,7 @@ function Tabs() {
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-8">
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-2">
         {tab === "saved" ? (
           saved.isPending ? (
             <Skeletons />
@@ -76,7 +85,7 @@ function Tabs() {
             <Grid
               items={saved.data}
               empty="Nothing saved yet"
-              hint="Tap Save on any video or guide to keep it here for later."
+              hint="Press Save on any guide or video to keep it here."
             />
           )
         ) : recent.isLoading ? (
@@ -97,15 +106,15 @@ function Grid({ items, empty, hint }: { items: ResourceSummary[]; empty: string;
         iconBadge
         title={empty}
         description={hint}
-        action={<ButtonLink href="/resources">Explore Resources</ButtonLink>}
+        action={<ButtonLink href="/resources">Browse Resources</ButtonLink>}
       />
     );
   }
   return (
-    <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+    <ul className="divide-y divide-line">
       {items.map((r) => (
         <li key={r.slug}>
-          <ResourceCard resource={r} />
+          <ResourceListRow resource={r} />
         </li>
       ))}
     </ul>
@@ -114,10 +123,6 @@ function Grid({ items, empty, hint }: { items: ResourceSummary[]; empty: string;
 
 function Skeletons() {
   return (
-    <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-      {Array.from({ length: 4 }, (_, i) => (
-        <ResourceCardSkeleton key={i} />
-      ))}
-    </div>
+    <ResourceListSkeleton rows={5} />
   );
 }

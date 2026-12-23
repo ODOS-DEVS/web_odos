@@ -89,7 +89,7 @@ export function ServicePhotosEditor({
           photo is the one your listing shows in the catalogue.
         </p>
         {photoTriggersReview(status) && (
-          <p role="status" className="rounded-2xl bg-warning-soft p-3 text-sm text-foreground">
+          <p role="status" className="rounded-xl bg-warning-soft p-3 text-sm text-foreground">
             Adding a photo sends this service back to ODOS for review. It is off your storefront until
             it is approved again. Removing a photo doesn&apos;t.
           </p>
@@ -98,7 +98,7 @@ export function ServicePhotosEditor({
         {photos.isPending ? (
           <p className="text-sm text-muted">Loading…</p>
         ) : rows.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line p-8 text-center">
+          <div className="rounded-xl border border-dashed border-line p-8 text-center">
             <ImageOff className="mx-auto size-8 text-muted" aria-hidden />
             <p className="mt-3 text-sm font-medium">No photos yet</p>
             <p className="mt-1 text-sm text-muted">

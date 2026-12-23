@@ -14,6 +14,7 @@ import { useVendorReveal } from "@/hooks/use-vendor-reveal";
 import { formatDate, formatMoney } from "@/libs/format";
 import { VENDOR_PRODUCT_STATUS_LABELS } from "@/libs/vendor-orders";
 import type { VendorProduct } from "@/types/vendor";
+import { MetaList, CountCell, CountStrip } from "@/components/vendor/vendor-ui";
 
 const STEP = 15;
 const LOW_STOCK_AT = 5;
@@ -22,14 +23,7 @@ const PERFORMANCE_WINDOW_DAYS = 30;
 type StockFilter = "all" | "low" | "out";
 
 function StatTile({ label, value, tone }: { label: string; value: string; tone?: "warning" | "danger" }) {
-  return (
-    <div className="rounded-2xl border border-line bg-surface p-4">
-      <p className="text-xs text-muted">{label}</p>
-      <p className={`mt-1 text-xl font-semibold tabular-nums ${tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : ""}`}>
-        {value}
-      </p>
-    </div>
-  );
+  return <CountCell label={label} value={value} tone={tone} />;
 }
 
 function StockRow({
@@ -60,16 +54,19 @@ function StockRow({
   const low = !out && product.stock <= LOW_STOCK_AT;
 
   return (
-    <li className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+    <li className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4">
       <Media src={product.imageUrl} name={product.name} className="size-12 shrink-0 rounded-xl" />
 
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{product.name}</p>
-        <p className="mt-0.5 text-xs text-muted">
-          {formatMoney(product.price)}
-          {soldInWindow > 0 && <> · {soldInWindow} sold in {PERFORMANCE_WINDOW_DAYS} days</>}
-          {product.status !== "active" && <> · {VENDOR_PRODUCT_STATUS_LABELS[product.status]}</>}
-        </p>
+        <MetaList
+          className="mt-0.5 text-xs text-muted tabular-nums"
+          items={[
+            formatMoney(product.price),
+            soldInWindow > 0 && `${soldInWindow} sold in ${PERFORMANCE_WINDOW_DAYS} days`,
+            product.status !== "active" && VENDOR_PRODUCT_STATUS_LABELS[product.status],
+          ]}
+        />
         {(out || low) && (
           <p className={`mt-1 flex items-center gap-1 text-xs font-medium ${out ? "text-danger" : "text-warning"}`}>
             <AlertTriangle className="size-3.5" aria-hidden />
@@ -104,25 +101,29 @@ function StockRow({
 
 function MovementsFeed() {
   const movements = useVendorMovements();
-  if (movements.isPending) return <div className="h-40 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+  if (movements.isPending) return <div className="h-40 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   if (movements.isError) return <QueryError error={movements.error} onRetry={() => movements.refetch()} />;
   if (!movements.data?.length) {
-    return <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted">No stock movements yet. Sales and your own edits will show up here.</p>;
+    return <p className="rounded-xl border border-line bg-surface p-4 text-sm text-muted">No stock movements yet. Sales and your own edits will show up here.</p>;
   }
   return (
-    <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
+    <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
       {movements.data.map((m) => (
         <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
           <div className="min-w-0">
             <p className="truncate font-medium">{m.productTitle}</p>
-            <p className="mt-0.5 text-xs text-muted">
-              {m.reason.replace(/_/g, " ")} · <time dateTime={m.createdAt}>{formatDate(m.createdAt)}</time>
-              {m.note && <> · {m.note}</>}
-            </p>
+            <MetaList
+              className="mt-0.5 text-xs text-muted"
+              items={[
+                <span key="reason" className="capitalize">{m.reason.replace(/_/g, " ")}</span>,
+                <time key="at" dateTime={m.createdAt}>{formatDate(m.createdAt)}</time>,
+                m.note,
+              ]}
+            />
           </div>
           <p className={`shrink-0 font-semibold tabular-nums ${m.delta < 0 ? "text-danger" : "text-success"}`}>
             {m.delta > 0 ? `+${m.delta}` : m.delta}
-            <span className="ml-2 font-normal text-muted">→ {m.stockAfter}</span>
+            <span className="ml-2 font-normal text-muted">now {m.stockAfter}</span>
           </p>
         </li>
       ))}
@@ -153,7 +154,7 @@ export function VendorStockTab() {
   // A screenful at a time as the seller scrolls; back to the top on a new filter.
   const reveal = useVendorReveal(rows.length, STEP, `${filter}|${query}`);
 
-  if (products.isPending) return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+  if (products.isPending) return <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   if (products.isError) return <QueryError error={products.error} onRetry={() => products.refetch()} />;
 
   const all = products.data ?? [];
@@ -178,16 +179,16 @@ export function VendorStockTab() {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <CountStrip className="sm:grid-cols-4 xl:grid-cols-4">
         <StatTile label="Products" value={String(all.length)} />
         <StatTile label="Units on hand" value={unitCount.toLocaleString()} />
         <StatTile label="Stock value" value={formatMoney(stockValue)} />
         <StatTile
           label="Needs attention"
-          value={`${lowCount} low · ${outCount} out`}
+          value={`${lowCount} low, ${outCount} out`}
           tone={outCount > 0 ? "danger" : lowCount > 0 ? "warning" : undefined}
         />
-      </div>
+      </CountStrip>
 
       <div className="flex flex-wrap items-center gap-2">
         <TogglePill selected={filter === "all"} onClick={() => setFilter("all")}>
@@ -219,7 +220,7 @@ export function VendorStockTab() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search products"
-          className="h-11 w-full rounded-full border border-line bg-surface pr-4 pl-10 text-sm placeholder:text-muted/70 focus:border-foreground focus:outline-none"
+          className="h-11 w-full rounded-lg border border-line bg-surface pr-4 pl-10 text-sm placeholder:text-muted/70 focus:border-foreground focus:outline-none"
         />
       </div>
 

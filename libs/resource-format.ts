@@ -27,9 +27,9 @@ export type InterestKey = "all" | "shoppers" | "product_vendors" | "service_prov
 
 export const INTERESTS: { key: InterestKey; label: string }[] = [
   { key: "all", label: "Everything" },
-  { key: "shoppers", label: "Shopping" },
-  { key: "product_vendors", label: "Selling products" },
-  { key: "service_providers", label: "Offering services" },
+  { key: "shoppers", label: "For shoppers" },
+  { key: "product_vendors", label: "For sellers" },
+  { key: "service_providers", label: "For service providers" },
 ];
 
 export const AUDIENCE_LABEL: Record<ResourceAudience, string> = {

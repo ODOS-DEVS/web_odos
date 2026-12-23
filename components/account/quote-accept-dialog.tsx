@@ -89,7 +89,7 @@ export function QuoteAcceptDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="quote-accept-heading"
-        className="rise-in relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface p-6 shadow-2xl"
+        className="rise-in relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-surface p-6 shadow-2xl"
       >
         <h2 id="quote-accept-heading" className="text-lg font-semibold">
           Accept {formatMoney(quotation.quotedAmount ?? 0)}?
@@ -174,7 +174,7 @@ export function QuoteAcceptDialog({
             {accept.isPending
               ? "Please wait…"
               : startAt && day
-                ? `Accept and book · ${dayLabel(day)}, ${timeLabel(startAt)}`
+                ? `Accept and book for ${dayLabel(day)}, ${timeLabel(startAt)}`
                 : "Pick a time to accept"}
           </Button>
           <Button type="button" variant="outline" size="lg" className="w-full" onClick={close} disabled={accept.isPending}>

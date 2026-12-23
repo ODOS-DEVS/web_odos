@@ -4,9 +4,9 @@ import { ApiError } from "@/services/http";
 import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, FileUp, ImagePlus, Layers, Store, Wrench, X } from "lucide-react";
+import { ChevronLeft, FileUp, ImagePlus, Layers, Store, Wrench, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, buttonStyles } from "@/components/ui/button";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { TogglePill } from "@/components/ui/toggle-pill";
@@ -486,7 +486,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
   };
 
   return (
-    <form onSubmit={onSubmit} className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+    <form onSubmit={onSubmit} className="rounded-xl border border-line bg-surface p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-3">
           <button
@@ -500,7 +500,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
           <div>
             {/* The card above already says "Become a Vendor"; a third copy of
                 it here was UX-007. */}
-            <h2 className="text-lg font-semibold tracking-normal">Your application</h2>
+            <h2 className="text-lg font-semibold tracking-tight">Your application</h2>
             <p className="mt-1 text-sm text-muted">
               Submit your business and store details once. Customers keep the same account, and approved vendors unlock
               store management in the same app.
@@ -534,7 +534,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
                 onClick={() => setOfferings([...type.offerings])}
                 aria-pressed={selected}
                 className={cn(
-                  "press rounded-2xl border p-4 text-left transition-colors",
+                  "press rounded-xl border p-4 text-left transition-colors",
                   selected ? "border-accent bg-accent-soft" : "border-line hover:border-foreground/40",
                 )}
               >
@@ -926,7 +926,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
       </div>
 
       {missing.length > 0 && (
-        <div className="mt-8 rounded-2xl border border-line bg-surface-muted/50 p-4">
+        <div className="mt-8 rounded-xl border border-line bg-surface-muted/50 p-4">
           <p className="text-sm font-semibold">
             {missing.length === 1 ? "One thing left" : `${missing.length} things left`}
           </p>
@@ -980,15 +980,18 @@ export function VendorTab() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 sm:p-6">
-        <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-accent/40 bg-accent-soft text-accent">
-          <Store className="size-5" aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold">Become a Vendor</p>
-          <p className="mt-0.5 text-sm text-muted">
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-4 border-b border-line pb-6">
+        <div className="min-w-0 flex-1 basis-72">
+          <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight">
+            <Store className="size-4 text-muted" aria-hidden />
+            Sell on ODOS
+          </h2>
+          <p className="mt-1 max-w-prose text-sm leading-6 text-muted">
             Sell products or offer your services. Apply once and run it from this same ODOS
-            account after approval.
+            account after approval.{" "}
+            <Link href="/sell" className="text-foreground underline underline-offset-2">
+              How selling works
+            </Link>
           </p>
         </div>
         {checkingApplication ? (
@@ -999,19 +1002,17 @@ export function VendorTab() {
           <button
             type="button"
             onClick={() => setApplying(true)}
-            className="press flex shrink-0 items-center gap-1 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-foreground"
+            className={buttonStyles({ variant: "primary", size: "sm", className: "shrink-0" })}
           >
-            {status === "rejected" ? "Apply again" : "Apply"}
-            <ChevronRight className="size-4" aria-hidden />
+            {status === "rejected" ? "Apply again" : "Start application"}
           </button>
         ) : null}
         {status === "approved" && (
           <Link
             href="/seller"
-            className="press flex shrink-0 items-center gap-1 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-foreground"
+            className={buttonStyles({ variant: "outline", size: "sm", className: "shrink-0" })}
           >
-            Seller Center
-            <ChevronRight className="size-4" aria-hidden />
+            Open Seller Center
           </Link>
         )}
         {status !== "not_applied" && status !== "approved" ? (
@@ -1027,7 +1028,7 @@ export function VendorTab() {
           gate saw "Not Applied" and a blank form, whatever their real status was. */}
       {status !== "not_applied" && !applying ? (
         <div
-          className={`rounded-2xl border p-5 sm:p-6 ${
+          className={`rounded-xl border p-5 sm:p-6 ${
             copy.tone === "danger"
               ? "border-danger/40 bg-danger-soft/30"
               : copy.tone === "warning"

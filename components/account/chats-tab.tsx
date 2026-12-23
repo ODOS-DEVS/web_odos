@@ -17,9 +17,9 @@ function ThreadRow({ thread, onOpen }: { thread: ChatThread; onOpen: () => void 
     <button
       type="button"
       onClick={onOpen}
-      className="press flex w-full items-center gap-3 rounded-2xl border border-line bg-surface p-4 text-left hover:border-foreground"
+      className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-surface-muted/60"
     >
-      <Media src={thread.counterpartAvatarUrl} name={thread.counterpartName} sizes="48px" className="size-12 shrink-0 rounded-xl" />
+      <Media src={thread.counterpartAvatarUrl} name={thread.counterpartName} sizes="44px" className="size-11 shrink-0 rounded-full" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="truncate text-sm font-semibold">
@@ -105,7 +105,7 @@ export function ChatsTab({ scope = "customer" }: { scope?: ChatScope } = {}) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold tracking-normal">Vendor conversations</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Vendor conversations</h2>
         <p className="mt-1 text-sm text-muted">Keep every store chat in one place. Unread messages stay highlighted until you open the thread.</p>
       </div>
 
@@ -116,15 +116,15 @@ export function ChatsTab({ scope = "customer" }: { scope?: ChatScope } = {}) {
         ) : isPending ? (
           <div className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-20 animate-pulse rounded-2xl bg-surface-muted" />
+              <div key={i} className="h-20 animate-pulse rounded-xl bg-surface-muted" />
             ))}
           </div>
         ) : threads.length === 0 ? (
-          <p className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-muted">
+          <p className="rounded-xl border border-line bg-surface p-6 text-center text-sm text-muted">
             No conversations yet. Message a store from its page and it will show up here.
           </p>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
             {threads.map((thread) => (
               <ThreadRow key={thread.id} thread={thread} onOpen={() => setActiveId(thread.id)} />
             ))}
@@ -133,7 +133,7 @@ export function ChatsTab({ scope = "customer" }: { scope?: ChatScope } = {}) {
       </div>
 
       {/* Wide screens: list and open thread side by side, like a desktop inbox — no navigating away. */}
-      <div className="hidden overflow-hidden rounded-3xl border border-line lg:flex lg:h-[75vh] lg:min-h-136">
+      <div className="hidden overflow-hidden rounded-xl border border-line lg:flex lg:h-[75vh] lg:min-h-136">
         <div className="flex w-72 shrink-0 flex-col border-r border-line bg-surface">
           <div className="border-b border-line p-3">
             <div className="relative">

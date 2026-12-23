@@ -12,7 +12,7 @@ import { DisputePanel } from "@/components/services/dispute-panel";
 import { EmptyState } from "@/components/ui/empty-state";
 import { inputClass } from "@/components/ui/field";
 import { cn } from "@/libs/cn";
-import { PageHeader, Panel, PanelHeader, SegmentedControl, SkeletonRows } from "@/components/vendor/vendor-ui";
+import { PageHeader, Panel, PanelHeader, SegmentedControl, SkeletonRows, MetaList } from "@/components/vendor/vendor-ui";
 import { formatDateTime, formatMoney } from "@/libs/format";
 import {
   BOOKING_ACTION_LABELS,
@@ -124,13 +124,17 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
           <p className="truncate text-sm font-medium">
             {booking.serviceTitle ?? `Booking ${booking.bookingNumber}`}
             {booking.packageTitle && (
-              <span className="font-normal text-muted"> · {booking.packageTitle}</span>
+              <span className="ml-2 font-normal text-muted">{booking.packageTitle}</span>
             )}
           </p>
-          <p className="mt-0.5 truncate text-xs text-muted">
-            {booking.customerName ?? "Customer"} · {booking.bookingNumber}
-            {booking.quotationReference ? ` · from ${booking.quotationReference}` : ""}
-          </p>
+          <MetaList
+            className="mt-0.5 text-xs text-muted"
+            items={[
+              booking.customerName ?? "Customer",
+              booking.bookingNumber,
+              booking.quotationReference && `From ${booking.quotationReference}`,
+            ]}
+          />
           <p className="mt-0.5 text-xs text-muted">
             {booking.scheduledStartAt ? (
               <>
@@ -148,7 +152,7 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
                   month: "short",
                 })}
                 {windowLabel(booking.preferredTimeWindow)
-                  ? ` · ${windowLabel(booking.preferredTimeWindow)}`
+                  ? `, ${windowLabel(booking.preferredTimeWindow)}`
                   : ""}
                 <span className="ml-1">(requested)</span>
               </>
@@ -197,7 +201,7 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
           matches the customer first, so their own Accept comes back as a
           permission error; new ones are refused outright. */}
       {booking.isSelfBooking && (
-        <p className="mt-3 rounded-xl bg-surface-muted p-3 text-xs text-muted">
+        <p className="mt-3 rounded-lg bg-surface-muted p-3 text-xs text-muted">
           You can&apos;t accept your own booking — this one was made from the
           account that owns the service. Book from a different account to test
           the flow.
@@ -379,7 +383,7 @@ function QuotationRow({ quotation }: { quotation: Quotation }) {
               the customer was even looking at. */}
           <p className="truncate text-sm font-medium">
             {quotation.customerName ?? "A customer"}
-            <span className="font-normal text-muted"> · {quotation.reference}</span>
+            <span className="ml-2 font-normal text-muted">{quotation.reference}</span>
           </p>
           <p className="mt-1 text-sm">“{quotation.customerBrief}”</p>
 

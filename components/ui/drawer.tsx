@@ -43,7 +43,7 @@ export function Drawer({
         aria-modal="true"
         aria-labelledby={labelId}
         className={cn(
-          "absolute inset-y-0 flex w-full max-w-sm flex-col bg-surface shadow-2xl",
+          "absolute inset-y-0 flex w-full max-w-sm flex-col bg-surface shadow-xl",
           side === "left" ? "slide-in-left left-0" : "slide-in-right right-0",
         )}
       >

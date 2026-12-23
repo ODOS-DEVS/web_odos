@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { inputClass } from "@/components/ui/field";
 import { Media } from "@/components/ui/media";
 import { QueryError } from "@/components/ui/query-error";
-import { PageHeader, Panel, PanelHeader, SkeletonRows } from "@/components/vendor/vendor-ui";
+import { PageHeader, Panel, PanelHeader, SkeletonRows, MetaList } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
 import { formatMoney } from "@/libs/format";
 import { groupTrades } from "@/libs/service-categories";
@@ -348,7 +348,7 @@ function ServiceForm({
           <span className="mt-1 block text-xs text-muted">Comma separated.</span>
         </label>
 
-        <fieldset className="rounded-2xl border border-line p-4">
+        <fieldset className="rounded-xl border border-line p-4">
           <legend className="px-1 text-sm font-medium">Cancellation terms (optional)</legend>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block">
@@ -384,13 +384,13 @@ function ServiceForm({
         </fieldset>
 
         {error && (
-          <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-sm text-danger">
+          <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm text-danger">
             {error}
           </p>
         )}
 
         {sendsToReview ? (
-          <p role="status" className="rounded-2xl bg-warning-soft p-4 text-sm text-foreground">
+          <p role="status" className="rounded-xl bg-warning-soft p-4 text-sm text-foreground">
             Changing the name, summary, description, category or areas you cover sends this service
             back to ODOS for review. It is off your storefront until it is approved again. Price,
             duration and scheduling changes go live straight away.
@@ -602,17 +602,20 @@ export function VendorServicesView() {
                 // own group now, and the title gets what is left.
                 className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4"
               >
-                <Media src={service.imageUrl} name={service.title} sizes="48px" className="size-12 shrink-0 rounded-xl" />
+                <Media src={service.imageUrl} name={service.title} sizes="48px" className="size-12 shrink-0 rounded-lg" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{service.title}</p>
-                  <p className="mt-0.5 truncate text-xs text-muted">
-                    {service.pricingModel === "quote"
-                      ? "Quoted per job"
-                      : service.pricingModel === "hourly"
-                        ? `${formatMoney(service.basePrice)}/hr`
-                        : formatMoney(service.basePrice)}
-                    {service.durationMinutes ? ` · ${service.durationMinutes} min` : ""}
-                  </p>
+                  <p className="truncate text-[15px] font-medium">{service.title}</p>
+                  <MetaList
+                    className="mt-0.5 text-[13px] tabular-nums"
+                    items={[
+                      service.pricingModel === "quote"
+                        ? "Quoted per job"
+                        : service.pricingModel === "hourly"
+                          ? `${formatMoney(service.basePrice)}/hr`
+                          : formatMoney(service.basePrice),
+                      service.durationMinutes ? <span className="text-muted">{service.durationMinutes} min</span> : null,
+                    ]}
+                  />
                   {/* How the listing is actually doing. The row showed a
                       price and nothing else, so "is this one working for me"
                       -- the question a provider opens this page with -- was

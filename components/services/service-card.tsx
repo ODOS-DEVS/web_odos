@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BadgeCheck, MapPin } from "lucide-react";
+import { BadgeCheck, MapPin, Zap } from "lucide-react";
 import { Media } from "@/components/ui/media";
 import { Rating } from "@/components/ui/rating";
 import { formatMoney } from "@/libs/format";
@@ -50,26 +50,33 @@ function coverage(modes: string[] | null | undefined): string | null {
   return "Arranged with you";
 }
 
+/** How the listing is booked, said as what the customer will do next. */
+function bookingIntent(type: string): string {
+  switch (type) {
+    case "instant":
+      return "Instant booking";
+    case "request":
+      return "Request to book";
+    case "consultation":
+      return "Talk first";
+    default:
+      return "Get a quote";
+  }
+}
+
 /**
  * One service, as it appears in any list.
  *
  * The card answers, in the order someone scanning actually asks:
  *
  *   1. is this the right kind of work   — photograph, then title
- *   2. can I act now, or is this a conversation — the intent tab
- *   3. what will it cost                — price, framed by its pricing model
- *   4. can I trust them                 — rating, reviews, verified mark
- *   5. who are they, will they come     — provider and coverage
+ *   2. who are they, can I trust them   — provider, verified mark, rating
+ *   3. will they come, can I act now    — coverage and how it is booked
+ *   4. what will it cost                — price, framed by its pricing model
  *
- * Point 2 is the one ODOS has that a product catalogue does not, and it was
- * previously a small grey pill competing with the price for the same corner.
- * It is now the only saturated thing on a resting card: a tab anchored to the
- * photograph, so the first colour the eye lands on is the one fact that
- * decides whether this listing is worth opening.
- *
- * Deliberately unbordered. A grid of bordered boxes on a bordered page is the
- * "card inside a card" the brief rules out, and photographs separated by
- * whitespace read as a catalogue rather than as a dashboard.
+ * Deliberately unbordered and still on hover: photographs separated by
+ * whitespace read as a catalogue, and the title underlining is affordance
+ * enough without the image zooming under the pointer.
  */
 export function ServiceCard({
   service,
@@ -80,11 +87,10 @@ export function ServiceCard({
   service: ServiceSummary;
   className?: string;
   /**
-   * Whether to show the booking-intent tab.
+   * Whether to show how the listing is booked.
    *
    * Off inside a rail that already states it: a row headed "Book instantly"
-   * where every card repeats "Book instantly" is the heading twice, and the
-   * tab stops meaning anything when it never varies.
+   * where every card repeats it is the heading twice.
    */
   showIntent?: boolean;
   sizes?: string;
@@ -93,47 +99,29 @@ export function ServiceCard({
   const instant = service.bookingType === "instant";
   const where = coverage(service.locationModes);
   const verified = service.providerVerification === "verified";
+  const rated = service.rating !== null && service.reviewCount > 0;
+  // "to start" reads better in front of the figure, where people expect it.
+  const from = price.qualifier === "to start";
 
   return (
     <Link
       href={`/services/${service.id}`}
       className={cn(
-        "group flex min-w-0 flex-col outline-none",
-        "focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "group flex min-w-0 flex-col rounded-xl outline-none",
+        "focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-4 focus-visible:ring-offset-background",
         className,
       )}
     >
-      <div className="relative overflow-hidden rounded-2xl bg-surface-muted">
-        <Media
-          src={service.imageUrl}
-          name={service.title}
-          sizes={sizes}
-          className="aspect-[4/3] w-full"
-          imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
-        />
-
-        {/* Top-left, not bottom-left: carousel arrows are centred on the card,
-            which on a card this tall lands exactly on the image's lower edge —
-            the arrow sat on top of this tab and both became unreadable. */}
-        {showIntent && (
-          <span
-            className={cn(
-              "absolute top-0 left-0 rounded-br-xl px-2.5 py-1.5 text-xs font-semibold",
-              instant ? "bg-accent text-accent-foreground" : "bg-surface text-foreground",
-            )}
-          >
-            {instant ? "Book instantly" : "Ask for a quote"}
-          </span>
-        )}
-      </div>
+      <Media
+        src={service.imageUrl}
+        name={service.title}
+        sizes={sizes}
+        className="aspect-[4/3] w-full rounded-xl"
+      />
 
       <div className="mt-3 flex min-w-0 flex-1 flex-col">
-        <h3 className="line-clamp-2 text-[0.95rem] leading-snug font-semibold group-hover:text-accent">
-          {service.title}
-        </h3>
-
         {service.providerName && (
-          <p className="mt-1 flex min-w-0 items-center gap-1 text-[0.8rem] text-muted">
+          <p className="flex min-w-0 items-center gap-1 text-[13px] text-muted">
             <span className="truncate">{service.providerName}</span>
             {verified && (
               <BadgeCheck
@@ -144,9 +132,13 @@ export function ServiceCard({
           </p>
         )}
 
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8rem] text-muted">
-          {service.rating !== null && service.reviewCount > 0 ? (
-            <Rating value={service.rating} count={service.reviewCount} />
+        <h3 className="mt-0.5 line-clamp-2 text-[15px] leading-snug font-semibold decoration-1 underline-offset-[3px] group-hover:underline">
+          {service.title}
+        </h3>
+
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+          {rated ? (
+            <Rating value={service.rating!} count={service.reviewCount} className="text-[13px] text-foreground" />
           ) : (
             <span>New on ODOS</span>
           )}
@@ -160,14 +152,41 @@ export function ServiceCard({
 
         {/* Pushed to the bottom so prices line up across a row whatever the
             title wrapped to — the figure people compare should not move. */}
-        <p className="mt-auto pt-2.5 text-[0.95rem] font-semibold">
-          {price.amount}
-          {price.qualifier && (
-            <span className="ml-1 text-xs font-normal text-muted">{price.qualifier}</span>
+        <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pt-3">
+          <p className="text-[15px] font-semibold tabular-nums">
+            {from && <span className="mr-1 text-[13px] font-normal text-muted">From</span>}
+            {price.amount}
+            {price.qualifier && !from && (
+              <span className="ml-1 text-[13px] font-normal text-muted">{price.qualifier}</span>
+            )}
+          </p>
+          {showIntent && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 text-[13px]",
+                instant ? "font-medium text-foreground" : "text-muted",
+              )}
+            >
+              {instant && <Zap className="size-3.5 fill-current text-accent" aria-hidden />}
+              {bookingIntent(service.bookingType)}
+            </span>
           )}
-        </p>
+        </div>
       </div>
     </Link>
+  );
+}
+
+/** A card-shaped placeholder: the same box, the same lines, in the same places. */
+export function ServiceCardSkeleton({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex flex-col", className)} aria-hidden>
+      <div className="aspect-[4/3] w-full animate-pulse rounded-xl bg-surface-muted" />
+      <div className="mt-3 h-3 w-1/3 animate-pulse rounded bg-surface-muted" />
+      <div className="mt-2 h-4 w-5/6 animate-pulse rounded bg-surface-muted" />
+      <div className="mt-2 h-3 w-1/2 animate-pulse rounded bg-surface-muted" />
+      <div className="mt-4 h-4 w-1/4 animate-pulse rounded bg-surface-muted" />
+    </div>
   );
 }
 

@@ -29,7 +29,7 @@ function NavList({ counts, onNavigate }: { counts: Record<VendorNavCountKey, num
     return (
       <div className="space-y-2 px-3" aria-busy="true" aria-label="Loading the Seller Center menu">
         {Array.from({ length: 7 }, (_, i) => (
-          <div key={i} className="h-9 animate-pulse rounded-xl bg-surface-muted" />
+          <div key={i} className="h-8 animate-pulse rounded-lg bg-surface-muted" />
         ))}
       </div>
     );
@@ -37,11 +37,11 @@ function NavList({ counts, onNavigate }: { counts: Record<VendorNavCountKey, num
   const groups = visibleVendorNav(profile?.offerings ?? ["products"]);
 
   return (
-    <nav className="space-y-6" aria-label="Seller Center">
+    <nav className="space-y-5" aria-label="Seller Center">
       {groups.map((group) => (
         <div key={group.label}>
-          <p className="px-3 text-xs font-semibold text-muted">{group.label}</p>
-          <ul className="mt-2 space-y-0.5">
+          <p className="px-2.5 text-xs font-medium text-muted">{group.label}</p>
+          <ul className="mt-1.5 space-y-px">
             {group.items.map((item) => {
               const active = isVendorNavItemActive(item, pathname);
               const count = item.count ? counts[item.count] : 0;
@@ -52,17 +52,19 @@ function NavList({ counts, onNavigate }: { counts: Record<VendorNavCountKey, num
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "press flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium",
-                      active ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-muted hover:text-foreground",
+                      "press flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm",
+                      active
+                        ? "bg-surface-muted font-medium text-foreground"
+                        : "text-foreground/75 hover:bg-surface-muted/60 hover:text-foreground",
                     )}
                   >
-                    <item.icon className="size-4 shrink-0" aria-hidden />
+                    <item.icon className={cn("size-4 shrink-0", active ? "text-accent" : "text-muted")} aria-hidden />
                     <span className="flex-1 truncate">{item.label}</span>
                     {count > 0 && (
                       <span
                         className={cn(
-                          "grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums",
-                          active ? "bg-accent text-accent-foreground" : "bg-surface-muted text-foreground",
+                          "grid h-5 min-w-5 shrink-0 place-items-center rounded-md px-1.5 text-[11px] font-medium tabular-nums",
+                          active ? "bg-surface text-foreground" : "bg-surface-muted text-muted",
                         )}
                       >
                         {count > 99 ? "99+" : count}
@@ -84,13 +86,13 @@ function StoreCard() {
   const user = useSession()?.user;
 
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface-muted p-3">
+    <div className="flex items-center gap-2.5 rounded-lg border border-line px-2.5 py-2">
       {profile?.logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- Remote store logos are not in the image config allowlist.
-        <img src={profile.logoUrl} alt="" className="size-10 shrink-0 rounded-xl object-cover" />
+        <img src={profile.logoUrl} alt="" className="size-8 shrink-0 rounded-md object-cover" />
       ) : (
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-          <Store className="size-5" aria-hidden />
+        <span className="grid size-8 shrink-0 place-items-center rounded-md bg-surface-muted text-muted">
+          <Store className="size-4" aria-hidden />
         </span>
       )}
       <div className="min-w-0">
@@ -147,50 +149,50 @@ export function VendorShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen bg-background">
       <SkipLink />
-      <aside className="sticky top-0 hidden h-screen w-[17rem] shrink-0 flex-col gap-5 overflow-y-auto border-r border-line bg-surface px-4 py-5 lg:flex">
-        <Link href="/" className="press flex items-center gap-2 px-2 text-sm font-semibold">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-4 overflow-y-auto border-r border-line bg-surface px-3 py-4 lg:flex">
+        <Link href="/" className="press flex h-8 items-center gap-2 px-2.5 text-sm font-semibold">
           <PanelsTopLeft className="size-5 text-accent" aria-hidden />
           ODOS <span className="text-muted">Seller</span>
         </Link>
         <StoreCard />
         <NavList counts={counts} />
-        <div className="mt-auto space-y-1 border-t border-line pt-4">
+        <div className="mt-auto space-y-px border-t border-line pt-3">
           {/* "Selling" is the shop's word. A plumber in here is working, not
               selling, and the label sits directly above the switch back to
               shopping -- so it is the one line that names which mode you are in. */}
-          <p className="px-3 pb-1 text-xs font-semibold text-muted">
+          <p className="px-2.5 pb-1 text-xs font-medium text-muted">
             {!offeringsKnown ? "\u00a0" : sellsProducts ? "You are selling" : "You are working"}
           </p>
           <Link
             href="/account"
-            className="press flex items-center gap-3 rounded-xl border border-line px-3 py-2.5 text-sm font-medium hover:border-foreground"
+            className="press flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium hover:bg-surface-muted"
           >
-            <ArrowLeftRight className="size-4 shrink-0 text-accent" aria-hidden />
+            <ArrowLeftRight className="size-4 shrink-0 text-muted" aria-hidden />
             Switch to shopping
           </Link>
-          <Link href="/" className="press flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted hover:bg-surface-muted hover:text-foreground">
-            <Store className="size-4 shrink-0" aria-hidden />
+          <Link href="/" className="press flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-foreground/75 hover:bg-surface-muted hover:text-foreground">
+            <Store className="size-4 shrink-0 text-muted" aria-hidden />
             Browse the storefront
           </Link>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface/85 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-background/90 px-4 backdrop-blur sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-label="Open menu"
-            className="press grid size-10 shrink-0 place-items-center rounded-full border border-line lg:hidden"
+            className="press grid size-10 shrink-0 place-items-center rounded-lg border border-line hover:bg-surface-muted lg:hidden"
           >
             <Menu className="size-4" aria-hidden />
           </button>
-          <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{vendorPageTitle(pathname)}</h1>
+          <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold">{vendorPageTitle(pathname)}</h1>
           <Link
             href="/account"
-            className="press hidden shrink-0 items-center gap-2 rounded-full border border-line px-3.5 py-2 text-sm font-medium hover:border-foreground sm:inline-flex"
+            className="press hidden h-9 shrink-0 items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium hover:bg-surface-muted sm:inline-flex"
           >
-            <ArrowLeftRight className="size-4 text-accent" aria-hidden />
+            <ArrowLeftRight className="size-4 text-muted" aria-hidden />
             Shopping
           </Link>
           <ThemeToggle />
@@ -199,7 +201,7 @@ export function VendorShell({ children }: { children: ReactNode }) {
           </Link>
         </header>
 
-        <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main id="main" className="mx-auto w-full max-w-[88rem] min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {/* Above the page, not inside it: an order waiting on this vendor matters
               whichever screen they happen to be on. */}
           <VendorDelayedOrdersBanner />
@@ -210,29 +212,29 @@ export function VendorShell({ children }: { children: ReactNode }) {
       {menuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]" />
-          <div role="dialog" aria-modal="true" aria-label="Seller Center menu" className="slide-in-left absolute inset-y-0 left-0 flex w-[17rem] max-w-[85vw] flex-col gap-5 overflow-y-auto bg-surface px-4 py-5 shadow-2xl">
-            <div className="flex items-center justify-between px-2">
+          <div role="dialog" aria-modal="true" aria-label="Seller Center menu" className="slide-in-left absolute inset-y-0 left-0 flex w-64 max-w-[85vw] flex-col gap-4 overflow-y-auto border-r border-line bg-surface px-3 py-4 shadow-xl">
+            <div className="flex items-center justify-between pl-2.5">
               <span className="flex items-center gap-2 text-sm font-semibold">
                 <PanelsTopLeft className="size-5 text-accent" aria-hidden />
                 ODOS <span className="text-muted">Seller</span>
               </span>
-              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="press grid size-9 place-items-center rounded-full hover:bg-surface-muted">
+              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="press grid size-9 place-items-center rounded-lg hover:bg-surface-muted">
                 <X className="size-4" aria-hidden />
               </button>
             </div>
             <StoreCard />
             <NavList counts={counts} onNavigate={() => setMenuOpen(false)} />
-            <div className="mt-auto space-y-1 border-t border-line pt-4">
+            <div className="mt-auto space-y-px border-t border-line pt-3">
               <Link
                 href="/account"
                 onClick={() => setMenuOpen(false)}
-                className="press flex items-center gap-3 rounded-xl border border-line px-3 py-2.5 text-sm font-medium"
+                className="press flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium hover:bg-surface-muted"
               >
-                <ArrowLeftRight className="size-4 shrink-0 text-accent" aria-hidden />
+                <ArrowLeftRight className="size-4 shrink-0 text-muted" aria-hidden />
                 Switch to shopping
               </Link>
-              <Link href="/" onClick={() => setMenuOpen(false)} className="press flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted hover:bg-surface-muted">
-                <Store className="size-4 shrink-0" aria-hidden />
+              <Link href="/" onClick={() => setMenuOpen(false)} className="press flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm text-foreground/75 hover:bg-surface-muted">
+                <Store className="size-4 shrink-0 text-muted" aria-hidden />
                 Browse the storefront
               </Link>
             </div>
@@ -261,11 +263,11 @@ function Gate({
       <SkipLink />
       <SiteHeader />
       <main id="main" className="mx-auto grid w-full max-w-xl flex-1 place-items-center px-4 py-16">
-        <div className="w-full rounded-3xl border border-line bg-surface p-8 text-center sm:p-10">
-          <span className="mx-auto grid size-12 place-items-center rounded-full bg-accent-soft text-accent">
-            <LockKeyhole className="size-6" aria-hidden />
+        <div className="w-full rounded-xl border border-line bg-surface p-8 text-center sm:p-10">
+          <span className="mx-auto grid size-11 place-items-center rounded-lg bg-surface-muted text-muted">
+            <LockKeyhole className="size-5" aria-hidden />
           </span>
-          <h1 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+          <h1 className="mt-5 text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-muted sm:text-base">{description}</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             {primary && (

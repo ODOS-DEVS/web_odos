@@ -20,7 +20,7 @@ export function ProductGallery({ product }: { product: Product }) {
         name={product.name}
         priority
         sizes="(min-width: 1024px) 45vw, 100vw"
-        className="rise-in aspect-square w-full min-w-0 rounded-3xl lg:flex-1"
+        className="rise-in aspect-square w-full min-w-0 rounded-2xl lg:flex-1"
       />
       {images.length > 1 && (
         <div className="no-scrollbar flex gap-3 overflow-x-auto lg:flex-col lg:overflow-visible" role="group" aria-label="Product images">
@@ -32,7 +32,7 @@ export function ProductGallery({ product }: { product: Product }) {
               aria-label={`Show image ${index + 1} of ${images.length}`}
               aria-pressed={index === active}
               className={cn(
-                "press shrink-0 overflow-hidden rounded-xl border-2",
+                "shrink-0 overflow-hidden rounded-lg border-2 transition-colors",
                 index === active ? "border-foreground" : "border-transparent hover:border-line",
               )}
             >

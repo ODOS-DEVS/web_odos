@@ -39,7 +39,7 @@ export function ConfirmDialog({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-heading"
-        className="rise-in relative w-full max-w-sm rounded-3xl bg-surface p-6 shadow-2xl"
+        className="rise-in relative w-full max-w-sm rounded-2xl border border-line bg-surface p-6 shadow-xl"
       >
         <h2 id="confirm-dialog-heading" className="text-lg font-semibold">
           {title}

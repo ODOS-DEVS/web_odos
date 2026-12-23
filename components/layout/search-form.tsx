@@ -250,17 +250,17 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
       </form>
 
       {showPanel && (
-        <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_24px_70px_rgba(22,20,15,0.18)]">
+        <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-xl border border-line bg-surface shadow-lg">
           {!query && recent.length > 0 && (
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
-              <span className="text-[0.65rem] font-bold tracking-[0.14em] text-muted uppercase">Recent searches</span>
+              <span className="text-[13px] font-medium text-muted">Recent searches</span>
               <button type="button" onClick={clear} className="press text-xs text-muted hover:text-foreground">
                 Clear
               </button>
             </div>
           )}
           {!query && recent.length === 0 && suggestions.length > 0 && (
-            <p className="border-b border-line px-4 py-2 text-[0.65rem] font-bold tracking-[0.14em] text-muted uppercase">
+            <p className="border-b border-line px-4 py-2 text-[13px] font-medium text-muted">
               Browse
             </p>
           )}
@@ -281,7 +281,7 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
                       categories look alike in a narrow row, and a mixed list
                       without labels makes the shopper work out which is which. */}
                   {query && suggestion.kind !== suggestions[index - 1]?.kind && (
-                    <p className="px-2.5 pt-2 pb-1 text-[0.65rem] font-bold tracking-[0.14em] text-muted uppercase">
+                    <p className="px-2.5 pt-2 pb-1 text-[13px] font-medium text-muted">
                       {GROUP_LABEL[suggestion.kind]}
                     </p>
                   )}
@@ -312,7 +312,7 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
             >
               <Search className="size-4 shrink-0 text-muted" aria-hidden />
               <span className="truncate">
-                See all results for <span className="text-accent">“{query}”</span>
+                See all results for <span className="font-semibold">“{query}”</span>
               </span>
             </button>
           )}

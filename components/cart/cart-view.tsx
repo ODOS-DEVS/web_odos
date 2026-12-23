@@ -16,10 +16,10 @@ function CartSkeleton() {
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]" aria-busy="true" aria-label="Loading cart">
       <div className="space-y-5">
         {[0, 1].map((i) => (
-          <div key={i} className="h-64 animate-pulse rounded-2xl bg-surface-muted" />
+          <div key={i} className="h-64 animate-pulse rounded-xl bg-surface-muted" />
         ))}
       </div>
-      <div className="h-72 animate-pulse rounded-2xl bg-surface-muted" />
+      <div className="h-72 animate-pulse rounded-xl bg-surface-muted" />
     </div>
   );
 }
@@ -88,6 +88,7 @@ export function CartView() {
           total: orderableSubtotal + (shipping ?? 0),
           vendors: groups.length - blocked.length,
         }}
+        itemCount={blocked.length > 0 ? orderable.length : count}
         className="lg:sticky lg:top-40"
       >
         {/* Checkout would refuse these anyway -- the server will not take an
@@ -97,7 +98,7 @@ export function CartView() {
         {blocked.length > 0 ? (
           <>
             <Button size="lg" variant="accent" className="w-full" disabled>
-              Checkout · {orderable.length} {orderable.length === 1 ? "item" : "items"}
+              Go to checkout
             </Button>
             <p className="mt-3 text-center text-xs text-warning">
               {blocked.length === 1
@@ -108,9 +109,9 @@ export function CartView() {
         ) : (
           <>
             <ButtonLink href="/checkout" size="lg" variant="accent" className="w-full">
-              Checkout · {count} {count === 1 ? "item" : "items"}
+              Go to checkout
             </ButtonLink>
-            <p className="mt-3 text-center text-xs text-muted">You pay once. Each vendor delivers their own package.</p>
+            <p className="mt-3 text-center text-[13px] text-muted">You pay once. Each vendor delivers their own package.</p>
           </>
         )}
       </OrderSummary>

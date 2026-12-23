@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { GripVertical, ImagePlus, Star, Trash2, TriangleAlert, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, GripVertical, ImagePlus, Star, Trash2, TriangleAlert, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/libs/cn";
 import {
@@ -178,7 +178,7 @@ export function ImageManager({
                       aria-label={`Move image ${index + 1} earlier`}
                       className="press grid size-6 place-items-center rounded text-muted hover:text-foreground disabled:opacity-30"
                     >
-                      ‹
+                      <ChevronLeft className="size-3.5" aria-hidden />
                     </button>
                     <button
                       type="button"
@@ -187,7 +187,7 @@ export function ImageManager({
                       aria-label={`Move image ${index + 1} later`}
                       className="press grid size-6 place-items-center rounded text-muted hover:text-foreground disabled:opacity-30"
                     >
-                      ›
+                      <ChevronRight className="size-3.5" aria-hidden />
                     </button>
                   </span>
                 </div>
@@ -205,7 +205,7 @@ export function ImageManager({
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}
         className={cn(
-          "press flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed p-6 text-center text-sm",
+          "press flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed p-6 text-center text-sm",
           dragOver ? "border-accent bg-accent-soft/40" : "border-line hover:border-foreground",
           (disabled || full) && "pointer-events-none opacity-50",
         )}
@@ -215,7 +215,7 @@ export function ImageManager({
           {full ? `Maximum ${MAX_IMAGES_PER_REQUEST} images` : "Drop images here, or choose files"}
         </span>
         <span className="text-xs text-muted">
-          Select several at once · JPG, PNG or WebP · up to 20MB each · {slots.length}/{MAX_IMAGES_PER_REQUEST}
+          JPG, PNG or WebP up to 20MB each. You can select several at once ({slots.length} of {MAX_IMAGES_PER_REQUEST} used).
         </span>
         <input
           type="file"

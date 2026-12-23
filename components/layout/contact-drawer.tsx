@@ -86,7 +86,7 @@ export function ContactUsButton() {
                 href={href}
                 onClick={internal ? () => setOpen(false) : undefined}
                 {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                className="press group flex items-center gap-3 rounded-2xl border border-line p-4 hover:border-foreground"
+                className="press group flex items-center gap-3 rounded-xl border border-line p-4 transition-colors hover:border-foreground/40"
               >
                 <span className={cn("grid size-10 shrink-0 place-items-center rounded-full", tone)}>
                   <Icon className="size-4" aria-hidden />

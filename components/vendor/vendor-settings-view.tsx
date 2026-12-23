@@ -88,7 +88,8 @@ export function VendorSettingsView() {
             <div className="space-y-3 px-5 py-4 text-sm">
               <p className="flex items-center gap-2">
                 <User className="size-4 shrink-0 text-muted" aria-hidden />
-                {user.full_name} · {user.email}
+                <span className="font-medium">{user.full_name}</span>
+                <span className="text-muted">{user.email}</span>
               </p>
               <p className="text-xs text-muted">
                 Your name, password and personal details live on your shopper account — they are the same login.

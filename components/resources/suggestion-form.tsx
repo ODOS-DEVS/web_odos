@@ -43,11 +43,11 @@ export function SuggestionForm({
 
   if (suggest.isSuccess) {
     return (
-      <section className={cn("rounded-3xl bg-surface-muted p-6 sm:p-8", className)} aria-live="polite">
-        <span className="grid size-10 place-items-center rounded-full bg-success-soft text-success">
-          <Check className="size-5" aria-hidden />
-        </span>
-        <h2 className="mt-4 text-lg font-semibold">Thanks, we&apos;ve got it</h2>
+      <section className={cn("border-t border-line pt-10", className)} aria-live="polite">
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
+          <Check className="size-5 text-success" aria-hidden />
+          Thanks, we&apos;ve got it
+        </h2>
         <p className="mt-1 max-w-md text-sm text-muted">
           Your suggestion is with the team that writes these. If it&apos;s something lots of people ask about, it&apos;ll
           show up here.
@@ -59,7 +59,7 @@ export function SuggestionForm({
             setTopic("");
             setDetails("");
           }}
-          className="mt-4 text-sm font-semibold text-accent hover:underline"
+          className="mt-4 text-sm font-medium text-accent hover:underline"
         >
           Suggest something else
         </button>
@@ -79,16 +79,16 @@ export function SuggestionForm({
         : null;
 
   return (
-    <section className={cn("rounded-3xl bg-surface-muted p-6 sm:p-8", className)} aria-labelledby={`${id}-h`}>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-10">
+    <section className={cn("border-t border-line pt-10", className)} aria-labelledby={`${id}-h`}>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16">
         <div>
-          <h2 id={`${id}-h`} className="text-xl font-semibold sm:text-2xl">
+          <h2 id={`${id}-h`} className="text-xl font-semibold tracking-tight">
             {heading}
           </h2>
-          <p className="mt-2 max-w-md text-sm leading-6 text-muted">{description}</p>
+          <p className="mt-2 max-w-sm text-[15px] leading-7 text-muted">{description}</p>
         </div>
         <form
-          className="grid gap-3"
+          className="grid max-w-2xl gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             if (trimmed.length < 3 || suggest.isPending) return;
@@ -109,7 +109,7 @@ export function SuggestionForm({
             maxLength={200}
             required
             placeholder="For example: how delivery fees are worked out"
-            className={cn(inputClass, "bg-surface")}
+            className={inputClass}
             aria-invalid={tooShort || undefined}
           />
           <label htmlFor={`${id}-details`} className="mt-1 text-sm font-medium">
@@ -121,7 +121,7 @@ export function SuggestionForm({
             onChange={(e) => setDetails(e.target.value)}
             maxLength={1000}
             rows={3}
-            className={cn(inputClass, "h-auto resize-y bg-surface py-3")}
+            className={cn(inputClass, "h-auto resize-y py-3")}
           />
           <div className="mt-1 flex flex-wrap items-end gap-3">
             <div className="min-w-48 flex-1">
@@ -132,7 +132,7 @@ export function SuggestionForm({
                 id={`${id}-who`}
                 value={audience}
                 onChange={(e) => setAudience(e.target.value as ResourceAudience | "")}
-                className={cn(inputClass, "mt-1.5 bg-surface")}
+                className={cn(inputClass, "mt-1.5")}
               >
                 {WHO.map((w) => (
                   <option key={w.value} value={w.value}>
@@ -141,7 +141,7 @@ export function SuggestionForm({
                 ))}
               </select>
             </div>
-            <Button type="submit" size="lg" disabled={trimmed.length < 3 || suggest.isPending}>
+            <Button type="submit" size="md" disabled={trimmed.length < 3 || suggest.isPending}>
               {suggest.isPending ? "Sending…" : "Send suggestion"}
             </Button>
           </div>

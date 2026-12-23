@@ -154,7 +154,7 @@ function Arrow({
       aria-label={side === "left" ? "Previous campaign" : "Next campaign"}
       className={cn(
         "press absolute top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full",
-        "border border-line bg-surface shadow-lg transition-opacity",
+        "border border-line bg-surface shadow-md transition-opacity",
         // Over the card's corner on small screens; clear of it once there is room.
         side === "left" ? "left-1 lg:-left-6" : "right-1 lg:-right-6",
         disabled ? "pointer-events-none opacity-0" : "opacity-100 hover:bg-surface-muted",

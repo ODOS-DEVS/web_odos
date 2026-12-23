@@ -42,7 +42,7 @@ function ImageField({
   return (
     <div>
       <p className="mb-1.5 text-sm font-medium">{label}</p>
-      <label className={cn("press block cursor-pointer overflow-hidden rounded-2xl border border-dashed border-line hover:border-foreground", aspect)}>
+      <label className={cn("press block cursor-pointer overflow-hidden rounded-xl border border-dashed border-line hover:border-foreground", aspect)}>
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element -- Remote store imagery and local previews.
           <img src={preview} alt="" className="size-full object-cover" />
@@ -117,7 +117,7 @@ export function StoreProfileView() {
     return <QueryError title="We couldn't load your store" error={query.error} onRetry={() => query.refetch()} />;
   }
   if (query.isPending || !query.data) {
-    return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+    return <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   }
 
   const store = query.data;
@@ -195,7 +195,7 @@ export function StoreProfileView() {
             href={`/stores/${store.slug}`}
             target="_blank"
             rel="noreferrer"
-            className="press inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium hover:border-foreground"
+            className="press inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium hover:border-foreground"
           >
             <ExternalLink className="size-4" aria-hidden />
             View storefront
@@ -411,7 +411,7 @@ export function StoreProfileView() {
           </Panel>
 
           {error && (
-            <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-sm text-danger">
+            <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm text-danger">
               {error}
             </p>
           )}

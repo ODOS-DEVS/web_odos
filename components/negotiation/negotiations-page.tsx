@@ -48,7 +48,7 @@ export function NegotiationsPage({
         {bare ? (
           <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
         ) : (
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+          <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">{title}</h1>
         )}
         <p className="mt-2 text-muted">{description}</p>
       </header>

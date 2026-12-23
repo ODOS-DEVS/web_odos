@@ -69,7 +69,7 @@ export function VendorCancelOrderDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="vendor-cancel-heading"
-        className="rise-in relative w-full max-w-md rounded-3xl bg-surface p-6 shadow-2xl"
+        className="rise-in relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl"
       >
         <h2 id="vendor-cancel-heading" className="text-lg font-semibold">
           Cancel your items on order {order.number}?

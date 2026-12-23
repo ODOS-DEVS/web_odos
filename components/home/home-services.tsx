@@ -67,37 +67,37 @@ export function HomeServices({
   const withSteps = !services.isPending && shown.length < 4;
 
   return (
-    <section aria-labelledby="home-services-heading" className="mt-24">
+    <section aria-labelledby="home-services-heading" className="mt-16 sm:mt-20">
       <Container>
-        <div className="overflow-hidden rounded-[2rem] border border-line bg-surface">
-          <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.6fr)] lg:gap-12 lg:p-12">
+        <div className="border-t border-line pt-10 sm:pt-12">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] lg:gap-14">
             <div className="flex flex-col">
-              <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
-                <ShieldCheck className="size-3.5" aria-hidden />
-                Paid only when the job is done
-              </span>
               <h2
                 id="home-services-heading"
-                className="mt-5 text-3xl font-bold tracking-[-0.035em] text-balance sm:text-4xl"
+                className="text-2xl font-bold tracking-[-0.03em] text-balance sm:text-3xl"
               >
                 {title ?? "Need a hand? Book a pro."}
               </h2>
-              <p className="mt-3 max-w-md text-[0.95rem] leading-7 text-muted text-pretty">
+              <p className="mt-3 max-w-md text-[15px] leading-7 text-muted text-pretty">
                 {subtitle ??
                   "Verified local providers for repairs, events, beauty, lessons and more, booked and paid for through ODOS."}
               </p>
+              <p className="mt-4 flex items-center gap-2 text-sm font-medium">
+                <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden />
+                Providers are paid only when the job is done
+              </p>
 
               {trades.length > 0 && (
-                <ul className="mt-7 flex flex-wrap gap-2" aria-label="Services on offer">
+                <ul className="mt-7 flex flex-wrap gap-1.5" aria-label="Services on offer">
                   {trades.map((trade) => {
                     const Icon = TRADE_ICONS[trade.slug] ?? Briefcase;
                     return (
                       <li key={trade.id}>
                         <Link
                           href={`/services?category=${encodeURIComponent(trade.id)}`}
-                          className="press inline-flex items-center gap-2 rounded-full border border-line bg-background px-3.5 py-2 text-[13px] font-medium transition-colors hover:border-foreground/40"
+                          className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-[13px] font-medium transition-colors hover:border-foreground/40"
                         >
-                          <Icon className="size-4 text-accent" aria-hidden />
+                          <Icon className="size-3.5 text-muted" aria-hidden />
                           {trade.title}
                         </Link>
                       </li>
@@ -115,7 +115,7 @@ export function HomeServices({
               {services.isPending
                 ? Array.from({ length: 4 }, (_, index) => (
                     <div key={index} aria-hidden className="animate-pulse">
-                      <div className="aspect-[4/3] rounded-2xl bg-surface-muted" />
+                      <div className="aspect-[4/3] rounded-xl bg-surface-muted" />
                       <div className="mt-3 h-4 w-3/4 rounded-full bg-surface-muted" />
                       <div className="mt-2 h-3 w-1/2 rounded-full bg-surface-muted" />
                     </div>
@@ -132,15 +132,15 @@ export function HomeServices({
                 <div
                   className={
                     shown.length % 2 === 0
-                      ? "rounded-3xl bg-surface-muted/70 p-6 sm:col-span-2"
-                      : "rounded-3xl bg-surface-muted/70 p-6"
+                      ? "rounded-xl border border-line p-6 sm:col-span-2"
+                      : "rounded-xl border border-line p-6"
                   }
                 >
-                  <h3 className="text-base font-bold tracking-[-0.02em]">How booking works</h3>
+                  <h3 className="text-[15px] font-semibold">How booking works</h3>
                   <ol className="mt-5 space-y-5">
                     {BOOKING_STEPS.map((step, index) => (
                       <li key={step.title} className="flex gap-3.5">
-                        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-foreground text-xs font-bold text-background tabular-nums">
+                        <span className="grid size-6 shrink-0 place-items-center rounded-full border border-line text-xs font-semibold tabular-nums">
                           {index + 1}
                         </span>
                         <span className="min-w-0">

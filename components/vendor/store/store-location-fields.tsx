@@ -102,7 +102,7 @@ export function StoreLocationFields({
         </span>
       </label>
 
-      <div className="rounded-2xl border border-line bg-surface-muted p-4">
+      <div className="rounded-lg border border-line bg-surface-muted p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="flex items-center gap-2 text-sm font-medium">
             <MapPin className="size-4 text-accent" aria-hidden />
@@ -112,7 +112,7 @@ export function StoreLocationFields({
             type="button"
             onClick={useMyLocation}
             disabled={locating}
-            className="press inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium hover:border-foreground disabled:opacity-60"
+            className="press inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium hover:border-foreground disabled:opacity-60"
           >
             {locating ? (
               <Loader2 className="size-4 animate-spin" aria-hidden />

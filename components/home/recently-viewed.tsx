@@ -31,23 +31,22 @@ export function RecentlyViewed({ hidden = false, limit }: { hidden?: boolean; li
   if (hidden || items.length < 2) return null;
 
   return (
-    <Container className="mt-20">
+    <Container className="mt-16 sm:mt-20">
       <SectionHeading title="Pick up where you left off" description="Products you looked at on this device." />
       <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-5 gap-4 overflow-x-auto overscroll-x-contain px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6">
         {items.slice(0, limit ?? items.length).map((item) => (
           <li key={item.productId} className="w-32 shrink-0 snap-start sm:w-auto sm:shrink">
             <Link
               href={productHref({ id: item.productId, name: item.name })}
-              className="press group block touch-manipulation select-none"
+              className="group block touch-manipulation select-none"
             >
               <Media
                 src={item.imageUrl}
                 name={item.name}
                 sizes="(min-width: 1024px) 15vw, (min-width: 640px) 22vw, 33vw"
-                className="aspect-square rounded-2xl"
-                imgClassName="transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
+                className="aspect-square rounded-xl"
               />
-              <p className="mt-2.5 line-clamp-2 text-[13px] leading-snug font-medium">{item.name}</p>
+              <p className="mt-2 line-clamp-2 text-[13px] leading-5 font-medium underline-offset-2 group-hover:underline">{item.name}</p>
             </Link>
           </li>
         ))}

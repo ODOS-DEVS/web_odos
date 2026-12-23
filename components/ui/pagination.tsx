@@ -22,7 +22,7 @@ export function Pagination({
         onClick={() => onChange(page - 1)}
         disabled={page <= 1}
         aria-label="Previous page"
-        className="press grid size-9 shrink-0 place-items-center rounded-full border border-line bg-surface hover:border-foreground disabled:pointer-events-none disabled:opacity-40"
+        className="press grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-surface hover:border-foreground/40 disabled:pointer-events-none disabled:opacity-40"
       >
         <ChevronLeft className="size-4" aria-hidden />
       </button>
@@ -34,7 +34,7 @@ export function Pagination({
         onClick={() => onChange(page + 1)}
         disabled={page >= totalPages}
         aria-label="Next page"
-        className="press grid size-9 shrink-0 place-items-center rounded-full border border-line bg-surface hover:border-foreground disabled:pointer-events-none disabled:opacity-40"
+        className="press grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-surface hover:border-foreground/40 disabled:pointer-events-none disabled:opacity-40"
       >
         <ChevronRight className="size-4" aria-hidden />
       </button>

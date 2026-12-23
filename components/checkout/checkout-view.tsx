@@ -34,14 +34,27 @@ import { ChoiceCard } from "./choice-card";
 import { PaymentMethodPicker } from "./payment-method-picker";
 import { VoucherCard } from "./voucher-card";
 
-function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
+/**
+ * One stage of checkout. The numbers are a real sequence (address, then
+ * speed, then payment), so they stay; the box around each stage does not --
+ * a rule between stages reads calmer than three stacked cards.
+ */
+function Step({ number, title, description, children }: { number: number; title: string; description?: string; children: ReactNode }) {
+  const id = `checkout-step-${number}`;
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-      <h2 className="flex items-center gap-3 text-lg font-semibold tracking-normal">
-        <span className="grid size-7 place-items-center rounded-full bg-foreground text-sm text-background tabular-nums">{number}</span>
-        {title}
-      </h2>
-      <div className="mt-5">{children}</div>
+    <section aria-labelledby={id} className="border-t border-line pt-7 pb-9 first:border-t-0 first:pt-0">
+      <div className="flex items-baseline gap-3">
+        <span className="grid size-6 shrink-0 translate-y-[-1px] place-items-center rounded-full border border-line text-xs font-semibold text-muted tabular-nums" aria-hidden>
+          {number}
+        </span>
+        <div className="min-w-0">
+          <h2 id={id} className="text-lg font-semibold tracking-tight">
+            {title}
+          </h2>
+          {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+        </div>
+      </div>
+      <div className="mt-5 sm:pl-9">{children}</div>
     </section>
   );
 }
@@ -100,7 +113,7 @@ function CheckoutForm() {
     items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, unitPrice: lineUnitPrice(l) })),
   });
 
-  if (!ready) return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+  if (!ready) return <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
 
   if (lines.length === 0 && !checkout.isPending && !checkout.isSuccess) {
     return (
@@ -169,7 +182,7 @@ function CheckoutForm() {
           region: regionName,
           isDefault: addresses.length === 0,
         }, {
-          onError: () => toast.error("Your order went through, but we couldn't save that address. Add it from Account › Addresses."),
+          onError: () => toast.error("Your order went through, but we couldn't save that address. Add it from Account, then Addresses."),
         });
       }
     }
@@ -274,7 +287,7 @@ function CheckoutForm() {
 
   return (
     <form onSubmit={onSubmit} className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="space-y-5">
+      <div>
         <Step number={1} title="Delivery address">
           {addresses.length > 0 && (
             <div className="mb-5 space-y-2.5">
@@ -285,8 +298,22 @@ function CheckoutForm() {
                   value={address.id}
                   checked={selectedAddress?.id === address.id}
                   onChange={setAddressChoice}
-                  title={`${address.label}${address.isDefault ? " · Default" : ""}`}
-                  description={`${address.fullName} · ${address.street}, ${address.city}, ${address.region}`}
+                  title={
+                    <span className="flex items-center gap-2">
+                      {address.label}
+                      {address.isDefault && (
+                        <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted">Default</span>
+                      )}
+                    </span>
+                  }
+                  description={
+                    <>
+                      <span className="block">{address.fullName}</span>
+                      <span className="block">
+                        {address.street}, {address.city}, {address.region}
+                      </span>
+                    </>
+                  }
                 />
               ))}
               <ChoiceCard
@@ -330,7 +357,7 @@ function CheckoutForm() {
                 <p className="text-sm text-muted sm:col-span-2">
                   To save addresses for next time, verify this phone number in{" "}
                   <Link href="/account?tab=address" className="underline underline-offset-2">
-                    Account › Addresses
+                    your account&apos;s addresses
                   </Link>
                   .
                 </p>
@@ -350,8 +377,11 @@ function CheckoutForm() {
           />
         </Step>
 
-        <Step number={2} title="Delivery speed">
-          <p className="-mt-2 mb-5 text-sm text-muted">Each vendor delivers their own package; the speed you choose applies to the whole order.</p>
+        <Step
+          number={2}
+          title="Delivery speed"
+          description="Each vendor delivers their own package. The speed you choose applies to the whole order."
+        >
           {quote.isPending || (quote.isFetching && !quote.data) ? (
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" aria-busy="true">
               {[0, 1].map((i) => (
@@ -387,7 +417,7 @@ function CheckoutForm() {
           )}
 
           {quote.data && quote.data.packages.length > 0 && (
-            <ul className="mt-6 space-y-2 border-t border-line pt-5 text-sm">
+            <ul className="mt-5 space-y-2 text-sm">
               {quote.data.packages.map((pkg) => (
                 <li key={pkg.storeId ?? pkg.storeName} className="flex justify-between gap-4">
                   <span className="min-w-0 truncate">
@@ -395,7 +425,7 @@ function CheckoutForm() {
                           some shops -- "Izzy_fits" was live on checkout. */}
                       {pkg.storeName ? titleFromSlugLike(pkg.storeName) : "Vendor"}
                     </span>
-                  <span className="shrink-0 text-muted tabular-nums">{pkg.deliveryFee === 0 ? "Free delivery" : `${formatMoney(pkg.deliveryFee)} delivery`}</span>
+                  <span className="shrink-0 text-[13px] text-muted tabular-nums">{pkg.deliveryFee === 0 ? "Free delivery" : `${formatMoney(pkg.deliveryFee)} delivery`}</span>
                 </li>
               ))}
             </ul>
@@ -411,10 +441,22 @@ function CheckoutForm() {
         </Step>
       </div>
 
-      <div className="space-y-5 lg:sticky lg:top-40">
+      <div className="lg:sticky lg:top-40">
         <OrderSummary
           totals={{ items: subtotal, delivery: shipping, total: rawTotal, vendors: new Set(lines.map((l) => l.storeId)).size }}
           discount={discount}
+          itemCount={count}
+          lines={lines}
+          voucher={
+            <VoucherCard
+              lines={lines}
+              subtotal={subtotal}
+              shipping={shipping}
+              appliedVoucher={appliedVoucher}
+              onApplyVoucher={setAppliedVoucher}
+              onRemoveVoucher={() => setAppliedVoucher(null)}
+            />
+          }
         >
           <Button
             type="submit"
@@ -423,7 +465,6 @@ function CheckoutForm() {
             className="w-full"
             disabled={placing || shipping === null || shortOnWallet}
           >
-            <Lock className="size-4" aria-hidden />
             {placing
               ? payingFromWallet
                 ? "Placing order…"
@@ -487,22 +528,19 @@ function CheckoutForm() {
               Your wallet has {formatMoney(walletBalance)}. Top it up or choose another payment method.
             </p>
           )}
-          <p className="mt-3 text-center text-xs text-muted">
-            {count} {count === 1 ? "item" : "items"} · Need to change something?{" "}
+          <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-muted">
+            <Lock className="size-3.5" aria-hidden />
+            {payingFromWallet
+              ? "Paid straight from your ODOS wallet balance."
+              : "You’ll confirm the payment on the provider’s secure page."}
+          </p>
+          <p className="mt-1 text-center text-[13px] text-muted">
+            Need to change something?{" "}
             <Link href="/cart" className="underline underline-offset-2 hover:text-foreground">
               Back to cart
             </Link>
           </p>
         </OrderSummary>
-
-        <VoucherCard
-          lines={lines}
-          subtotal={subtotal}
-          shipping={shipping}
-          appliedVoucher={appliedVoucher}
-          onApplyVoucher={setAppliedVoucher}
-          onRemoveVoucher={() => setAppliedVoucher(null)}
-        />
       </div>
     </form>
   );

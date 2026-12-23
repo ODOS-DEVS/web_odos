@@ -14,6 +14,7 @@ import { TogglePill } from "@/components/ui/toggle-pill";
 import { useUpdateVendorReturn, useVendorReturns } from "@/hooks/use-vendor-ops";
 import { formatDate, formatMoney } from "@/libs/format";
 import type { VendorReturn } from "@/types/vendor";
+import { MetaList } from "@/components/vendor/vendor-ui";
 
 /** Statuses with nothing left to decide. Everything else is the vendor's queue. */
 const RESOLVED = new Set(["rejected", "refunded", "exchanged"]);
@@ -96,9 +97,7 @@ function ReturnDetails({ item, onClose }: { item: VendorReturn; onClose: () => v
         <Media src={item.productImageUrl} name={item.productTitle} className="size-14 shrink-0 rounded-xl" />
         <div className="min-w-0">
           <p className="truncate font-semibold tracking-normal">{item.productTitle}</p>
-          <p className="text-sm text-muted">
-            Order {item.orderNumber} · Qty {item.quantity}
-          </p>
+          <MetaList className="text-sm text-muted" items={[`Order ${item.orderNumber}`, `Qty ${item.quantity}`]} />
         </div>
       </div>
 
@@ -108,7 +107,7 @@ function ReturnDetails({ item, onClose }: { item: VendorReturn; onClose: () => v
         {refund !== null && <Badge tone="neutral">{formatMoney(refund)}</Badge>}
       </div>
 
-      <dl className="mt-5 space-y-3 rounded-2xl border border-line bg-surface-muted p-4 text-sm">
+      <dl className="mt-5 space-y-3 rounded-lg border border-line bg-surface-muted p-4 text-sm">
         <div>
           <dt className="text-xs text-muted">Customer</dt>
           <dd className="mt-0.5 font-medium">{item.customerName}</dd>
@@ -205,7 +204,7 @@ export function VendorReturnsTab() {
     return all.filter((r) => RESOLVED.has(r.status) === (queue === "resolved"));
   }, [returns.data, queue]);
 
-  if (returns.isPending) return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+  if (returns.isPending) return <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   if (returns.isError) return <QueryError error={returns.error} onRetry={() => returns.refetch()} />;
 
   const all = returns.data ?? [];
@@ -230,14 +229,15 @@ export function VendorReturnsTab() {
               <button
                 type="button"
                 onClick={() => setSelectedId(item.id)}
-                className="flex w-full items-center gap-3 rounded-2xl border border-line bg-surface p-4 text-left"
+                className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-4 text-left"
               >
                 <Media src={item.productImageUrl} name={item.productTitle} className="size-12 shrink-0 rounded-xl" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{item.productTitle}</p>
-                  <p className="mt-0.5 truncate text-xs text-muted">
-                    {item.customerName} · Order {item.orderNumber} · {item.reason}
-                  </p>
+                  <MetaList
+                    className="mt-0.5 text-xs text-muted"
+                    items={[item.customerName, `Order ${item.orderNumber}`, item.reason]}
+                  />
                   <p className="mt-0.5 text-xs text-muted">
                     <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
                   </p>

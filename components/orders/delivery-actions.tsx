@@ -211,7 +211,7 @@ export function DeliveryActions({ order }: { order: Order }) {
   if (!inFlight && !anyDelivered) return null;
 
   return (
-    <section aria-labelledby="delivery-actions" className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+    <section aria-labelledby="delivery-actions" className="rounded-xl border border-line bg-surface p-5 sm:p-6">
       <h2 id="delivery-actions" className="font-semibold tracking-normal">
         Delivery
       </h2>

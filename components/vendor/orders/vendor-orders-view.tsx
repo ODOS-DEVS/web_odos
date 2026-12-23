@@ -24,7 +24,7 @@ import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { Media } from "@/components/ui/media";
 import { QueryError } from "@/components/ui/query-error";
 import { VendorStatusBadge } from "@/components/vendor/vendor-status-badge";
-import { PageHeader, SearchInput, SegmentedControl, SkeletonRows } from "@/components/vendor/vendor-ui";
+import { CountCell, CountStrip, MetaList, PageHeader, SearchInput, SegmentedControl, SkeletonRows } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
 import { formatDateTime, formatMoney, formatMoneyCompact } from "@/libs/format";
 import {
@@ -89,27 +89,30 @@ function OrderRow({
   return (
     <article
       className={cn(
-        "relative overflow-hidden rounded-2xl border bg-surface p-4 sm:p-5",
+        "relative overflow-hidden rounded-xl border bg-surface p-4 sm:p-5",
         overdue ? "border-danger/40" : "border-line",
       )}
     >
-      {overdue && <span className="absolute inset-y-0 left-0 w-1 bg-danger" aria-hidden />}
+      {overdue && <span className="absolute inset-y-0 left-0 w-0.5 bg-danger" aria-hidden />}
       <div className="flex items-start gap-4">
         <ItemStack items={order.items} />
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
             <Link href={`/seller/orders/${order.id}`} className="press group min-w-0">
-              <h3 className="truncate font-semibold tracking-normal group-hover:text-accent">Order {order.number}</h3>
-              <p className="mt-0.5 truncate text-sm text-muted">
-                {order.buyerName}
-                {order.address.city && (
-                  <>
-                    {" · "}
-                    <MapPin className="inline size-3.5 -translate-y-px" aria-hidden /> {order.address.city}
-                  </>
-                )}
-              </p>
+              <h3 className="truncate text-[15px] font-semibold tracking-normal group-hover:underline underline-offset-4">Order {order.number}</h3>
+              <MetaList
+                className="mt-0.5 text-sm text-muted"
+                items={[
+                  order.buyerName,
+                  order.address.city && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="size-3.5" aria-hidden />
+                      {order.address.city}
+                    </span>
+                  ),
+                ]}
+              />
             </Link>
             <div className="flex shrink-0 items-center gap-2">
               {open && (
@@ -131,7 +134,7 @@ function OrderRow({
           {/* UX-021: what to pack, on the card, without opening the order. */}
           {primary && (primary.size || primary.color) && (
             <p className="mt-0.5 text-sm text-muted">
-              {[primary.size && `Size ${primary.size}`, primary.color].filter(Boolean).join(" · ")}
+              {[primary.size && `Size ${primary.size}`, primary.color].filter(Boolean).join(", ")}
             </p>
           )}
 
@@ -147,7 +150,7 @@ function OrderRow({
                 matters here; settlement belongs on the wallet. */}
             {order.status === "cancelled" && order.paidAt ? (
               // Shown since STG-16: the shopper paid, then cancelled, and is refunded.
-              <Badge tone="neutral">Paid, then cancelled · refunded to the shopper</Badge>
+              <Badge tone="neutral">Paid, then cancelled and refunded to the shopper</Badge>
             ) : order.paidAt ? (
               <Badge tone="success">Paid {formatDateTime(order.paidAt)}</Badge>
             ) : (
@@ -177,7 +180,7 @@ function OrderRow({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
         <ButtonLink href={`/seller/orders/${order.id}`} variant="ghost" size="sm">
           View details
           <ChevronRight className="size-4" aria-hidden />
@@ -200,40 +203,7 @@ function OrderRow({
 }
 
 /** One counter in the summary strip. Clicking it opens the queue it belongs to. */
-function Counter({
-  icon,
-  label,
-  value,
-  tone,
-  active,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: React.ReactNode;
-  tone?: "danger" | "warning" | "success";
-  active?: boolean;
-  onClick?: () => void;
-}) {
-  const color = tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : tone === "success" ? "text-success" : "";
-  const Tag = onClick ? "button" : "div";
-  return (
-    <Tag
-      {...(onClick ? { type: "button" as const, onClick } : {})}
-      className={cn(
-        "flex min-w-0 items-center gap-3 rounded-2xl border bg-surface p-3.5 text-left",
-        active ? "border-foreground" : "border-line",
-        onClick && "press hover:border-foreground/40",
-      )}
-    >
-      <span className={cn("grid size-9 shrink-0 place-items-center rounded-full bg-surface-muted", color || "text-muted")}>{icon}</span>
-      <span className="min-w-0">
-        <span className={cn("block text-lg leading-tight font-bold tabular-nums", color)}>{value}</span>
-        <span className="block truncate text-xs text-muted">{label}</span>
-      </span>
-    </Tag>
-  );
-}
+const Counter = CountCell;
 
 export function VendorOrdersView() {
   const [queue, setQueue] = useState<VendorOrderQueue>("new");
@@ -289,13 +259,13 @@ export function VendorOrdersView() {
         title="Orders"
         description={
           s
-            ? `${s.total} order${s.total === 1 ? "" : "s"} in all · ${s.queues.new + s.queues.active} still open`
+            ? `${s.queues.new + s.queues.active} open of ${s.total} order${s.total === 1 ? "" : "s"} in all. Confirm, prepare and dispatch them from here.`
             : "Confirm, prepare and dispatch the orders customers have placed with your store."
         }
       />
 
       {s && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <CountStrip>
           <Counter
             icon={<ShoppingBag className="size-4" aria-hidden />}
             label="To confirm"
@@ -335,12 +305,12 @@ export function VendorOrdersView() {
             label="Value still open"
             value={formatMoneyCompact(s.openValue)}
           />
-        </div>
+        </CountStrip>
       )}
 
       <VendorCancellationRequests orders={allOrders.data ?? []} />
 
-      <div className="sticky top-16 z-20 -mx-1 flex flex-wrap items-center gap-3 bg-background/90 px-1 py-2 backdrop-blur">
+      <div className="sticky top-14 z-20 -mx-1 flex flex-wrap items-center gap-3 bg-background/90 px-1 py-2 backdrop-blur">
         <SegmentedControl
           label="Order queue"
           value={queue}
@@ -369,7 +339,7 @@ export function VendorOrdersView() {
         <SkeletonRows count={4} />
       ) : rows.length > 0 ? (
         <div className={cn("transition-opacity duration-200", switching && "opacity-60")} aria-busy={switching || undefined}>
-          <ul className="space-y-4">
+          <ul className="space-y-3">
             {rows.map((order) => (
               <li key={order.id}>
                 <OrderRow

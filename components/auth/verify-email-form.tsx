@@ -50,7 +50,7 @@ export function VerifyEmailForm({ email, phone, next }: { email: string; phone: 
   if (!email) {
     return (
       <div className="w-full max-w-sm">
-        <h1 className="text-3xl font-semibold">Verify your email</h1>
+        <h1 className="text-3xl font-bold tracking-[-0.03em]">Verify your email</h1>
         <p className="mt-2 text-sm leading-6 text-muted">
           We don&apos;t know which account to verify. Log in and we&apos;ll take you straight back here.
         </p>
@@ -112,7 +112,7 @@ export function VerifyEmailForm({ email, phone, next }: { email: string; phone: 
         <MailCheck className="size-6" aria-hidden />
       </span>
 
-      <h1 className="mt-4 text-3xl font-semibold">Check your email</h1>
+      <h1 className="mt-4 text-3xl font-bold tracking-[-0.03em]">Check your email</h1>
       <p className="mt-2 text-sm leading-6 text-muted">
         We sent a six-digit code to <span className="font-medium text-foreground">{maskEmail(email)}</span>. Enter it
         to finish setting up your account — you&apos;ll need this before you can shop.
@@ -132,7 +132,7 @@ export function VerifyEmailForm({ email, phone, next }: { email: string; phone: 
         />
 
         {message && (
-          <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
             {message}
           </p>
         )}

@@ -102,7 +102,7 @@ function photoCounts(project: ProviderProject) {
   const parts: string[] = [];
   if (before || after) parts.push(`${before} before / ${after} after`);
   if (more) parts.push(parts.length ? `${more} more` : `${more} ${more === 1 ? "photo" : "photos"}`);
-  return parts.length ? parts.join(" · ") : "No photos yet";
+  return parts.length ? parts.join(", ") : "No photos yet";
 }
 
 function ProjectForm({
@@ -304,7 +304,7 @@ function ProjectCard({
   return (
     <li
       className={cn(
-        "flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-shadow hover:shadow-md",
+        "flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-foreground/25",
         !project.isPublished && "opacity-80",
       )}
     >
@@ -485,7 +485,7 @@ export function VendorProjectsView() {
               {editing ? (
                 <ProjectPhotosEditor project={editing} />
               ) : (
-                <div className="flex h-full min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-line p-6 text-center">
+                <div className="flex h-full min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-line p-6 text-center">
                   <Images className="size-8 text-muted" aria-hidden />
                   <p className="mt-3 text-sm font-medium">Photos come next</p>
                   <p className="mt-1 max-w-xs text-sm text-muted">
@@ -506,8 +506,10 @@ export function VendorProjectsView() {
             rows.length > 0 ? (
               <span className="text-xs text-muted">
                 {published} published
-                {rows.length > published ? ` · ${rows.length - published} hidden` : ""} · {rows.length} of{" "}
-                {MAX_PROJECTS}
+                {rows.length > published ? `, ${rows.length - published} hidden` : ""}
+                <span className="ml-3 tabular-nums">
+                  {rows.length} of {MAX_PROJECTS}
+                </span>
               </span>
             ) : undefined
           }

@@ -41,7 +41,7 @@ function ReviewCard({ review }: { review: VendorReview }) {
   };
 
   return (
-    <li className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+    <li className="rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <Media src={review.productImageUrl} name={review.productTitle} className="size-12 shrink-0 rounded-xl" />
         <div className="min-w-0 flex-1">
@@ -60,14 +60,13 @@ function ReviewCard({ review }: { review: VendorReview }) {
       <p className="mt-3 whitespace-pre-wrap text-sm">{review.comment}</p>
 
       {review.vendorReply && draft === null ? (
-        <div className="mt-4 rounded-xl bg-surface-muted p-3.5 text-sm">
+        <div className="mt-4 rounded-lg bg-surface-muted p-3.5 text-sm">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold text-muted">
+            <p className="flex items-baseline gap-2 text-xs font-medium">
               Your reply
               {review.vendorRepliedAt && (
                 <>
-                  {" · "}
-                  <time dateTime={review.vendorRepliedAt} className="font-normal">
+                  <time dateTime={review.vendorRepliedAt} className="font-normal text-muted">
                     {formatDate(review.vendorRepliedAt)}
                   </time>
                 </>
@@ -130,7 +129,7 @@ export function VendorReviewsTab() {
   // A screenful at a time as the vendor scrolls; back to the top on a new filter.
   const reveal = useVendorReveal(rows.length, STEP, filter);
 
-  if (reviews.isPending) return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+  if (reviews.isPending) return <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   if (reviews.isError) return <QueryError error={reviews.error} onRetry={() => reviews.refetch()} />;
 
   const all = reviews.data ?? [];
@@ -147,7 +146,7 @@ export function VendorReviewsTab() {
             <Rating value={average} />
             <span className="font-semibold tabular-nums">{average.toFixed(1)}</span>
             <span className="text-muted">
-              · {all.length} {all.length === 1 ? "review" : "reviews"}
+              from {all.length} {all.length === 1 ? "review" : "reviews"}
             </span>
           </div>
           <div className="flex gap-2">

@@ -107,7 +107,7 @@ export function ChatConversation({
   const loading = isOpening || messages.isPending;
 
   return (
-    <div className={cn("flex h-[calc(100vh-10rem)] flex-col overflow-hidden rounded-3xl border border-line bg-surface", className)}>
+    <div className={cn("flex h-[calc(100vh-10rem)] flex-col overflow-hidden rounded-xl border border-line bg-surface", className)}>
       <div className="flex items-center gap-3 border-b border-line px-5 py-4">
         {onBack ? (
           <button type="button" onClick={onBack} className="press grid size-9 shrink-0 place-items-center rounded-full hover:bg-surface-muted" aria-label="Back to conversations">

@@ -78,7 +78,7 @@ export function PhoneVerification({
           Verified — saved to your profile
         </p>
       ) : (
-        <div className="mt-3 rounded-2xl border border-line bg-surface-muted p-4">
+        <div className="mt-3 rounded-xl border border-line bg-surface-muted p-4">
           <p className="flex items-start gap-2 text-xs text-muted">
             <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>A phone number has to be verified before it can be saved to your profile.</span>

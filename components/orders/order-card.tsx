@@ -11,21 +11,22 @@ export function OrderCard({ order }: { order: Order }) {
   const vendors = order.packages.length;
 
   return (
-    <article className="group relative rounded-2xl border border-line bg-surface p-5 transition-[border-color,box-shadow] duration-200 hover:border-foreground/30 hover:shadow-sm">
+    <article className="group relative rounded-xl border border-line bg-surface p-5 transition-colors duration-150 hover:border-foreground/30">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold tracking-normal">
-            <Link href={`/orders/${order.id}`} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
+          <h2 className="text-[15px] font-semibold">
+            <Link href={`/orders/${order.id}`} className="underline-offset-2 group-hover:underline after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-foreground">
               Order {order.number}
             </Link>
           </h2>
-          <p className="mt-0.5 text-sm text-muted">
-            Placed <time dateTime={order.placedAt}>{formatDate(order.placedAt)}</time>
+          <p className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-muted">
+            <span>
+              Placed <time dateTime={order.placedAt}>{formatDate(order.placedAt)}</time>
+            </span>
             {vendors > 0 && (
-              <>
-                {" "}
-                · {vendors} {vendors === 1 ? "vendor" : "vendors"}
-              </>
+              <span>
+                {vendors} {vendors === 1 ? "vendor" : "vendors"}
+              </span>
             )}
           </p>
         </div>
@@ -45,7 +46,7 @@ export function OrderCard({ order }: { order: Order }) {
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <p className="font-semibold tabular-nums">{formatMoney(order.total)}</p>
-          <ChevronRight className="size-4 text-muted transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
+          <ChevronRight className="size-4 text-muted group-hover:text-foreground" aria-hidden />
         </div>
       </div>
     </article>

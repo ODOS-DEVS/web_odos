@@ -89,7 +89,7 @@ export function StoresSection({
   const located = Boolean(point);
 
   return (
-    <Container className="mt-20">
+    <Container className="mt-16 sm:mt-20">
       <SectionHeading
         title={title ?? (located ? "Stores near you" : "Stores on ODOS")}
         description={

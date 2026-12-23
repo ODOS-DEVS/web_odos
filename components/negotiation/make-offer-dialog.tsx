@@ -115,11 +115,11 @@ export function MakeOfferDialog({
                 />
                 {tooHigh ? (
                   <span className="mt-1.5 block text-xs text-danger">
-                    That is at or above the listed price — just buy it at {formatMoney(product.price)}.
+                    That is at or above the listed price. Buy it at {formatMoney(product.price)}.
                   </span>
                 ) : saving > 0 ? (
                   <span className="mt-1.5 block text-xs text-muted">
-                    {percent}% below the listed price · {formatMoney(saving * quantity)} off in total
+                    {percent}% below the listed price, {formatMoney(saving * quantity)} off in total
                   </span>
                 ) : null}
               </label>

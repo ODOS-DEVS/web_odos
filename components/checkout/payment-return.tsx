@@ -105,7 +105,7 @@ export function PaymentReturn({
   return (
     <Container className="grid place-items-center py-24 text-center">
       <Loader2 className="size-10 animate-spin text-muted" aria-hidden />
-      <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Bringing you back…</h1>
+      <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Bringing you back…</h1>
       <p className="mt-3 max-w-md text-muted">
         One moment while we pick your payment back up.
       </p>

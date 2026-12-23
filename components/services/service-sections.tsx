@@ -239,7 +239,7 @@ export function HowBookingWorks({ service, providerName }: { service: ServiceDet
           ];
 
   return (
-    <section aria-labelledby="how-heading" className="rounded-3xl bg-surface-muted p-6 sm:p-8">
+    <section aria-labelledby="how-heading" className="rounded-2xl bg-surface-muted p-6 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="how-heading" className="text-xl font-bold tracking-tight">
           How booking works
@@ -259,7 +259,7 @@ export function HowBookingWorks({ service, providerName }: { service: ServiceDet
                 {index + 1}
               </span>
               {index < steps.length - 1 && (
-                <span aria-hidden className="hidden h-px flex-1 bg-gradient-to-r from-foreground/25 to-transparent xl:block" />
+                <span aria-hidden className="hidden h-px flex-1 bg-line xl:block" />
               )}
             </div>
             <p className="mt-3 text-sm font-semibold">{title}</p>
@@ -287,7 +287,7 @@ export function MeetProvider({ service }: { service: ServiceDetail }) {
 
   return (
     <section id="provider" aria-labelledby="provider-heading" className="scroll-mt-20">
-      <div className="grid gap-8 rounded-3xl border border-line bg-surface p-6 sm:p-10 lg:grid-cols-[1.2fr_1fr] lg:gap-14">
+      <div className="grid gap-8 rounded-2xl border border-line bg-surface p-6 sm:p-10 lg:grid-cols-[1.2fr_1fr] lg:gap-14">
         <div>
           <div className="flex items-center gap-4">
             <Media src={provider.logoUrl} name={provider.name} sizes="72px" className="size-16 shrink-0 rounded-2xl sm:size-18" />

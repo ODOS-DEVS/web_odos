@@ -82,10 +82,9 @@ export function ProductCard({
           src={images[index]}
           name={product.name}
           priority={priority}
-          className="aspect-square rounded-2xl"
-          imgClassName="transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+          className="aspect-square rounded-xl"
         />
-        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+        <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
           {off > 0 && <Badge tone="accent">−{off}%</Badge>}
           {product.tags.includes("new") && <Badge tone="success">New</Badge>}
           {soldOut && <Badge tone="danger">Sold out</Badge>}
@@ -116,7 +115,7 @@ export function ProductCard({
               type="button"
               aria-label="Previous image"
               onClick={step(-1)}
-              className="press absolute top-1/2 left-2 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-foreground opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100"
+              className="press absolute top-1/2 left-2 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100"
             >
               <ChevronLeft className="size-4" aria-hidden />
             </button>
@@ -124,7 +123,7 @@ export function ProductCard({
               type="button"
               aria-label="Next image"
               onClick={step(1)}
-              className="press absolute top-1/2 right-2 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-foreground opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100"
+              className="press absolute top-1/2 right-2 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100"
             >
               <ChevronRight className="size-4" aria-hidden />
             </button>
@@ -137,26 +136,32 @@ export function ProductCard({
         )}
       </div>
 
-      <div className="mt-3 flex flex-1 flex-col gap-1">
-        {storeName && (
-          <p className="flex min-w-0 items-center gap-1 text-[11px] text-muted min-[360px]:text-xs">
-            <span className="truncate">{storeName}</span>
-            {storeVerified && <VerifiedBadge size="sm" />}
-          </p>
-        )}
-        <h3 className="text-[13px] leading-snug font-medium tracking-normal min-[360px]:text-sm">
+      {/* Fixed anatomy, so a row of cards lines up: two-line title (space held
+          even for one line), price, then the vendor and rating as quiet meta. */}
+      <div className="mt-2.5 flex flex-1 flex-col">
+        <h3 className="min-h-10 text-[13px] leading-5 font-medium min-[360px]:text-sm">
           {/* Stretched link: the whole card is clickable without nesting the add button in an anchor. */}
           <Link
             href={productHref(product)}
-            className="line-clamp-2 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-focus-within:underline"
+            className="line-clamp-2 underline-offset-2 decoration-foreground/40 group-hover:underline after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-focus-within:underline"
           >
             {product.name}
           </Link>
         </h3>
-        {product.reviewCount > 0 && (
-          <Rating value={product.rating} count={product.reviewCount} className="text-xs min-[360px]:text-sm" />
+        <Price value={product.price} compareAt={product.compareAtPrice ?? undefined} className="mt-1.5" />
+        {(storeName || product.reviewCount > 0) && (
+          <div className="mt-1 flex min-w-0 items-center gap-x-2.5 text-xs text-muted min-[360px]:text-[13px]">
+            {storeName && (
+              <span className="flex min-w-0 items-center gap-1">
+                <span className="truncate">{storeName}</span>
+                {storeVerified && <VerifiedBadge size="sm" />}
+              </span>
+            )}
+            {product.reviewCount > 0 && (
+              <Rating value={product.rating} count={product.reviewCount} className="shrink-0 text-xs min-[360px]:text-[13px]" />
+            )}
+          </div>
         )}
-        <Price value={product.price} compareAt={product.compareAtPrice ?? undefined} className="mt-1" />
       </div>
     </article>
   );

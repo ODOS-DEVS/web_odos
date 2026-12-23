@@ -109,8 +109,8 @@ export function ProductsView({ filters }: { filters: ActiveFilters }) {
   return (
     <Container className="py-8 sm:py-12">
       <header className="mb-8">
-        <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
-        <p className="mt-2 text-muted" aria-live="polite">
+        <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">{title}</h1>
+        <p className="mt-2 text-sm text-muted tabular-nums" aria-live="polite">
           {source.isPending ? "Loading…" : `${results.length} ${results.length === 1 ? "product" : "products"}`}
         </p>
       </header>
@@ -121,7 +121,7 @@ export function ProductsView({ filters }: { filters: ActiveFilters }) {
         </div>
 
         <section ref={resultsRef} aria-label="Results" className="scroll-mt-40">
-          <div className="no-scrollbar -mx-4 mb-6 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <div className="no-scrollbar -mx-4 mb-6 flex items-center gap-2 overflow-x-auto border-b border-line px-4 pb-4 sm:mx-0 sm:px-0">
             <span className="shrink-0 text-sm text-muted">Sort by</span>
             {SORTS.map((option) => (
               <FilterChip key={option.value} href={sortHref(option.value)} active={sort === option.value}>

@@ -92,7 +92,7 @@ export function CampaignsView() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{product?.name ?? entry.productId}</p>
                     <p className="mt-0.5 truncate text-xs text-muted">
-                      {entry.campaignTitle ?? "Campaign"} · entered {formatDate(entry.createdAt)}
+                      {entry.campaignTitle ?? "Campaign"}, entered {formatDate(entry.createdAt)}
                     </p>
                   </div>
                   <Badge tone={TONE[entry.status] ?? "neutral"}>{entry.status}</Badge>
@@ -151,8 +151,8 @@ function CampaignRow({ campaign, entries }: { campaign: CampaignBrief; entries: 
         {entries.length > 0 && (
           <p className="text-xs text-muted">
             You have {entries.length} {entries.length === 1 ? "entry" : "entries"} here
-            {approved > 0 && ` · ${approved} approved`}
-            {pending > 0 && ` · ${pending} awaiting review`}
+            {approved > 0 && `, ${approved} approved`}
+            {pending > 0 && `, ${pending} awaiting review`}
           </p>
         )}
 

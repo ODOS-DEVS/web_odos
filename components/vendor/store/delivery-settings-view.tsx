@@ -34,7 +34,7 @@ export function DeliverySettingsView() {
     return <QueryError title="We couldn't load your delivery settings" error={query.error} onRetry={() => query.refetch()} />;
   }
   if (query.isPending || !query.data) {
-    return <div className="h-80 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+    return <div className="h-80 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   }
 
   const d = query.data;
@@ -129,7 +129,7 @@ export function DeliverySettingsView() {
           <Panel>
             <PanelHeader title="Your rates" />
             <div className="space-y-4 p-5">
-              <p className="rounded-xl bg-surface-muted p-3 text-xs text-muted">
+              <p className="rounded-lg bg-surface-muted p-3 text-xs text-muted">
                 Leave a box empty to use the ODOS default shown inside it. Typing <strong>0</strong> is different — it
                 means you deliver that tier free.
               </p>
@@ -180,7 +180,7 @@ export function DeliverySettingsView() {
           </Panel>
 
           {error && (
-            <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-sm text-danger">
+            <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm text-danger">
               {error}
             </p>
           )}

@@ -30,7 +30,7 @@ export function VoucherRedemptions({ voucherId, count }: { voucherId: string; co
       </button>
 
       {open && (
-        <div className="mt-2 rounded-xl bg-surface-muted p-3">
+        <div className="mt-2 rounded-lg bg-surface-muted p-3">
           {isPending ? (
             <p className="text-xs text-muted">Loading redemptions…</p>
           ) : isError ? (
@@ -41,13 +41,12 @@ export function VoucherRedemptions({ voucherId, count }: { voucherId: string; co
             <ul className="space-y-1.5">
               {data.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-3 text-xs">
-                  <Link href={`/seller/orders/${r.orderId}`} className="press truncate text-accent">
+                  <Link href={`/seller/orders/${r.orderId}`} className="press truncate font-medium hover:underline underline-offset-4">
                     Order {r.orderId.slice(0, 8)}
                   </Link>
-                  <span className="shrink-0 text-muted">
+                  <span className="flex shrink-0 items-baseline gap-3 text-muted">
                     <time dateTime={r.createdAt}>{formatDate(r.createdAt)}</time>
-                    {" · "}
-                    <span className="font-medium text-foreground">{formatMoney(r.discountAmount)}</span>
+                    <span className="w-20 text-right font-medium text-foreground tabular-nums">{formatMoney(r.discountAmount)}</span>
                   </span>
                 </li>
               ))}

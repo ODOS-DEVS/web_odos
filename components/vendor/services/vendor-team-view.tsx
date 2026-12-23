@@ -186,7 +186,7 @@ function MemberRow({ member, onEdit }: { member: TeamMember; onEdit: () => void 
         </p>
         {member.roleTitle && <p className="mt-0.5 text-xs text-muted">{member.roleTitle}</p>}
         {member.specialties.length > 0 && (
-          <p className="mt-1 text-xs text-muted">{member.specialties.join(" · ")}</p>
+          <p className="mt-1 text-xs text-muted">{member.specialties.join(", ")}</p>
         )}
         {member.phoneNumber && <p className="mt-1 text-xs text-muted">{member.phoneNumber}</p>}
       </div>
@@ -286,7 +286,7 @@ export function VendorTeamView() {
             members.length > 0 ? (
               <span className="text-xs text-muted">
                 {active.length} active
-                {members.length > active.length ? ` · ${members.length - active.length} past` : ""}
+                {members.length > active.length ? `, ${members.length - active.length} past` : ""}
               </span>
             ) : undefined
           }

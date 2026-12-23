@@ -196,7 +196,7 @@ export function ServiceMenuEditor({
         {packages.isPending ? (
           <p className="text-sm text-muted">Loading…</p>
         ) : rows.length === 0 && !draft ? (
-          <div className="rounded-2xl border border-dashed border-line p-6 text-center">
+          <div className="rounded-xl border border-dashed border-line p-6 text-center">
             <p className="text-sm font-medium">No packages yet</p>
             <p className="mt-1 text-sm text-muted">
               A braider might add “Knotless — medium, GH₵250”. A caterer, “Jollof and chicken,
@@ -209,7 +209,7 @@ export function ServiceMenuEditor({
               <li
                 key={row.id}
                 className={cn(
-                  "flex items-start gap-3 rounded-2xl border border-line p-3.5",
+                  "flex items-start gap-3 rounded-xl border border-line p-3.5",
                   !row.isActive && "opacity-60",
                 )}
               >
@@ -269,7 +269,7 @@ export function ServiceMenuEditor({
         )}
 
         {draft ? (
-          <form onSubmit={submitPackage} className="space-y-4 rounded-2xl border border-line p-4">
+          <form onSubmit={submitPackage} className="space-y-4 rounded-xl border border-line p-4">
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">What is it called?</span>
               <input

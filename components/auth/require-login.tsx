@@ -15,7 +15,7 @@ export function RequireLogin({ children, next, message = "Log in to continue." }
   const mounted = useMounted();
   const session = useSession();
 
-  if (!mounted) return <div className="h-72 animate-pulse rounded-3xl bg-surface-muted" aria-busy="true" />;
+  if (!mounted) return <div className="h-72 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   if (session) return <>{children}</>;
 
   const query = `?next=${encodeURIComponent(next)}`;

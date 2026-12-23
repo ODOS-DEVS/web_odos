@@ -145,14 +145,15 @@ function ReviewableItemRow({ item, linked }: { item: ReviewableItem; linked: boo
   return (
     <div
       ref={linked ? scrollTo : undefined}
-      className={cn("rounded-2xl border bg-surface p-4 sm:p-5", linked ? "border-accent" : "border-line")}
+      className={cn("rounded-xl border bg-surface p-4 sm:p-5", linked ? "border-accent" : "border-line")}
     >
       <div className="flex items-center gap-3">
-        <Media src={item.imageUrl} name={item.name} sizes="48px" className="size-12 shrink-0 rounded-xl" />
+        <Media src={item.imageUrl} name={item.name} sizes="56px" className="size-14 shrink-0 rounded-lg" />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">{item.name}</p>
-          <p className="truncate text-xs text-muted">
-            Order {item.orderNumber} · Delivered {formatDate(item.deliveredAt)}
+          <p className="truncate text-[15px] font-semibold">{item.name}</p>
+          <p className="flex flex-wrap gap-x-3 text-[13px] text-muted">
+            <span>Order {item.orderNumber}</span>
+            <span>Delivered {formatDate(item.deliveredAt)}</span>
           </p>
         </div>
         {!review && !open && (
@@ -196,7 +197,7 @@ export function ReviewsTab() {
     return (
       <div className="space-y-4" aria-busy="true">
         {[0, 1].map((i) => (
-          <div key={i} className="h-24 animate-pulse rounded-2xl bg-surface-muted" />
+          <div key={i} className="h-24 animate-pulse rounded-xl bg-surface-muted" />
         ))}
       </div>
     );

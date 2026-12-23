@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
-  ArrowRight,
+  ChevronRight,
   BadgeCheck,
   Boxes,
   CalendarClock,
@@ -40,7 +40,7 @@ import {
   StatusPipeline,
   UpdatingHint,
 } from "@/components/vendor/insights/insight-ui";
-import { Panel, PanelHeader, SegmentedControl } from "@/components/vendor/vendor-ui";
+import { MetaList, Panel, PanelHeader, PanelLink, SegmentedControl } from "@/components/vendor/vendor-ui";
 import { formatDateTime, formatMoney, formatMoneyCompact } from "@/libs/format";
 import { formatVendorOrderWaitLabel, isVendorOrderOverdue } from "@/libs/vendor-orders";
 import { formatMinutes, formatShare, lastDays } from "@/libs/vendor-insights";
@@ -77,13 +77,14 @@ function greeting() {
 
 /** A thing the vendor should go and do, shown only when the count is non-zero. */
 function ActionRow({ href, icon, label, count, tone }: { href: string; icon: React.ReactNode; label: string; count: number; tone: "danger" | "warning" | "accent" }) {
-  const ring = { danger: "text-danger bg-danger-soft", warning: "text-warning bg-warning-soft", accent: "text-accent bg-accent-soft" }[tone];
+  // Colour on the icon only: the row stays calm, the icon says how urgent it is.
+  const ink = { danger: "text-danger", warning: "text-warning", accent: "text-muted" }[tone];
   return (
-    <Link href={href} className="press flex items-center gap-3 px-5 py-3.5 hover:bg-surface-muted">
-      <span className={`grid size-9 shrink-0 place-items-center rounded-full ${ring}`}>{icon}</span>
-      <span className="min-w-0 flex-1 text-sm font-medium">{label}</span>
-      <span className="shrink-0 text-sm font-bold tabular-nums">{count}</span>
-      <ArrowRight className="size-4 shrink-0 text-muted" aria-hidden />
+    <Link href={href} className="press group flex items-center gap-3 px-5 py-3 hover:bg-surface-muted">
+      <span className={`shrink-0 ${ink}`}>{icon}</span>
+      <span className="min-w-0 flex-1 text-sm">{label}</span>
+      <span className="shrink-0 text-sm font-semibold tabular-nums">{count}</span>
+      <ChevronRight className="size-4 shrink-0 text-muted/60 group-hover:text-foreground" aria-hidden />
     </Link>
   );
 }
@@ -91,9 +92,9 @@ function ActionRow({ href, icon, label, count, tone }: { href: string; icon: Rea
 /** One line of a figures panel, red or amber when the number is a problem. */
 function StatLine({ label, value, tone }: { label: string; value: React.ReactNode; tone?: "danger" | "warning" }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-5 py-3">
+    <div className="flex items-center justify-between gap-3 px-5 py-2.5">
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className={`text-sm font-semibold tabular-nums ${tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : ""}`}>
+      <dd className={`text-sm font-medium tabular-nums ${tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : ""}`}>
         {value}
       </dd>
     </div>
@@ -104,9 +105,9 @@ function QuickAction({ href, icon, label }: { href: string; icon: React.ReactNod
   return (
     <Link
       href={href}
-      className="press flex min-w-0 items-center gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-3 text-sm font-medium hover:border-foreground/30"
+      className="press inline-flex h-9 min-w-0 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:border-foreground/30 hover:bg-surface-muted"
     >
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">{icon}</span>
+      <span className="shrink-0 text-muted">{icon}</span>
       <span className="truncate">{label}</span>
     </Link>
   );
@@ -195,16 +196,12 @@ export function VendorDashboardView() {
   return (
     <div className="space-y-6">
       {/* Hero: who, how today is going, and the window everything below follows. */}
-      <section className="relative overflow-clip rounded-3xl border border-line bg-surface p-5 sm:p-7">
-        <div
-          className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-accent-soft opacity-70 blur-3xl"
-          aria-hidden
-        />
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+      <section>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <p className="text-sm text-muted">{greeting()}</p>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">{d ? d.storeName : "Your store"}</h2>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2">
+              <h2 className="truncate text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{d ? d.storeName : "Your store"}</h2>
               {d?.isOnVacation && <Badge tone="warning">Vacation mode on</Badge>}
             </div>
             {sellsProducts && a && (
@@ -213,8 +210,7 @@ export function VendorDashboardView() {
                 <span className="font-semibold text-foreground tabular-nums">{a.todayOrders}</span> order{a.todayOrders === 1 ? "" : "s"}
                 {a.weekOrders > 0 && (
                   <>
-                    {" · "}
-                    <span className="tabular-nums">{formatMoneyCompact(a.weekSales)}</span> this week
+                    , <span className="tabular-nums">{formatMoneyCompact(a.weekSales)}</span> this week
                   </>
                 )}
               </p>
@@ -226,7 +222,7 @@ export function VendorDashboardView() {
           </div>
         </div>
 
-        <div className="relative mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="mt-5 flex flex-wrap gap-2">
           {sellsProducts && <QuickAction href="/seller/products/new" icon={<Package className="size-4" aria-hidden />} label="Add product" />}
           {offersServices && <QuickAction href="/seller/services" icon={<Wrench className="size-4" aria-hidden />} label="Add service" />}
           {sellsProducts && <QuickAction href="/seller/orders" icon={<ShoppingBag className="size-4" aria-hidden />} label="Process orders" />}
@@ -244,7 +240,7 @@ export function VendorDashboardView() {
           opt-in -- which is how it came to be unreachable in the first
           place. Shown once, quietly, and gone for good once services are on. */}
       {sellsProducts && !offersServices && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-line bg-surface px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line px-4 py-3">
           <Wrench className="size-4 shrink-0 text-muted" aria-hidden />
           <p className="text-sm text-muted">Do you also offer services? Take bookings alongside your products.</p>
           <Link href="/seller/services" className="press ml-auto text-sm font-medium text-accent hover:underline">
@@ -256,10 +252,15 @@ export function VendorDashboardView() {
       {dashboard.isPending || !d ? (
         <KpiGridSkeleton />
       ) : (
+        <section aria-labelledby="dashboard-kpis">
+          <h3 id="dashboard-kpis" className="mb-3 text-sm text-muted">
+            <span className="font-semibold text-foreground">Last {words}</span>
+            <span className="ml-2">Changes compare with the {words} before</span>
+          </h3>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))]">
           {sellsProducts ? (
             <KpiTile
-              label={`Revenue · ${words}`}
+              label="Revenue"
               value={a ? formatMoneyCompact(a.periodSales) : "…"}
               icon={<CircleDollarSign className="size-4" aria-hidden />}
               delta={i && <DeltaChip current={i.sales} previous={i.previousSales} />}
@@ -281,7 +282,7 @@ export function VendorDashboardView() {
           )}
           {sellsProducts && (
             <KpiTile
-              label={`Orders · ${words}`}
+              label="Orders"
               value={a ? a.periodOrders : "…"}
               icon={<ShoppingBag className="size-4" aria-hidden />}
               delta={i && <DeltaChip current={i.orders} previous={i.previousOrders} />}
@@ -319,12 +320,12 @@ export function VendorDashboardView() {
           )}
           {sellsProducts ? (
             <KpiTile
-              label={`Customers · ${words}`}
+              label="Customers"
               value={i ? i.customers : d.customerCount}
               icon={<Users className="size-4" aria-hidden />}
               hint={
                 i && i.customers > 0
-                  ? `${i.returningCustomers} came back · ${d.customerCount} all time`
+                  ? `${i.returningCustomers} returning, ${d.customerCount} all time`
                   : d.avgRating
                     ? `${d.avgRating.toFixed(1)}★ from ${d.reviewCount} reviews`
                     : `${d.customerCount} all time`
@@ -343,6 +344,7 @@ export function VendorDashboardView() {
             />
           )}
         </div>
+        </section>
       )}
 
       {/* The revenue trend is built from product orders. Drawing it for a
@@ -351,13 +353,13 @@ export function VendorDashboardView() {
       {sellsProducts && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <Panel className="xl:col-span-2">
-            <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 border-b border-line px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h3 className="text-sm font-semibold">{metric === "sales" ? "Revenue" : "Orders"} trend</h3>
+                <h3 className="text-sm font-semibold">{metric === "sales" ? "Revenue" : "Orders"} per day</h3>
                 {a && (
                   <p className="mt-0.5 text-xs text-muted">
                     {metric === "sales" ? `${formatMoney(a.periodSales)} over ${words}` : `${a.periodOrders} orders over ${words}`}
-                    {offersServices && " · product orders only"}
+                    {offersServices && ", product orders only"}
                   </p>
                 )}
               </div>
@@ -389,14 +391,12 @@ export function VendorDashboardView() {
             <PanelHeader
               title="Store health"
               action={
-                <Link href="/seller/analytics" className="press text-xs font-medium text-accent">
-                  Details
-                </Link>
+<PanelLink href="/seller/analytics">Details</PanelLink>
               }
             />
             <StaleArea stale={insights.isPlaceholderData}>
               <dl className="divide-y divide-line">
-                <StatLine label="Today" value={`${formatMoneyCompact(today.sales)} · ${today.orders} order${today.orders === 1 ? "" : "s"}`} />
+                <StatLine label="Today" value={`${formatMoneyCompact(today.sales)} from ${today.orders} order${today.orders === 1 ? "" : "s"}`} />
                 {i?.averageOrderValue != null && (
                   <StatLine
                     label="Average order"
@@ -427,7 +427,7 @@ export function VendorDashboardView() {
                   />
                 )}
                 {d?.avgRating ? (
-                  <StatLine label="Rating" value={`${d.avgRating.toFixed(1)}★ · ${d.reviewCount} reviews`} />
+                  <StatLine label="Rating" value={`${d.avgRating.toFixed(1)}★ from ${d.reviewCount} reviews`} />
                 ) : null}
                 {a && a.openReturns > 0 && <StatLine label="Open returns" value={a.openReturns} tone="warning" />}
               </dl>
@@ -456,12 +456,9 @@ export function VendorDashboardView() {
         {sellsProducts && (
           <Panel>
             <PanelHeader
-              title={`Order pipeline · ${words}`}
-              action={
-                <Link href="/seller/orders" className="press text-xs font-medium text-accent">
-                  Orders
-                </Link>
-              }
+              title="Order pipeline"
+              meta={`Last ${words}`}
+              action={<PanelLink href="/seller/orders">Orders</PanelLink>}
             />
             <div className="p-5">
               {i ? (
@@ -472,7 +469,7 @@ export function VendorDashboardView() {
                 <div className="h-24 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />
               )}
               {s && s.openValue > 0 && (
-                <p className="mt-4 flex items-center gap-2 rounded-xl bg-surface-muted px-3.5 py-2.5 text-xs text-muted">
+                <p className="mt-4 flex items-center gap-2 border-t border-line pt-3 text-xs text-muted">
                   <Gauge className="size-3.5 shrink-0" aria-hidden />
                   <span>
                     <span className="font-semibold text-foreground tabular-nums">{formatMoney(s.openValue)}</span> in orders
@@ -489,9 +486,7 @@ export function VendorDashboardView() {
             <PanelHeader
               title="Listing health"
               action={
-                <Link href="/seller/services" className="press text-xs font-medium text-accent">
-                  Manage
-                </Link>
+<PanelLink href="/seller/services">Manage</PanelLink>
               }
             />
             {servicesQuery.isPending ? (
@@ -527,9 +522,7 @@ export function VendorDashboardView() {
             <PanelHeader
               title="New orders"
               action={
-                <Link href="/seller/orders" className="press text-xs font-medium text-accent">
-                  View all{s && s.queues.new > 0 ? ` (${s.queues.new})` : ""}
-                </Link>
+                <PanelLink href="/seller/orders">View all{s && s.queues.new > 0 ? ` (${s.queues.new})` : ""}</PanelLink>
               }
             />
             {recent.length > 0 ? (
@@ -538,13 +531,12 @@ export function VendorDashboardView() {
                   const late = isVendorOrderOverdue(order);
                   return (
                     <li key={order.id}>
-                      <Link href={`/seller/orders/${order.id}`} className="press flex items-center gap-3 px-5 py-3.5 hover:bg-surface-muted">
+                      <Link href={`/seller/orders/${order.id}`} className="press flex items-center gap-3 px-5 py-3 hover:bg-surface-muted">
                         <Media src={order.items[0]?.imageUrl ?? null} name={order.items[0]?.name ?? "Item"} sizes="36px" className="size-9 shrink-0 rounded-lg" />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">
-                            {order.number} · {order.buyerName}
-                          </p>
-                          <p className={`mt-0.5 text-xs ${late ? "font-medium text-danger" : "text-muted"}`}>
+                          <p className="truncate text-sm font-medium">{order.buyerName}</p>
+                          <p className="truncate text-xs text-muted tabular-nums">{order.number}</p>
+                          <p className={`text-xs ${late ? "font-medium text-danger" : "text-muted"}`}>
                             {formatVendorOrderWaitLabel(order)}
                           </p>
                         </div>
@@ -564,12 +556,9 @@ export function VendorDashboardView() {
 
           <Panel>
             <PanelHeader
-              title={`Best sellers · ${words}`}
-              action={
-                <Link href="/seller/analytics" className="press text-xs font-medium text-accent">
-                  Analytics
-                </Link>
-              }
+              title="Best sellers"
+              meta={`Last ${words}`}
+              action={<PanelLink href="/seller/analytics">Analytics</PanelLink>}
             />
             <StaleArea stale={analytics.isPlaceholderData}>
               {a?.topProducts.length ? (
@@ -577,19 +566,19 @@ export function VendorDashboardView() {
                   {a.topProducts.slice(0, 5).map((product, rank) => {
                     const share = a.periodSales > 0 ? product.revenue / a.periodSales : 0;
                     return (
-                      <li key={product.productId} className="flex items-center gap-3 px-5 py-3.5">
+                      <li key={product.productId} className="flex items-center gap-3 px-5 py-3">
                         <span className="w-4 shrink-0 text-center text-xs font-semibold text-muted tabular-nums">{rank + 1}</span>
                         <Media src={product.imageUrl} name={product.name} sizes="36px" className="size-9 shrink-0 rounded-lg" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium">{product.name}</p>
                           <div className="mt-1 flex items-center gap-2">
-                            <span className="h-1 flex-1 overflow-hidden rounded-full bg-surface-muted">
-                              <span className="block h-full rounded-full bg-chart-1" style={{ width: `${Math.min(100, share * 100)}%` }} />
+                            <span className="h-1 flex-1">
+                              <span className="block h-full rounded-r-[2px] bg-chart-1" style={{ width: `${Math.min(100, share * 100)}%` }} />
                             </span>
                             <span className="shrink-0 text-xs text-muted tabular-nums">{product.unitsSold} sold</span>
                           </div>
                         </div>
-                        <span className="shrink-0 text-sm font-semibold tabular-nums">{formatMoneyCompact(product.revenue)}</span>
+                        <span className="shrink-0 text-sm font-medium tabular-nums">{formatMoneyCompact(product.revenue)}</span>
                       </li>
                     );
                   })}
@@ -607,16 +596,14 @@ export function VendorDashboardView() {
             <PanelHeader
               title="Restock soon"
               action={
-                <Link href="/seller/inventory" className="press text-xs font-medium text-accent">
-                  Inventory
-                </Link>
+<PanelLink href="/seller/inventory">Inventory</PanelLink>
               }
             />
             {restock.length > 0 ? (
               <ul className="divide-y divide-line">
                 {restock.map((product) => (
                   <li key={product.id}>
-                    <Link href={`/seller/products/${product.id}`} className="press flex items-center gap-3 px-5 py-3.5 hover:bg-surface-muted">
+                    <Link href={`/seller/products/${product.id}`} className="press flex items-center gap-3 px-5 py-3 hover:bg-surface-muted">
                       <Media src={product.imageUrl} name={product.name} sizes="36px" className="size-9 shrink-0 rounded-lg" />
                       <span className="min-w-0 flex-1 truncate text-sm font-medium">{product.name}</span>
                       <Badge tone={isOutOfStock(product.stock) ? "danger" : "warning"}>
@@ -647,28 +634,24 @@ export function VendorDashboardView() {
             <PanelHeader
               title="Coming up"
               action={
-                <Link href="/seller/bookings" className="press text-xs font-medium text-accent">
-                  All bookings
-                </Link>
+<PanelLink href="/seller/bookings">All bookings</PanelLink>
               }
             />
             {diary.length > 0 ? (
               <ul className="divide-y divide-line">
                 {diary.map((booking) => (
-                  <li key={booking.id} className="flex items-center gap-3 px-5 py-3.5">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-                      <CalendarPlus className="size-4" aria-hidden />
-                    </span>
+                  <li key={booking.id} className="flex items-center gap-3 px-5 py-3">
+                    <CalendarPlus className="size-4 shrink-0 text-muted" aria-hidden />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
                         <time dateTime={booking.scheduledStartAt!}>{formatDateTime(booking.scheduledStartAt!)}</time>
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-muted">
-                        {booking.bookingNumber}
-                        {booking.locationCity ? ` · ${booking.locationCity}` : ""} · {BOOKING_STATUS_LABELS[booking.status]}
-                      </p>
+                      <MetaList
+                        className="mt-0.5 text-xs text-muted"
+                        items={[booking.bookingNumber, booking.locationCity, BOOKING_STATUS_LABELS[booking.status]]}
+                      />
                     </div>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums">{formatMoney(booking.totalAmount)}</span>
+                    <span className="shrink-0 text-sm font-medium tabular-nums">{formatMoney(booking.totalAmount)}</span>
                   </li>
                 ))}
               </ul>
@@ -683,19 +666,15 @@ export function VendorDashboardView() {
             <PanelHeader
               title="Quote requests"
               action={
-                <Link href="/seller/bookings" className="press text-xs font-medium text-accent">
-                  View all
-                </Link>
+<PanelLink href="/seller/bookings">View all</PanelLink>
               }
             />
             {needsPricing.length > 0 ? (
               <ul className="divide-y divide-line">
                 {needsPricing.map((quote) => (
-                  <li key={quote.id} className="px-5 py-3.5">
+                  <li key={quote.id} className="px-5 py-3">
                     <div className="flex items-start gap-3">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-warning-soft text-warning">
-                        <MessageSquareQuote className="size-4" aria-hidden />
-                      </span>
+                      <MessageSquareQuote className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{quote.reference}</p>
                         <p className="mt-0.5 line-clamp-2 text-xs text-muted">{quote.customerBrief}</p>
@@ -724,9 +703,9 @@ export function VendorDashboardView() {
         </p>
       )}
       {sellsProducts && (
-        <Link href="/seller/analytics" className="press inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline">
-          See full analytics for the last {words}
-          <ArrowRight className="size-4" aria-hidden />
+        <Link href="/seller/analytics" className="press inline-flex items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline">
+          Full analytics for the last {words}
+          <ChevronRight className="size-4 text-muted" aria-hidden />
         </Link>
       )}
     </div>

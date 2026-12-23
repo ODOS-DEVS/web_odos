@@ -31,7 +31,7 @@ import {
   UpdatingHint,
   WeekdayBars,
 } from "@/components/vendor/insights/insight-ui";
-import { PageHeader, Panel, PanelHeader, SegmentedControl, StatCard, TableScroll } from "@/components/vendor/vendor-ui";
+import { PageHeader, Panel, PanelHeader, SegmentedControl, TableScroll } from "@/components/vendor/vendor-ui";
 import { formatDate, formatMoney, formatMoneyCompact } from "@/libs/format";
 import { bestWeekday, formatMinutes, formatShare } from "@/libs/vendor-insights";
 import { useVendorAnalytics, useVendorInsights, useVendorProducts } from "@/hooks/use-vendor";
@@ -64,11 +64,11 @@ function SpeedFigure({
 }) {
   const color = tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : tone === "success" ? "text-success" : "";
   return (
-    <div className="flex items-start gap-3 rounded-xl bg-surface-muted p-3.5">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-muted">{icon}</span>
+    <div className="flex items-start gap-2.5">
+      <span className="mt-0.5 shrink-0 text-muted/70">{icon}</span>
       <div className="min-w-0">
-        <p className="text-xs text-muted">{label}</p>
-        <p className={`mt-0.5 text-lg font-bold tabular-nums ${color}`}>{value}</p>
+        <p className="text-[13px] text-muted">{label}</p>
+        <p className={`mt-0.5 text-lg font-semibold tracking-tight tabular-nums ${color}`}>{value}</p>
         <p className="text-xs text-muted">{note}</p>
       </div>
     </div>
@@ -132,6 +132,7 @@ export function VendorAnalyticsView() {
         </>
       ) : (
         <>
+          <h3 className="-mb-3 text-sm font-semibold">Sales</h3>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <KpiTile
               label="Revenue"
@@ -168,6 +169,8 @@ export function VendorAnalyticsView() {
             />
           </div>
           {i && (
+            <>
+            <h3 className="-mb-3 pt-2 text-sm font-semibold">Fulfilment</h3>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <KpiTile
                 label="Time to confirm"
@@ -201,17 +204,18 @@ export function VendorAnalyticsView() {
                 href="/seller/returns"
               />
             </div>
+            </>
           )}
         </>
       )}
 
       <Panel>
-        <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-line px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="text-sm font-semibold">{metric === "sales" ? "Revenue" : "Orders"} per day</h3>
             {a && (
               <p className="mt-0.5 text-xs text-muted">
-                {a.todayOrders} order{a.todayOrders === 1 ? "" : "s"} today · {a.weekOrders} this week
+                {a.todayOrders} order{a.todayOrders === 1 ? "" : "s"} today, {a.weekOrders} this week
               </p>
             )}
           </div>
@@ -263,7 +267,7 @@ export function VendorAnalyticsView() {
               ) : (
                 <StaleArea stale={insights.isPlaceholderData} className="space-y-5">
                   <SplitBar left={{ label: "Returning", value: i.returningCustomers }} right={{ label: "New", value: i.newCustomers }} />
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-4 border-t border-line pt-4">
                     <SpeedFigure
                       icon={<Users className="size-4" aria-hidden />}
                       label="Repeat rate"
@@ -292,7 +296,7 @@ export function VendorAnalyticsView() {
                     <p className="mt-4 flex items-center gap-2 text-xs text-muted">
                       <CalendarDays className="size-3.5 shrink-0" aria-hidden />
                       <span>
-                        <span className="font-semibold text-foreground">{best.name}</span> brought in the most:{" "}
+                        <span className="font-medium text-foreground">{best.name}</span> brought in the most:{" "}
                         {formatMoney(best.sales)} from {best.orders} order{best.orders === 1 ? "" : "s"}. A good day for a flash sale.
                       </span>
                     </p>
@@ -335,7 +339,7 @@ export function VendorAnalyticsView() {
       )}
 
       <Panel>
-        <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-line px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-sm font-semibold">Product performance</h3>
           <SegmentedControl
             label="Sort products by"
@@ -361,12 +365,12 @@ export function VendorAnalyticsView() {
                   <thead>
                     <tr className="border-b border-line text-left text-xs text-muted">
                       <th scope="col" className="pb-3 font-medium">Product</th>
-                      <th scope="col" className="pb-3 font-medium">Units</th>
-                      <th scope="col" className="pb-3 font-medium">Orders</th>
-                      <th scope="col" className="pb-3 font-medium">Revenue</th>
+                      <th scope="col" className="pr-4 pb-3 text-right font-medium">Units</th>
+                      <th scope="col" className="pr-4 pb-3 text-right font-medium">Orders</th>
+                      <th scope="col" className="pr-4 pb-3 text-right font-medium">Revenue</th>
                       <th scope="col" className="pb-3 font-medium">Share</th>
-                      <th scope="col" className="pb-3 font-medium">Stock</th>
-                      <th scope="col" className="pb-3 font-medium">Last sold</th>
+                      <th scope="col" className="pr-4 pb-3 text-right font-medium">Stock</th>
+                      <th scope="col" className="pb-3 text-right font-medium">Last sold</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
@@ -380,21 +384,21 @@ export function VendorAnalyticsView() {
                               <span className="max-w-[16rem] truncate font-medium">{row.name}</span>
                             </span>
                           </td>
-                          <td className="py-3 pr-4 tabular-nums">{row.unitsSold}</td>
-                          <td className="py-3 pr-4 tabular-nums">{row.orderCount}</td>
-                          <td className="py-3 pr-4 font-semibold tabular-nums">{formatMoney(row.grossSales)}</td>
+                          <td className="py-3 pr-4 text-right tabular-nums">{row.unitsSold}</td>
+                          <td className="py-3 pr-4 text-right tabular-nums">{row.orderCount}</td>
+                          <td className="py-3 pr-4 text-right font-medium tabular-nums">{formatMoney(row.grossSales)}</td>
                           <td className="py-3 pr-4">
                             <span className="flex items-center gap-2">
-                              <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-muted">
-                                <span className="block h-full rounded-full bg-chart-1" style={{ width: `${share * 100}%` }} />
+                              <span className="h-1 w-16 bg-surface-muted">
+                                <span className="block h-full bg-chart-1" style={{ width: `${share * 100}%` }} />
                               </span>
-                              <span className="text-xs text-muted tabular-nums">{formatShare(share)}</span>
+                              <span className="w-9 text-right text-xs text-muted tabular-nums">{formatShare(share)}</span>
                             </span>
                           </td>
-                          <td className={`py-3 pr-4 tabular-nums ${row.stock !== null && row.stock <= 0 ? "font-medium text-danger" : ""}`}>
+                          <td className={`py-3 pr-4 text-right tabular-nums ${row.stock !== null && row.stock <= 0 ? "font-medium text-danger" : ""}`}>
                             {row.stock ?? "—"}
                           </td>
-                          <td className="py-3 text-xs whitespace-nowrap text-muted">{row.lastSoldAt ? formatDate(row.lastSoldAt) : "—"}</td>
+                          <td className="py-3 text-right text-xs whitespace-nowrap text-muted tabular-nums">{row.lastSoldAt ? formatDate(row.lastSoldAt) : "—"}</td>
                         </tr>
                       );
                     })}
@@ -421,32 +425,38 @@ export function VendorAnalyticsView() {
             />
           ) : (
             <StaleArea stale={promos.isPlaceholderData} className="space-y-5">
-              <div className="grid grid-cols-2 gap-3">
-                <StatCard label="Discount given" value={formatMoneyCompact(promos.data.totalDiscountGiven)} />
-                <StatCard label="Redemptions" value={promos.data.totalRedemptions} />
-              </div>
+              <dl className="flex flex-wrap gap-x-10 gap-y-3">
+                <div>
+                  <dt className="text-[13px] text-muted">Discount given</dt>
+                  <dd className="mt-0.5 text-xl font-semibold tracking-tight tabular-nums">{formatMoneyCompact(promos.data.totalDiscountGiven)}</dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-muted">Redemptions</dt>
+                  <dd className="mt-0.5 text-xl font-semibold tracking-tight tabular-nums">{promos.data.totalRedemptions}</dd>
+                </div>
+              </dl>
               <TableScroll>
                 <table className="w-full text-sm">
                   <caption className="sr-only">Promotion funnel by channel</caption>
                   <thead>
                     <tr className="border-b border-line text-left text-xs text-muted">
                       <th scope="col" className="pb-3 font-medium">Channel</th>
-                      <th scope="col" className="pb-3 font-medium">Tracked</th>
-                      <th scope="col" className="pb-3 font-medium">Views</th>
-                      <th scope="col" className="pb-3 font-medium">Clicks</th>
-                      <th scope="col" className="pb-3 font-medium">Click-through</th>
-                      <th scope="col" className="pb-3 font-medium">Conversions</th>
+                      <th scope="col" className="pr-4 pb-3 text-right font-medium">Tracked</th>
+                      <th scope="col" className="pr-4 pb-3 text-right font-medium">Views</th>
+                      <th scope="col" className="pr-4 pb-3 text-right font-medium">Clicks</th>
+                      <th scope="col" className="pr-4 pb-3 text-right font-medium">Click-through</th>
+                      <th scope="col" className="pb-3 text-right font-medium">Conversions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {promos.data.channels.map((channel) => (
                       <tr key={channel.entityType}>
                         <td className="py-3 pr-4 font-medium capitalize">{channel.entityType}</td>
-                        <td className="py-3 pr-4 tabular-nums">{channel.trackedEntities}</td>
-                        <td className="py-3 pr-4 tabular-nums">{channel.impressions}</td>
-                        <td className="py-3 pr-4 tabular-nums">{channel.clicks}</td>
-                        <td className="py-3 pr-4 tabular-nums">{formatShare(channel.clickThroughRate, 1)}</td>
-                        <td className="py-3 tabular-nums">{channel.conversions}</td>
+                        <td className="py-3 pr-4 text-right tabular-nums">{channel.trackedEntities}</td>
+                        <td className="py-3 pr-4 text-right tabular-nums">{channel.impressions}</td>
+                        <td className="py-3 pr-4 text-right tabular-nums">{channel.clicks}</td>
+                        <td className="py-3 pr-4 text-right tabular-nums">{formatShare(channel.clickThroughRate, 1)}</td>
+                        <td className="py-3 text-right tabular-nums">{channel.conversions}</td>
                       </tr>
                     ))}
                   </tbody>

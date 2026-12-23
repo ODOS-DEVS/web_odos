@@ -21,7 +21,7 @@ export function ProductEditView({ productId }: { productId: string }) {
     return <QueryError title="We couldn't load this product" error={query.error} onRetry={() => query.refetch()} />;
   }
   if (query.isPending) {
-    return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+    return <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   }
 
   const product = query.data?.find((p) => p.id === productId);
@@ -42,7 +42,7 @@ export function ProductEditView({ productId }: { productId: string }) {
         <ArrowLeft className="size-4" aria-hidden />
         All products
       </Link>
-      <PageHeader title={product.name} description={`${product.category} · last updated ${new Date(product.updatedAt).toLocaleDateString()}`} />
+      <PageHeader title={product.name} description={`${product.category}. Last updated ${new Date(product.updatedAt).toLocaleDateString()}.`} />
       <ProductForm product={product} />
     </div>
   );

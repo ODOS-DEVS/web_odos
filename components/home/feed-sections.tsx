@@ -61,11 +61,9 @@ export function FeedSections({ limit }: { limit?: number | null } = {}) {
 
   if (isPending) {
     return (
-      <Container className="py-6">
-        <div className="h-7 w-48 animate-pulse rounded-full bg-surface-muted" aria-busy="true" />
-        <div className="mt-5">
-          <ProductGridSkeleton count={4} />
-        </div>
+      <Container>
+        <div className="mb-6 h-7 w-48 animate-pulse rounded-md bg-surface-muted" aria-busy="true" />
+        <ProductGridSkeleton count={4} />
       </Container>
     );
   }
@@ -75,16 +73,14 @@ export function FeedSections({ limit }: { limit?: number | null } = {}) {
 
   return (
     <>
-      {data.sections.filter((section) => section.products.length > 0).slice(0, MAX_SECTIONS).map((section) => (
-        <Container key={section.key} className="py-6">
+      {data.sections.filter((section) => section.products.length > 0).slice(0, MAX_SECTIONS).map((section, index) => (
+        <Container key={section.key} className={index > 0 ? "mt-14 sm:mt-16" : undefined}>
           <SectionHeading
             title={section.title}
             description={section.subtitle ?? undefined}
             href={hrefFor(section, categoryData ?? [])}
           />
-          <div className="mt-5">
-            <ProductGrid products={shelf(section.products, limit)} />
-          </div>
+          <ProductGrid products={shelf(section.products, limit)} />
         </Container>
       ))}
     </>

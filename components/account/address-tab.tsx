@@ -88,7 +88,7 @@ function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; on
   };
 
   return (
-    <form onSubmit={onSubmit} className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+    <form onSubmit={onSubmit} className="rounded-xl border border-line bg-surface p-5 sm:col-span-2 sm:p-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field id="address-label" label="Label" placeholder="Home, Office…" value={draft.label} onChange={(e) => set("label", e.target.value)} />
         <Field id="address-name" label="Full name" autoComplete="name" required value={draft.fullName} onChange={(e) => set("fullName", e.target.value)} />
@@ -167,9 +167,9 @@ function AddressRow({ address, onEdit }: { address: SavedAddress; onEdit: () => 
   const { remove, setDefault } = useAddresses();
 
   return (
-    <div className="flex flex-col rounded-2xl border border-line bg-surface p-5">
+    <div className="flex flex-col rounded-xl border border-line bg-surface p-5">
       <div className="flex items-center gap-2">
-        <MapPin className="size-4 text-accent" aria-hidden />
+        <MapPin className="size-4 text-muted" aria-hidden />
         <p className="font-semibold">{address.label}</p>
         {address.isDefault && <Badge tone="neutral">Default</Badge>}
       </div>
@@ -194,7 +194,7 @@ function AddressRow({ address, onEdit }: { address: SavedAddress; onEdit: () => 
       </div>
 
       <div className="mt-5 flex items-center gap-5 border-t border-line pt-4">
-        <button type="button" onClick={onEdit} className="press flex items-center gap-1.5 text-xs font-medium text-accent hover:opacity-80">
+        <button type="button" onClick={onEdit} className="flex items-center gap-1.5 text-[13px] font-medium text-foreground hover:underline">
           <Pencil className="size-3.5" aria-hidden />
           Edit
         </button>
@@ -207,7 +207,7 @@ function AddressRow({ address, onEdit }: { address: SavedAddress; onEdit: () => 
                 onError: () => toast.error("We couldn't update your default address"),
               })
             }
-            className="press text-xs font-medium text-accent hover:opacity-80"
+            className="text-[13px] font-medium text-foreground hover:underline"
           >
             Make default
           </button>
@@ -220,7 +220,7 @@ function AddressRow({ address, onEdit }: { address: SavedAddress; onEdit: () => 
               onError: () => toast.error("We couldn't remove that address"),
             })
           }
-          className="press flex items-center gap-1.5 text-xs font-medium text-muted hover:text-danger"
+          className="flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-danger"
         >
           <Trash2 className="size-3.5" aria-hidden />
           Remove
@@ -242,7 +242,7 @@ export function AddressTab() {
   const editing = addresses.find((a) => a.id === editingId);
 
   return (
-    <div className="space-y-4">
+    <div className="grid gap-4 sm:grid-cols-2">
       {addresses.map((address) =>
         editingId === address.id ? (
           <AddressForm
@@ -278,7 +278,7 @@ export function AddressTab() {
           }
         />
       ) : (
-        <Button type="button" variant="outline" className="w-full" onClick={() => setAdding(true)}>
+        <Button type="button" variant="outline" className="w-full sm:col-span-2 sm:w-auto sm:justify-self-start" onClick={() => setAdding(true)}>
           <Plus className="size-4" aria-hidden />
           Add a new address
         </Button>

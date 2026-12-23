@@ -102,16 +102,16 @@ export function HowItWorks() {
   }, []);
 
   return (
-    <section aria-labelledby="how-it-works-heading" className="mt-24 bg-neutral-950 py-16 text-white sm:py-24">
+    <section aria-labelledby="how-it-works-heading" className="mt-16 bg-neutral-950 py-16 text-white sm:mt-24 sm:py-24">
       <Container>
         <div className="max-w-2xl">
           <h2
             id="how-it-works-heading"
-            className="text-3xl font-bold tracking-[-0.035em] text-balance sm:text-4xl lg:text-5xl"
+            className="text-3xl font-bold tracking-[-0.035em] text-balance sm:text-4xl lg:text-[2.75rem] lg:leading-[1.08]"
           >
             One cart. One checkout. Every vendor delivers.
           </h2>
-          <p className="mt-4 max-w-xl text-[0.95rem] leading-7 text-white/65 text-pretty">
+          <p className="mt-4 max-w-xl text-[15px] leading-7 text-white/65 text-pretty">
             Buy from as many shops as you like and pay once. ODOS turns your order into a package per vendor and
             lets you follow each one to your door.
           </p>
@@ -124,10 +124,10 @@ export function HowItWorks() {
           className="group/diagram mt-12 grid items-center gap-6 lg:mt-16 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.15fr)] lg:gap-0"
         >
           {/* 1. The cart */}
-          <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 sm:p-6">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-2 text-sm font-semibold">
-                <ShoppingBag className="size-4 text-orange-300" aria-hidden />
+                <ShoppingBag className="size-4 text-white/60" aria-hidden />
                 Your cart
               </span>
               <span className="text-xs text-white/50">3 shops, 3 items</span>
@@ -136,7 +136,7 @@ export function HowItWorks() {
               {VENDORS.map((vendor) => (
                 <li
                   key={vendor.shop}
-                  className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3"
+                  className="flex items-center gap-3 rounded-lg border border-white/[0.07] px-3.5 py-3"
                 >
                   <span className={cn("size-2.5 shrink-0 rounded-full", vendor.dot)} aria-hidden />
                   <span className="min-w-0 flex-1">
@@ -178,7 +178,7 @@ export function HowItWorks() {
             </svg>
             {/* Phones: a plain rule down to the packages. */}
             <span aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-white/15 lg:hidden" />
-            <div className="relative z-10 my-2 flex items-center gap-2.5 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-neutral-950 shadow-[0_0_0_6px_rgba(255,255,255,0.06)]">
+            <div className="relative z-10 my-2 flex items-center gap-2.5 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-neutral-950 ring-[6px] ring-neutral-950">
               <CreditCard className="size-4" aria-hidden />
               One checkout
             </div>
@@ -187,7 +187,7 @@ export function HowItWorks() {
           {/* 3. A package per vendor */}
           <ul className="space-y-3">
             {VENDORS.map((vendor, index) => (
-              <li key={vendor.shop} className="rounded-3xl border border-white/10 bg-white/[0.04] p-4 sm:p-5">
+              <li key={vendor.shop} className="rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
                 <div className="flex items-center gap-3">
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.07]">
                     <Bike className="size-4 text-white/80" aria-hidden />
@@ -196,7 +196,7 @@ export function HowItWorks() {
                     <span className="block truncate text-sm font-semibold">Package from {vendor.shop}</span>
                     <span className="block text-xs text-white/50">Their own rider, its own tracking</span>
                   </span>
-                  <span className="shrink-0 rounded-full bg-white/[0.07] px-2.5 py-1 text-xs font-medium">
+                  <span className="shrink-0 text-xs font-medium text-white/70">
                     {vendor.status}
                   </span>
                 </div>
@@ -223,11 +223,11 @@ export function HowItWorks() {
         <ol className="mt-12 grid gap-8 border-t border-white/10 pt-10 lg:grid-cols-3 lg:gap-10">
           {steps.map((step, index) => (
             <li key={step.title} className="flex gap-4">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-orange-400 text-sm font-bold text-neutral-950 tabular-nums">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full border border-white/25 text-sm font-semibold tabular-nums">
                 {index + 1}
               </span>
               <span className="min-w-0">
-                <span className="block text-base font-bold tracking-[-0.02em]">{step.title}</span>
+                <span className="block text-base font-semibold tracking-[-0.015em]">{step.title}</span>
                 <span className="mt-1.5 block max-w-[22rem] text-sm leading-6 text-white/60 text-pretty">
                   {step.body}
                 </span>
@@ -236,14 +236,14 @@ export function HowItWorks() {
           ))}
         </ol>
 
-        <ul className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-12 grid gap-x-10 gap-y-6 border-t border-white/10 pt-10 sm:grid-cols-2 lg:grid-cols-4">
           {assurances.map((item) => (
             <li key={item.title}>
               <Link
                 href={item.href}
-                className="press group flex h-full items-start gap-3 rounded-2xl border border-white/10 p-4 transition-colors hover:border-white/30 hover:bg-white/[0.04]"
+                className="group flex h-full items-start gap-3 rounded-md"
               >
-                <item.icon className="mt-0.5 size-[1.15rem] shrink-0 text-orange-300" strokeWidth={2.1} aria-hidden />
+                <item.icon className="mt-0.5 size-[1.15rem] shrink-0 text-white/60" strokeWidth={1.75} aria-hidden />
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold underline-offset-4 group-hover:underline">
                     {item.title}

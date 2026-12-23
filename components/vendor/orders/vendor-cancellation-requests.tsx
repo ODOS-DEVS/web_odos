@@ -30,7 +30,7 @@ export function VendorCancellationRequests({ orders }: { orders: VendorOrder[] }
 
   return (
     <section
-      className="rounded-2xl border border-warning/40 bg-warning-soft/30 p-5"
+      className="rounded-xl border border-warning/40 bg-warning-soft/30 p-5"
       aria-labelledby="cancellation-requests-heading"
     >
       <div className="flex items-start gap-3">
@@ -99,7 +99,7 @@ function RequestRow({ order }: { order: VendorOrder }) {
             {order.buyerName}
             {order.cancellationRequestedAt && (
               <>
-                {" · asked "}
+                {" asked "}
                 <time dateTime={order.cancellationRequestedAt}>
                   {formatDateTime(order.cancellationRequestedAt)}
                 </time>

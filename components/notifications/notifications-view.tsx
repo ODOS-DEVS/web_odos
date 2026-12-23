@@ -19,7 +19,7 @@ function NotificationsList() {
     return (
       <div className="mt-5 space-y-3" aria-busy="true">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-24 animate-pulse rounded-3xl bg-surface-muted" />
+          <div key={i} className="h-20 animate-pulse rounded-xl bg-surface-muted" />
         ))}
       </div>
     );
@@ -35,12 +35,12 @@ function NotificationsList() {
 
   return (
     <>
-      <div className="mt-10 flex items-center justify-between gap-4">
+      <div className="mt-6 flex min-h-10 items-center justify-between gap-4">
         {/* Nothing at all is reported by the empty state below, which says it better.
             Saying this over an empty page as well is two answers to a question nobody
             asked. Above a list of read notifications it is correct and stays -- that
             list is history, and having none unread is the news. */}
-        <p className="text-sm text-muted sm:text-base">
+        <p className="text-sm text-muted tabular-nums">
           {notifications.length === 0
             ? ""
             : unreadCount === 0
@@ -57,9 +57,9 @@ function NotificationsList() {
                 { onError: () => toast.error("We couldn't mark those as read") },
               )
             }
-            className="press flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:bg-surface-muted disabled:opacity-60 sm:px-5 sm:text-base"
+            className="press flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-sm font-medium hover:bg-surface-muted disabled:opacity-60"
           >
-            <CheckCheck className="size-4.5" aria-hidden />
+            <CheckCheck className="size-4" aria-hidden />
             {markRead.isPending ? "Marking…" : "Mark all read"}
           </button>
         )}
@@ -74,11 +74,13 @@ function NotificationsList() {
           className="mt-5"
         />
       ) : (
-        <div className="mt-5 space-y-3">
+        <ul className="mt-4 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
           {notifications.map((notification) => (
-            <NotificationItem key={notification.id} notification={notification} />
+            <li key={notification.id}>
+              <NotificationItem notification={notification} />
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       {notifications.length > 0 &&
@@ -101,9 +103,9 @@ function NotificationsList() {
 
 export function NotificationsView() {
   return (
-    <Container className="py-14 sm:py-20">
-      <div className="mx-auto max-w-4xl">
-        <h1 className="text-4xl font-bold tracking-[-0.04em] sm:text-5xl">Notifications</h1>
+    <Container className="py-8 sm:py-12">
+      <div className="max-w-3xl">
+        <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Notifications</h1>
         <RequireLogin next="/notifications" message="Log in to see your notifications.">
           <NotificationsList />
         </RequireLogin>

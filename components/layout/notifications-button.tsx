@@ -40,7 +40,7 @@ export function NotificationsButton() {
         <div
           role="group"
           aria-label="Notifications"
-          className="absolute right-0 z-50 mt-3 w-[min(24rem,calc(100vw-1rem))] overflow-hidden rounded-[1.35rem] border border-line bg-surface shadow-[0_20px_55px_rgba(22,20,15,0.16)]">
+          className="absolute right-0 z-50 mt-3 w-[min(24rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-line bg-surface shadow-lg">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <p className="text-sm font-bold tracking-normal">Notifications</p>
           {unreadCount > 0 && (

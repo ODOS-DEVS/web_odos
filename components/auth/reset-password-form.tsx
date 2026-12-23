@@ -84,7 +84,7 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail: string }) {
         <span className="grid size-12 place-items-center rounded-full bg-success-soft text-success">
           <CheckCircle2 className="size-6" aria-hidden />
         </span>
-        <h1 className="mt-4 text-3xl font-semibold">Password changed</h1>
+        <h1 className="mt-4 text-3xl font-bold tracking-[-0.03em]">Password changed</h1>
         <p className="mt-2 text-sm leading-6 text-muted">
           You can log in with your new password now. For your security, anyone signed in to this account on another
           device has been signed out.
@@ -111,7 +111,7 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail: string }) {
         Back to log in
       </Link>
 
-      <h1 className="mt-5 text-3xl font-semibold">Set a new password</h1>
+      <h1 className="mt-5 text-3xl font-bold tracking-[-0.03em]">Set a new password</h1>
       <p className="mt-2 text-sm leading-6 text-muted">
         {stage === "code"
           ? "Enter the six-digit code we emailed you."
@@ -144,7 +144,7 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail: string }) {
           />
 
           {message && (
-            <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+            <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
               {message}
             </p>
           )}
@@ -185,7 +185,7 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail: string }) {
           />
 
           {message && (
-            <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+            <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
               {message}
             </p>
           )}

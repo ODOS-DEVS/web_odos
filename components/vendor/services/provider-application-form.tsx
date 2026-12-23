@@ -278,7 +278,7 @@ export function ProviderApplicationForm({
         </label>
 
         {error && (
-          <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-sm text-danger">
+          <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm text-danger">
             {error}
           </p>
         )}

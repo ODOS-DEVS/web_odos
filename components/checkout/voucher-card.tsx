@@ -54,7 +54,7 @@ export function VoucherCard({
         shipping_amount: shipping ?? 0,
       });
       onApplyVoucher(preview);
-      toast.success(`Voucher "${preview.code}" applied!`);
+      toast.success(`Voucher ${preview.code} applied`);
       setCode("");
       setWalletOpen(false);
     } catch (err) {
@@ -77,23 +77,23 @@ export function VoucherCard({
 
   return (
     <>
-      <section
-        aria-label="Voucher"
-        className="rounded-2xl border border-line bg-surface p-5 sm:p-6"
-      >
+      {/* Sits inside the order summary, so it is a labelled group rather than another boxed card. */}
+      <section aria-labelledby="voucher-heading">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold tracking-normal text-foreground">Voucher</h2>
+          <h3 id="voucher-heading" className="text-sm font-medium text-foreground">
+            Voucher or promo code
+          </h3>
           <button
             type="button"
             onClick={() => setWalletOpen(true)}
-            className="press rounded-full bg-surface-muted px-4 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-line"
+            className="text-[13px] font-medium text-muted underline underline-offset-2 hover:text-foreground"
           >
-            Browse Wallet
+            Your saved vouchers
           </button>
         </div>
 
         {appliedVoucher ? (
-          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-muted p-3.5">
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-line bg-surface-muted/60 px-3 py-2.5">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <Badge tone="accent">{appliedVoucher.code}</Badge>
@@ -113,10 +113,11 @@ export function VoucherCard({
             </button>
           </div>
         ) : (
-          <div className="mt-4 flex gap-2.5">
+          <div className="mt-3 flex gap-2">
             <input
               type="text"
-              placeholder="Enter voucher code"
+              aria-label="Voucher code"
+              placeholder="Enter code"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               onKeyDown={(e) => {
@@ -125,37 +126,34 @@ export function VoucherCard({
                   applyCode(code);
                 }
               }}
-              className="h-11 flex-1 rounded-full bg-surface-muted px-4 text-sm text-foreground outline-none transition placeholder:text-muted focus:ring-2 focus:ring-accent"
+              className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm text-foreground outline-none transition placeholder:text-muted focus:border-foreground focus:ring-1 focus:ring-foreground"
             />
             <Button
               type="button"
-              variant="accent"
+              variant="outline"
               size="md"
               disabled={!code.trim() || isApplying}
               onClick={() => applyCode(code)}
-              className="h-11 rounded-full px-6 font-semibold"
+              className="h-10 px-4"
             >
               {isApplying ? "Applying…" : "Apply"}
             </Button>
           </div>
         )}
 
-        <p className="mt-3 text-xs leading-relaxed text-muted">
-          Apply an ODOS promo here, or pick a claimed store offer from your wallet
-        </p>
       </section>
 
       <Drawer
         open={walletOpen}
         onClose={() => setWalletOpen(false)}
-        title="Your Voucher Wallet"
+        title="Your saved vouchers"
         labelId="voucher-wallet-heading"
       >
         <div className="flex-1 overflow-y-auto p-5">
           {walletPending ? (
             <div className="space-y-3" aria-busy="true">
               {[0, 1].map((i) => (
-                <div key={i} className="h-28 animate-pulse rounded-2xl bg-surface-muted" />
+                <div key={i} className="h-28 animate-pulse rounded-xl bg-surface-muted" />
               ))}
             </div>
           ) : savedVouchers.length === 0 ? (
@@ -178,26 +176,26 @@ export function VoucherCard({
                   <div
                     key={voucher.id}
                     className={cn(
-                      "rounded-2xl border p-4 transition-all",
+                      "rounded-xl border p-4 transition-colors",
                       isSelected
-                        ? "border-accent bg-accent/5"
+                        ? "border-foreground ring-1 ring-foreground"
                         : eligible
-                          ? "border-line bg-surface hover:border-line-strong"
+                          ? "border-line bg-surface hover:border-foreground/40"
                           : "border-line/60 bg-surface-muted/40 opacity-60",
                     )}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <span className="font-mono text-xs font-semibold tracking-wider text-accent">
+                      <span className="text-[13px] font-semibold text-foreground">
                         {voucher.code}
                       </span>
                       <Badge tone="accent">{voucher.label}</Badge>
                     </div>
 
-                    <p className="mt-2 text-xl font-semibold">{voucher.rewardText}</p>
+                    <p className="mt-2 text-lg font-semibold tracking-tight">{voucher.rewardText}</p>
 
-                    <p className="mt-1 text-xs text-muted">
-                      {voucher.minSpend > 0 ? `Min spend ${formatMoney(voucher.minSpend)}` : "No minimum spend"}
-                      {voucher.expiresAt && ` · Valid until ${formatVoucherDate(voucher.expiresAt)}`}
+                    <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
+                      <span>{voucher.minSpend > 0 ? `Min spend ${formatMoney(voucher.minSpend)}` : "No minimum spend"}</span>
+                      {voucher.expiresAt && <span>Valid until {formatVoucherDate(voucher.expiresAt)}</span>}
                     </p>
 
                     <div className="mt-4 flex items-center justify-between gap-3 border-t border-line/60 pt-3">

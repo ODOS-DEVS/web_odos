@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { formatMoney } from "@/libs/format";
 import type { VendorDailyPoint } from "@/types/vendor";
 
@@ -26,14 +26,13 @@ const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
 /**
- * One metric over time, drawn as a 2px line with a 10% area wash.
+ * One metric over time, drawn as a 2px line over a flat 8% area fill.
  *
  * Deliberately one series per chart: revenue and order count have incomparable scales, and
  * plotting them on two y-axes would invent a correlation the data does not contain. The caller
  * switches metric instead.
  */
 export function TrendChart({ points, metric }: { points: VendorDailyPoint[]; metric: Metric }) {
-  const gradientId = useId();
   const [hover, setHover] = useState<number | null>(null);
 
   const { path, area, coords, ceiling, ticks } = useMemo(() => {
@@ -94,13 +93,6 @@ export function TrendChart({ points, metric }: { points: VendorDailyPoint[]; met
         aria-label={`${metric === "sales" ? "Sales" : "Orders"} per day. Peak ${format(peak.value)} on ${shortDate(peak.date)}.`}
         onMouseLeave={() => setHover(null)}
       >
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="var(--chart-1)" stopOpacity="0.01" />
-          </linearGradient>
-        </defs>
-
         {/* Hairline, solid, recessive — never dashed. */}
         {ticks.map((tick) => (
           <g key={tick.y}>
@@ -111,7 +103,7 @@ export function TrendChart({ points, metric }: { points: VendorDailyPoint[]; met
           </g>
         ))}
 
-        <path d={area} fill={`url(#${gradientId})`} />
+        <path d={area} fill="var(--chart-1)" fillOpacity="0.08" />
         <path d={path} fill="none" stroke="var(--chart-1)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
 
         {/* End marker, ringed in the surface colour so it stays legible over the line. */}

@@ -37,7 +37,7 @@ function withOrders(customers: VendorCustomerRow[], orders: VendorOrder[]): Vend
 
 function CustomerRow({ customer, onSelect }: { customer: VendorCustomer; onSelect: () => void }) {
   return (
-    <button type="button" onClick={onSelect} className="flex w-full items-center gap-3 rounded-2xl border border-line bg-surface p-4 text-left">
+    <button type="button" onClick={onSelect} className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-4 text-left">
       <Media src={null} name={customer.name} className="size-12 shrink-0 rounded-full" />
 
       <div className="min-w-0 flex-1">
@@ -47,7 +47,7 @@ function CustomerRow({ customer, onSelect }: { customer: VendorCustomer; onSelec
           {customer.orderCount} {customer.orderCount === 1 ? "order" : "orders"}
           {customer.lastOrderAt && (
             <>
-              {" · Last "}
+              {", last on "}
               <time dateTime={customer.lastOrderAt}>{formatDate(customer.lastOrderAt)}</time>
             </>
           )}
@@ -73,20 +73,20 @@ function CustomerDetails({ customer }: { customer: VendorCustomer }) {
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-line bg-surface-muted p-3.5">
+      <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line">
+        <div className="bg-surface p-3.5">
           <p className="text-xs text-muted">Orders</p>
           <p className="mt-1 text-lg font-semibold tabular-nums">{customer.orderCount}</p>
         </div>
-        <div className="rounded-2xl border border-line bg-surface-muted p-3.5">
+        <div className="bg-surface p-3.5">
           <p className="text-xs text-muted">Lifetime spent</p>
           <p className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(customer.totalSpent)}</p>
         </div>
-        <div className="rounded-2xl border border-line bg-surface-muted p-3.5">
+        <div className="bg-surface p-3.5">
           <p className="text-xs text-muted">Average order</p>
           <p className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(averageOrder)}</p>
         </div>
-        <div className="rounded-2xl border border-line bg-surface-muted p-3.5">
+        <div className="bg-surface p-3.5">
           <p className="text-xs text-muted">Last order</p>
           <p className="mt-1 text-sm font-semibold">{customer.lastOrderAt ? formatDate(customer.lastOrderAt) : "—"}</p>
         </div>
@@ -94,7 +94,7 @@ function CustomerDetails({ customer }: { customer: VendorCustomer }) {
 
       <section className="mt-6">
         <h3 className="mb-2 text-sm font-semibold tracking-normal">Contact</h3>
-        <div className="space-y-2 rounded-2xl border border-line bg-surface-muted p-4 text-sm">
+        <div className="space-y-2 text-sm">
           <p className="flex items-center gap-2">
             <Mail className="size-4 shrink-0 text-muted" aria-hidden />
             {customer.phone ?? "No phone on file"}
@@ -118,7 +118,7 @@ function CustomerDetails({ customer }: { customer: VendorCustomer }) {
         <h3 className="mb-2 text-sm font-semibold tracking-normal">Recent orders</h3>
         <ul className="space-y-2">
           {orders.map((order) => (
-            <li key={order.id} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-3.5 text-sm">
+            <li key={order.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3.5 text-sm">
               <div className="min-w-0">
                 <p className="truncate font-medium">{order.number}</p>
                 <p className="mt-0.5 text-xs text-muted">{formatDate(order.placedAt)}</p>
@@ -166,7 +166,7 @@ export function VendorCustomersTab() {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search by name or phone"
           aria-label="Search customers"
-          className="h-11 w-full rounded-full border border-line bg-surface pr-4 pl-10 text-sm placeholder:text-muted/70 focus:border-foreground focus:outline-none"
+          className="h-11 w-full rounded-lg border border-line bg-surface pr-4 pl-10 text-sm placeholder:text-muted/70 focus:border-foreground focus:outline-none"
         />
       </div>
 

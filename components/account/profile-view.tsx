@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { Suspense, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { buildFullName, parseFullName } from "@/libs/full-name";
@@ -47,10 +47,10 @@ const TABS = [
   { id: "reviews", label: "Reviews" },
   { id: "vouchers", label: "Vouchers" },
   { id: "saved-stores", label: "Saved stores" },
-  { id: "help", label: "Help & Support" },
+  { id: "help", label: "Help and support" },
   // Replaced by the workspace tabs once approved; still shown while an application is in flight,
   // because that is where its progress is reported.
-  { id: "vendor", label: "Become a Vendor", shopperOnly: true },
+  { id: "vendor", label: "Sell on ODOS", shopperOnly: true },
 ] as const;
 
 // Every tab has its own pill now; kept as an empty list so `isTabId` and `TabId` stay unchanged
@@ -84,7 +84,7 @@ function Switch({ checked, onChange, label, description }: { checked: boolean; o
     <label className="flex cursor-pointer items-start justify-between gap-4 py-3.5">
       <span>
         <span className="block text-sm font-medium">{label}</span>
-        <span className="mt-0.5 block text-xs text-muted">{description}</span>
+        <span className="mt-0.5 block text-[13px] leading-5 text-muted">{description}</span>
       </span>
       <button
         type="button"
@@ -105,6 +105,23 @@ function Switch({ checked, onChange, label, description }: { checked: boolean; o
         />
       </button>
     </label>
+  );
+}
+
+/**
+ * One block of settings: heading and a line of context on the left, the
+ * controls on the right, a rule between blocks. The layout of a settings page,
+ * rather than a bordered card around every group.
+ */
+function SettingsSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-x-10 gap-y-5 border-t border-line py-8 first:border-t-0 first:pt-0 xl:grid-cols-[14rem_minmax(0,1fr)]">
+      <div>
+        <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+        {description && <p className="mt-1 text-sm leading-6 text-muted">{description}</p>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
   );
 }
 
@@ -172,11 +189,9 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
   };
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
-      <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-        <h2 className="text-lg font-semibold tracking-normal">Personal details</h2>
-
-        <div className="relative mt-5 mb-6 size-20">
+    <form onSubmit={onSubmit}>
+      <SettingsSection title="Personal details" description="Your name and contact details, as sellers and delivery riders see them.">
+        <div className="relative mb-6 size-20">
           <Media src={avatarUrl} name={user.full_name} className="size-20 rounded-full" imgClassName="object-cover" sizes="80px" />
           <button
             type="button"
@@ -217,14 +232,13 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
           </div>
           <RegionCitySelect idPrefix="profile" region={region} city={city} onRegionChange={setRegion} onCityChange={setCity} />
         </div>
-      </section>
+      </SettingsSection>
 
-      <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-        <h2 className="text-lg font-semibold tracking-normal">Notifications</h2>
-        <p className="mt-1 text-sm text-muted">
-          Order and account events always appear in Activity. These toggles control push alerts on this marketplace.
-        </p>
-        <div className="mt-3 divide-y divide-line">
+      <SettingsSection
+        title="Notifications"
+        description="Order and account events always appear in Activity. These switches control push alerts."
+      >
+        <div className="-mt-3.5 divide-y divide-line">
           <Switch
             checked={allowNotifications}
             onChange={setAllowNotifications}
@@ -268,14 +282,13 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
             description="Smoother delivery tracking when enabled"
           />
         </div>
-      </section>
+      </SettingsSection>
 
-      <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-        <h2 className="text-lg font-semibold tracking-normal">Preferences</h2>
-        <p className="mt-1 text-sm text-muted">
-          Control recommendations, privacy-friendly analytics, and how ODOS personalizes what you see
-        </p>
-        <div className="mt-3 divide-y divide-line">
+      <SettingsSection
+        title="Privacy and personalisation"
+        description="Recommendations, analytics and sharing. Each one is off the moment you switch it off."
+      >
+        <div className="-mt-3.5 divide-y divide-line">
           <Switch
             checked={personalizationEnabled}
             onChange={setPersonalizationEnabled}
@@ -295,11 +308,14 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
             description="Enable share-to-social features when you choose to post products"
           />
         </div>
-      </section>
+      </SettingsSection>
 
-      <Button type="submit" size="lg" variant="accent" className="w-full sm:w-auto" disabled={update.isPending}>
-        {update.isPending ? "Saving…" : "Save changes"}
-      </Button>
+      <div className="flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-end">
+        <p className="text-[13px] text-muted sm:mr-auto">Changes apply to this account on the web and in the app.</p>
+        <Button type="submit" size="lg" variant="primary" className="w-full sm:w-auto" disabled={update.isPending}>
+          {update.isPending ? "Saving…" : "Save changes"}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -349,14 +365,16 @@ function ProfileTabs() {
   })).filter((group) => group.items.length > 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="flex items-center gap-4">
-          <UserAvatar name={user.full_name} avatarUrl={user.avatar_url} sizes="64px" className="size-16 text-xl" />
+    <div>
+      <div className="flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-4">
+          <UserAvatar name={user.full_name} avatarUrl={user.avatar_url} sizes="48px" className="size-12 text-base" />
           <div className="min-w-0">
-            <p className="truncate text-lg font-semibold">{user.full_name}</p>
-            <p className="truncate text-sm text-muted">{user.email}</p>
-            <p className="mt-1 text-xs text-muted">Member since {formatDate(user.created_at)}</p>
+            <p className="truncate text-[15px] font-semibold">{user.full_name}</p>
+            <p className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-muted">
+              <span className="truncate">{user.email}</span>
+              <span>Member since {formatDate(user.created_at)}</span>
+            </p>
           </div>
         </div>
         {/* The seller workspace is its own section at /seller — this page stays the shopper's. */}
@@ -368,12 +386,12 @@ function ProfileTabs() {
         )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
+      <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-12">
         {/* Phones: one grouped picker, so nothing is ever clipped off-screen. */}
         <label className="block lg:hidden">
           <span className="mb-1.5 block text-sm font-medium">Account section</span>
           <select
-            className="h-12 w-full rounded-xl border border-line bg-surface px-4 text-sm font-medium"
+            className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm font-medium"
             value={activeTab}
             onChange={(e) => {
               const value = e.target.value;
@@ -400,17 +418,17 @@ function ProfileTabs() {
         </label>
 
         <nav aria-label="Account" className="hidden lg:block">
-          <div className="sticky top-24 space-y-5">
+          <div className="sticky top-24 space-y-6">
             {groups.map((group) => (
               <div key={group.label}>
-                <p className="px-3 text-xs font-semibold text-muted">{group.label}</p>
-                <ul className="mt-1.5 space-y-0.5">
+                <p className="px-3 text-[13px] font-medium text-muted">{group.label}</p>
+                <ul className="mt-1 space-y-px">
                   {group.items.map((item) => (
                     <li key={"href" in item ? item.href : item.id}>
                       {"href" in item ? (
                         <Link
                           href={item.href}
-                          className="press block rounded-xl px-3 py-2 text-sm font-medium text-muted hover:bg-surface-muted hover:text-foreground"
+                          className="block rounded-lg px-3 py-1.5 text-sm text-foreground/80 hover:bg-surface-muted hover:text-foreground"
                         >
                           {item.label}
                         </Link>
@@ -420,10 +438,10 @@ function ProfileTabs() {
                           aria-current={activeTab === item.id ? "page" : undefined}
                           onClick={() => setTab(item.id)}
                           className={cn(
-                            "press block w-full rounded-xl px-3 py-2 text-left text-sm font-medium",
+                            "block w-full rounded-lg px-3 py-1.5 text-left text-sm",
                             activeTab === item.id
-                              ? "bg-accent-soft text-accent"
-                              : "text-muted hover:bg-surface-muted hover:text-foreground",
+                              ? "bg-surface-muted font-medium text-foreground"
+                              : "text-foreground/80 hover:bg-surface-muted/70 hover:text-foreground",
                           )}
                         >
                           {item.label}
@@ -461,12 +479,14 @@ function ProfileTabs() {
 export function ProfileView() {
   return (
     <Container className="max-w-6xl py-8 sm:py-12">
-      <h1 className="mb-8 text-3xl font-semibold sm:text-4xl">Account</h1>
+      <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Account</h1>
+      <div className="mt-6">
       <RequireLogin next="/account" message="Log in to view and update your account.">
-        <Suspense fallback={<div className="h-72 animate-pulse rounded-3xl bg-surface-muted" aria-busy="true" />}>
+        <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />}>
           <ProfileTabs />
         </Suspense>
       </RequireLogin>
+      </div>
     </Container>
   );
 }

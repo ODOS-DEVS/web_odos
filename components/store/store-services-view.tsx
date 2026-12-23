@@ -75,7 +75,7 @@ export function StoreServicesView({ slug }: { slug: string }) {
   if (isPending || !store) {
     return (
       <Container className="py-12">
-        <div className="h-96 animate-pulse rounded-3xl bg-surface-muted" aria-busy="true" />
+        <div className="h-64 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />
       </Container>
     );
   }
@@ -115,22 +115,22 @@ export function StoreServicesView({ slug }: { slug: string }) {
   return (
     <Container className="py-8 sm:py-10">
       {/* Who they are. */}
-      <div className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
+      <div className="border-b border-line pb-6">
         <div className="flex flex-wrap items-start gap-4">
           <Media
             src={store.logoUrl}
             name={store.name}
             sizes="64px"
-            className="size-16 shrink-0 rounded-2xl border border-line"
+            className="size-16 shrink-0 rounded-xl border border-line"
           />
           <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{store.name}</h1>
+            <h1 className="text-2xl font-bold tracking-[-0.03em] sm:text-3xl">{store.name}</h1>
             <p className="mt-0.5 text-sm text-muted">
               {[store.city, store.region].filter(Boolean).join(", ") || "Ghana"}
             </p>
           </div>
           {verified && (
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success-soft px-3 py-1.5 text-xs font-semibold text-success">
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-success">
               <BadgeCheck className="size-3.5" aria-hidden />
               Checked by ODOS
             </span>
@@ -144,14 +144,14 @@ export function StoreServicesView({ slug }: { slug: string }) {
           <nav aria-label="What this business offers" className="mt-5 flex gap-2">
             <Link
               href={`/stores/${store.slug}`}
-              className="press inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-sm font-medium hover:border-foreground"
+              className="press inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium hover:border-foreground/40"
             >
               <StoreIcon className="size-4" aria-hidden />
               Shop
             </Link>
             <span
               aria-current="page"
-              className="inline-flex items-center gap-2 rounded-full border border-foreground bg-foreground px-4 py-1.5 text-sm font-medium text-background"
+              className="inline-flex items-center gap-2 rounded-lg border border-foreground bg-foreground px-3.5 py-2 text-sm font-medium text-background"
             >
               <Wrench className="size-4" aria-hidden />
               Services
@@ -206,7 +206,7 @@ export function StoreServicesView({ slug }: { slug: string }) {
           <SectionTitle>Work they have done</SectionTitle>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {shown.map((url, index) => (
-              <li key={`${url}-${index}`} className="relative overflow-hidden rounded-2xl border border-line">
+              <li key={`${url}-${index}`} className="relative overflow-hidden rounded-xl">
                 <Media
                   src={url}
                   name={`Work by ${store.name}`}
@@ -233,7 +233,7 @@ export function StoreServicesView({ slug }: { slug: string }) {
         {services.isPending ? (
           <div className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-20 animate-pulse rounded-2xl bg-surface-muted" />
+              <div key={i} className="h-20 animate-pulse rounded-xl bg-surface-muted" />
             ))}
           </div>
         ) : rows.length === 0 ? (
@@ -254,29 +254,31 @@ export function StoreServicesView({ slug }: { slug: string }) {
             }
           />
         ) : (
-          <ul className="space-y-3">
+          <ul className="divide-y divide-line border-y border-line">
             {rows.map((service) => (
               <li key={service.id}>
                 <Link
                   href={`/services/${service.id}`}
-                  className="press flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-4 hover:border-foreground/40 sm:p-5"
+                  className="group flex flex-wrap items-center justify-between gap-4 py-4 sm:py-5"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block text-base font-semibold">{service.title}</span>
+                    <span className="block text-[15px] font-semibold underline-offset-4 group-hover:underline">{service.title}</span>
                     {/* One line answering where, how long, and what happens
                         next — the three things someone weighs before
                         opening a listing. */}
-                    <span className="mt-0.5 block truncate text-xs text-muted">
+                    <span className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-muted">
                       {[where(service), formatDuration(service.durationMinutes)]
                         .filter(Boolean)
-                        .join(" · ")}
+                        .map((part) => (
+                          <span key={part}>{part}</span>
+                        ))}
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="block text-base font-semibold tabular-nums">
                       {formatServicePrice(service)}
                     </span>
-                    <span className="mt-0.5 block text-xs text-accent">{actionFor(service)}</span>
+                    <span className="mt-0.5 block text-[13px] text-muted">{actionFor(service)}</span>
                   </span>
                 </Link>
               </li>
@@ -288,19 +290,19 @@ export function StoreServicesView({ slug }: { slug: string }) {
       {(store.providerServiceAreas.length > 0 || (team.data?.length ?? 0) > 0) && (
         <div className="mt-10 grid gap-4 sm:grid-cols-2">
           {store.providerServiceAreas.length > 0 && (
-            <section className="rounded-2xl border border-line bg-surface p-5">
+            <section className="rounded-xl border border-line bg-surface p-5">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <MapPin className="size-4 text-muted" aria-hidden />
                 Covers
               </h2>
               <p className="mt-2 text-sm text-muted">
-                {store.providerServiceAreas.join(" · ")}
+                {store.providerServiceAreas.join(", ")}
               </p>
             </section>
           )}
 
           {(team.data?.length ?? 0) > 0 && (
-            <section className="rounded-2xl border border-line bg-surface p-5">
+            <section className="rounded-xl border border-line bg-surface p-5">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <Users className="size-4 text-muted" aria-hidden />
                 Who turns up

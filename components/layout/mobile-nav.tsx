@@ -40,7 +40,7 @@ export function MobileNav() {
   const hasServices = (services.data?.length ?? 0) > 0;
   const links = browseLinks(hasServices);
 
-  const rowClass = "press flex items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-surface-muted";
+  const rowClass = "press flex items-center gap-3 rounded-lg px-3 py-3 text-left hover:bg-surface-muted";
 
   return (
     <>
@@ -74,10 +74,10 @@ export function MobileNav() {
                     <Link
                       href={link.href}
                       aria-current={active ? "page" : undefined}
-                      className={cn(rowClass, active && "bg-accent-soft")}
+                      className={cn(rowClass, active && "bg-surface-muted")}
                     >
                       <span className="min-w-0">
-                        <span className={cn("block text-sm font-semibold", active && "text-accent")}>
+                        <span className={cn("block text-[15px] font-medium", active && "font-semibold")}>
                           {link.label}
                         </span>
                         {link.hint && <span className="mt-0.5 block text-xs text-muted">{link.hint}</span>}
@@ -91,7 +91,7 @@ export function MobileNav() {
 
           {categories.length > 0 && (
             <>
-              <p className="mt-5 px-3 text-[0.65rem] font-bold tracking-[0.14em] text-muted uppercase">
+              <p className="mt-6 border-t border-line px-3 pt-4 text-[13px] font-medium text-muted">
                 Shop by category
               </p>
               <ul className="mt-1">
@@ -115,7 +115,7 @@ export function MobileNav() {
             </>
           )}
 
-          <p className="mt-5 px-3 text-[0.65rem] font-bold tracking-[0.14em] text-muted uppercase">Your account</p>
+          <p className="mt-6 border-t border-line px-3 pt-4 text-[13px] font-medium text-muted">Your account</p>
           <ul className="mt-1">
             {/* Orders and saved items are account destinations rather than browse
                 ones, which is why they are here and not in the row above. A

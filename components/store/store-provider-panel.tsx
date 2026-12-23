@@ -44,7 +44,7 @@ export function StoreProviderPanel({ store }: { store: Store }) {
         }
       : null,
     modes.length > 0
-      ? { icon: <Users className="size-4" aria-hidden />, label: "Where the work happens", value: modes.join(" · ") }
+      ? { icon: <Users className="size-4" aria-hidden />, label: "Where the work happens", value: modes.join(", ") }
       : null,
   ].filter((fact) => fact !== null);
 
@@ -64,7 +64,7 @@ export function StoreProviderPanel({ store }: { store: Store }) {
         description={store.providerHeadline ?? undefined}
       />
 
-      <div className="mt-4 space-y-6 rounded-2xl border border-line bg-surface p-5">
+      <div className="mt-4 space-y-6 rounded-xl border border-line bg-surface p-5 sm:p-6">
         {verified && (
           <p className="flex items-center gap-2 text-sm text-success">
             <BadgeCheck className="size-4 shrink-0" aria-hidden />

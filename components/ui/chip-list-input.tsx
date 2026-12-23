@@ -116,7 +116,7 @@ export function ChipListInput({
         </button>
       </div>
       <p className="mt-1.5 text-xs text-muted">
-        {values.length} of {max} · press Enter after each one
+        {values.length} of {max}. Press Enter after each one.
       </p>
     </div>
   );

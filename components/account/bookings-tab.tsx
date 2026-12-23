@@ -100,7 +100,7 @@ function ReturnedFromPayment() {
 
   if (verify.isPending) {
     return (
-      <p className="flex items-center gap-2 rounded-2xl border border-line bg-surface-muted p-4 text-sm">
+      <p className="flex items-center gap-2 rounded-xl border border-line bg-surface-muted p-4 text-sm">
         <Loader2 className="size-4 animate-spin text-muted" aria-hidden />
         Confirming your payment with the provider…
       </p>
@@ -249,7 +249,7 @@ function BookingRow({ booking }: { booking: Booking }) {
   const payable = booking.status === "pending_payment";
 
   return (
-    <li className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+    <li className="rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           {/* Every card reaches its own page. There was no route off this
@@ -261,11 +261,11 @@ function BookingRow({ booking }: { booking: Booking }) {
           >
             {booking.serviceTitle ?? `Booking ${booking.bookingNumber}`}
           </Link>
-          <p className="mt-0.5 text-xs text-muted">
-            {booking.bookingNumber}
-            {booking.packageTitle ? ` · ${booking.packageTitle}` : ""}
+          <p className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-muted">
+            <span>{booking.bookingNumber}</span>
+            {booking.packageTitle && <span>{booking.packageTitle}</span>}
             {/* Where it came from, as the booking page already shows. */}
-            {booking.quotationReference ? ` · from ${booking.quotationReference}` : ""}
+            {booking.quotationReference && <span>From {booking.quotationReference}</span>}
           </p>
           <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
             <CalendarClock className="size-3.5 shrink-0" aria-hidden />
@@ -276,7 +276,7 @@ function BookingRow({ booking }: { booking: Booking }) {
               : booking.preferredDate
                 ? `${preferredDateLabel(booking.preferredDate)}${
                     windowLabel(booking.preferredTimeWindow)
-                      ? ` · ${windowLabel(booking.preferredTimeWindow)}`
+                      ? `, ${windowLabel(booking.preferredTimeWindow)}`
                       : ""
                   } (you asked for this)`
                 : "No time scheduled yet"}
@@ -391,7 +391,7 @@ export function BookingsTab() {
     return (
       <div className="space-y-3" aria-busy="true">
         {[0, 1].map((i) => (
-          <div key={i} className="h-32 animate-pulse rounded-2xl bg-surface-muted" />
+          <div key={i} className="h-32 animate-pulse rounded-xl bg-surface-muted" />
         ))}
       </div>
     );
