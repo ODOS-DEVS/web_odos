@@ -17,3 +17,20 @@ describe("order_seller_paused (BIZ-020)", () => {
     expect(notificationTone(paused)).toBe("order");
   });
 });
+
+describe("Agent 4 kinds and route types (INT-001, INT-004)", () => {
+  it("routes shopper order progress to the order, with the order icon", () => {
+    const n = note({ kind: "order_status_update", routeType: "order", routeTargetId: "ord-9" });
+    expect(notificationHref(n)).toBe("/orders/ord-9");
+    expect(notificationTone(n)).toBe("order");
+  });
+
+  it("sends quotation notices to each side's quote list", () => {
+    expect(notificationHref(note({ kind: "service_quotation_offer", routeType: "quotation", routeTargetId: "q1" }))).toBe(
+      "/account?tab=quotes",
+    );
+    const provider = note({ kind: "service_quotation_requested", routeType: "provider_quotation", routeTargetId: "q1" });
+    expect(notificationHref(provider)).toBe("/seller/bookings?queue=quotes");
+    expect(notificationTone(provider)).toBe("promo");
+  });
+});

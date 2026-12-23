@@ -472,7 +472,15 @@ export function VendorBookingsView() {
   // and the picker hides itself.
   const team = useProviderTeam();
   const quotations = useProviderQuotations();
-  const [queue, setQueue] = useState<"open" | "done" | "quotes">("open");
+  // A quotation notification links to ?queue=quotes (INT-004), so the page
+  // opens on the enquiries rather than on bookings. The seller shell renders
+  // its children only after mount (useMounted), so `window` is always there
+  // and there is no server render to disagree with.
+  const [queue, setQueue] = useState<"open" | "done" | "quotes">(() => {
+    if (typeof window === "undefined") return "open";
+    const wanted = new URLSearchParams(window.location.search).get("queue");
+    return wanted === "quotes" || wanted === "done" ? wanted : "open";
+  });
 
   const rows = useMemo(() => bookings.data ?? [], [bookings.data]);
   const open = rows.filter((b) => isBookingOpen(b.status));

@@ -72,6 +72,12 @@ export function notificationHref(notification: AppNotification): string | null {
       return id ? `/seller/campaigns/${id}/submit` : "/seller/campaigns";
     case "vendor_flash_sale":
       return "/seller/flash-sales";
+    // INT-004: a quotation is answered on the customer's Quotes tab and in the
+    // provider's enquiries queue. Neither has a per-quote page.
+    case "quotation":
+      return "/account?tab=quotes";
+    case "provider_quotation":
+      return "/seller/bookings?queue=quotes";
     default:
       break;
   }
@@ -99,7 +105,7 @@ export function notificationTone(notification: AppNotification): NotificationTon
     return "money";
   }
   if (k.includes("chat") || k.includes("message")) return "message";
-  if (k.includes("negotiation") || k.includes("offer")) return "promo";
+  if (k.includes("negotiation") || k.includes("offer") || k.includes("quotation")) return "promo";
   if (k.includes("voucher") || k.includes("campaign") || k.includes("flash")) return "promo";
   if (k.includes("stock") || k.includes("inventory")) return "stock";
   if (k.includes("order") || k.includes("booking") || k.includes("delivery")) return "order";
