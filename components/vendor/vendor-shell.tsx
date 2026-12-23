@@ -19,10 +19,20 @@ import { isVendorNavItemActive, vendorPageTitle, visibleVendorNav, type VendorNa
 
 function NavList({ counts, onNavigate }: { counts: Record<VendorNavCountKey, number>; onNavigate?: () => void }) {
   const pathname = usePathname();
-  const { data: profile } = useVendorStore();
-  // Until the store answers, assume products: it is what every store was
-  // before business types existed, and it is the larger menu, so nothing
-  // appears to vanish once the real answer arrives.
+  const { data: profile, isPending } = useVendorStore();
+  // UX-020: this used to assume products until the store answered, so a
+  // plumber's Seller Center opened on a shop menu (Products, Inventory, Flash
+  // sales…) that was swapped out a few seconds later. Now it waits. If the
+  // store request fails, it falls back to products, as before.
+  if (isPending) {
+    return (
+      <div className="space-y-2 px-3" aria-busy="true" aria-label="Loading the Seller Center menu">
+        {Array.from({ length: 7 }, (_, i) => (
+          <div key={i} className="h-9 animate-pulse rounded-xl bg-surface-muted" />
+        ))}
+      </div>
+    );
+  }
   const groups = visibleVendorNav(profile?.offerings ?? ["products"]);
 
   return (
@@ -104,6 +114,7 @@ export function VendorShell({ children }: { children: ReactNode }) {
   // disagree about what this business does.
   const shellStore = useVendorStore();
   const sellsProducts = (shellStore.data?.offerings ?? ["products"]).includes("products");
+  const offeringsKnown = !shellStore.isPending;
   const user = session?.user;
 
   // Until the client knows whether a session exists, show a skeleton rather than flashing a login prompt.
@@ -146,7 +157,7 @@ export function VendorShell({ children }: { children: ReactNode }) {
               selling, and the label sits directly above the switch back to
               shopping -- so it is the one line that names which mode you are in. */}
           <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
-            {sellsProducts ? "You are selling" : "You are working"}
+            {!offeringsKnown ? "\u00a0" : sellsProducts ? "You are selling" : "You are working"}
           </p>
           <Link
             href="/account"
