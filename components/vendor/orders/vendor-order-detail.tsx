@@ -45,6 +45,7 @@ import {
   useVendorOrder,
 } from "@/hooks/use-vendor";
 import type { VendorOrder } from "@/types/vendor";
+import CONFIG from "@/utils/config";
 
 /** The ladder, with everything up to the current step marked done. */
 function Timeline({ order }: { order: VendorOrder }) {
@@ -350,10 +351,13 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
                     {order.departureNotifiedAt ? "Notify again" : "Notify departure"}
                   </Button>
 
-                  <Button type="button" variant="outline" size="lg" className="w-full" disabled={busy} onClick={() => setCourierPrompt(true)}>
-                    <Truck className="size-4" aria-hidden />
-                    Request an ODOS rider
-                  </Button>
+                  {/* D16: hidden while ODOS courier dispatch is switched off; vendors deliver themselves. */}
+                  {CONFIG.COURIER_DISPATCH_ENABLED && (
+                    <Button type="button" variant="outline" size="lg" className="w-full" disabled={busy} onClick={() => setCourierPrompt(true)}>
+                      <Truck className="size-4" aria-hidden />
+                      Request an ODOS rider
+                    </Button>
+                  )}
                 </>
               )}
 
@@ -384,7 +388,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
       />
 
       <ConfirmDialog
-        open={courierPrompt}
+        open={CONFIG.COURIER_DISPATCH_ENABLED && courierPrompt}
         onCancel={() => setCourierPrompt(false)}
         title="Hand this delivery to an ODOS rider?"
         description="ODOS assigns one of its own riders to collect and deliver this order. Orders you don't ask about stay with your own rider."

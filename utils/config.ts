@@ -58,6 +58,14 @@ export const CONFIG = {
   CURRENCY: "GHS",
   LOCALE: "en-GH",
 
+  /**
+   * ODOS couriers (D16). The API refuses "request courier" with 409 while its
+   * own COURIER_DISPATCH_ENABLED setting is off (the default) because courier
+   * approval, pickup checks and courier pay don't exist yet. The API exposes
+   * no flag to read, so this mirrors it: turn both on together.
+   */
+  COURIER_DISPATCH_ENABLED: false,
+
   IS_PROD: !process.env.NODE_ENV || process.env.NODE_ENV === "production",
 } as const;
 
