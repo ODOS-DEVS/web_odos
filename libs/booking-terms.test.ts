@@ -28,3 +28,13 @@ describe("cancellation terms (D23)", () => {
     expect(cancelledPaymentNote("paid", "customer")).toBeNull();
   });
 });
+
+describe("isAlreadyCancelled (D22)", () => {
+  it("recognises the API's repeat-cancel refusals only", async () => {
+    const { isAlreadyCancelled } = await import("./booking-terms");
+    expect(isAlreadyCancelled({ status: 400, message: "The booking is already in that state." })).toBe(true);
+    expect(isAlreadyCancelled({ status: 400, message: "A cancelled booking cannot become cancelled." })).toBe(true);
+    expect(isAlreadyCancelled({ status: 400, message: "A completed booking cannot become cancelled." })).toBe(false);
+    expect(isAlreadyCancelled({ status: 500, message: "already in that state" })).toBe(false);
+  });
+});

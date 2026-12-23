@@ -73,3 +73,18 @@ export function bookingPaymentLabel(paymentStatus: string): string | null {
   }
 }
 
+/**
+ * A cancel that lost a race with another cancel (D22). The API answers the
+ * second one with 400 ("The booking is already in that state." or "A cancelled
+ * booking cannot become cancelled."). The booking *is* cancelled, so that is
+ * news, not a failure.
+ */
+export function isAlreadyCancelled(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { status, message } = error as { status?: unknown; message?: unknown };
+  return (
+    status === 400 &&
+    typeof message === "string" &&
+    /already in that state|cancelled booking cannot|already cancelled/i.test(message)
+  );
+}

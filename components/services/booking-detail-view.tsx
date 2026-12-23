@@ -31,6 +31,7 @@ import {
   cancellationRefundPreview,
   cancellationTermsText,
   cancelledPaymentNote,
+  isAlreadyCancelled,
 } from "@/libs/booking-terms";
 import { cn } from "@/libs/cn";
 import { formatDateTime, formatMoney } from "@/libs/format";
@@ -408,12 +409,20 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
                 setCancelling(false);
                 void refetch();
               },
-              onError: (caught) =>
+              onError: (caught) => {
+                // D22: a second cancel loses the race; the booking is cancelled.
+                if (isAlreadyCancelled(caught)) {
+                  toast.info("This booking was already cancelled.");
+                  setCancelling(false);
+                  void refetch();
+                  return;
+                }
                 toast.error(
                   caught instanceof Error
                     ? caught.message
                     : "We couldn't cancel that booking.",
-                ),
+                );
+              },
             },
           )
         }

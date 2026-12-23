@@ -33,7 +33,7 @@ import {
 } from "@/hooks/use-services";
 import { QuotationThread } from "@/components/services/quotation-thread";
 import type { Booking, Quotation, TeamMember } from "@/types/services";
-import { bookingPaymentLabel, cancelledPaymentNote } from "@/libs/booking-terms";
+import { bookingPaymentLabel, cancelledPaymentNote, isAlreadyCancelled } from "@/libs/booking-terms";
 
 const STATUS_TONE: Record<string, BadgeTone> = {
   pending_provider: "warning",
@@ -223,7 +223,14 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
                   { id: booking.id, status: next },
                   {
                     onSuccess: () => toast.success(`Booking ${booking.bookingNumber} is now ${BOOKING_STATUS_LABELS[next].toLowerCase()}`),
-                    onError: (e) => toast.error(e instanceof Error ? e.message : "We couldn't update that booking."),
+                    onError: (e) => {
+                      // D22: the booking was cancelled by the time this landed.
+                      if (next === "cancelled" && isAlreadyCancelled(e)) {
+                        toast.info(`Booking ${booking.bookingNumber} was already cancelled.`);
+                        return;
+                      }
+                      toast.error(e instanceof Error ? e.message : "We couldn't update that booking.");
+                    },
                   },
                 )
               }
