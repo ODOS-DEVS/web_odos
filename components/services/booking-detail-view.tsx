@@ -74,7 +74,11 @@ function nextStep(booking: Booking): string {
         ? "Confirm the work from your bookings to release the payment, or it releases automatically 48 hours after it was marked complete."
         : "This booking is complete.";
     case "cancelled":
-      return "This booking was cancelled.";
+      // D15: a paid booking that doesn't go ahead is refunded in full to the
+      // customer's ODOS wallet (KutanaPay has no refund endpoint).
+      return booking.amountPaid > 0
+        ? "This booking was cancelled. What you paid is refunded to your ODOS wallet."
+        : "This booking was cancelled.";
     case "declined":
       return "The provider couldn't take this one. You haven't been charged.";
     case "expired":
@@ -366,7 +370,7 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
         title="Cancel this booking?"
         description={
           booking.amountPaid > 0
-            ? "You've already paid. ODOS will review the refund with the provider under their cancellation policy."
+            ? "You've already paid, so the full amount is refunded to your ODOS wallet when the booking is cancelled. The provider will be told."
             : "You haven't been charged, so nothing is refunded. The provider will be told."
         }
         confirmLabel="Cancel booking"
