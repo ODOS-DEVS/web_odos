@@ -76,7 +76,7 @@ export function WorkGallery({ items, providerName }: { items: GalleryItem[]; pro
   const openItem = openIndex >= 0 ? filtered[openIndex] : (items.find((item) => item.id === openId) ?? null);
 
   return (
-    <section id="work" aria-labelledby="gallery-heading" className="scroll-mt-32">
+    <section id="work" aria-labelledby="gallery-heading" className="scroll-mt-20">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 id="gallery-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">
@@ -186,7 +186,17 @@ export function WorkGallery({ items, providerName }: { items: GalleryItem[]; pro
         <h3 className="mt-12 text-lg font-semibold tracking-tight">More work</h3>
       )}
 
-      <ul className="mt-6 grid auto-rows-[9.5rem] grid-cols-2 gap-2.5 sm:auto-rows-[12rem] md:grid-cols-4 md:gap-3">
+      <ul
+        className={cn(
+          "mt-6 grid gap-2.5 md:gap-3",
+          // A few pieces get room to breathe; many become a mosaic.
+          shown.length === 1
+            ? "max-w-2xl auto-rows-[15rem] grid-cols-1 sm:auto-rows-[20rem]"
+            : shown.length === 2
+              ? "auto-rows-[12rem] grid-cols-2 sm:auto-rows-[17rem] lg:auto-rows-[20rem]"
+              : "auto-rows-[9.5rem] grid-cols-2 sm:auto-rows-[12rem] md:grid-cols-4",
+        )}
+      >
         {shown.map((item, index) => {
           const compare = item.frames.some((f) => f.type === "compare");
           const lead = index === 0 && shown.length >= 3;

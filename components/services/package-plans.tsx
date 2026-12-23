@@ -49,7 +49,7 @@ export function PackagePlans({
     plans.length === 1 ? "max-w-md" : plans.length === 3 ? "sm:grid-cols-2 xl:grid-cols-3" : "sm:grid-cols-2";
 
   return (
-    <section id="service-packages" aria-labelledby="packages-heading" className="scroll-mt-24">
+    <section id="service-packages" aria-labelledby="packages-heading" className="scroll-mt-20">
       <h2 id="packages-heading" className="text-xl font-bold tracking-tight sm:text-2xl">
         Packages
       </h2>

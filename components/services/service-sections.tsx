@@ -32,12 +32,14 @@ export type PageSection = { id: string; label: string; count?: number };
  * the price and a way back to it.
  */
 export function SectionTabs({
+  className,
   sections,
   showBooking,
   price,
   action,
   onAction,
 }: {
+  className?: string;
   sections: PageSection[];
   showBooking: boolean;
   price: string;
@@ -66,7 +68,11 @@ export function SectionTabs({
   return (
     <nav
       aria-label="On this page"
-      className="sticky top-16 z-30 border-b border-line bg-background/85 backdrop-blur-xl backdrop-saturate-150 short:static"
+      className={cn(
+        // The site header scrolls away, so the tabs take the very top.
+        "sticky top-0 z-30 border-b border-line bg-background/85 backdrop-blur-xl backdrop-saturate-150 short:static",
+        className,
+      )}
     >
       <Container className="flex h-14 items-center gap-4">
         <ul className="no-scrollbar -mx-1 flex min-w-0 flex-1 gap-1 overflow-x-auto px-1">
@@ -139,12 +145,16 @@ function noticeText(hours: number): string {
 export function AtAGlance({ service }: { service: ServiceDetail }) {
   const places = service.locationModes.map((mode) => PLACE[mode]).filter(Boolean);
   const hasTerms = service.cancellationFreeHours !== null || service.cancellationFeePercent !== null;
+  const held = service.paymentTiming === "upfront";
   const tiles = [
-    places.length > 0 && {
+    (places.length > 0 || service.serviceAreas.length > 0) && {
       icon: MapPin,
       title: "Where",
-      text: places.slice(0, 2).join(", or "),
-      more: service.serviceAreas.length > 0 ? `Covers ${service.serviceAreas.slice(0, 3).join(", ")}` : null,
+      text: places.length > 0 ? places.slice(0, 2).join(", or ") : `Covers ${service.serviceAreas.slice(0, 2).join(", ")}`,
+      more:
+        places.length > 0 && service.serviceAreas.length > 0
+          ? `Covers ${service.serviceAreas.slice(0, 3).join(", ")}`
+          : null,
     },
     service.durationMinutes && {
       icon: Clock,
@@ -168,10 +178,20 @@ export function AtAGlance({ service }: { service: ServiceDetail }) {
         ? `After that, ${100 - service.cancellationFeePercent}% back`
         : null,
     },
-  ].filter(Boolean) as { icon: typeof MapPin; title: string; text: string; more: string | null }[];
+    {
+      icon: ShieldCheck,
+      title: "Payment",
+      text: held ? "Held by ODOS until you're happy" : "Nothing to pay upfront",
+      more: held ? "The provider is paid when you confirm" : null,
+    },
+  ]
+    .filter(Boolean)
+    .slice(0, 4) as { icon: typeof MapPin; title: string; text: string; more: string | null }[];
+
+  const columns = tiles.length === 4 ? "xl:grid-cols-4" : tiles.length === 3 ? "sm:grid-cols-3" : "";
 
   return (
-    <ul className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="At a glance">
+    <ul className={cn("grid grid-cols-2 gap-3", columns)} aria-label="At a glance">
       {tiles.map(({ icon: Icon, title, text, more }) => (
         <li key={title} className="rounded-2xl border border-line bg-surface p-4">
           <span className="grid size-9 place-items-center rounded-xl bg-accent-soft text-accent">
@@ -266,7 +286,7 @@ export function MeetProvider({ service }: { service: ServiceDetail }) {
       : null;
 
   return (
-    <section id="provider" aria-labelledby="provider-heading" className="scroll-mt-32">
+    <section id="provider" aria-labelledby="provider-heading" className="scroll-mt-20">
       <div className="grid gap-8 rounded-3xl border border-line bg-surface p-6 sm:p-10 lg:grid-cols-[1.2fr_1fr] lg:gap-14">
         <div>
           <div className="flex items-center gap-4">
@@ -281,7 +301,7 @@ export function MeetProvider({ service }: { service: ServiceDetail }) {
           </div>
           <p className="mt-6 max-w-prose text-[0.975rem] leading-8 whitespace-pre-line text-muted">
             {provider.bio ??
-              `${provider.name} offers ${service.title.toLowerCase()} on ODOS${provider.city ? ` from ${provider.city}` : ""}. Ask them anything before you book. Messages are free.`}
+              `${provider.name} offers ${service.title} on ODOS${provider.city ? ` from ${provider.city}` : ""}. Ask them anything before you book. Messages are free.`}
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Link

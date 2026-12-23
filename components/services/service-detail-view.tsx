@@ -132,18 +132,19 @@ export function ServiceDetailView({ id }: { id: string }) {
   return (
     <>
     <ProviderHero service={service} />
-    <div className="mt-8 sm:mt-10">
-      <SectionTabs
-        sections={sections}
-        showBooking={pastBooking}
-        price={priceLabel}
-        action={bookingAction}
-        onAction={goToBooking}
-      />
-    </div>
+    {/* A direct child of the page, not wrapped: a sticky element only sticks
+        within its parent, and a wrapper its own height pins it nowhere. */}
+    <SectionTabs
+      className="mt-8 sm:mt-10"
+      sections={sections}
+      showBooking={pastBooking}
+      price={priceLabel}
+      action={bookingAction}
+      onAction={goToBooking}
+    />
     <Container className="pt-10 pb-16 sm:pt-12">
       <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr] xl:gap-14">
-        <div id="overview" className="min-w-0 scroll-mt-36">
+        <div id="overview" className="min-w-0 scroll-mt-20">
           <div className="flex flex-wrap items-center gap-2">
             {service.bookingType === "instant" ? (
               <Badge tone="success">Book instantly</Badge>
@@ -244,7 +245,7 @@ export function ServiceDetailView({ id }: { id: string }) {
             boxes competed for the same glance. Price leads, the booking
             follows it, and the provider moved into the main column where
             "who is this person" belongs. */}
-        <aside id="book" ref={bookingCard} className="min-w-0 scroll-mt-36 lg:sticky lg:top-36 lg:self-start">
+        <aside id="book" ref={bookingCard} className="min-w-0 scroll-mt-20 lg:sticky lg:top-[4.5rem] lg:self-start">
           <div className="overflow-hidden rounded-2xl border border-line bg-surface">
             <div className="border-b border-line p-5">
               <p className="text-3xl font-bold tracking-tight tabular-nums">
@@ -338,11 +339,11 @@ export function ServiceDetailView({ id }: { id: string }) {
         </div>
       )}
 
-      <div className="mt-20 sm:mt-28">
+      <div className="mt-20 empty:hidden sm:mt-28">
         <MeetProvider service={service} />
       </div>
 
-      <div id="reviews" className="mt-16 max-w-3xl scroll-mt-36 sm:mt-20">
+      <div id="reviews" className="mt-16 max-w-3xl scroll-mt-20 empty:hidden sm:mt-20">
         <ServiceReviews
           serviceId={service.id}
           rating={service.rating}
@@ -350,7 +351,7 @@ export function ServiceDetailView({ id }: { id: string }) {
         />
       </div>
 
-      <div className="mt-20 sm:mt-28">
+      <div className="mt-20 empty:hidden sm:mt-28">
         <MoreFromProvider service={service} />
       </div>
 
