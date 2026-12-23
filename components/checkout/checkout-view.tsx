@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Lock, ShoppingBag } from "lucide-react";
+import { AlertTriangle, Lock, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import type { DeliverySpeed } from "@/types/delivery";
 import { RequireLogin } from "@/components/auth/require-login";
@@ -19,6 +19,7 @@ import { RegionCitySelect } from "@/components/ui/region-city-select";
 import { lineUnitPrice } from "@/libs/cart";
 import { toOrderItems } from "@/libs/checkout";
 import { paymentUnavailableReason, preselectPaymentMethod } from "@/libs/payment-choice";
+import { describeCheckoutProblem, type CheckoutProblem } from "@/libs/checkout-errors";
 import { cn } from "@/libs/cn";
 import { formatMoney, titleFromSlugLike } from "@/libs/format";
 import { useDeliveryQuote } from "@/hooks/use-delivery-quote";
@@ -46,7 +47,9 @@ function Step({ number, title, children }: { number: number; title: string; chil
 
 function CheckoutForm() {
   const user = useSession()?.user;
-  const { ready, lines, subtotal, count, clear } = useCart();
+  const { ready, lines, subtotal, count, clear, setQuantity, remove } = useCart();
+  /** A line (or voucher) the API refused at checkout, shown in place with its fix. */
+  const [problem, setProblem] = useState<CheckoutProblem | null>(null);
   const checkout = useCheckout();
   const walletCheckout = useWalletCheckout();
   const { balance: walletBalance, ready: walletReady } = useWallet();
@@ -161,8 +164,17 @@ function CheckoutForm() {
       payment_label: paymentMethod.label,
     };
 
-    const failed = (error: unknown) =>
+    setProblem(null);
+    const failed = (error: unknown) => {
+      // A refusal about a line or the voucher (stock taken at checkout, a
+      // per-customer flash limit, a voucher at its limit) is shown next to the
+      // Pay button with the fix, not as a toast that vanishes.
+      if (error instanceof ApiError && (error.status === 400 || error.status === 409)) {
+        setProblem(describeCheckoutProblem(error.message, lines));
+        return;
+      }
       toast.error(error instanceof ApiError ? error.message : "We couldn’t start your payment. Please try again.");
+    };
 
     // Paying from the wallet settles server-side straight away — there is no hosted page to send
     // the shopper to, so the order is final on return and the cart can be emptied here.
@@ -369,6 +381,58 @@ function CheckoutForm() {
                 : "Starting payment…"
               : `${payingFromWallet ? "Pay from wallet" : "Pay"} ${formatMoney(total)}`}
           </Button>
+          {problem && (
+            <div role="alert" className="mt-3 rounded-xl bg-danger-soft p-3 text-left text-sm">
+              <p className="flex gap-2 text-foreground">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
+                <span>{problem.message}</span>
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2 pl-6">
+                {problem.fix?.kind === "setQuantity" && problem.lineKey && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setQuantity(problem.lineKey!, (problem.fix as { quantity: number }).quantity);
+                      setProblem(null);
+                    }}
+                  >
+                    Change to {problem.fix.quantity}
+                  </Button>
+                )}
+                {problem.fix?.kind === "remove" && problem.lineKey && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      remove(problem.lineKey!);
+                      setProblem(null);
+                    }}
+                  >
+                    Remove it from my order
+                  </Button>
+                )}
+                {problem.fix?.kind === "removeVoucher" && appliedVoucher && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setAppliedVoucher(null);
+                      setProblem(null);
+                    }}
+                  >
+                    Remove the promo code
+                  </Button>
+                )}
+                <Link href="/cart" className="inline-flex h-9 items-center text-sm font-medium underline underline-offset-2">
+                  Review cart
+                </Link>
+              </div>
+            </div>
+          )}
           {shortOnWallet && (
             <p className="mt-2 text-center text-xs text-danger">
               Your wallet has {formatMoney(walletBalance)}. Top it up or choose another payment method.
