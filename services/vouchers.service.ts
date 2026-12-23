@@ -1,16 +1,17 @@
 import { VOUCHERS_ENDPOINTS } from "@/libs/api-endpoint";
-import type { StoreVoucherRead, VoucherWalletRead } from "@/types/api";
+import type { OrderItemCreate, StoreVoucherRead, VoucherWalletRead } from "@/types/api";
 import type { Voucher } from "@/types/catalog";
 import type { SavedVoucher } from "@/types/voucher";
 import { apiFetch } from "./http";
 import { toVoucher } from "./mappers";
 
-/** One cart line as the promotion endpoints expect it. */
-export type PromotionItemInput = {
-  product_id: string;
-  quantity: number;
-  unit_price: number;
-};
+/**
+ * One cart line as the promotion endpoints expect it. The API validates
+ * preview items with the same schema as order items (`OrderItemCreate`, where
+ * `title` is required), so build them with `toOrderItems` — a narrower shape
+ * made every code fail with a bare "Field required".
+ */
+export type PromotionItemInput = OrderItemCreate;
 
 export type VoucherPreviewInput = {
   voucher_code: string;

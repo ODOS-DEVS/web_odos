@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { useSavedVouchers } from "@/hooks/use-vouchers";
+import { toOrderItems } from "@/libs/checkout";
 import { cn } from "@/libs/cn";
 import { formatMoney } from "@/libs/format";
 import { ApiError } from "@/services/http";
@@ -49,11 +50,7 @@ export function VoucherCard({
     try {
       const preview = await vouchersService.preview({
         voucher_code: trimmed,
-        items: lines.map((l) => ({
-          product_id: l.productId,
-          quantity: l.quantity,
-          unit_price: l.price,
-        })),
+        items: toOrderItems(lines),
         shipping_amount: shipping ?? 0,
       });
       onApplyVoucher(preview);
@@ -66,7 +63,13 @@ export function VoucherCard({
       // version "recovered" here by regex-guessing a discount from the reward
       // text and applying it anyway, which the order endpoint then rejected
       // at the final step — a checkout dead end instead of an honest no.
-      toast.error(err instanceof ApiError ? err.message : "We couldn’t check that code. Please try again.");
+      // A 422 is a malformed request on our side, not an answer about the
+      // code — never show its validation text ("Field required") to a shopper.
+      toast.error(
+        err instanceof ApiError && err.status !== 422
+          ? err.message
+          : "We couldn’t check that code. Please try again.",
+      );
     } finally {
       setIsApplying(false);
     }
