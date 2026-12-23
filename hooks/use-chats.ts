@@ -3,16 +3,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ChatSubjectInput } from "@/types/chat";
 import { chatService } from "@/services/chat.service";
+import type { ChatScope } from "@/services/chat.service";
 import { chatQueries, queryKeys } from "@/services/queries";
 import { useSession } from "./use-auth";
 
 /** How often an open conversation re-checks for a vendor reply. There are no websockets on the API. */
 const MESSAGE_POLL_MS = 15_000;
 
-/** Every conversation the shopper has, newest activity first. */
-export function useChatThreads() {
+/**
+ * Every conversation on one side of the marketplace, newest activity first.
+ *
+ * The scope has to be stated. Seller Center rendered the shopper inbox,
+ * which for a vendor account is empty, so Messages showed "No conversations
+ * found" while chat notifications arrived for threads it never asked for.
+ */
+export function useChatThreads(scope: ChatScope = "customer") {
   const session = useSession();
-  const query = useQuery({ ...chatQueries.threads(), enabled: Boolean(session) });
+  const query = useQuery({ ...chatQueries.threads(scope), enabled: Boolean(session) });
   const threads = query.data ?? [];
 
   return {
@@ -75,8 +82,10 @@ export function useSendMessage(threadId: string | undefined) {
     },
     onSuccess: () => {
       if (threadId) queryClient.invalidateQueries({ queryKey: queryKeys.chatMessages(threadId) });
-      // The thread list shows the last message and unread counts, so it moves too.
-      queryClient.invalidateQueries({ queryKey: queryKeys.chatThreads });
+      // Both inboxes: the list shows the last message and unread counts, and
+      // a reply moves it for whichever side is looking. Prefix-matched so one
+      // call covers every scope.
+      queryClient.invalidateQueries({ queryKey: ["chat", "threads"] });
     },
   });
 }

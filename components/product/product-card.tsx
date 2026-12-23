@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { initialOption, needsChoosing } from "@/libs/variant-choice";
 import { useState, type MouseEvent } from "react";
 import { ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
 import type { Product } from "@/types/catalog";
@@ -37,6 +39,7 @@ export function ProductCard({
   const { toggle: toggleFavorite } = useFavorites();
   const saved = useIsFavorite(product.id);
   const addToCart = useAddToCart(product);
+  const router = useRouter();
 
   // Arrows/dots sit above the card's stretched link (z-10) and preventDefault so stepping never navigates.
   const step = (delta: number) => (event: MouseEvent) => {
@@ -50,9 +53,14 @@ export function ProductCard({
       : [
           {
             key: "cart",
-            label: `Add ${product.name} to cart`,
+            // UX-016: a product with sizes or colours to pick opens its page
+            // instead of quietly adding the first of each.
+            label: needsChoosing(product) ? `Choose options for ${product.name}` : `Add ${product.name} to cart`,
             icon: <ShoppingBag className="size-4" aria-hidden />,
-            onSelect: () => addToCart(1, { size: product.sizes[0] ?? null, color: product.colors[0] ?? null }),
+            onSelect: () =>
+              needsChoosing(product)
+                ? router.push(productHref(product))
+                : addToCart(1, { size: initialOption(product.sizes), color: initialOption(product.colors) }),
           },
         ]),
     ...favoriteShareActions({

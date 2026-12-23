@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Clock, Mail, MapPin, MessageCircle, Phone, TreePalm, Star, Truck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, Mail, MapPin, MessageCircle, Phone, ShieldCheck, TreePalm, Star, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Store } from "@/types/catalog";
 import { formatMoneyCompact } from "@/libs/format";
@@ -49,8 +49,16 @@ export function StoreHeader({ store }: { store: Store }) {
               {store.verificationStatus === "verified" && <VerifiedBadge size="lg" className="ml-1.5" />}
             </h1>
             <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-1 text-xs font-semibold min-[400px]:px-2.5 min-[400px]:text-sm">
-              <Star className="size-3.5 fill-current text-warning" aria-hidden />
-              {store.rating > 0 ? store.rating.toFixed(1) : "New"}
+              {/* UX-026: a star beside "New" read as a rating. The star now
+                  appears only when there is a rating. */}
+              {store.rating > 0 ? (
+                <>
+                  <Star className="size-3.5 fill-current text-warning" aria-hidden />
+                  {store.rating.toFixed(1)}
+                </>
+              ) : (
+                "New on ODOS"
+              )}
             </span>
           </div>
           <p className="mt-1 text-[13px] leading-5 text-muted min-[400px]:text-base sm:text-lg">{[store.category, place].filter(Boolean).join(" · ")}</p>
@@ -127,8 +135,12 @@ function Cell({
   );
 }
 
-/** The four facts a shopper scans first: rating, place, delivery, availability. */
-export function StoreInfoBar({ store }: { store: Store }) {
+/**
+ * The four facts a shopper scans first: rating, place, delivery, availability.
+ * A services-only provider delivers nothing, so it says how booking is paid
+ * instead of quoting a delivery fee.
+ */
+export function StoreInfoBar({ store, servicesOnly = false }: { store: Store; servicesOnly?: boolean }) {
   const destination =
     store.latitude !== null && store.longitude !== null
       ? `${store.latitude},${store.longitude}`
@@ -148,18 +160,24 @@ export function StoreInfoBar({ store }: { store: Store }) {
       >
         {store.city ?? "Ghana"}
       </Cell>
-      <Cell icon={<Truck className="size-5" aria-hidden />} label="Delivery">
-        <span className="tabular-nums">
-          {store.deliveryFeeFrom === null ? (store.deliveryBadge ?? "At checkout") : store.deliveryFeeFrom === 0 ? "Free" : `From ${formatMoneyCompact(store.deliveryFeeFrom)}`}
-        </span>
-      </Cell>
+      {servicesOnly ? (
+        <Cell icon={<ShieldCheck className="size-5" aria-hidden />} label="Payment">
+          Held until the job is done
+        </Cell>
+      ) : (
+        <Cell icon={<Truck className="size-5" aria-hidden />} label="Delivery">
+          <span className="tabular-nums">
+            {store.deliveryFeeFrom === null ? (store.deliveryBadge ?? "At checkout") : store.deliveryFeeFrom === 0 ? "Free" : `From ${formatMoneyCompact(store.deliveryFeeFrom)}`}
+          </span>
+        </Cell>
+      )}
       <Cell icon={store.isOnVacation ? <TreePalm className="size-5" aria-hidden /> : <Clock className="size-5" aria-hidden />} label="Status">
         {store.isOnVacation ? (
           "On vacation"
         ) : (
           <span className="inline-flex items-center gap-1.5">
             <CheckCircle2 className="size-4 text-success" aria-hidden />
-            Taking orders
+            {servicesOnly ? "Taking bookings" : "Taking orders"}
           </span>
         )}
       </Cell>

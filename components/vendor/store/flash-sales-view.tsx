@@ -1,5 +1,6 @@
 "use client";
 
+import { CedisInput } from "@/components/vendor/cedis-input";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Zap } from "lucide-react";
@@ -110,7 +111,7 @@ export function FlashSalesView() {
 
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">Flash price (GH₵)</span>
-              <input className={inputClass} inputMode="numeric" value={price} onChange={(e) => setPrice(digitsOnly(e.target.value))} required />
+              <CedisInput className={inputClass} value={price} onChange={setPrice} required />
               {selected && (
                 <span className="mt-1 block text-xs text-muted">
                   Normally {formatMoney(selected.price)}

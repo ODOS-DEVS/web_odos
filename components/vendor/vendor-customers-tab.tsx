@@ -184,7 +184,16 @@ export function VendorCustomersTab() {
           <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
         </>
       ) : (
-        <EmptyState icon={<Users className="size-10 text-muted" aria-hidden />} title="No customers match" description="Try a different search term." />
+        // UX-011: "No customers match" was shown before anything was searched.
+        query.trim() ? (
+          <EmptyState icon={<Users className="size-10 text-muted" aria-hidden />} title="No customers match" description="Try a different search term." />
+        ) : (
+          <EmptyState
+            icon={<Users className="size-10 text-muted" aria-hidden />}
+            title="No customers yet"
+            description="Everyone who orders from your shop will be listed here, with what they bought and how to reach them."
+          />
+        )
       )}
 
       <Drawer

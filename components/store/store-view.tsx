@@ -20,6 +20,7 @@ import { SegmentedControl } from "@/components/vendor/vendor-ui";
 import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/libs/cn";
 import { StoreSectionNav } from "@/components/store/store-section-nav";
+import { storefrontLayout } from "@/libs/storefront-layout";
 import { useStoreVouchers } from "@/hooks/use-vouchers";
 import type { Product } from "@/types/catalog";
 
@@ -42,8 +43,14 @@ export function StoreView({ slug }: { slug: string }) {
   const hasEndDate = flash.some((p) => p.flashSale?.endsAt);
   const vouchers = storeVouchers.data ?? [];
   const services = (storeServices.data ?? []).filter((service) => service.storeId === store.id);
+  const layout = storefrontLayout({
+    offerings: store.offerings,
+    productCount: list.length,
+    serviceCount: services.length,
+    productsPending: products.isPending,
+  });
   // Only worth a tab bar when there is genuinely something on both sides.
-  const hasBoth = list.length > 0 && services.length > 0;
+  const hasBoth = layout.showTabs;
 
   // Vendors group their products into their own sections ("Shoes", "Bags"…); anything left over follows.
   const grouped: { id: string; title: string; slug: string | null; items: Product[] }[] = [];
@@ -65,12 +72,13 @@ export function StoreView({ slug }: { slug: string }) {
       <StoreHeader store={store} />
 
       <div className="mt-6">
-        <StoreInfoBar store={store} />
+        <StoreInfoBar store={store} servicesOnly={layout.servicesOnly} />
       </div>
 
       <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
         <div className="min-w-0 space-y-14">
-          <StoreOffers store={store} products={list} />
+          {/* Delivery offers are about goods; a services-only provider has none. */}
+          {layout.showDelivery && <StoreOffers store={store} products={list} />}
 
           {/* A service business is judged on who they are, not on a shelf, so
               this sits above the listings rather than under them. Renders
@@ -115,14 +123,39 @@ export function StoreView({ slug }: { slug: string }) {
           {store.offerings.includes("services") && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-muted px-5 py-4">
               <p className="min-w-0 text-sm text-muted">
-                <span className="font-medium text-foreground">{store.name}</span> also takes
-                bookings for work.
+                {layout.servicesOnly ? (
+                  <>
+                    <span className="font-medium text-foreground">{store.name}</span>’s services
+                    page has every listing on one link you can share.
+                  </>
+                ) : (
+                  <>
+                    <span className="font-medium text-foreground">{store.name}</span> also takes
+                    bookings for work.
+                  </>
+                )}
               </p>
               <ButtonLink href={`/stores/${store.slug}/services`} variant="outline">
                 See their services
                 <ArrowRight className="size-4" aria-hidden />
               </ButtonLink>
             </div>
+          )}
+
+          {layout.servicesOnly && storeServices.isPending && (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading services">
+              {Array.from({ length: 3 }, (_, i) => (
+                <div key={i} className="h-56 animate-pulse rounded-2xl bg-surface-muted" />
+              ))}
+            </div>
+          )}
+
+          {layout.servicesOnly && !storeServices.isPending && services.length === 0 && (
+            <p className="rounded-2xl border border-dashed border-line px-6 py-14 text-center text-muted">
+              {storeServices.isError
+                ? "We couldn’t load this business’s services. Try again in a moment."
+                : "This business hasn’t listed any services yet."}
+            </p>
           )}
 
           {services.length > 0 && (
@@ -149,6 +182,7 @@ export function StoreView({ slug }: { slug: string }) {
             </section>
           )}
 
+          {layout.showProducts && (
           <section
             id="products"
             aria-labelledby="products-heading"
@@ -181,6 +215,7 @@ export function StoreView({ slug }: { slug: string }) {
               </div>
             )}
           </section>
+          )}
 
           {vouchers.length > 0 && (
             <section aria-labelledby="vouchers-heading">
@@ -195,7 +230,7 @@ export function StoreView({ slug }: { slug: string }) {
         </div>
 
         <aside aria-label="Store details" className="space-y-5 lg:tall:sticky lg:tall:top-40">
-          <DeliveryNote store={store} />
+          {layout.showDelivery && <DeliveryNote store={store} />}
           <StoreContact store={store} />
         </aside>
       </div>

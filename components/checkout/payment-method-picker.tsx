@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,8 @@ export type PaymentMethod = {
   kind: "wallet" | "momo" | "card";
   isDefault?: boolean;
   logo: Logo;
+  /** Why this method can't pay the current total (e.g. a short wallet); the row stays visible but can't be chosen. */
+  unavailableReason?: string | null;
 };
 
 
@@ -85,8 +88,9 @@ export function PaymentMethodPicker({
 }
 
 function PaymentMethodRow({ method, selected, onSelect }: { method: PaymentMethod; selected: boolean; onSelect: () => void }) {
+  const reasonId = `payment-${method.id}-unavailable`;
   return (
-    <div className={cn("rounded-2xl border p-4", selected ? "border-accent" : "border-line")}>
+    <div className={cn("rounded-2xl border p-4", selected ? "border-accent" : "border-line", method.unavailableReason && "bg-surface-muted")}>
       <div className="flex items-center gap-3">
         <LogoBadge logo={method.logo} className="size-10" />
         <div className="min-w-0">
@@ -97,9 +101,28 @@ function PaymentMethodRow({ method, selected, onSelect }: { method: PaymentMetho
           <p className="truncate text-xs text-muted">{method.subtitle}</p>
         </div>
       </div>
-      <Button type="button" variant="accent" size="sm" className="mt-3 w-full" onClick={onSelect}>
-        {method.cta}
-      </Button>
+      {method.unavailableReason ? (
+        <>
+          <p id={reasonId} className="mt-3 text-xs leading-5 text-muted">
+            {method.unavailableReason}
+          </p>
+          {method.kind === "wallet" && (
+            <Link
+              href="/account?tab=wallet"
+              className="mt-2 inline-flex text-sm font-medium text-accent underline-offset-2 hover:underline"
+            >
+              Top up wallet
+            </Link>
+          )}
+          <Button type="button" variant="outline" size="sm" className="mt-3 w-full" disabled aria-describedby={reasonId}>
+            {method.cta}
+          </Button>
+        </>
+      ) : (
+        <Button type="button" variant="accent" size="sm" className="mt-3 w-full" onClick={onSelect}>
+          {method.cta}
+        </Button>
+      )}
     </div>
   );
 }

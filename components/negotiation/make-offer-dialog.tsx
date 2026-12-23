@@ -1,5 +1,6 @@
 "use client";
 
+import { CedisInput } from "@/components/vendor/cedis-input";
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -105,13 +106,12 @@ export function MakeOfferDialog({
 
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium">Your offer per unit</span>
-                <input
+                <CedisInput
                   className={inputClass}
-                  inputMode="numeric"
                   autoFocus
                   placeholder={String(Math.max(1, Math.round(product.price * 0.9)))}
                   value={price}
-                  onChange={(event) => setPrice(digitsOnly(event.target.value))}
+                  onChange={setPrice}
                 />
                 {tooHigh ? (
                   <span className="mt-1.5 block text-xs text-danger">

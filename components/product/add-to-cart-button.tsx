@@ -27,6 +27,7 @@ export function AddToCartButton({
   size,
   color,
   disabled,
+  label,
   className,
 }: {
   product: Product;
@@ -34,6 +35,8 @@ export function AddToCartButton({
   size?: string | null;
   color?: string | null;
   disabled?: boolean;
+  /** Replaces "Add to cart", e.g. "Select a size" while a choice is missing. */
+  label?: string;
   className?: string;
 }) {
   const addToCart = useAddToCart(product);
@@ -46,7 +49,7 @@ export function AddToCartButton({
       className={className}
     >
       <ShoppingBag className="size-5" aria-hidden />
-      Add to cart
+      {label ?? "Add to cart"}
     </Button>
   );
 }

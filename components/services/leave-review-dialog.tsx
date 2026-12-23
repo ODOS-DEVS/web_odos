@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Star } from "lucide-react";
 import { toast } from "sonner";
@@ -47,7 +47,8 @@ export function LeaveReviewDialog({
   const [hovered, setHovered] = useState(0);
   const [comment, setComment] = useState("");
 
-  useScrollLockedEscape(open, onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useScrollLockedEscape(open, onClose, dialogRef);
 
   const submit = () => {
     if (rating < 1) return;
@@ -83,6 +84,8 @@ export function LeaveReviewDialog({
         className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]"
       />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="leave-review-heading"

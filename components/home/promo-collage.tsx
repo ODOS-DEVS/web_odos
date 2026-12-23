@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ImageOff } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { buttonStyles } from "@/components/ui/button";
@@ -170,6 +170,35 @@ function TileBackdrop({ src }: { src: string }) {
   );
 }
 
+/**
+ * The tile's picture, or a quiet stand-in when the vendor hasn't uploaded one.
+ * A deal can be listed without photos; passing next/image an empty `src` makes
+ * the browser refetch the page and logs an error, so a missing photo renders
+ * no <img> at all.
+ */
+function TilePhoto({ src, alt, sizes }: { src: string; alt: string; sizes: string }) {
+  if (!src) {
+    return (
+      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 text-white/55">
+        <ImageOff className="size-6 sm:size-7" aria-hidden />
+        <span className="text-[10px] font-medium sm:text-xs">No photo yet</span>
+      </div>
+    );
+  }
+  return (
+    <>
+      <TileBackdrop src={src} />
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        className="z-10 object-contain object-center p-2 transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none sm:p-3"
+        sizes={sizes}
+      />
+    </>
+  );
+}
+
 function PromoTileCard({ tile, className }: { tile: Tile; className?: string }) {
   if (tile.layout === "hero") {
     return (
@@ -190,19 +219,12 @@ function PromoTileCard({ tile, className }: { tile: Tile; className?: string }) 
             makes containing look deliberate instead of letterboxed, and it
             stays legible whichever tile colour this card drew. */}
         <div className="relative aspect-square h-full min-h-0 w-full overflow-hidden rounded-xl bg-white/[0.07] sm:rounded-2xl lg:mb-5 lg:aspect-auto lg:h-auto lg:min-h-48 lg:flex-1">
-          <TileBackdrop src={tile.imageSrc} />
-          <Image
-            src={tile.imageSrc}
-            alt={tile.title}
-            fill
-            className="z-10 object-contain object-center p-2 transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none sm:p-3"
-            sizes="(min-width: 1280px) 43vw, (min-width: 1024px) 46vw, 38vw"
-          />
+          <TilePhoto src={tile.imageSrc} alt={tile.title} sizes="(min-width: 1280px) 43vw, (min-width: 1024px) 46vw, 38vw" />
         </div>
 
         <div className="flex min-w-0 flex-grow flex-col justify-center pr-1 lg:flex-grow-0 lg:shrink-0 lg:justify-end lg:px-2 lg:pb-2">
           <div className="mb-1 flex items-center justify-between sm:mb-2 lg:mb-3">
-            <p className="text-[9px] font-bold uppercase tracking-wider text-[#ea6734] min-[380px]:text-[10px] sm:text-xs lg:text-sm">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-accent-on-dark min-[380px]:text-[10px] sm:text-xs lg:text-sm">
               {tile.eyebrow}
             </p>
             <span
@@ -212,7 +234,7 @@ function PromoTileCard({ tile, className }: { tile: Tile; className?: string }) 
               })}
             >
               {tile.cta}
-              <ArrowRight className="size-4 text-[#ea6734]" aria-hidden />
+              <ArrowRight className="size-4 text-accent-on-dark" aria-hidden />
             </span>
           </div>
 
@@ -234,7 +256,7 @@ function PromoTileCard({ tile, className }: { tile: Tile; className?: string }) 
               })}
             >
               {tile.cta}
-              <ArrowRight className="size-3.5 text-[#ea6734] sm:size-4" aria-hidden />
+              <ArrowRight className="size-3.5 text-accent-on-dark sm:size-4" aria-hidden />
             </span>
           </div>
         </div>
@@ -255,18 +277,11 @@ function PromoTileCard({ tile, className }: { tile: Tile; className?: string }) 
           was framed differently on a phone and a laptop, and tall bottles lost
           their caps on one of them. */}
       <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-white/[0.07] sm:rounded-2xl">
-        <TileBackdrop src={tile.imageSrc} />
-        <Image
-          src={tile.imageSrc}
-          alt={tile.title}
-          fill
-          className="z-10 object-contain object-center p-2 transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none sm:p-3"
-          sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 22vw, 38vw"
-        />
+        <TilePhoto src={tile.imageSrc} alt={tile.title} sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 22vw, 38vw" />
       </div>
 
       <div className="flex min-w-0 flex-col justify-center py-1 pr-1 sm:py-2 sm:pr-3 lg:pr-4">
-        <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-[#ea6734] min-[380px]:text-[10px] sm:mb-1.5 sm:text-xs">
+        <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-accent-on-dark min-[380px]:text-[10px] sm:mb-1.5 sm:text-xs">
           {tile.eyebrow}
         </p>
         <h3 className="mb-1 line-clamp-2 text-base font-extrabold uppercase leading-tight text-white min-[380px]:text-lg sm:mb-1.5 sm:text-xl lg:text-[clamp(1.1rem,1.6vw,1.75rem)]">
@@ -283,7 +298,7 @@ function PromoTileCard({ tile, className }: { tile: Tile; className?: string }) 
           })}
         >
           {tile.cta}
-          <ArrowRight className="size-3.5 text-[#ea6734]" aria-hidden />
+          <ArrowRight className="size-3.5 text-accent-on-dark" aria-hidden />
         </span>
       </div>
     </Link>

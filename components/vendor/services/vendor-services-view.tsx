@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CalendarClock, Camera, Eye, EyeOff, Pencil, Plus, Tags, Wrench, X } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -12,6 +12,7 @@ import { QueryError } from "@/components/ui/query-error";
 import { PageHeader, Panel, PanelHeader, SkeletonRows } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
 import { formatMoney } from "@/libs/format";
+import { groupTrades } from "@/libs/service-categories";
 import {
   useCreateService,
   useMyServices,
@@ -26,8 +27,11 @@ import type { ServiceDetail, ServiceSummary } from "@/types/services";
 import { AvailabilityEditor } from "./availability-editor";
 import { ProviderApplicationForm } from "./provider-application-form";
 import { ServiceMenuEditor } from "./service-menu-editor";
+import { editTriggersReview } from "@/libs/service-review";
 import { ServicePhotosEditor } from "./service-photos-editor";
 import { ProviderStatusBanner } from "./provider-status-banner";
+import { newIdempotencyKey } from "@/libs/confirm-create";
+import { cancellationTermsText } from "@/libs/booking-terms";
 
 const STATUS_TONE: Record<string, BadgeTone> = {
   published: "success",
@@ -115,7 +119,11 @@ function ServiceForm({
   onDone: () => void;
 }) {
   const categories = useServiceCategories();
+  const categoryGroups = useMemo(() => groupTrades(categories.data ?? []), [categories.data]);
   const create = useCreateService();
+  // One key for this form, reused if the seller presses Create again after a
+  // failure, so a create the server did save comes back instead of a copy (UX-015).
+  const [createKey] = useState(newIdempotencyKey);
   const update = useUpdateService();
   const editing = Boolean(service);
 
@@ -136,8 +144,14 @@ function ServiceForm({
     basePrice: String(detail?.basePrice ?? service?.basePrice ?? ""),
     durationMinutes: String(detail?.durationMinutes ?? service?.durationMinutes ?? ""),
     serviceAreas: (detail?.serviceAreas ?? []).join(", "),
+    cancelFreeHours: detail?.cancellationFreeHours != null ? String(detail.cancellationFreeHours) : "",
+    cancelFeePercent: detail?.cancellationFeePercent != null ? String(detail.cancellationFeePercent) : "",
   });
   const [error, setError] = useState<string | null>(null);
+  // What the listing was when the form opened, to tell the provider before
+  // saving whether this edit takes it off the storefront for review (BIZ-016).
+  const [initial] = useState(form);
+  const sendsToReview = editing && editTriggersReview(service?.status, initial, form);
 
   const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }));
   const pending = create.isPending || update.isPending;
@@ -153,7 +167,20 @@ function ServiceForm({
       return setError("Set a price, or choose a different way of charging.");
     }
 
+    // D23: both or neither. Blank = a full refund whenever the customer cancels.
+    const freeHours = form.cancelFreeHours === "" ? null : Number(form.cancelFreeHours);
+    const feePercent = form.cancelFeePercent === "" ? null : Number(form.cancelFeePercent);
+    if ((freeHours === null) !== (feePercent === null)) {
+      return setError("Fill in both cancellation boxes, or leave both empty for a full refund.");
+    }
+    if (freeHours !== null && (freeHours < 1 || freeHours > 720)) {
+      return setError("The free cancellation window is 1 to 720 hours.");
+    }
+    if (feePercent !== null && feePercent > 100) return setError("The cancellation fee is 0 to 100%.");
+
     const payload = {
+      cancellationFreeHours: freeHours,
+      cancellationFeePercent: feePercent,
       title: form.title.trim(),
       summary: form.summary.trim() || null,
       description: form.description.trim() || null,
@@ -167,13 +194,19 @@ function ServiceForm({
     };
 
     const onSuccess = () => {
-      toast.success(editing ? "Service updated" : "Service created");
+      toast.success(
+        sendsToReview
+          ? "Saved — ODOS will review the changes before the service is back on your storefront"
+          : editing
+            ? "Service updated"
+            : "Service created",
+      );
       onDone();
     };
     const onError = (e: unknown) => setError(e instanceof Error ? e.message : "We couldn't save that service.");
 
     if (service) update.mutate({ id: service.id, ...payload }, { onSuccess, onError });
-    else create.mutate(payload, { onSuccess, onError });
+    else create.mutate({ ...payload, idempotencyKey: createKey }, { onSuccess, onError });
   };
 
   return (
@@ -209,12 +242,24 @@ function ServiceForm({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium">Category</span>
+            {/* Grouped, and only the trades are selectable.
+                Every category was listed flat, in API order, with two leading
+                spaces on the children -- which browsers collapse, so "Home &
+                Repairs" and "Plumbers" looked like peers in a list of fifty.
+                Picking the group is worse than useless: the discovery page
+                counts listings per TRADE, so a listing filed under a group
+                appears in no tile at all while its trade reads "0 providers".
+                An optgroup is a label, not an option, so it cannot be chosen. */}
             <select className={inputClass} value={form.categoryId} onChange={(e) => set("categoryId", e.target.value)}>
               <option value="">Choose a category</option>
-              {(categories.data ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.parentId ? `  ${c.title}` : c.title}
-                </option>
+              {categoryGroups.map((group) => (
+                <optgroup key={group.id} label={group.title}>
+                  {group.trades.map((trade) => (
+                    <option key={trade.id} value={trade.id}>
+                      {trade.title}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>
@@ -303,15 +348,63 @@ function ServiceForm({
           <span className="mt-1 block text-xs text-muted">Comma separated.</span>
         </label>
 
+        <fieldset className="rounded-2xl border border-line p-4">
+          <legend className="px-1 text-sm font-medium">Cancellation terms (optional)</legend>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium">Free to cancel until (hours before)</span>
+              <input
+                className={inputClass}
+                inputMode="numeric"
+                value={form.cancelFreeHours}
+                onChange={(e) => set("cancelFreeHours", e.target.value.replace(/\D/g, "").slice(0, 3))}
+                placeholder="24"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium">You keep after that (%)</span>
+              <input
+                className={inputClass}
+                inputMode="numeric"
+                value={form.cancelFeePercent}
+                onChange={(e) => set("cancelFeePercent", e.target.value.replace(/\D/g, "").slice(0, 3))}
+                placeholder="50"
+              />
+            </label>
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            {cancellationTermsText(
+              {
+                freeHours: form.cancelFreeHours === "" ? null : Number(form.cancelFreeHours),
+                feePercent: form.cancelFeePercent === "" ? null : Number(form.cancelFeePercent),
+              },
+              "customers",
+            ) ?? "Leave both empty and customers who cancel always get everything back."}
+          </p>
+        </fieldset>
+
         {error && (
           <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-sm text-danger">
             {error}
           </p>
         )}
 
+        {sendsToReview ? (
+          <p role="status" className="rounded-2xl bg-warning-soft p-4 text-sm text-foreground">
+            Changing the name, summary, description, category or areas you cover sends this service
+            back to ODOS for review. It is off your storefront until it is approved again. Price,
+            duration and scheduling changes go live straight away.
+          </p>
+        ) : editing && (service?.status === "active" || service?.status === "paused") ? (
+          <p className="text-xs text-muted">
+            Price, duration and scheduling changes go live straight away. Changing the name, summary,
+            description, category or areas you cover sends the service back for review.
+          </p>
+        ) : null}
+
         <div className="flex gap-2">
           <Button type="submit" disabled={pending}>
-            {pending ? "Saving…" : editing ? "Save changes" : "Create service"}
+            {pending ? "Saving…" : sendsToReview ? "Save and send for review" : editing ? "Save changes" : "Create service"}
           </Button>
           <Button type="button" variant="outline" onClick={onDone} disabled={pending}>
             Cancel
@@ -379,7 +472,12 @@ export function VendorServicesView() {
   // is live, the shop simply has services off, and nothing anywhere let a
   // vendor turn them on. `eligibility` is the one route that answers instead
   // of refusing, so the two cases can finally be told apart.
-  if (query.isError && eligibility.data && !eligibility.data.servicesEnabled) {
+  //
+  // UX-011: this used to wait for the list query to fail as well. While
+  // React Query was still retrying the 403, a product-only shop saw "0 services
+  // listed" and an "Add service" button that could only fail. Eligibility
+  // alone decides it now.
+  if (eligibility.data && !eligibility.data.servicesEnabled) {
     return (
       <div className="space-y-5">
         <PageHeader title="Services" description="List the work you do and take bookings through ODOS." />
@@ -449,9 +547,11 @@ export function VendorServicesView() {
 
       <PageHeader
         title="Services"
-        description={`${rows.length} service${rows.length === 1 ? "" : "s"} listed.`}
+        description={
+          query.isSuccess ? `${rows.length} service${rows.length === 1 ? "" : "s"} listed.` : "Loading your services…"
+        }
         actions={
-          !creating && !editing ? (
+          query.isSuccess && !creating && !editing ? (
             <Button type="button" onClick={() => setCreating(true)}>
               <Plus className="size-4" aria-hidden />
               Add service
@@ -467,6 +567,7 @@ export function VendorServicesView() {
         <ServiceMenuEditor
           serviceId={pricing.id}
           title={pricing.title}
+          status={pricing.status}
           onDone={() => setPricing(null)}
         />
       )}
@@ -474,6 +575,7 @@ export function VendorServicesView() {
         <ServicePhotosEditor
           serviceId={photos.id}
           title={photos.title}
+          status={photos.status}
           onDone={() => setPhotos(null)}
         />
       )}
@@ -491,7 +593,15 @@ export function VendorServicesView() {
         <Panel>
           <ul className="divide-y divide-line">
             {rows.map((service) => (
-              <li key={service.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
+              <li
+                key={service.id}
+                // The actions used to sit in the same wrapping flex row as the
+                // title, competing with it for width -- which is why a listing
+                // called "Mobile mechanic — diagnostics and service" truncated
+                // on a 1440px screen with half the row empty. They are their
+                // own group now, and the title gets what is left.
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4"
+              >
                 <Media src={service.imageUrl} name={service.title} sizes="48px" className="size-12 shrink-0 rounded-xl" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{service.title}</p>
@@ -503,16 +613,52 @@ export function VendorServicesView() {
                         : formatMoney(service.basePrice)}
                     {service.durationMinutes ? ` · ${service.durationMinutes} min` : ""}
                   </p>
+                  {/* How the listing is actually doing. The row showed a
+                      price and nothing else, so "is this one working for me"
+                      -- the question a provider opens this page with -- was
+                      only answerable by leaving it. */}
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
+                    <span className="tabular-nums">
+                      {service.bookingCount > 0
+                        ? `${service.bookingCount} booked`
+                        : "Not booked yet"}
+                    </span>
+                    {service.rating !== null && service.reviewCount > 0 && (
+                      <span className="tabular-nums">
+                        {service.rating.toFixed(1)} from {service.reviewCount} review
+                        {service.reviewCount === 1 ? "" : "s"}
+                      </span>
+                    )}
+                    {!service.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setPhotos(service)}
+                        className="press font-medium text-warning hover:underline"
+                      >
+                        Add a photo
+                      </button>
+                    )}
+                  </p>
                 </div>
                 {/* Lifecycle first: a provider's first question about their own
                     listing is whether customers can see it, and the list used
                     to answer only "instant or by request". */}
-                <Badge tone={LISTING_TONE[service.status] ?? "neutral"}>
-                  {LISTING_LABEL[service.status] ?? service.status.replace(/_/g, " ")}
-                </Badge>
-                <Badge tone={STATUS_TONE[service.bookingType] ?? "neutral"}>
-                  {service.bookingType === "instant" ? "Instant booking" : "By request"}
-                </Badge>
+                {/* Badges take their own line on a phone. Beside the title
+                    they cost it half the row, and "Mobile mech…" tells a
+                    provider with several listings nothing about which one. */}
+                <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+                  <Badge tone={LISTING_TONE[service.status] ?? "neutral"}>
+                    {LISTING_LABEL[service.status] ?? service.status.replace(/_/g, " ")}
+                  </Badge>
+                  <Badge tone={STATUS_TONE[service.bookingType] ?? "neutral"}>
+                    {service.bookingType === "instant" ? "Instant booking" : "By request"}
+                  </Badge>
+                </div>
+                {/* `shrink-0` only once there is room for it. On a phone the
+                    actions take their own line and wrap; holding them rigid at
+                    every width is 583px of buttons on a 390px screen, which is
+                    horizontal scroll on the whole page. */}
+                <div className="flex w-full flex-wrap items-center gap-1 sm:w-auto sm:shrink-0">
                 <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(service)}>
                   <Pencil className="size-3.5" aria-hidden />
                   Edit
@@ -544,59 +690,80 @@ export function VendorServicesView() {
                   <CalendarClock className="size-3.5" aria-hidden />
                   Hours
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  // The server refuses this until the provider is approved;
-                  // disabling it here means the vendor learns that from the
-                  // banner above rather than from a rejected request.
-                  disabled={setStatus.isPending || !canSubmit}
-                  title={
-                    canSubmit
-                      ? undefined
-                      : "ODOS needs to approve you as a service provider first"
-                  }
-                  onClick={() =>
-                    setStatus.mutate(
-                      { id: service.id, status: "paused" },
-                      {
-                        onSuccess: () => toast.success("Service paused — it's off your storefront"),
-                        onError: (e) => toast.error(e instanceof Error ? e.message : "We couldn't change that."),
-                      },
-                    )
-                  }
-                >
-                  <EyeOff className="size-3.5" aria-hidden />
-                  <span className="sr-only">Pause {service.title}</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={setStatus.isPending}
-                  onClick={() =>
-                    setStatus.mutate(
-                      // Providers cannot approve their own listing: the API
-                      // accepts pending_review and an admin turns that into
-                      // `active`. A paused listing that was approved once goes
-                      // straight back to active, which is handled server-side.
-                      { id: service.id, status: "pending_review" },
-                      {
-                        onSuccess: () =>
-                          toast.success(
-                            service.status === "paused"
-                              ? "Back on your storefront"
-                              : "Sent for review — we'll publish it once it's approved",
-                          ),
-                        onError: (e) => toast.error(e instanceof Error ? e.message : "We couldn't change that."),
-                      },
-                    )
-                  }
-                >
-                  <Eye className="size-3.5" aria-hidden />
-                  <span className="sr-only">Submit {service.title} for review</span>
-                </Button>
+                {/* ONE lifecycle action, saying what it does.
+                    Both of these used to render on every row at once, as two
+                    unlabelled eye icons: a live listing offered "Pause" and
+                    "Submit for review" side by side, and a sighted provider
+                    had to guess which eye was which. Only one transition is
+                    ever available, so only one button should be. */}
+                {service.status === "active" || service.status === "pending_review" ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={setStatus.isPending}
+                    onClick={() =>
+                      setStatus.mutate(
+                        // Only a live listing can be paused (D24): the API
+                        // refuses it from anything else, because un-pausing
+                        // goes straight to active. Withdrawing a listing that
+                        // waits on review takes it back to a draft instead.
+                        { id: service.id, status: service.status === "active" ? "paused" : "draft" },
+                        {
+                          onSuccess: () =>
+                            toast.success(
+                              service.status === "active"
+                                ? "Service paused — it's off your storefront"
+                                : "Withdrawn from review — it's a draft again",
+                            ),
+                          onError: (e) =>
+                            toast.error(e instanceof Error ? e.message : "We couldn't change that."),
+                        },
+                      )
+                    }
+                  >
+                    <EyeOff className="size-3.5" aria-hidden />
+                    {service.status === "pending_review" ? "Withdraw" : "Pause"}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    // The server refuses this until the provider is approved;
+                    // disabling it here means the vendor learns that from the
+                    // banner above rather than from a rejected request.
+                    disabled={setStatus.isPending || !canSubmit}
+                    title={
+                      canSubmit
+                        ? undefined
+                        : "ODOS needs to approve you as a service provider first"
+                    }
+                    onClick={() =>
+                      setStatus.mutate(
+                        // Providers cannot approve their own listing: the API
+                        // accepts pending_review and an admin turns that into
+                        // `active`. A paused listing that was approved once
+                        // goes straight back to active, server-side.
+                        { id: service.id, status: "pending_review" },
+                        {
+                          onSuccess: () =>
+                            toast.success(
+                              service.status === "paused"
+                                ? "Back on your storefront"
+                                : "Sent for review — we'll publish it once it's approved",
+                            ),
+                          onError: (e) =>
+                            toast.error(e instanceof Error ? e.message : "We couldn't change that."),
+                        },
+                      )
+                    }
+                  >
+                    <Eye className="size-3.5" aria-hidden />
+                    {service.status === "paused" ? "Put back live" : "Submit for review"}
+                  </Button>
+                )}
+                </div>
               </li>
             ))}
           </ul>

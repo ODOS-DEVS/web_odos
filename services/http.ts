@@ -1,4 +1,6 @@
 import Axios, { normalizeError } from "@/utils/axios";
+import { formatMoney } from "@/libs/format";
+import { rewriteMoneyText } from "@/libs/money-text";
 
 /** Error thrown for any failed request, carrying the backend's `detail` message. `status` 0 = no response. */
 export class ApiError extends Error {
@@ -28,6 +30,10 @@ export type RequestOptions = {
   signal?: AbortSignal;
   /** Server-side cache lifetime in seconds for GETs (default 60); `false` disables caching. */
   revalidate?: number | false;
+  /** Extra request headers, e.g. `Idempotency-Key` on creates (UX-015). */
+  headers?: Record<string, string>;
+  /** Server-side cache tags for GETs, so a save can expire them at once (see `libs/storefront-cache.ts`). */
+  tags?: string[];
 };
 
 /** Drops empty values so `?q=` never reaches the backend. */
@@ -43,7 +49,7 @@ function toApiError(error: unknown): unknown {
     case "cancel":
       return error;
     case "http":
-      return new ApiError(normalized.status, normalized.message, normalized.detail);
+      return new ApiError(normalized.status, rewriteMoneyText(normalized.message, formatMoney), normalized.detail);
     case "network":
       return new ApiError(0, normalized.message);
     case "unknown":
@@ -56,12 +62,12 @@ function toApiError(error: unknown): unknown {
  * (`utils/axios.ts`), with the backend's errors turned into `ApiError`. Works on the server and in the browser.
  */
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", query, body, auth = true, signal, revalidate = 60 } = options;
+  const { method = "GET", query, body, auth = true, signal, revalidate = 60, tags, headers } = options;
 
   // On the server axios runs on `fetch`, so Next's data cache honours these options.
   const cacheOptions =
     typeof window === "undefined" && method === "GET"
-      ? { fetchOptions: (revalidate === false ? { cache: "no-store" } : { next: { revalidate } }) as RequestInit }
+      ? { fetchOptions: (revalidate === false ? { cache: "no-store" } : { next: { revalidate, ...(tags ? { tags } : {}) } }) as RequestInit }
       : {};
 
   try {
@@ -72,6 +78,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
       data: body,
       signal,
       skipAuth: !auth,
+      ...(headers ? { headers } : {}),
       ...cacheOptions,
     });
     // An empty body (204, or `null`) arrives as "" — callers expect `undefined`.

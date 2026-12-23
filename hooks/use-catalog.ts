@@ -67,13 +67,19 @@ export const useHomepageLayout = () => useQuery(catalogQueries.homepageLayout())
 export const useProductReviews = (productId: string) => useQuery(reviewQueries.forProduct(productId));
 
 /**
- * The backend fetches a store by id, but URLs use the slug. Stores are a short list that is already
- * cached everywhere, so resolve the slug from it instead of adding a request.
+ * One storefront, fetched by slug.
+ *
+ * This used to pull the whole store list and search it. That list is the
+ * shopper's "shops on ODOS" and drops stores with nothing to sell, so a
+ * provider who only does services was never in it: their profile — the page
+ * their own service listings link to — rendered as not-found. The detail
+ * endpoint takes a slug now, so the page asks for the one store it needs.
+ *
+ * Cheaper as well as correct: three screens were each fetching every store on
+ * ODOS to read one of them.
  */
 export function useStoreBySlug(slug: string) {
-  const query = useStores();
-  const store = useMemo(() => query.data?.find((s) => s.slug === slug), [query.data, slug]);
-  return { ...query, data: store };
+  return useQuery({ ...catalogQueries.store(slug), enabled: Boolean(slug) });
 }
 
 /** id → Store lookup for rendering a product's or cart line's vendor. */

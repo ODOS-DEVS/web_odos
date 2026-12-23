@@ -26,7 +26,8 @@ export default function SellerChatsPage() {
           </Link>
         }
       />
-      <ChatsTab />
+      {/* The vendor side. Without this it renders the shopper inbox. */}
+      <ChatsTab scope="vendor" />
     </div>
   );
 }

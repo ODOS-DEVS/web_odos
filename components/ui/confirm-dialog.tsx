@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { useScrollLockedEscape } from "@/hooks/use-scroll-locked-escape";
 import { Button } from "./button";
@@ -24,7 +25,8 @@ export function ConfirmDialog({
   onCancel: () => void;
   pending?: boolean;
 }) {
-  useScrollLockedEscape(open, onCancel);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useScrollLockedEscape(open, onCancel, dialogRef);
 
   if (!open || typeof document === "undefined") return null;
 
@@ -32,6 +34,8 @@ export function ConfirmDialog({
     <div className="fixed inset-0 z-50 grid place-items-center p-4">
       <button type="button" aria-label="Close" onClick={onCancel} className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]" />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-heading"

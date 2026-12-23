@@ -29,7 +29,8 @@ export function ProductInfoGrid({ store }: { store: Store }) {
         icon={<StoreIcon className="size-4" aria-hidden />}
         title={
           <>
-            Sold by, <span>{store.name}</span>
+            <span className="block text-xs font-normal text-muted">Sold by</span>
+            <span className="block">{store.name}</span>
           </>
         }
         trailing={location || undefined}

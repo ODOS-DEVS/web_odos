@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, type FormEvent, useRef } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, Mic, Paperclip, Send, X } from "lucide-react";
+import { ChevronLeft, Loader2, Paperclip, Send, X } from "lucide-react";
 import type { Store } from "@/types/catalog";
 import type { ChatMessage, ChatSubject } from "@/types/chat";
 import { RequireLogin } from "@/components/auth/require-login";
@@ -54,10 +54,18 @@ export function ChatConversation({
   threadId,
   about,
   isOpening = false,
+  peerIsStore = true,
   onBack,
   className,
 }: {
   peer: ChatPeer;
+  /**
+   * Whether the other party is a shop.
+   *
+   * False in Seller Center, where the counterpart is a customer — and a
+   * customer has no advertised response time.
+   */
+  peerIsStore?: boolean;
   threadId: string | undefined;
   /** What this conversation is about, shown above the messages. */
   about?: ChatSubject | null;
@@ -115,7 +123,12 @@ export function ChatConversation({
         <Media src={peer.logoUrl} name={peerName} sizes="40px" className="size-10 shrink-0 rounded-full" />
         <div className="min-w-0">
           <p className="truncate font-semibold">{peerName}</p>
-          <p className="text-xs text-muted">Usually replies within a few hours</p>
+          {/* A promise about how fast a *shop* answers. Shown to the vendor it
+              described the customer instead, telling a provider that the
+              person waiting on them usually replies within a few hours. */}
+          {peerIsStore && (
+            <p className="text-xs text-muted">Usually replies within a few hours</p>
+          )}
         </div>
       </div>
 
@@ -221,25 +234,25 @@ export function ChatConversation({
           placeholder={`Message ${peerName}…`}
           className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-sm outline-none focus-visible:outline-none focus:border-foreground"
         />
-        {draft.trim() || attachment ? (
-          <button
-            type="submit"
-            aria-label="Send message"
-            disabled={send.isPending || !threadId}
-            className="press grid size-11 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground disabled:opacity-60"
-          >
+        {/* Always a Send button.
+            This showed a disabled microphone until something was typed, so
+            the composer read as a voice-only chat the website cannot do
+            anyway -- shoppers did not realise a typed message would go
+            anywhere, and the vendor's Messages stayed empty. The microphone
+            is gone rather than disabled: it did nothing here, and a control
+            that never works is worse than no control. */}
+        <button
+          type="submit"
+          aria-label="Send message"
+          disabled={send.isPending || !threadId || !(draft.trim() || attachment)}
+          className="press grid size-11 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground disabled:opacity-40"
+        >
+          {send.isPending ? (
+            <Loader2 className="size-4.5 animate-spin" aria-hidden />
+          ) : (
             <Send className="size-4.5" aria-hidden />
-          </button>
-        ) : (
-          <span
-            aria-disabled="true"
-            aria-label="Record a voice message"
-            title="Voice messages are only in the ODOS app for now"
-            className="grid size-11 shrink-0 cursor-not-allowed place-items-center rounded-full bg-accent text-accent-foreground opacity-50"
-          >
-            <Mic className="size-4.5" aria-hidden />
-          </span>
-        )}
+          )}
+        </button>
       </form>
     </div>
   );

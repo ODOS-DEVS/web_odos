@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { useCart } from "@/hooks/use-cart";
+import { itemCount } from "@/libs/money-text";
 
 export function CartButton() {
   const { count } = useCart();
@@ -11,7 +12,7 @@ export function CartButton() {
     <Link
       href="/cart"
       className="press relative grid size-9 place-items-center rounded-full hover:bg-surface-muted min-[320px]:size-10"
-      aria-label={count > 0 ? `Cart, ${count} items` : "Cart"}
+      aria-label={count > 0 ? `Cart, ${itemCount(count)}` : "Cart"}
     >
       <ShoppingBag className="size-4.5 min-[320px]:size-5" aria-hidden />
       {count > 0 && (

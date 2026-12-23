@@ -101,8 +101,22 @@ export function VendorProductsView() {
     });
 
   const runBulk = (changes: { status?: VendorProductSelfServiceStatus; stock?: number }, message: string) => {
-    const ids = [...selected];
+    let ids = [...selected];
     if (!ids.length) return;
+    // A product under review can't be published or hidden by its vendor — the
+    // API refuses the whole batch with 400 (BIZ-014). Leave those out and say
+    // so, rather than failing everything over one of them.
+    if (changes.status) {
+      const underReview = new Set(all.filter((p) => p.status === "pending").map((p) => p.id));
+      const skipped = ids.filter((id) => underReview.has(id)).length;
+      ids = ids.filter((id) => !underReview.has(id));
+      if (skipped) {
+        toast.info(
+          `${skipped} product${skipped === 1 ? " is" : "s are"} still under review and ${skipped === 1 ? "was" : "were"} left out. ${skipped === 1 ? "It goes" : "They go"} live once ODOS approves ${skipped === 1 ? "it" : "them"}.`,
+        );
+      }
+      if (!ids.length) return;
+    }
     bulk.mutate(
       { productIds: ids, ...changes },
       {
@@ -123,7 +137,11 @@ export function VendorProductsView() {
     <div className="space-y-5">
       <PageHeader
         title="Products"
-        description={`${all.length} product${all.length === 1 ? "" : "s"} in your catalogue.`}
+        description={
+          productsQuery.isPending
+            ? "Loading your catalogue…"
+            : `${all.length} product${all.length === 1 ? "" : "s"} in your catalogue.`
+        }
         actions={
           <ButtonLink href="/seller/products/new">
             <Plus className="size-4" aria-hidden />
@@ -133,6 +151,8 @@ export function VendorProductsView() {
       />
 
       <div className="flex flex-wrap items-center gap-3">
+        {/* Its own full-width row on a phone, so it never collapses beside the filters (UX-035). */}
+        <div className="w-full sm:w-auto sm:min-w-[16rem] sm:flex-1">
         <SearchInput
           value={query}
           onChange={(next) => {
@@ -143,6 +163,7 @@ export function VendorProductsView() {
           placeholder="Search by name or category"
           icon={<Search className="size-4" aria-hidden />}
         />
+        </div>
         <Select label="Filter by status" value={status} onChange={(v) => { setStatus(v as StatusFilter); setPage(1); }} options={STATUS_FILTERS} />
         <Select label="Sort products" value={sort} onChange={(v) => setSort(v as SortKey)} options={SORTS} />
       </div>
@@ -172,13 +193,56 @@ export function VendorProductsView() {
           title={all.length === 0 ? "No products yet" : "No products match"}
           description={
             all.length === 0
-              ? "Add your first product and it goes live on the ODOS storefront straight away."
+              ? "Add your first product. ODOS checks it before it appears on the storefront."
               : "Try a different search or filter."
           }
           action={all.length === 0 ? <ButtonLink href="/seller/products/new">Add your first product</ButtonLink> : undefined}
         />
       ) : (
         <div className="rounded-2xl border border-line bg-surface p-5">
+          {/* UX-014: "Under review" on its own didn't say the product is hidden. */}
+          {all.some((p) => p.status === "pending") && (
+            <p className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-sm">
+              Products marked <span className="font-medium">Under review</span> are being checked by ODOS.
+              Shoppers can&apos;t see them or open their links until they&apos;re approved. The badge changes to
+              Live once they are.
+            </p>
+          )}
+          {/* On a phone each product is a card with everything a seller checks
+              (price, stock, visibility) and Edit in view — the table needed
+              sideways scrolling to reach any of them (UX-035). */}
+          <ul className="divide-y divide-line sm:hidden">
+            {pageRows.map((product) => {
+              const stock = stockBadge(product);
+              return (
+                <li key={product.id} className="flex gap-3 py-3 first:pt-0">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${product.name}`}
+                    checked={selected.has(product.id)}
+                    onChange={() => toggle(product.id)}
+                    className="mt-3 size-4 shrink-0 accent-[var(--accent)]"
+                  />
+                  <Media src={product.imageUrl} name={product.name} sizes="48px" className="size-12 shrink-0 rounded-lg" />
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/seller/products/${product.id}`} className="line-clamp-2 text-sm font-medium break-words hover:text-accent">
+                      {product.name}
+                    </Link>
+                    <Price value={product.price} compareAt={product.compareAtPrice ?? undefined} className="mt-0.5 text-sm" />
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <Badge tone={STATUS_TONE[product.status]}>{VENDOR_PRODUCT_STATUS_LABELS[product.status]}</Badge>
+                      <Badge tone={stock.tone}>{stock.label}</Badge>
+                    </div>
+                  </div>
+                  <ButtonLink href={`/seller/products/${product.id}`} variant="ghost" size="sm" className="shrink-0 self-start" aria-label={`Edit ${product.name}`}>
+                    <Pencil className="size-3.5" aria-hidden />
+                    Edit
+                  </ButtonLink>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden sm:block">
           <TableScroll>
             <table className="w-full text-sm">
               <caption className="sr-only">Your products, with price, stock and visibility</caption>
@@ -238,7 +302,15 @@ export function VendorProductsView() {
                         <Badge tone={stock.tone}>{stock.label}</Badge>
                       </td>
                       <td className="py-3 pr-4">
-                        <Badge tone={STATUS_TONE[product.status]}>{VENDOR_PRODUCT_STATUS_LABELS[product.status]}</Badge>
+                        <span
+                          title={
+                            product.status === "pending"
+                              ? "ODOS is checking this product. Shoppers can't see it or open its link until it's approved."
+                              : undefined
+                          }
+                        >
+                          <Badge tone={STATUS_TONE[product.status]}>{VENDOR_PRODUCT_STATUS_LABELS[product.status]}</Badge>
+                        </span>
                       </td>
                       <td className="py-3 pr-4 text-xs whitespace-nowrap text-muted">{formatDate(product.updatedAt)}</td>
                       <td className="py-3 text-right">
@@ -253,6 +325,7 @@ export function VendorProductsView() {
               </tbody>
             </table>
           </TableScroll>
+          </div>
           <div className="mt-4">
             <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
           </div>

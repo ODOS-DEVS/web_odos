@@ -10,6 +10,7 @@ import { PasswordField } from "@/components/auth/password-field";
 import { useSignup } from "@/hooks/use-auth";
 import { assessPassword } from "@/libs/password";
 import { ApiError } from "@/services/http";
+import { emailProblem, phoneProblem, signupRateLimitMessage } from "@/libs/signup-validation";
 
 /**
  * Creating an account.
@@ -29,11 +30,19 @@ export function SignupForm({ next = "/" }: { next?: string }) {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  // Shown once a field has been left, not while the person is still typing.
+  const [touched, setTouched] = useState<{ email?: boolean; phone?: boolean }>({});
 
   const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
   const verdict = assessPassword(password, { email, name: fullName });
+  const emailIssue = emailProblem(email);
+  const phoneIssue = phoneProblem(phone);
   const canSubmit =
-    Boolean(firstName.trim() && lastName.trim() && email.trim()) && verdict.acceptable && password === confirm;
+    Boolean(firstName.trim() && lastName.trim()) &&
+    !emailIssue &&
+    !phoneIssue &&
+    verdict.acceptable &&
+    password === confirm;
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -68,7 +77,9 @@ export function SignupForm({ next = "/" }: { next?: string }) {
     ? null
     : status === 409
       ? null // handled inline, below the email field
-      : error instanceof ApiError
+      : status === 429
+        ? signupRateLimitMessage()
+        : error instanceof ApiError
         ? error.message
         : "We couldn't reach ODOS just then. Check your connection and try again.";
 
@@ -125,7 +136,10 @@ export function SignupForm({ next = "/" }: { next?: string }) {
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          error={emailTaken ? "An account already uses this email." : undefined}
+          onBlur={() => setTouched((t) => ({ ...t, email: true }))}
+          error={
+            emailTaken ? "An account already uses this email." : touched.email && email ? (emailIssue ?? undefined) : undefined
+          }
         />
 
         {emailTaken && (
@@ -147,10 +161,17 @@ export function SignupForm({ next = "/" }: { next?: string }) {
           hint="Optional — for delivery updates. You can verify it later."
           type="tel"
           autoComplete="tel"
-          placeholder="eg. 0241234567"
+          placeholder="024 123 4567"
           value={phone}
           onChange={(event) => setPhone(event.target.value)}
-          error={phoneTaken ? "Another account already uses this phone number." : undefined}
+          onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
+          error={
+            phoneTaken
+              ? "Another account already uses this phone number."
+              : touched.phone
+                ? (phoneIssue ?? undefined)
+                : undefined
+          }
         />
 
         <PasswordField
@@ -174,6 +195,18 @@ export function SignupForm({ next = "/" }: { next?: string }) {
             {message}
           </p>
         )}
+
+        <p className="text-xs leading-5 text-muted">
+          By creating an account you agree to the ODOS{" "}
+          <Link href="/terms" className="font-medium text-foreground underline underline-offset-2">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="font-medium text-foreground underline underline-offset-2">
+            Privacy Policy
+          </Link>
+          .
+        </p>
 
         <Button type="submit" size="lg" className="w-full" disabled={!canSubmit || signup.isPending}>
           {signup.isPending ? "Creating account…" : "Create account"}

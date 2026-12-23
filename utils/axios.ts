@@ -56,13 +56,63 @@ Axios.interceptors.response.use(
   },
 );
 
-/** FastAPI returns `{detail: string}` or, for validation errors, `{detail: [{msg, loc}]}`. */
+/**
+ * Field names as a person would say them.
+ *
+ * Only the ones a shopper or vendor can actually see and act on; anything not
+ * listed falls back to a message that does not name a field at all, which is
+ * better than naming one they cannot find on the form.
+ */
+const FIELD_LABELS: Record<string, string> = {
+  amount: "a price",
+  quoted_amount: "a price",
+  brief: "a description",
+  description: "a description",
+  statement: "a response",
+  to_status: "a status",
+  package_id: "a package",
+  reason_code: "a reason",
+  start_at: "a time",
+  preferred_date: "a date",
+  location_address: "an address",
+  email: "a valid email address",
+  phone_number: "a valid phone number",
+  password: "a password",
+};
+
+/**
+ * FastAPI returns `{detail: string}` or, for validation errors,
+ * `{detail: [{msg, loc}]}`.
+ *
+ * The string form is ours and is written for a person -- "Choose a package to
+ * continue." -- so it is shown as-is. The array form is Pydantic's and is
+ * written for a developer: joining those put "Field required" and "value is
+ * not a valid email address: The part after the @-sign is a special-use or
+ * reserved name" into toasts a customer was expected to act on. A 422 is
+ * nearly always a client bug anyway, so the most honest thing to say is which
+ * field is wrong and nothing about the validator.
+ */
 function messageFromDetail(detail: unknown, status: number) {
   if (typeof detail === "string") return detail;
+
   if (Array.isArray(detail)) {
-    const msgs = detail.map((d) => (typeof d?.msg === "string" ? d.msg : null)).filter(Boolean);
-    if (msgs.length) return msgs.join(". ");
+    const fields = detail
+      .map((d) => {
+        const loc = Array.isArray(d?.loc) ? d.loc : [];
+        // `loc` is ["body", "amount"]; the field is the last string in it.
+        const name = [...loc].reverse().find((part) => typeof part === "string" && part !== "body");
+        return typeof name === "string" ? FIELD_LABELS[name] : undefined;
+      })
+      .filter((label): label is string => Boolean(label));
+
+    const unique = [...new Set(fields)];
+    if (unique.length === 1) return `Please add ${unique[0]} and try again.`;
+    if (unique.length > 1) {
+      return `Please check ${unique.slice(0, -1).join(", ")} and ${unique.at(-1)}, then try again.`;
+    }
+    return "Some details are missing or look wrong. Check the form and try again.";
   }
+
   return status >= 500 ? "The server had a problem. Please try again." : `Request failed (${status})`;
 }
 

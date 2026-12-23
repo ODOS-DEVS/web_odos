@@ -38,5 +38,20 @@ jobs:
       - name: Test
         run: pnpm test
 
+      # Pinned at an unreachable address on purpose.
+      #
+      # With no `NEXT_PUBLIC_API_BASE_URL` the app falls back to
+      # `https://appbe.odos.market` — production — so this step was quietly
+      # building against the live API and passing only because it happened to
+      # be up. On 18 Dec that is exactly what hid a broken deploy: CI built
+      # green against production while Coolify built against staging, which
+      # was mid-redeploy and answering 502, and the prerender of `/` aborted
+      # the deployment.
+      #
+      # A build must not need a backend. Pointing this at a dead port is what
+      # keeps that true, and stops CI touching production on every push.
       - name: Build
         run: pnpm build
+        env:
+          NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:9
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000

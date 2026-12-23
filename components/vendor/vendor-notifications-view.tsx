@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { notificationHref } from "@/libs/notification-routes";
 import { Bell, CheckCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,15 +25,25 @@ const SELLER_KINDS = new Set(["order_placed", "order_cancelled", "customer_payme
 const isSellerNotification = (n: AppNotification) =>
   SELLER_KINDS.has(n.kind) || SELLER_KIND_PREFIXES.some((prefix) => n.kind.startsWith(prefix));
 
-/** Where a notification should take the vendor, by the route the API names. */
+/**
+ * Where a notification should take the vendor.
+ *
+ * Defers to the shared map, which is the one the API's `route_type` values
+ * are written against. This used to be a second, shorter copy with no case
+ * for `vendor_chat` at all — so "Message from Test User 26" was rendered as
+ * plain text and opened nothing, while the same notification in the shopper's
+ * list opened the thread. Two maps for one vocabulary is one too many.
+ *
+ * The handful of seller-specific fallbacks the shared map does not carry stay
+ * here, after it.
+ */
 function hrefFor(n: AppNotification): string | null {
-  if (n.routeType === "order" && n.routeTargetId) return `/seller/orders/${n.routeTargetId}`;
+  const shared = notificationHref(n);
+  if (shared) return shared;
+
   if (n.routeType === "product" && n.routeTargetId) return `/seller/products/${n.routeTargetId}`;
-  if (n.kind.startsWith("withdrawal_") || n.kind.startsWith("payout_")) return "/seller/wallet";
   if (n.kind.startsWith("review_")) return "/seller/reviews";
-  if (n.kind.startsWith("voucher_")) return "/seller/vouchers";
   if (n.kind.startsWith("stock_") || n.kind.startsWith("inventory_")) return "/seller/inventory";
-  if (n.kind.startsWith("vendor_order") || n.kind.startsWith("order_")) return "/seller/orders";
   return null;
 }
 

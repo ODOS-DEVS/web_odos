@@ -18,6 +18,7 @@ import {
 } from "@/libs/pending-payment";
 import { rememberPaymentWindow } from "@/libs/payment-window";
 import { TopUpResult } from "./topup-result";
+import { walletKindTag } from "@/libs/wallet-kinds";
 
 const QUICK_AMOUNTS = [50, 100, 200, 500];
 
@@ -174,6 +175,7 @@ export function WalletTab() {
                     </span>
                     <div>
                       <p className="text-sm font-medium">{tx.title}</p>
+                      {walletKindTag(tx.kind) && <p className="text-xs text-muted">{walletKindTag(tx.kind)}</p>}
                       <p className="text-xs text-muted">{formatDateTime(tx.createdAt)}</p>
                     </div>
                   </div>

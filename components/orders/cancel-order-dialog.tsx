@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/field";
@@ -36,7 +36,8 @@ export function CancelOrderDialog({
   const [reasonCode, setReasonCode] = useState<string>(SHOPPER_CANCEL_REASONS[0].value);
   const [note, setNote] = useState("");
 
-  useScrollLockedEscape(open, onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useScrollLockedEscape(open, onClose, dialogRef);
 
   const isPaid = order.paymentStatus === "paid";
   // Anything past "pending" means the seller has committed work, so the server
@@ -76,6 +77,8 @@ export function CancelOrderDialog({
         className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]"
       />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cancel-order-heading"

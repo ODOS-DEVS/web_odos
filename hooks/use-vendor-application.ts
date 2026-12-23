@@ -1,5 +1,6 @@
 "use client";
 
+import { createConfirmingOnTimeout } from "@/libs/confirm-create";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { vendorService, type VendorApplicationInput } from "@/services/vendor.service";
 import { queryKeys, vendorQueries } from "@/services/queries";
@@ -25,7 +26,13 @@ export function useBusinessCategories() {
 export function useApplyAsVendor() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: VendorApplicationInput) => vendorService.apply(input),
+    // UX-015: a timed-out submit is usually stored; if the API now has an
+    // application for this account, the submit worked.
+    mutationFn: (input: VendorApplicationInput) =>
+      createConfirmingOnTimeout(
+        () => vendorService.apply(input),
+        () => vendorService.myApplication(),
+      ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.myVendorApplication }),
   });
 }
