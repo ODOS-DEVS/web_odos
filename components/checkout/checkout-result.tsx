@@ -1,5 +1,6 @@
 "use client";
 
+import CONFIG from "@/utils/config";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -23,6 +24,10 @@ import { isLatePaymentOnClosedOrder } from "@/libs/payment-outcome";
 import { orderQueries, paymentQueries } from "@/services/queries";
 import { PurchaseProgress } from "@/components/checkout/purchase-progress";
 import { purchaseStepsForOrder } from "@/libs/purchase-progress";
+
+/** Development builds pointed at a local API: the only place a simulated gateway can exist. */
+const SIMULATED_GATEWAY_AVAILABLE =
+  process.env.NODE_ENV !== "production" && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(CONFIG.API_BASE_URL);
 
 /**
  * Where the hosted payment page sends the shopper back. It asks the API whether the payment really
@@ -284,6 +289,18 @@ export function CheckoutResult({
         <div className="mt-8 flex w-full justify-center">
           <PurchaseProgress steps={purchaseStepsForOrder(verification.data.order)} />
         </div>
+        {/* UX-022: on a local stack with simulated payments, no phone prompt
+            ever arrives, so the simulated gateway page is offered here.
+            Development builds against a local API only. The API's route 404s
+            unless payments are simulated. */}
+        {SIMULATED_GATEWAY_AVAILABLE && reference && (
+          <a
+            href={`${CONFIG.API_PREFIX}/payments/simulated/${encodeURIComponent(reference)}`}
+            className="mt-6 rounded-full border border-dashed border-line px-4 py-2 text-sm font-medium text-muted hover:text-foreground"
+          >
+            Local only: open the simulated payment page
+          </a>
+        )}
       </>
     );
   } else {
