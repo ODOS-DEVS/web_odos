@@ -3,34 +3,30 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Package, Pencil, Plus, Search } from "lucide-react";
+import { Eye, EyeOff, Hourglass, Package, PackageX, Pencil, Plus, Search, TriangleAlert, TrendingUp } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Media } from "@/components/ui/media";
-import { Pagination } from "@/components/ui/pagination";
+import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { Price } from "@/components/ui/price";
 import { QueryError } from "@/components/ui/query-error";
 import { PageHeader, SearchInput, Select, SkeletonRows, TableScroll } from "@/components/vendor/vendor-ui";
-import { formatDate } from "@/libs/format";
+import { cn } from "@/libs/cn";
+import { formatDate, formatMoney, formatMoneyCompact } from "@/libs/format";
+import { useVendorPerformance } from "@/hooks/use-vendor-ops";
+import { useVendorReveal } from "@/hooks/use-vendor-reveal";
 import { isLowStock, isOutOfStock } from "@/hooks/use-vendor-portal";
 import { VENDOR_PRODUCT_STATUS_LABELS } from "@/libs/vendor-orders";
 import { useBulkUpdateVendorProducts, useVendorProducts } from "@/hooks/use-vendor";
 import type { VendorProduct, VendorProductSelfServiceStatus, VendorProductStatus } from "@/types/vendor";
 
-const PAGE_SIZE = 12;
+const STEP = 20;
+/** The window the per-product sales figures cover. */
+const SALES_DAYS = 30;
 
 type StatusFilter = "all" | "active" | "hidden" | "pending" | "low_stock" | "out_of_stock";
-type SortKey = "recent" | "name" | "price_desc" | "stock_asc";
-
-const STATUS_FILTERS: { value: string; label: string }[] = [
-  { value: "all", label: "All products" },
-  { value: "active", label: "Live" },
-  { value: "hidden", label: "Hidden" },
-  { value: "pending", label: "Under review" },
-  { value: "low_stock", label: "Running low" },
-  { value: "out_of_stock", label: "Out of stock" },
-];
+type SortKey = "recent" | "name" | "price_desc" | "stock_asc" | "best_selling" | "not_selling";
 
 /** Only `active` reaches shoppers, so everything else reads as "not on sale". */
 const STATUS_TONE: Record<VendorProductStatus, BadgeTone> = {
@@ -47,7 +43,45 @@ const SORTS: { value: string; label: string }[] = [
   { value: "name", label: "Name A–Z" },
   { value: "price_desc", label: "Highest price" },
   { value: "stock_asc", label: "Lowest stock" },
+  { value: "best_selling", label: `Best selling (${SALES_DAYS} days)` },
+  { value: "not_selling", label: `No sales in ${SALES_DAYS} days` },
 ];
+
+/** One clickable figure above the list; it doubles as the status filter. */
+function FilterTile({
+  icon,
+  label,
+  value,
+  active,
+  tone,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: React.ReactNode;
+  active: boolean;
+  tone?: "success" | "warning" | "danger";
+  onClick?: () => void;
+}) {
+  const color = tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : tone === "success" ? "text-success" : "";
+  const Tag = onClick ? "button" : "div";
+  return (
+    <Tag
+      {...(onClick ? { type: "button" as const, onClick, "aria-pressed": active } : {})}
+      className={cn(
+        "flex min-w-0 items-center gap-3 rounded-2xl border bg-surface p-3.5 text-left",
+        active ? "border-foreground" : "border-line",
+        onClick && "press hover:border-foreground/40",
+      )}
+    >
+      <span className={cn("grid size-9 shrink-0 place-items-center rounded-full bg-surface-muted", color || "text-muted")}>{icon}</span>
+      <span className="min-w-0">
+        <span className={cn("block text-lg leading-tight font-bold tabular-nums", color)}>{value}</span>
+        <span className="block truncate text-xs text-muted">{label}</span>
+      </span>
+    </Tag>
+  );
+}
 
 function stockBadge(product: VendorProduct): { tone: BadgeTone; label: string } {
   if (isOutOfStock(product.stock)) return { tone: "danger", label: "Out of stock" };
@@ -58,14 +92,29 @@ function stockBadge(product: VendorProduct): { tone: BadgeTone; label: string } 
 export function VendorProductsView() {
   const productsQuery = useVendorProducts();
   const bulk = useBulkUpdateVendorProducts();
+  const performance = useVendorPerformance(SALES_DAYS);
 
   const [status, setStatus] = useState<StatusFilter>("all");
   const [sort, setSort] = useState<SortKey>("recent");
   const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const all = useMemo(() => productsQuery.data ?? [], [productsQuery.data]);
+  const sales = performance.data;
+
+  const counts = useMemo(
+    () => ({
+      all: all.length,
+      active: all.filter((p) => p.status === "active").length,
+      hidden: all.filter((p) => p.status === "hidden").length,
+      pending: all.filter((p) => p.status === "pending").length,
+      low: all.filter((p) => isLowStock(p.stock)).length,
+      out: all.filter((p) => isOutOfStock(p.stock)).length,
+      // What the shelf is worth at today's prices — stock on hand times price.
+      stockValue: all.reduce((sum, p) => sum + Math.max(0, p.stock) * p.price, 0),
+    }),
+    [all],
+  );
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -83,12 +132,16 @@ export function VendorProductsView() {
     if (sort === "name") sorted.sort((a, b) => a.name.localeCompare(b.name));
     else if (sort === "price_desc") sorted.sort((a, b) => b.price - a.price);
     else if (sort === "stock_asc") sorted.sort((a, b) => a.stock - b.stock);
+    else if (sort === "best_selling")
+      sorted.sort((a, b) => (sales?.get(b.id)?.grossSales ?? 0) - (sales?.get(a.id)?.grossSales ?? 0));
+    // Until the sales figures arrive there is no telling what has not sold.
+    if (sort === "not_selling") return sales ? sorted.filter((p) => !sales.get(p.id)) : sorted;
     return sorted;
-  }, [all, status, sort, query]);
+  }, [all, status, sort, query, sales]);
 
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const pageRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  // A screenful at a time as the seller scrolls; back to the top on any new filter.
+  const reveal = useVendorReveal(rows.length, STEP, `${status}|${sort}|${query}`);
+  const pageRows = rows.slice(0, reveal.count);
 
   const allOnPageSelected = pageRows.length > 0 && pageRows.every((p) => selected.has(p.id));
 
@@ -140,7 +193,7 @@ export function VendorProductsView() {
         description={
           productsQuery.isPending
             ? "Loading your catalogue…"
-            : `${all.length} product${all.length === 1 ? "" : "s"} in your catalogue.`
+            : `${all.length} product${all.length === 1 ? "" : "s"} in your catalogue${counts.stockValue > 0 ? ` · ${formatMoneyCompact(counts.stockValue)} of stock on hand` : ""}.`
         }
         actions={
           <ButtonLink href="/seller/products/new">
@@ -150,21 +203,49 @@ export function VendorProductsView() {
         }
       />
 
+      {!productsQuery.isPending && all.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          <FilterTile icon={<Package className="size-4" aria-hidden />} label="All products" value={counts.all} active={status === "all"} onClick={() => setStatus("all")} />
+          <FilterTile icon={<Eye className="size-4" aria-hidden />} label="Live" value={counts.active} tone="success" active={status === "active"} onClick={() => setStatus("active")} />
+          <FilterTile
+            icon={<Hourglass className="size-4" aria-hidden />}
+            label="Under review"
+            value={counts.pending}
+            tone={counts.pending > 0 ? "warning" : undefined}
+            active={status === "pending"}
+            onClick={() => setStatus("pending")}
+          />
+          <FilterTile icon={<EyeOff className="size-4" aria-hidden />} label="Hidden" value={counts.hidden} active={status === "hidden"} onClick={() => setStatus("hidden")} />
+          <FilterTile
+            icon={<TriangleAlert className="size-4" aria-hidden />}
+            label="Running low"
+            value={counts.low}
+            tone={counts.low > 0 ? "warning" : undefined}
+            active={status === "low_stock"}
+            onClick={() => setStatus("low_stock")}
+          />
+          <FilterTile
+            icon={<PackageX className="size-4" aria-hidden />}
+            label="Out of stock"
+            value={counts.out}
+            tone={counts.out > 0 ? "danger" : undefined}
+            active={status === "out_of_stock"}
+            onClick={() => setStatus("out_of_stock")}
+          />
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         {/* Its own full-width row on a phone, so it never collapses beside the filters (UX-035). */}
         <div className="w-full sm:w-auto sm:min-w-[16rem] sm:flex-1">
         <SearchInput
           value={query}
-          onChange={(next) => {
-            setQuery(next);
-            setPage(1);
-          }}
+          onChange={setQuery}
           label="Search products"
           placeholder="Search by name or category"
           icon={<Search className="size-4" aria-hidden />}
         />
         </div>
-        <Select label="Filter by status" value={status} onChange={(v) => { setStatus(v as StatusFilter); setPage(1); }} options={STATUS_FILTERS} />
         <Select label="Sort products" value={sort} onChange={(v) => setSort(v as SortKey)} options={SORTS} />
       </div>
 
@@ -190,7 +271,7 @@ export function VendorProductsView() {
       ) : rows.length === 0 ? (
         <EmptyState
           icon={<Package className="size-10 text-muted" aria-hidden />}
-          title={all.length === 0 ? "No products yet" : "No products match"}
+          title={all.length === 0 ? "No products yet" : sort === "not_selling" ? "Everything here has sold recently" : "No products match"}
           description={
             all.length === 0
               ? "Add your first product. ODOS checks it before it appears on the storefront."
@@ -229,6 +310,7 @@ export function VendorProductsView() {
                       {product.name}
                     </Link>
                     <Price value={product.price} compareAt={product.compareAtPrice ?? undefined} className="mt-0.5 text-sm" />
+                    {sales && <SalesNote sold={sales.get(product.id)} className="mt-0.5" />}
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <Badge tone={STATUS_TONE[product.status]}>{VENDOR_PRODUCT_STATUS_LABELS[product.status]}</Badge>
                       <Badge tone={stock.tone}>{stock.label}</Badge>
@@ -251,7 +333,7 @@ export function VendorProductsView() {
                   <th scope="col" className="w-10 pb-3">
                     <input
                       type="checkbox"
-                      aria-label="Select all on this page"
+                      aria-label="Select all shown"
                       checked={allOnPageSelected}
                       onChange={() =>
                         setSelected((prev) => {
@@ -267,6 +349,7 @@ export function VendorProductsView() {
                   <th scope="col" className="pb-3 font-medium">Product</th>
                   <th scope="col" className="pb-3 font-medium">Price</th>
                   <th scope="col" className="pb-3 font-medium">Stock</th>
+                  <th scope="col" className="pb-3 font-medium">Sales ({SALES_DAYS} days)</th>
                   <th scope="col" className="pb-3 font-medium">Visibility</th>
                   <th scope="col" className="pb-3 font-medium">Updated</th>
                   <th scope="col" className="pb-3"><span className="sr-only">Actions</span></th>
@@ -302,6 +385,9 @@ export function VendorProductsView() {
                         <Badge tone={stock.tone}>{stock.label}</Badge>
                       </td>
                       <td className="py-3 pr-4">
+                        {sales ? <SalesNote sold={sales.get(product.id)} /> : <span className="text-xs text-muted">…</span>}
+                      </td>
+                      <td className="py-3 pr-4">
                         <span
                           title={
                             product.status === "pending"
@@ -326,11 +412,30 @@ export function VendorProductsView() {
             </table>
           </TableScroll>
           </div>
-          <div className="mt-4">
-            <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
-          </div>
+          <InfiniteSentinel
+            {...reveal.sentinel}
+            endLabel={rows.length > STEP ? `All ${rows.length} products shown.` : undefined}
+          />
         </div>
       )}
     </div>
+  );
+}
+
+/** "12 sold · GH₵ 840" for the window, or a quiet dash when nothing sold. */
+function SalesNote({
+  sold,
+  className,
+}: {
+  sold: { unitsSold: number; grossSales: number } | undefined;
+  className?: string;
+}) {
+  if (!sold || sold.unitsSold === 0) return <span className={cn("block text-xs text-muted", className)}>No sales yet</span>;
+  return (
+    <span className={cn("flex items-center gap-1 text-xs", className)}>
+      <TrendingUp className="size-3.5 text-success" aria-hidden />
+      <span className="font-medium tabular-nums">{sold.unitsSold} sold</span>
+      <span className="text-muted tabular-nums">· {formatMoney(sold.grossSales)}</span>
+    </span>
   );
 }

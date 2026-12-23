@@ -1,17 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, SearchX, SlidersHorizontal } from "lucide-react";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-grid";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
+import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { Media } from "@/components/ui/media";
 import { QueryError } from "@/components/ui/query-error";
 import { SearchInput } from "@/components/vendor/vendor-ui";
 import { StoreSectionNav } from "@/components/store/store-section-nav";
 import { VerifiedBadge } from "@/components/store/verified-badge";
 import { useStoreBySlug, useStoreSection, useStoreSections } from "@/hooks/use-catalog";
+import { useProgressiveReveal } from "@/hooks/use-progressive-reveal";
+import { useScrollToListTop } from "@/hooks/use-scroll-to-list-top";
 import type { Product } from "@/types/catalog";
 
 const SORTS = {
@@ -73,6 +76,13 @@ export function StoreSectionView({ slug, sectionSlug }: { slug: string; sectionS
     // "featured" keeps the vendor's own order on the shelf.
     return sorted;
   }, [products, query, sort, band, inStockOnly]);
+
+  // Revealed a batch at a time as the shopper scrolls, so a long shelf does not render every
+  // card up front; a new filter or sort starts from the top of the grid.
+  const signature = `${query.trim()}|${sort}|${band}|${inStockOnly}`;
+  const reveal = useProgressiveReveal(visible.length, 24, signature);
+  const gridRef = useRef<HTMLDivElement>(null);
+  useScrollToListTop(gridRef, `${sort}|${band}|${inStockOnly}`);
 
   if (storeError) {
     return (
@@ -187,14 +197,17 @@ export function StoreSectionView({ slug, sectionSlug }: { slug: string; sectionS
         </div>
       )}
 
-      <div className="mt-8">
+      <div ref={gridRef} className="mt-8 scroll-mt-40">
         {visible.length > 0 ? (
-          <ProductGrid
-            products={visible}
-            stores={new Map([[store.id, store]])}
-            columns={4}
-            scrollOnMobile={false}
-          />
+          <>
+            <ProductGrid
+              products={visible.slice(0, reveal.count)}
+              stores={new Map([[store.id, store]])}
+              columns={4}
+              scrollOnMobile={false}
+            />
+            <InfiniteSentinel className="mt-6" {...reveal.sentinel} />
+          </>
         ) : detail.products.length > 0 ? (
           <EmptyState
             icon={<SearchX className="size-10 text-muted" aria-hidden />}

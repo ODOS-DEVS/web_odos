@@ -60,6 +60,7 @@ const columns = [
     title: "Help",
     links: [
       { href: "/help", label: "Help Centre" },
+      { href: "/resources", label: "Resources and guides" },
       { href: "/help#faq", label: "FAQs" },
       { href: "/returns", label: "Returns & delivery" },
     ],

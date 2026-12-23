@@ -12,6 +12,7 @@ import type {
   VendorWallet,
 } from "@/types/vendor";
 import { apiFetch } from "./http";
+import { fetchAllVendorPages } from "./vendor-paging";
 
 /* ---------- Wire shapes (snake_case, straight from the API) ---------- */
 
@@ -337,7 +338,7 @@ export const vendorOpsService = {
   /* -- Reviews -- */
 
   async reviews(): Promise<VendorReview[]> {
-    const rows = await apiFetch<VendorReviewRead[]>(VENDOR_ENDPOINTS.reviews, { revalidate: false });
+    const rows = await fetchAllVendorPages<VendorReviewRead>(VENDOR_ENDPOINTS.reviews);
     return rows.map(toReview).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   },
 

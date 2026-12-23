@@ -7,15 +7,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Media } from "@/components/ui/media";
-import { Pagination } from "@/components/ui/pagination";
+import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { QueryError } from "@/components/ui/query-error";
 import { Rating } from "@/components/ui/rating";
 import { TogglePill } from "@/components/ui/toggle-pill";
 import { useReplyToReview, useVendorReviews } from "@/hooks/use-vendor-ops";
+import { useVendorReveal } from "@/hooks/use-vendor-reveal";
 import { formatDate } from "@/libs/format";
 import type { VendorReview } from "@/types/vendor";
 
-const PAGE_SIZE = 6;
+const STEP = 10;
 
 type ReviewFilter = "all" | "unanswered";
 
@@ -121,12 +122,13 @@ function ReviewCard({ review }: { review: VendorReview }) {
 export function VendorReviewsTab() {
   const reviews = useVendorReviews();
   const [filter, setFilter] = useState<ReviewFilter>("all");
-  const [page, setPage] = useState(1);
 
   const rows = useMemo(() => {
     const all = reviews.data ?? [];
     return filter === "unanswered" ? all.filter((r) => !r.vendorReply) : all;
   }, [reviews.data, filter]);
+  // A screenful at a time as the vendor scrolls; back to the top on a new filter.
+  const reveal = useVendorReveal(rows.length, STEP, filter);
 
   if (reviews.isPending) return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
   if (reviews.isError) return <QueryError error={reviews.error} onRetry={() => reviews.refetch()} />;
@@ -135,9 +137,7 @@ export function VendorReviewsTab() {
   const unanswered = all.filter((r) => !r.vendorReply).length;
   const average = all.length ? all.reduce((sum, r) => sum + r.rating, 0) / all.length : 0;
 
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const pageRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const pageRows = rows.slice(0, reveal.count);
 
   return (
     <div className="space-y-5">
@@ -151,10 +151,10 @@ export function VendorReviewsTab() {
             </span>
           </div>
           <div className="flex gap-2">
-            <TogglePill selected={filter === "all"} onClick={() => { setFilter("all"); setPage(1); }}>
+            <TogglePill selected={filter === "all"} onClick={() => setFilter("all")}>
               All
             </TogglePill>
-            <TogglePill selected={filter === "unanswered"} onClick={() => { setFilter("unanswered"); setPage(1); }}>
+            <TogglePill selected={filter === "unanswered"} onClick={() => setFilter("unanswered")}>
               Unanswered{unanswered > 0 && ` (${unanswered})`}
             </TogglePill>
           </div>
@@ -168,7 +168,7 @@ export function VendorReviewsTab() {
               <ReviewCard key={review.id} review={review} />
             ))}
           </ul>
-          <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
+          <InfiniteSentinel {...reveal.sentinel} endLabel={rows.length > STEP ? `All ${rows.length} reviews shown.` : undefined} />
         </>
       ) : (
         <EmptyState

@@ -16,6 +16,7 @@ export const SECTION_KEYS = [
   "feed",
   "recently_viewed",
   "new_arrivals",
+  "services",
   "markets",
   "how_it_works",
   "faq",
@@ -83,7 +84,7 @@ const text = (value: unknown): string | null => {
  *
  * Unknown keys are dropped: a section this build cannot render would occupy a
  * position and draw nothing. Known keys the payload never mentions are
- * appended, enabled — the storefront and the backend deploy separately, and
+ * added, enabled, in their designed spot when it still exists and otherwise last — the storefront and the backend deploy separately, and
  * absence means "nobody expressed a preference", not "hide it".
  */
 export function normaliseLayout(raw: unknown): HomeLayout {
@@ -120,11 +121,22 @@ export function normaliseLayout(raw: unknown): HomeLayout {
     });
   }
 
-  for (const key of SECTION_KEYS) {
-    if (!seen.has(key)) {
-      sections.push({ key, enabled: true, title: null, subtitle: null, limit: null, featured: [] });
-    }
-  }
+  // A section the payload predates goes where it was designed to sit when that
+  // spot still exists -- its built-in neighbours stored side by side, as with
+  // "services" between new arrivals and markets. A layout rearranged by hand
+  // has no such spot, so there it goes last.
+  const stored = sections.map((section) => section.key as string);
+  SECTION_KEYS.forEach((key, index) => {
+    if (seen.has(key)) return;
+    const row: HomeSectionConfig = { key, enabled: true, title: null, subtitle: null, limit: null, featured: [] };
+    const before = SECTION_KEYS[index - 1];
+    const after = SECTION_KEYS[index + 1];
+    const at = before ? stored.indexOf(before) : -1;
+    const slot =
+      at >= 0 && stored[at + 1] === after ? sections.findIndex((section) => section.key === before) + 1 : sections.length;
+    sections.splice(slot, 0, row);
+    seen.add(key);
+  });
 
   // Every section switched off would be a blank page. The backend refuses to
   // store that; this refuses to render it, because the two deploy apart and

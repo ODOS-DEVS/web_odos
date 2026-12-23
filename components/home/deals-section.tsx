@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { shelf } from "@/libs/home-rows";
 import { Flame, Zap } from "lucide-react";
 import { PromoCollage } from "@/components/home/promo-collage";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-grid";
@@ -155,7 +156,7 @@ export function DealsSection({
                 the row would make a deal a physically bigger card than every
                 other product on the page, and card size is the one thing the
                 brief asks to be kept consistent. */}
-            <ProductGrid products={discounted} stores={storeMap} scrollOnMobile={false} />
+            <ProductGrid products={shelf(discounted)} stores={storeMap} scrollOnMobile={false} />
           </div>
         ))}
     </Container>

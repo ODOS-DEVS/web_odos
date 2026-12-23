@@ -53,9 +53,12 @@ export const notificationsService = {
    * Whether an event has been read lives in a separate read-state list keyed by notification id,
    * so both are fetched together — the list alone cannot say what is unread.
    */
-  async list(limit = 20): Promise<NotificationPage> {
+  async list(limit = 20, offset = 0): Promise<NotificationPage> {
     const [page, state] = await Promise.all([
-      apiFetch<NotificationPageRead>(NOTIFICATIONS_ENDPOINTS.notifications, { query: { limit }, revalidate: false }),
+      apiFetch<NotificationPageRead>(NOTIFICATIONS_ENDPOINTS.notifications, {
+        query: offset > 0 ? { limit, offset } : { limit },
+        revalidate: false,
+      }),
       apiFetch<NotificationReadState>(NOTIFICATIONS_ENDPOINTS.readState, { revalidate: false }),
     ]);
 

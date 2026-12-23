@@ -7,10 +7,10 @@ import { useCategories } from "@/hooks/use-catalog";
 import { useHomeFeed } from "@/hooks/use-feed";
 import type { FeedSection } from "@/services/feed.service";
 import type { Category } from "@/types/catalog";
+import { shelf } from "@/libs/home-rows";
 
 /** Rows beyond this are more of the same; the catalogue is reachable without them. */
 const MAX_SECTIONS = 3;
-const MAX_PRODUCTS = 8;
 
 /**
  * Where a row's "see all" should go.
@@ -75,7 +75,7 @@ export function FeedSections({ limit }: { limit?: number | null } = {}) {
 
   return (
     <>
-      {data.sections.slice(0, MAX_SECTIONS).map((section) => (
+      {data.sections.filter((section) => section.products.length > 0).slice(0, MAX_SECTIONS).map((section) => (
         <Container key={section.key} className="py-6">
           <SectionHeading
             title={section.title}
@@ -83,7 +83,7 @@ export function FeedSections({ limit }: { limit?: number | null } = {}) {
             href={hrefFor(section, categoryData ?? [])}
           />
           <div className="mt-5">
-            <ProductGrid products={section.products.slice(0, limit ?? MAX_PRODUCTS)} />
+            <ProductGrid products={shelf(section.products, limit)} />
           </div>
         </Container>
       ))}

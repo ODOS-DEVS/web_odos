@@ -12,7 +12,7 @@ import { useServices } from "@/hooks/use-services";
 import { useSession } from "@/hooks/use-auth";
 import { useSellerCenterTarget } from "@/hooks/use-vendor";
 import { cn } from "@/libs/cn";
-import { BROWSE_LINKS, isActivePath, RESOURCE_LINKS, SERVICES_LINK } from "./nav-links";
+import { browseLinks, isActivePath, SUPPORT_LINKS } from "./nav-links";
 
 /**
  * The phone's browse menu.
@@ -38,7 +38,7 @@ export function MobileNav() {
 
   const categories = categoryData ?? [];
   const hasServices = (services.data?.length ?? 0) > 0;
-  const links = hasServices ? [...BROWSE_LINKS, SERVICES_LINK] : BROWSE_LINKS;
+  const links = browseLinks(hasServices);
 
   const rowClass = "press flex items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-surface-muted";
 
@@ -149,7 +149,7 @@ export function MobileNav() {
           </ul>
 
           <ul className="mt-5 border-t border-line pt-2">
-            {RESOURCE_LINKS.map((link) => (
+            {SUPPORT_LINKS.map((link) => (
               <li key={link.href}>
                 <Link href={link.href} className={cn(rowClass, "text-sm font-medium")}>
                   {link.label}

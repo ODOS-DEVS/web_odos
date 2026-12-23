@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, FileText, Mail, MessageCircle, MessageSquare, Phone, Search, ShieldCheck, Store } from "lucide-react";
+import { ChevronDown, Compass, FileText, Mail, MessageCircle, MessageSquare, Phone, Search, ShieldCheck, Store } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { SUPPORT_EMAIL } from "@/libs/odos-contact";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -141,6 +141,21 @@ export function HelpView() {
         </div>
 
         <aside className="space-y-4">
+          {/* Answers fix a problem; Resources shows how things work. Someone
+              reading FAQs is often one walkthrough away from not needing one. */}
+          <Link
+            href="/resources"
+            className="press group flex items-start gap-3 rounded-2xl bg-accent-soft p-5 hover:opacity-90"
+          >
+            <Compass className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
+            <span>
+              <span className="block text-sm font-semibold text-accent">Learn more in Resources</span>
+              <span className="mt-1 block text-sm text-muted">
+                Short videos and step-by-step guides for shopping, selling and offering services on ODOS.
+              </span>
+            </span>
+          </Link>
+
           <div className="rounded-2xl border border-line bg-surface p-5">
             <h2 className="text-sm font-semibold">Still need help?</h2>
             <p className="mt-1 text-sm text-muted">Reach the ODOS team directly.</p>

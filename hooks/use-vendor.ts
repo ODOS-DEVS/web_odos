@@ -1,10 +1,11 @@
 "use client";
 
 import { createIdempotently } from "@/libs/confirm-create";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { vendorService, type VendorProductCreate, type VendorProductUpdate } from "@/services/vendor.service";
 import { queryKeys, vendorQueries } from "@/services/queries";
 import type { VendorStatus } from "@/types/api";
+import type { VendorOrderQueue } from "@/libs/vendor-orders";
 import { normaliseVendorStatus, vendorStatusCopy, type VendorStatusContext } from "@/libs/vendor-status";
 import type {
   VendorAnalyticsPeriod,
@@ -79,8 +80,45 @@ export function useVendorDashboard() {
   return useQuery({ ...vendorQueries.dashboard(), enabled: useVendorGate() });
 }
 
+/**
+ * Keeps the last window on screen while the next one loads, so switching
+ * 7 / 30 / 90 days dims the figures in place instead of dropping every card back
+ * to a skeleton — `isPlaceholderData` says when what is shown is the old window.
+ */
 export function useVendorAnalytics(period: VendorAnalyticsPeriod = "30d") {
-  return useQuery({ ...vendorQueries.analytics(period), enabled: useVendorGate() });
+  return useQuery({ ...vendorQueries.analytics(period), enabled: useVendorGate(), placeholderData: keepPreviousData });
+}
+
+/** Window-on-window comparison, customer mix and fulfilment speed. Same switching rule as above. */
+export function useVendorInsights(period: VendorAnalyticsPeriod = "30d") {
+  return useQuery({ ...vendorQueries.insights(period), enabled: useVendorGate(), placeholderData: keepPreviousData });
+}
+
+/** Whole-history order counters, for queue tabs that page their rows. */
+export function useVendorOrderSummary() {
+  return useQuery({ ...vendorQueries.orderSummary(), enabled: useVendorGate() });
+}
+
+const ORDERS_FEED_PAGE = 20;
+
+/**
+ * One order queue, a page at a time, for the Orders screen's infinite scroll.
+ * The server filters and orders the queue before paging, so page two carries on
+ * from page one. Changing queue or search keeps the old rows up until the new
+ * ones arrive.
+ */
+export function useVendorOrdersFeed(queue: VendorOrderQueue, search: string) {
+  const q = search.trim();
+  return useInfiniteQuery({
+    queryKey: queryKeys.vendorOrdersFeed(queue, q),
+    queryFn: ({ pageParam }) => vendorService.ordersPage({ queue, q, offset: pageParam, limit: ORDERS_FEED_PAGE }),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) =>
+      last.length < ORDERS_FEED_PAGE ? undefined : pages.reduce((sum, page) => sum + page.length, 0),
+    enabled: useVendorGate(),
+    staleTime: 15_000,
+    placeholderData: keepPreviousData,
+  });
 }
 
 /** Invalidates everything a product write can affect, including the shopper-facing catalogue. */

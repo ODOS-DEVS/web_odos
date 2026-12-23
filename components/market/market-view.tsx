@@ -6,11 +6,13 @@ import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-g
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
+import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { Media } from "@/components/ui/media";
 import { filterProducts, selectMarketStores } from "@/libs/catalog";
 import { cn } from "@/libs/cn";
 import { buildHref } from "@/libs/url";
 import { useCategories, useMarkets, useStoreProducts, useStores } from "@/hooks/use-catalog";
+import { useProgressiveReveal } from "@/hooks/use-progressive-reveal";
 import { MarketFilters, type MarketActiveFilters } from "./market-filters";
 import { MarketStrip } from "./market-strip";
 
@@ -39,6 +41,14 @@ export function MarketView({ filters }: { filters: MarketActiveFilters }) {
   });
 
   const hasFiltersApplied = Boolean(filters.category || filters.sale || filters.free);
+
+  // A store can list hundreds of products; they are revealed a batch at a time as the shopper
+  // scrolls, starting again from the first batch for another store or filter.
+  const reveal = useProgressiveReveal(
+    results.length,
+    24,
+    [selectedStore?.id, filters.category, filters.sale, filters.free].map((part) => String(part ?? "")).join("|"),
+  );
 
   const storeHref = (slug: string) => buildHref("/market", filters, { store: slug });
 
@@ -105,7 +115,16 @@ export function MarketView({ filters }: { filters: MarketActiveFilters }) {
               </div>
 
               {results.length > 0 ? (
-                <ProductGrid products={results} stores={storeMap} columns={3} scrollOnMobile={false} priority />
+                <>
+                  <ProductGrid
+                    products={results.slice(0, reveal.count)}
+                    stores={storeMap}
+                    columns={3}
+                    scrollOnMobile={false}
+                    priority
+                  />
+                  <InfiniteSentinel className="mt-6" {...reveal.sentinel} />
+                </>
               ) : storeProducts.length === 0 ? (
                 <EmptyState
                   icon={<StoreIcon className="size-10 text-muted" aria-hidden />}

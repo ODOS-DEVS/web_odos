@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useMemo } from "react";
 import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { cn } from "@/libs/cn";
 import { formatDate } from "@/libs/format";
@@ -57,14 +58,24 @@ export function ServiceReviews({
   rating: number | null;
   reviewCount: number;
 }) {
-  const [limit, setLimit] = useState(PAGE);
-  const { data, isPending, isError, isFetching } = useServiceReviews(serviceId, limit);
+  const { data, isPending, isError, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
+    useServiceReviews(serviceId, PAGE);
+  const loadMore = useCallback(() => {
+    void fetchNextPage();
+  }, [fetchNextPage]);
+
+  const reviews = useMemo(() => {
+    const seen = new Set<string>();
+    return (data?.pages ?? []).flatMap((page) => page.items).filter((review) => {
+      if (seen.has(review.id)) return false;
+      seen.add(review.id);
+      return true;
+    });
+  }, [data]);
 
   // Nothing written yet is not a section worth showing. The aggregate badge in
   // the header already says there are none.
   if (reviewCount === 0) return null;
-
-  const reviews = data?.items ?? [];
 
   return (
     <section aria-labelledby="service-reviews-heading">
@@ -98,7 +109,7 @@ export function ServiceReviews({
             </div>
           ))}
         </div>
-      ) : isError ? (
+      ) : isError && reviews.length === 0 ? (
         <p className="mt-4 text-sm text-muted">
           Reviews couldn&apos;t be loaded just now. The rating above is still the average of
           them.
@@ -133,16 +144,18 @@ export function ServiceReviews({
         </ul>
       )}
 
-      {data?.hasMore && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="mt-5"
-          disabled={isFetching}
-          onClick={() => setLimit((current) => current + PAGE)}
-        >
-          {isFetching ? "Loading…" : "Show more reviews"}
-        </Button>
+      {isFetchNextPageError ? (
+        <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted" role="alert">
+          <span>More reviews couldn&apos;t be loaded.</span>
+          <Button variant="outline" size="sm" onClick={loadMore}>
+            Try again
+          </Button>
+        </div>
+      ) : (
+        reviews.length > 0 && (
+          // The next reviews arrive on their own as the reader nears the end.
+          <InfiniteSentinel hasMore={Boolean(hasNextPage)} loading={isFetchingNextPage} onLoadMore={loadMore} />
+        )
       )}
     </section>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { vendorAnalyticsService, vendorStoreService } from "@/services/vendor-store.service";
 import { queryKeys } from "@/services/queries";
 import { useSession } from "./use-auth";
@@ -180,5 +180,6 @@ export function useVendorPromoOverview(days = 30) {
     queryKey: ["vendor", "promo-overview", days] as const,
     queryFn: () => vendorAnalyticsService.promoOverview(days),
     enabled: useGate(),
+    placeholderData: keepPreviousData,
   });
 }

@@ -21,9 +21,8 @@ import { useHomeFeed } from "@/hooks/use-feed";
 import { useStockedCategories } from "@/hooks/use-stocked-categories";
 import { HOME_PRODUCT_QUERY, newestFirst } from "@/libs/catalog";
 import { defaultLayout, type HomeSectionConfig } from "@/libs/homepage-layout";
-
-/** How many products "New arrivals" shows when an administrator has not said otherwise. */
-const NEW_ARRIVALS_DEFAULT = 4;
+import { shelf } from "@/libs/home-rows";
+import { HomeServices } from "@/components/home/home-services";
 
 /**
  * Home page content, in the order an administrator has arranged it.
@@ -148,12 +147,15 @@ export function HomeSections() {
               <QueryError error={products.error} onRetry={() => products.refetch()} title="We couldn’t load products" />
             ) : (
               <ProductGrid
-                products={newestFirst(all).slice(0, config.limit ?? NEW_ARRIVALS_DEFAULT)}
+                products={shelf(newestFirst(all), config.limit)}
                 stores={storeMap}
               />
             )}
           </Container>
         );
+
+      case "services":
+        return <HomeServices key="services" title={config.title} subtitle={config.subtitle} limit={config.limit} />;
 
       case "markets":
         return (

@@ -6,12 +6,13 @@ import { VendorStatusBadge } from "@/components/vendor/vendor-status-badge";
 import { Drawer } from "@/components/ui/drawer";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Media } from "@/components/ui/media";
-import { Pagination } from "@/components/ui/pagination";
+import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { useVendorCustomers, useVendorOrders } from "@/hooks/use-vendor";
+import { useVendorReveal } from "@/hooks/use-vendor-reveal";
 import { formatDate, formatMoney } from "@/libs/format";
 import type { VendorCustomer as VendorCustomerRow, VendorOrder } from "@/types/vendor";
 
-const PAGE_SIZE = 6;
+const STEP = 12;
 
 /**
  * The roster comes aggregated from `/vendor/customers` (spend and counts are the server's, not a
@@ -141,7 +142,6 @@ export function VendorCustomersTab() {
 
   const [query, setQuery] = useState("");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -151,11 +151,9 @@ export function VendorCustomersTab() {
     );
   }, [customers, query]);
 
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  // Clamped during render (not via effect): keeps the page in range as filters shrink the result set,
-  // without the extra render pass a `setState` in `useEffect` would cause.
-  const currentPage = Math.min(page, totalPages);
-  const pageRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  // A screenful at a time as the vendor scrolls; back to the top on a new search.
+  const reveal = useVendorReveal(rows.length, STEP, query);
+  const pageRows = rows.slice(0, reveal.count);
   const selectedCustomer = customers.find((customer) => customer.key === selectedKey) ?? null;
 
   return (
@@ -181,7 +179,7 @@ export function VendorCustomersTab() {
               </li>
             ))}
           </ul>
-          <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
+          <InfiniteSentinel {...reveal.sentinel} endLabel={rows.length > STEP ? `All ${rows.length} customers shown.` : undefined} />
         </>
       ) : (
         // UX-011: "No customers match" was shown before anything was searched.

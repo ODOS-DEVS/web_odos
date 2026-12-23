@@ -1,6 +1,7 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   availabilityService,
   bookingFlowService,
@@ -70,11 +71,11 @@ export function useService(serviceId: string) {
  * ones they have just read. The previous page stays on screen while the
  * larger one loads.
  */
-export function useServiceReviews(serviceId: string, limit = 6) {
-  return useQuery({
-    ...serviceQueries.reviews(serviceId, limit),
+/** A listing's reviews, loaded a page at a time; call `fetchNextPage` to append the next. */
+export function useServiceReviews(serviceId: string, pageSize = 6) {
+  return useInfiniteQuery({
+    ...serviceQueries.reviews(serviceId, pageSize),
     enabled: Boolean(serviceId),
-    placeholderData: (previous) => previous,
   });
 }
 
@@ -815,6 +816,32 @@ export function useAddAvailabilityException() {
  * the total, so the page can report how many matched rather than how many
  * fitted on a page.
  */
-export function useServiceBrowse(params: ServiceSearchParams = {}) {
-  return useQuery(serviceQueries.search(params));
+export function useServiceBrowse(params: Omit<ServiceSearchParams, "limit" | "offset"> = {}) {
+  const query = useInfiniteQuery(serviceQueries.browse(params));
+  // Offsets shift if a listing is published between two page loads; never show one twice.
+  const items = useMemo(() => {
+    const seen = new Set<string>();
+    return (query.data?.pages ?? []).flatMap((page) => page.items).filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+  }, [query.data]);
+  const { fetchNextPage } = query;
+  const loadMore = useCallback(() => {
+    void fetchNextPage();
+  }, [fetchNextPage]);
+  return {
+    items,
+    total: query.data?.pages[0]?.total ?? items.length,
+    isPending: query.isPending,
+    isError: query.isError && !query.data,
+    error: query.error,
+    refetch: query.refetch,
+    isPlaceholderData: query.isPlaceholderData,
+    hasMore: Boolean(query.hasNextPage),
+    isLoadingMore: query.isFetchingNextPage,
+    isLoadMoreError: query.isFetchNextPageError,
+    loadMore,
+  };
 }
