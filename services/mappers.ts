@@ -256,6 +256,8 @@ function toOrderItem(i: OrderItemRead): OrderItem {
     size: i.selected_size ?? null,
     color: i.selected_color ?? null,
     available: i.product_available ?? null,
+    // Missing means an older response: offer the return and let the API decide.
+    returnable: i.is_returnable ?? true,
   };
 }
 

@@ -282,13 +282,18 @@ export function BookingPanel({
               </div>
             );
           })()}
-          {service.packages.length > 1 && (
+          {/* With nothing chosen, "Change" cleared an empty choice and did
+              nothing visible; it now takes you to the packages. */}
+          {(packageId ? service.packages.length > 1 : true) && (
             <button
               type="button"
-              onClick={() => onPackageChange(null)}
+              onClick={() => {
+                if (packageId) onPackageChange(null);
+                document.getElementById("service-packages")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
               className="press mt-2 text-xs font-medium text-accent hover:underline"
             >
-              Change
+              {packageId ? "Change" : "See the packages"}
             </button>
           )}
         </div>

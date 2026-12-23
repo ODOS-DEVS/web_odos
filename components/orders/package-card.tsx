@@ -35,10 +35,13 @@ function AfterSaleActions({ item, orderId }: { item: OrderItem; orderId: string 
         <Link href={`/account?tab=returns`} className="inline-flex items-center gap-1.5 text-xs text-muted hover:underline">
           Return <Badge tone={status.tone}>{status.label}</Badge>
         </Link>
-      ) : (
+      ) : item.returnable ? (
         <Link href={`/account?tab=returns&returnItem=${encodeURIComponent(item.id)}`} className={actionLink}>
           Return or refund
         </Link>
+      ) : (
+        // The link used to open a full form that the API then refused (STG-14).
+        <span className="text-xs text-muted">The seller doesn’t accept returns for this item</span>
       )}
       <Link href={`/account?tab=reviews&reviewItem=${encodeURIComponent(item.id)}`} className={actionLink}>
         {review ? "Edit your review" : "Review this item"}

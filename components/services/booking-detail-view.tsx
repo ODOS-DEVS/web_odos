@@ -138,6 +138,7 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
   }
 
   const payable = booking.status === "pending_payment";
+  const moneyHeld = ["confirmed", "in_progress", "disputed"].includes(booking.status);
   // D25: the refund follows the terms fixed on the booking. Older API builds
   // don't send them, so fall back to the listing's current terms.
   const terms = booking.cancellationTerms ?? {
@@ -306,7 +307,14 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
           {booking.amountPaid > 0 && (
             <p className="flex items-center gap-1.5 pt-1 text-xs text-success">
               <ShieldCheck className="size-3.5 shrink-0" aria-hidden />
-              {formatMoney(booking.amountPaid)} paid and held by ODOS.
+              {/* "Held" is only true while the job is live. A cancelled booking
+                  kept saying the money was held after it was back in the
+                  wallet (STG-8). */}
+              {moneyHeld
+                ? `${formatMoney(booking.amountPaid)} paid and held by ODOS.`
+                : booking.status === "completed"
+                  ? `${formatMoney(booking.amountPaid)} paid.`
+                  : `${formatMoney(booking.amountPaid)} paid, then refunded.`}
             </p>
           )}
         </dl>
@@ -314,7 +322,7 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
         {/* How the payment went, said plainly on arrival. The simulated page
             and the real gateway both come back through /payment/return, which
             names the outcome, so this reads the same either way. */}
-        {paymentOutcome === "paid" && booking.amountPaid > 0 && (
+        {paymentOutcome === "paid" && booking.amountPaid > 0 && moneyHeld && (
           <p
             role="status"
             className="mt-4 flex items-start gap-2 rounded-xl border border-success/30 bg-success-soft p-3 text-sm leading-6 text-success"

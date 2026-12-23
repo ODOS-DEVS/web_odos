@@ -314,7 +314,11 @@ function ProfileTabs() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const tabParam = searchParams.get("tab");
+  // Plural spellings people type or link to land on the right tab rather than
+  // silently on Profile.
+  const TAB_ALIASES: Record<string, TabId> = { addresses: "address" };
+  const rawTab = searchParams.get("tab");
+  const tabParam = rawTab && rawTab in TAB_ALIASES ? TAB_ALIASES[rawTab] : rawTab;
   const tab: TabId = isTabId(tabParam) ? tabParam : "profile";
 
   // Keeps the active tab in the URL, so a refresh (or a shared link) lands back on the same one.

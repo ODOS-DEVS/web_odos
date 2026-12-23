@@ -238,7 +238,10 @@ export const catalogQueries = {
     queryOptions({
       queryKey: queryKeys.product(id),
       queryFn: () => catalogService.product(id),
-      staleTime: MINUTE,
+      // Short, because this carries the stock count a shopper decides on. A
+      // minute let the page say "Only 3 left" after a cancellation had already
+      // put one back (STG-2). Long enough that hydration doesn't refetch at once.
+      staleTime: 10_000,
     }),
   /**
    * The home page's arrangement. Held longer than the catalogue it orders:

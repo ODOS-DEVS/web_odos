@@ -190,7 +190,7 @@ export function ServiceDetailView({ id }: { id: string }) {
           )}
 
           {service.packages.length > 0 && (
-            <section className="mt-12">
+            <section id="service-packages" className="mt-12 scroll-mt-24">
               <h2 className="text-lg font-semibold tracking-tight">Choose what you want</h2>
               <ul className="mt-3 space-y-2">
                 {service.packages.map((pkg) => (

@@ -150,11 +150,17 @@ export function formatVendorOrderWaitLabel(order: VendorOrder, now = Date.now())
   return `${Math.floor(days / 7)}w waiting`;
 }
 
+/**
+ * The same names the shopper picked from at checkout. The vendor used to see
+ * "Economy delivery" for what the shopper chose as "Standard delivery" (STG-4);
+ * `economy` is only the API's name for the standard rate.
+ */
 export function formatVendorDeliveryMethod(method?: string | null) {
-  if (!method) return "Standard delivery";
+  if (!method || method === "economy" || method === "standard") return "Standard delivery";
   if (method === "express") return "Express delivery";
-  if (method === "economy") return "Economy delivery";
-  return method.replace(/_/g, " ");
+  if (method === "same_day") return "Same-day delivery";
+  const words = method.replace(/_/g, " ");
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)} delivery`;
 }
 
 /* ---------- Product status ---------- */

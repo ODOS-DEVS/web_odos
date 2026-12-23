@@ -28,6 +28,8 @@ function returnEligibleItems(orders: Order[]): ReturnEligibleItem[] {
       if (pkg.status !== "delivered") continue;
       const deliveredAt = deliveredAtFrom(order.timeline) ?? order.placedAt;
       for (const item of pkg.items) {
+        // Lines the seller doesn't take back would only open a form the API refuses.
+        if (!item.returnable) continue;
         items.push({
           id: item.id,
           orderId: order.id,

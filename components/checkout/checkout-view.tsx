@@ -24,6 +24,7 @@ import { cn } from "@/libs/cn";
 import { formatMoney, titleFromSlugLike } from "@/libs/format";
 import { useDeliveryQuote } from "@/hooks/use-delivery-quote";
 import { useAddresses } from "@/hooks/use-addresses";
+import { usePhoneVerification } from "@/hooks/use-phone-verification";
 import { useCheckout, useWalletCheckout } from "@/hooks/use-orders";
 import { useWallet } from "@/hooks/use-wallet";
 import { usePaymentOptions } from "@/hooks/use-payment-options";
@@ -53,7 +54,7 @@ function CheckoutForm() {
   const checkout = useCheckout();
   const walletCheckout = useWalletCheckout();
   const { balance: walletBalance, ready: walletReady } = useWallet();
-  const { addresses } = useAddresses();
+  const { addresses, add: saveAddressToAccount } = useAddresses();
   const router = useRouter();
 
   const [name, setName] = useState(user?.full_name ?? "");
@@ -62,6 +63,13 @@ function CheckoutForm() {
   const [city, setCity] = useState(user?.city ?? "");
   const [region, setRegion] = useState<string>(user?.region ?? "Greater Accra");
   const [notes, setNotes] = useState("");
+  // A typed address is kept on the account unless the shopper says otherwise,
+  // so the next checkout offers it instead of asking again (STG-6).
+  const [keepAddress, setKeepAddress] = useState(true);
+  // The API saves an address only against a phone verified by SMS, so the
+  // checkbox is only offered for one; otherwise it said "saved" and quietly
+  // did nothing (STG-6).
+  const { isVerified: phoneCanSave } = usePhoneVerification(phone, { linkToProfile: false });
 
   /**
    * Which saved address to deliver to — the one picked here, else the account default. `"new"`
@@ -142,6 +150,28 @@ function CheckoutForm() {
     if (shipping === null) {
       toast.error("We're still pricing delivery. Give it a moment and try again.");
       return;
+    }
+
+    if (!usingSaved && keepAddress && phoneCanSave) {
+      const already = addresses.some(
+        (a) =>
+          a.street.trim().toLowerCase() === streetLine.trim().toLowerCase() &&
+          a.city.trim().toLowerCase() === cityName.trim().toLowerCase(),
+      );
+      if (!already) {
+        // Not awaited: the order must not wait on, or fail because of, a convenience.
+        saveAddressToAccount({
+          label: cityName.trim(),
+          fullName: fullName.trim(),
+          phone: phoneNumber.trim(),
+          street: streetLine.trim(),
+          city: cityName.trim(),
+          region: regionName,
+          isDefault: addresses.length === 0,
+        }, {
+          onError: () => toast.error("Your order went through, but we couldn't save that address. Add it from Account › Addresses."),
+        });
+      }
     }
 
     const order = {
@@ -286,6 +316,25 @@ function CheckoutForm() {
                 onRegionChange={setRegion}
                 onCityChange={setCity}
               />
+              {phoneCanSave ? (
+                <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2">
+                  <input
+                    type="checkbox"
+                    className="size-4 shrink-0 accent-[var(--accent)]"
+                    checked={keepAddress}
+                    onChange={(e) => setKeepAddress(e.target.checked)}
+                  />
+                  Save this address for next time
+                </label>
+              ) : (
+                <p className="text-sm text-muted sm:col-span-2">
+                  To save addresses for next time, verify this phone number in{" "}
+                  <Link href="/account?tab=address" className="underline underline-offset-2">
+                    Account › Addresses
+                  </Link>
+                  .
+                </p>
+              )}
             </div>
           )}
 

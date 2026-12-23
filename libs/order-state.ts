@@ -216,9 +216,13 @@ export function cancellability(order: Order): Cancellability {
 
   if (AFTER_DISPATCH.has(stage) || ["delivered", "completed"].includes(lifecycle)) {
     if (["delivered", "completed"].includes(lifecycle)) {
+      // Only point at "Return or refund" if at least one line has it (STG-14).
+      const anyReturnable = (order.packages ?? []).some((pkg) => pkg.items.some((item) => item.returnable));
       return {
         can: false,
-        reason: "This order has been delivered. To send something back, use \"Return or refund\" next to the item below.",
+        reason: anyReturnable
+          ? "This order has been delivered. To send something back, use \"Return or refund\" next to the item below."
+          : "This order has been delivered. The seller doesn't accept returns for these items; contact support if something is wrong.",
         requiresReview: false,
       };
     }
