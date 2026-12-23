@@ -62,8 +62,12 @@ export const feedService = {
   async home(limitPerSection = 8): Promise<HomeFeed> {
     const feed = await apiFetch<HomeFeedRead>(FEED_ENDPOINTS.homeFeed, {
       query: { full_products: true, limit_per_section: limitPerSection },
-      // Personalised per shopper, so never cached at the edge.
-      revalidate: false,
+      // Cache settings only apply on the server, and the server never has a
+      // shopper's token (sessions live in the browser), so what it fetches is
+      // the same anonymous feed for everyone. `false` here made "/" render on
+      // every request: 2-6 s to first byte on staging. Personalisation still
+      // comes from the browser's own fetch.
+      revalidate: 60,
     });
 
     const raw = feed.sections ?? {};
