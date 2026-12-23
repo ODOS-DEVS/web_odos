@@ -101,8 +101,22 @@ export function VendorProductsView() {
     });
 
   const runBulk = (changes: { status?: VendorProductSelfServiceStatus; stock?: number }, message: string) => {
-    const ids = [...selected];
+    let ids = [...selected];
     if (!ids.length) return;
+    // A product under review can't be published or hidden by its vendor — the
+    // API refuses the whole batch with 400 (BIZ-014). Leave those out and say
+    // so, rather than failing everything over one of them.
+    if (changes.status) {
+      const underReview = new Set(all.filter((p) => p.status === "pending").map((p) => p.id));
+      const skipped = ids.filter((id) => underReview.has(id)).length;
+      ids = ids.filter((id) => !underReview.has(id));
+      if (skipped) {
+        toast.info(
+          `${skipped} product${skipped === 1 ? " is" : "s are"} still under review and ${skipped === 1 ? "was" : "were"} left out. ${skipped === 1 ? "It goes" : "They go"} live once ODOS approves ${skipped === 1 ? "it" : "them"}.`,
+        );
+      }
+      if (!ids.length) return;
+    }
     bulk.mutate(
       { productIds: ids, ...changes },
       {
