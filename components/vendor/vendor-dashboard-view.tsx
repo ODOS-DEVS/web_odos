@@ -33,6 +33,7 @@ import { countVendorOrdersByQueue, filterVendorOrdersByQueue } from "@/libs/vend
 import { BOOKING_STATUS_LABELS, quotationStatusLabel } from "@/libs/service-bookings";
 import { listingHealth, quotationQueues, serviceQueues, upcomingBookings } from "@/libs/vendor-overview";
 import { useVendorAnalytics, useVendorDashboard, useVendorOrders, useVendorStore } from "@/hooks/use-vendor";
+import { useVendorWallet } from "@/hooks/use-vendor-ops";
 import { useMyServices, useProviderBookings, useProviderQuotations } from "@/hooks/use-services";
 import type { VendorAnalyticsPeriod } from "@/types/vendor";
 
@@ -86,6 +87,9 @@ export function VendorDashboardView() {
   const offersServices = offerings.includes("services");
 
   const dashboard = useVendorDashboard();
+  // The wallet's own split, so this card never says money is free to
+  // withdraw while the wallet says it is held (UX-037, D14).
+  const wallet = useVendorWallet();
   const analytics = useVendorAnalytics(period);
   const ordersQuery = useVendorOrders();
 
@@ -195,9 +199,17 @@ export function VendorDashboardView() {
             />
           )}
           <StatCard
-            label="Available balance"
-            value={formatMoneyCompact(d.availableBalance)}
-            hint={d.pendingWithdrawalBalance > 0 ? `${formatMoneyCompact(d.pendingWithdrawalBalance)} pending payout` : "Ready to withdraw"}
+            label="Ready to withdraw"
+            value={wallet.data ? formatMoneyCompact(wallet.data.withdrawableBalance) : "…"}
+            hint={
+              !wallet.data
+                ? "Checking your wallet"
+                : wallet.data.heldBalance > 0
+                  ? `+ ${formatMoneyCompact(wallet.data.heldBalance)} on hold until return windows close`
+                  : wallet.data.pendingWithdrawalBalance > 0
+                    ? `${formatMoneyCompact(wallet.data.pendingWithdrawalBalance)} pending payout`
+                    : "Nothing on hold"
+            }
             icon={<Receipt className="size-4" aria-hidden />}
             tone="success"
           />
