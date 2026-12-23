@@ -14,6 +14,7 @@ import {
 import { serviceQueries } from "@/services/queries";
 import type { ServiceSearchParams } from "@/services/services.service";
 import { useSession } from "./use-auth";
+import { createIdempotently } from "@/libs/confirm-create";
 import type {
   AvailabilityException,
   AvailabilityRule,
@@ -345,7 +346,12 @@ function useServiceInvalidation() {
 
 export function useCreateService() {
   const invalidate = useServiceInvalidation();
-  return useMutation({ mutationFn: (input: ServiceInput) => servicesService.create(input), onSuccess: invalidate });
+  return useMutation({
+    // UX-015: same key on every retry, so a lost response never makes a second listing.
+    mutationFn: ({ idempotencyKey, ...input }: ServiceInput & { idempotencyKey: string }) =>
+      createIdempotently((key) => servicesService.create(input, key), idempotencyKey),
+    onSuccess: invalidate,
+  });
 }
 
 export function useUpdateService() {

@@ -597,8 +597,14 @@ export const servicesService = {
     return rows.map(toSummary);
   },
 
-  create: (input: ServiceInput) =>
-    apiFetch<unknown>(SERVICE_ENDPOINTS.vendorServices, { method: "POST", body: toWire(input), revalidate: false }),
+  create: (input: ServiceInput, idempotencyKey?: string) =>
+    apiFetch<unknown>(SERVICE_ENDPOINTS.vendorServices, {
+      method: "POST",
+      body: toWire(input),
+      revalidate: false,
+      // UX-015 / A5-R6: a repeat with this key returns the first listing, never a second.
+      headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+    }),
 
   update: (serviceId: string, input: Partial<ServiceInput>) =>
     apiFetch<unknown>(SERVICE_ENDPOINTS.vendorService(serviceId), {

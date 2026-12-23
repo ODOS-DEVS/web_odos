@@ -1,4 +1,43 @@
 /**
+ * Creates with an `Idempotency-Key` (UX-015, A5-R6). One key per form
+ * submission, reused on every retry: the API returns the first record for a
+ * repeated key, so a retry after a lost response can never make a duplicate.
+ *
+ * Retried with the same key: no response at all (status 0), and 409 "This is
+ * still being saved" (the first attempt hasn't finished). Any other answer is
+ * final and rethrown.
+ */
+export function isStillSaving(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { status, message } = error as { status?: unknown; message?: unknown };
+  return status === 409 && typeof message === "string" && /still being saved/i.test(message);
+}
+
+export async function createIdempotently<T>(
+  create: (idempotencyKey: string) => Promise<T>,
+  idempotencyKey: string,
+  { attempts = 4, wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)) }: {
+    attempts?: number;
+    wait?: (ms: number) => Promise<void>;
+  } = {},
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await create(idempotencyKey);
+    } catch (error) {
+      const retryable = isNoResponse(error) || isStillSaving(error);
+      if (!retryable || attempt >= attempts) throw error;
+      await wait(1500 * attempt);
+    }
+  }
+}
+
+/** A fresh key for one form submission. */
+export function newIdempotencyKey(): string {
+  return globalThis.crypto?.randomUUID?.() ?? `k-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
  * Was it saved after all? (UX-015)
  *
  * On a slow connection the client gives up on a create before the server

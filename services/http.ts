@@ -30,6 +30,8 @@ export type RequestOptions = {
   signal?: AbortSignal;
   /** Server-side cache lifetime in seconds for GETs (default 60); `false` disables caching. */
   revalidate?: number | false;
+  /** Extra request headers, e.g. `Idempotency-Key` on creates (UX-015). */
+  headers?: Record<string, string>;
   /** Server-side cache tags for GETs, so a save can expire them at once (see `libs/storefront-cache.ts`). */
   tags?: string[];
 };
@@ -60,7 +62,7 @@ function toApiError(error: unknown): unknown {
  * (`utils/axios.ts`), with the backend's errors turned into `ApiError`. Works on the server and in the browser.
  */
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", query, body, auth = true, signal, revalidate = 60, tags } = options;
+  const { method = "GET", query, body, auth = true, signal, revalidate = 60, tags, headers } = options;
 
   // On the server axios runs on `fetch`, so Next's data cache honours these options.
   const cacheOptions =
@@ -76,6 +78,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
       data: body,
       signal,
       skipAuth: !auth,
+      ...(headers ? { headers } : {}),
       ...cacheOptions,
     });
     // An empty body (204, or `null`) arrives as "" — callers expect `undefined`.

@@ -1,6 +1,6 @@
 "use client";
 
-import { createConfirmingOnTimeout, findRecentByName } from "@/libs/confirm-create";
+import { createIdempotently } from "@/libs/confirm-create";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { vendorService, type VendorProductCreate, type VendorProductUpdate } from "@/services/vendor.service";
 import { queryKeys, vendorQueries } from "@/services/queries";
@@ -109,15 +109,11 @@ export function useSaveVendorProduct() {
 export function useCreateVendorProduct() {
   const invalidate = useVendorProductInvalidation();
   return useMutation({
-    // A timed-out create is often saved anyway; look for it before reporting
-    // a failure the seller would "fix" by creating a duplicate (UX-015).
-    mutationFn: (input: VendorProductCreate) => {
-      const startedAt = Date.now();
-      return createConfirmingOnTimeout(
-        () => vendorService.createProduct(input),
-        async () => findRecentByName(await vendorService.products(), input.name, startedAt),
-      );
-    },
+    // UX-015: one Idempotency-Key per form, reused on every retry, so a
+    // create whose response was lost is retried safely instead of guessed at
+    // by name (A5-R6 replaced that heuristic).
+    mutationFn: ({ idempotencyKey, ...input }: VendorProductCreate & { idempotencyKey: string }) =>
+      createIdempotently((key) => vendorService.createProduct(input, key), idempotencyKey),
     onSuccess: invalidate,
   });
 }

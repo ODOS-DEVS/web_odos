@@ -30,6 +30,7 @@ import { ServiceMenuEditor } from "./service-menu-editor";
 import { editTriggersReview } from "@/libs/service-review";
 import { ServicePhotosEditor } from "./service-photos-editor";
 import { ProviderStatusBanner } from "./provider-status-banner";
+import { newIdempotencyKey } from "@/libs/confirm-create";
 
 const STATUS_TONE: Record<string, BadgeTone> = {
   published: "success",
@@ -119,6 +120,9 @@ function ServiceForm({
   const categories = useServiceCategories();
   const categoryGroups = useMemo(() => groupTrades(categories.data ?? []), [categories.data]);
   const create = useCreateService();
+  // One key for this form, reused if the seller presses Create again after a
+  // failure, so a create the server did save comes back instead of a copy (UX-015).
+  const [createKey] = useState(newIdempotencyKey);
   const update = useUpdateService();
   const editing = Boolean(service);
 
@@ -186,7 +190,7 @@ function ServiceForm({
     const onError = (e: unknown) => setError(e instanceof Error ? e.message : "We couldn't save that service.");
 
     if (service) update.mutate({ id: service.id, ...payload }, { onSuccess, onError });
-    else create.mutate(payload, { onSuccess, onError });
+    else create.mutate({ ...payload, idempotencyKey: createKey }, { onSuccess, onError });
   };
 
   return (

@@ -750,7 +750,7 @@ export const vendorService = {
    * Adds a product. `description` is required by the API even though it is easy to forget, and the
    * price is an integer — the backend parses it with a bare `int()`, which raises on "85.50".
    */
-  createProduct(input: VendorProductCreate) {
+  createProduct(input: VendorProductCreate, idempotencyKey?: string) {
     const form = new FormData();
     form.append("name", input.name.trim());
     form.append("description", input.description.trim());
@@ -778,7 +778,13 @@ export const vendorService = {
       if (input.negotiationNote != null) form.append("negotiation_note", input.negotiationNote);
     }
     for (const file of input.images ?? []) form.append("images", file);
-    return apiFetch<unknown>(VENDOR_ENDPOINTS.products, { method: "POST", body: form, revalidate: false });
+    return apiFetch<unknown>(VENDOR_ENDPOINTS.products, {
+      method: "POST",
+      body: form,
+      revalidate: false,
+      // UX-015 / A5-R6: a repeat with this key returns the first product, never a second.
+      headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+    });
   },
 
   /**

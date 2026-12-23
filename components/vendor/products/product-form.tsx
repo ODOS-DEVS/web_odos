@@ -26,6 +26,7 @@ import {
   canRepublishVendorProduct,
 } from "@/libs/vendor-orders";
 import type { VendorProduct } from "@/types/vendor";
+import { newIdempotencyKey } from "@/libs/confirm-create";
 
 /**
  * Prices are whole cedis end to end: the API types them as `int` and parses with a bare `int()`,
@@ -177,6 +178,9 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
 
   const { data: categories } = useCategories();
   const create = useCreateVendorProduct();
+  // One key for this form, reused if the seller presses Add again after a
+  // failure, so a product the server did save comes back instead of a copy (UX-015).
+  const [createKey] = useState(newIdempotencyKey);
   const save = useSaveVendorProduct();
   const remove = useDeleteVendorProduct();
 
@@ -245,7 +249,7 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
     }
 
     create.mutate(
-      { ...shared, images: slots.flatMap((s) => (s.kind === "new" ? [s.file] : [])) },
+      { ...shared, images: slots.flatMap((s) => (s.kind === "new" ? [s.file] : [])), idempotencyKey: createKey },
       {
         onSuccess: () => {
           toast.success(`${draft.name} added to your catalogue`);
