@@ -32,9 +32,10 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field({ l
         aria-invalid={error ? true : undefined}
         className={cn(inputClass, error && "border-danger focus:border-danger")}
         {...props}
+        aria-describedby={cn(props["aria-describedby"], error && `${id}-error`) || undefined}
       />
       {error && (
-        <p role="alert" className="mt-1.5 text-xs text-danger">
+        <p id={`${id}-error`} role="alert" className="mt-1.5 text-xs text-danger">
           {error}
         </p>
       )}
