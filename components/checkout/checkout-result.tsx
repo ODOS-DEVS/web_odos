@@ -19,6 +19,7 @@ import {
 } from "@/libs/pending-payment";
 import { closePaymentWindow } from "@/libs/payment-window";
 import { formatMoney } from "@/libs/format";
+import { isLatePaymentOnClosedOrder } from "@/libs/payment-outcome";
 import { orderQueries, paymentQueries } from "@/services/queries";
 import { PurchaseProgress } from "@/components/checkout/purchase-progress";
 import { purchaseStepsForOrder } from "@/libs/purchase-progress";
@@ -90,10 +91,13 @@ export function CheckoutResult({
   });
 
   const paid = verification.data?.paid;
+  // Paid, but for an order that had already been cancelled or had expired: the
+  // API refunds it in full (BIZ-003). Nothing ships, so the cart is kept.
+  const closedAndRefunding = isLatePaymentOnClosedOrder(Boolean(paid), verification.data?.order);
   useEffect(() => {
-    if (!paid) return;
+    if (!paid || closedAndRefunding) return;
     clear();
-  }, [paid, clear]);
+  }, [paid, closedAndRefunding, clear]);
 
   const settled = verification.data ? !verification.data.pending : false;
 
@@ -229,6 +233,25 @@ export function CheckoutResult({
         </Button>
       </>
     );
+  } else if (closedAndRefunding) {
+    const { order } = verification.data;
+    body = (
+      <>
+        <span className="rise-in grid size-20 place-items-center rounded-full bg-warning-soft">
+          <AlertTriangle className="size-10 text-warning" aria-hidden />
+        </span>
+        <h1 className="rise-in mt-6 text-3xl font-semibold sm:text-4xl">This order was closed</h1>
+        <p className="rise-in mt-3 max-w-md text-muted">
+          Order <span className="font-medium text-foreground">{order.number}</span> was{" "}
+          {/expired/i.test(order.lifecycle) ? "closed because the payment didn’t arrive in time" : "cancelled"}, so
+          nothing will be sent.{" "}
+          {order.refundStatus === "successful"
+            ? `Your payment of ${formatMoney(order.total)} has been refunded.`
+            : `Your payment of ${formatMoney(order.total)} is being refunded in full — you don’t need to do anything.`}{" "}
+          You can follow the refund on the order.
+        </p>
+      </>
+    );
   } else if (verification.data.paid) {
     const { order } = verification.data;
     body = (
@@ -279,7 +302,7 @@ export function CheckoutResult({
     );
   }
 
-  const ok = paid === true;
+  const ok = paid === true && !closedAndRefunding;
   const waiting = verification.data?.pending === true;
   const orderId = verification.data?.order.id;
 
@@ -291,8 +314,8 @@ export function CheckoutResult({
           someone on a page -- the payment settles server-side whether or not
           this tab is open, and the result is in their orders either way. */}
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <ButtonLink href={ok && orderId ? `/orders/${orderId}` : "/orders"} size="lg">
-          {ok ? "Track your order" : "View your orders"}
+        <ButtonLink href={(ok || closedAndRefunding) && orderId ? `/orders/${orderId}` : "/orders"} size="lg">
+          {ok ? "Track your order" : closedAndRefunding ? "View the order and refund" : "View your orders"}
         </ButtonLink>
         <ButtonLink href={ok ? "/products" : "/cart"} size="lg" variant="outline">
           {ok ? "Keep shopping" : "Back to cart"}
