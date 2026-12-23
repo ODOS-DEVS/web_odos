@@ -8,6 +8,7 @@ import { ChatDock } from "@/components/chat/chat-dock";
 import { useChatThreads } from "@/hooks/use-chats";
 import { useSession } from "@/hooks/use-auth";
 import { cn } from "@/libs/cn";
+import { showHelpLauncher } from "@/libs/mobile-chrome";
 
 /**
  * One floating button for both ways of getting help.
@@ -22,8 +23,6 @@ import { cn } from "@/libs/cn";
  * implementation of a working conversation surface.
  */
 
-/** Where a launcher is in the way: the assistant's own page, a vendor thread, and checkout. */
-const HIDDEN_ON = [/^\/assistant$/, /^\/stores\/[^/]+\/chat$/, /^\/checkout/];
 
 type Panel = "assistant" | "messages" | null;
 
@@ -56,7 +55,9 @@ export function SupportDock() {
     };
   }, [menuOpen]);
 
-  if (HIDDEN_ON.some((pattern) => pattern.test(pathname))) return null;
+  // Hidden where it would cover the page's own action: the assistant page, a
+  // vendor thread, the cart and checkout (UX-010).
+  if (!showHelpLauncher(pathname)) return null;
 
   // Only one panel at a time: opening one closes the other, so two
   // conversation surfaces can never overlap in the same corner.
@@ -75,7 +76,7 @@ export function SupportDock() {
   const unread = session ? unreadCount : 0;
 
   return (
-    <div ref={rootRef} className="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-2 sm:right-6 sm:bottom-6">
+    <div ref={rootRef} className="support-dock fixed right-3 z-40 flex flex-col items-end gap-2 sm:right-6">
       {menuOpen && (
         <div
           role="menu"
@@ -130,12 +131,13 @@ export function SupportDock() {
         aria-haspopup="menu"
         aria-label={unread > 0 ? `Get help, ${unread} unread messages` : "Get help"}
         className={cn(
-          "press relative flex items-center gap-2 rounded-full px-4 py-3 shadow-lg transition-colors",
+          // A 44px icon on phones, so it never covers a price or a hero tile (UX-010).
+          "press relative flex size-11 items-center justify-center gap-2 rounded-full shadow-lg transition-colors sm:size-auto sm:px-4 sm:py-3",
           menuOpen ? "bg-foreground text-background" : "bg-accent text-accent-foreground",
         )}
       >
         {menuOpen ? <X className="size-5" aria-hidden /> : <Sparkles className="size-5" aria-hidden />}
-        <span className="hidden text-sm font-semibold min-[380px]:inline">Help</span>
+        <span className="hidden text-sm font-semibold sm:inline">Help</span>
         {/* Carried onto the closed button, so an unread message is still
             visible without opening the menu to find it. */}
         {!menuOpen && unread > 0 && (

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SupportDock } from "@/components/layout/support-dock";
+import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { PendingPaymentResumer } from "@/components/checkout/pending-payment-resumer";
 
 // Each page warms its own slice of the query cache (see the `HydrationBoundary` in the pages below),
@@ -24,6 +25,8 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
       <div className="no-print">
         <SiteFooter />
       </div>
+      {/* Phones only: Home, Categories, Search, Cart and Account in thumb reach (UX-010). */}
+      <MobileTabBar />
       {/* Pinned to the viewport, so it rides along on every storefront page.
           One launcher for both: two stacked buttons meant two permanent
           obstructions in the same corner. */}

@@ -301,3 +301,17 @@ h3 {
     content: "";
   }
 }
+
+/*
+ * The Help launcher on phones sits above the bottom tab bar, and above the
+ * product page's sticky Add to cart bar while that bar is showing (UX-010).
+ * The page sets --sticky-cta-h; the tab bar is 3.5rem plus the safe area.
+ */
+.support-dock {
+  bottom: calc(3.5rem + env(safe-area-inset-bottom) + var(--sticky-cta-h, 0px) + 0.75rem);
+}
+@media (min-width: 40rem) {
+  .support-dock {
+    bottom: 1.5rem;
+  }
+}
