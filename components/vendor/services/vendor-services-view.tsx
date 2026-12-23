@@ -27,6 +27,7 @@ import type { ServiceDetail, ServiceSummary } from "@/types/services";
 import { AvailabilityEditor } from "./availability-editor";
 import { ProviderApplicationForm } from "./provider-application-form";
 import { ServiceMenuEditor } from "./service-menu-editor";
+import { editTriggersReview } from "@/libs/service-review";
 import { ServicePhotosEditor } from "./service-photos-editor";
 import { ProviderStatusBanner } from "./provider-status-banner";
 
@@ -140,6 +141,10 @@ function ServiceForm({
     serviceAreas: (detail?.serviceAreas ?? []).join(", "),
   });
   const [error, setError] = useState<string | null>(null);
+  // What the listing was when the form opened, to tell the provider before
+  // saving whether this edit takes it off the storefront for review (BIZ-016).
+  const [initial] = useState(form);
+  const sendsToReview = editing && editTriggersReview(service?.status, initial, form);
 
   const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }));
   const pending = create.isPending || update.isPending;
@@ -169,7 +174,13 @@ function ServiceForm({
     };
 
     const onSuccess = () => {
-      toast.success(editing ? "Service updated" : "Service created");
+      toast.success(
+        sendsToReview
+          ? "Saved — ODOS will review the changes before the service is back on your storefront"
+          : editing
+            ? "Service updated"
+            : "Service created",
+      );
       onDone();
     };
     const onError = (e: unknown) => setError(e instanceof Error ? e.message : "We couldn't save that service.");
@@ -323,9 +334,22 @@ function ServiceForm({
           </p>
         )}
 
+        {sendsToReview ? (
+          <p role="status" className="rounded-2xl bg-warning-soft p-4 text-sm text-foreground">
+            Changing the name, summary, description or category sends this service back to ODOS for
+            review. It is off your storefront until it is approved again. Price, duration and
+            scheduling changes go live straight away.
+          </p>
+        ) : editing && (service?.status === "active" || service?.status === "paused") ? (
+          <p className="text-xs text-muted">
+            Price, duration and scheduling changes go live straight away. Changing the name, summary,
+            description or category sends the service back for review.
+          </p>
+        ) : null}
+
         <div className="flex gap-2">
           <Button type="submit" disabled={pending}>
-            {pending ? "Saving…" : editing ? "Save changes" : "Create service"}
+            {pending ? "Saving…" : sendsToReview ? "Save and send for review" : editing ? "Save changes" : "Create service"}
           </Button>
           <Button type="button" variant="outline" onClick={onDone} disabled={pending}>
             Cancel
@@ -488,6 +512,7 @@ export function VendorServicesView() {
         <ServicePhotosEditor
           serviceId={photos.id}
           title={photos.title}
+          status={photos.status}
           onDone={() => setPhotos(null)}
         />
       )}
