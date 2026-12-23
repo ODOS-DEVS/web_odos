@@ -138,7 +138,7 @@ export function VoucherCard({
         )}
 
         <p className="mt-3 text-xs leading-relaxed text-muted">
-          Apply an Odos promo here, or pick a claimed store offer from your wallet
+          Apply an ODOS promo here, or pick a claimed store offer from your wallet
         </p>
       </section>
 

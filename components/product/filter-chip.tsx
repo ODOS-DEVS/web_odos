@@ -6,7 +6,7 @@ import { cn } from "@/libs/cn";
 export function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <h2 className="mb-2.5 text-xs font-semibold tracking-wide text-muted uppercase">{label}</h2>
+      <h2 className="mb-2.5 text-sm font-semibold text-foreground">{label}</h2>
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
         {children}
       </div>

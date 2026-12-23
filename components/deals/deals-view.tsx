@@ -240,8 +240,8 @@ export function DealsView() {
       <header className="mb-8">
         <h1 className="text-3xl font-semibold sm:text-4xl">Deals</h1>
         <p className="mt-2 max-w-xl text-muted">
-          Flash sales, promo codes and price cuts from stores across Ghana — every price here is set by the store or an
-          ODOS sale, never invented for the banner.
+          Flash sales, promo codes and price cuts from stores across Ghana. Every price here is set by the store
+          or by an ODOS sale.
         </p>
       </header>
 

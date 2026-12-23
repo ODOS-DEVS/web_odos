@@ -100,7 +100,8 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
                   )}
                 </div>
                 <p className="order-first shrink-0 font-semibold tabular-nums min-[400px]:order-0">
-                  {formatMoney(lineUnitPrice(line) * line.quantity)}
+                  {/* UX-026: same format as the unit price beside it ("GH₵150", not "GH₵150.00"). */}
+                  {formatMoneyCompact(lineUnitPrice(line) * line.quantity)}
                 </p>
               </div>
               <div className="flex items-center justify-between gap-3">

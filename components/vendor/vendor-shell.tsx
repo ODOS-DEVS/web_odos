@@ -39,7 +39,7 @@ function NavList({ counts, onNavigate }: { counts: Record<VendorNavCountKey, num
     <nav className="space-y-6" aria-label="Seller Center">
       {groups.map((group) => (
         <div key={group.label}>
-          <p className="px-3 text-[11px] font-semibold tracking-wide text-muted uppercase">{group.label}</p>
+          <p className="px-3 text-xs font-semibold text-muted">{group.label}</p>
           <ul className="mt-2 space-y-0.5">
             {group.items.map((item) => {
               const active = isVendorNavItemActive(item, pathname);
@@ -156,7 +156,7 @@ export function VendorShell({ children }: { children: ReactNode }) {
           {/* "Selling" is the shop's word. A plumber in here is working, not
               selling, and the label sits directly above the switch back to
               shopping -- so it is the one line that names which mode you are in. */}
-          <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
+          <p className="px-3 pb-1 text-xs font-semibold text-muted">
             {!offeringsKnown ? "\u00a0" : sellsProducts ? "You are selling" : "You are working"}
           </p>
           <Link

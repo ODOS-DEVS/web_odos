@@ -49,8 +49,16 @@ export function StoreHeader({ store }: { store: Store }) {
               {store.verificationStatus === "verified" && <VerifiedBadge size="lg" className="ml-1.5" />}
             </h1>
             <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-1 text-xs font-semibold min-[400px]:px-2.5 min-[400px]:text-sm">
-              <Star className="size-3.5 fill-current text-warning" aria-hidden />
-              {store.rating > 0 ? store.rating.toFixed(1) : "New"}
+              {/* UX-026: a star beside "New" read as a rating. The star now
+                  appears only when there is a rating. */}
+              {store.rating > 0 ? (
+                <>
+                  <Star className="size-3.5 fill-current text-warning" aria-hidden />
+                  {store.rating.toFixed(1)}
+                </>
+              ) : (
+                "New on ODOS"
+              )}
             </span>
           </div>
           <p className="mt-1 text-[13px] leading-5 text-muted min-[400px]:text-base sm:text-lg">{[store.category, place].filter(Boolean).join(" · ")}</p>
