@@ -33,9 +33,19 @@ export function WorkGallery({ items, providerName }: { items: GalleryItem[]; pro
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t).slice(0, 8);
   }, [items]);
 
+  // The job that leads: the first with a before-and-after pair, shown large
+  // on the page itself rather than behind a click.
+  const spotlight = useMemo(
+    () => items.find((item) => item.project && item.frames[0]?.type === "compare") ?? null,
+    [items],
+  );
+
   const filtered = useMemo(
-    () => (tag ? items.filter((item) => item.project?.tags.includes(tag)) : items),
-    [items, tag],
+    () =>
+      tag
+        ? items.filter((item) => item.project?.tags.includes(tag))
+        : items.filter((item) => item.id !== spotlight?.id),
+    [items, tag, spotlight],
   );
   const shown = expanded ? filtered : filtered.slice(0, SHOWN_AT_FIRST);
 
@@ -61,10 +71,12 @@ export function WorkGallery({ items, providerName }: { items: GalleryItem[]; pro
 
   const projectCount = items.filter((item) => item.project).length;
   const openIndex = openId ? filtered.findIndex((item) => item.id === openId) : -1;
+  const spotlightFrame = spotlight?.frames[0]?.type === "compare" ? spotlight.frames[0] : null;
+  const spotlightProject = spotlight?.project ?? null;
   const openItem = openIndex >= 0 ? filtered[openIndex] : (items.find((item) => item.id === openId) ?? null);
 
   return (
-    <section id="gallery" aria-labelledby="gallery-heading" className="scroll-mt-24">
+    <section id="work" aria-labelledby="gallery-heading" className="scroll-mt-32">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 id="gallery-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">
@@ -100,6 +112,79 @@ export function WorkGallery({ items, providerName }: { items: GalleryItem[]; pro
           </div>
         )}
       </div>
+
+      {spotlight && spotlightFrame && spotlightProject && !tag && (
+        <div className="mt-7 grid overflow-hidden rounded-3xl border border-line bg-surface lg:grid-cols-[1.65fr_1fr]">
+          <BeforeAfter
+            before={spotlightFrame.before}
+            after={spotlightFrame.after}
+            name={spotlight.title}
+            intro
+            sizes="(min-width: 1024px) 60vw, 100vw"
+            className="aspect-[4/3] w-full sm:aspect-[16/10] lg:aspect-auto lg:min-h-[30rem]"
+          />
+          <div className="flex flex-col p-6 sm:p-8">
+            <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+              <SplitSquareHorizontal className="size-3.5" aria-hidden />
+              Drag to see the difference
+            </p>
+            <h3 className="mt-4 text-2xl font-bold leading-tight tracking-tight text-balance sm:text-3xl">
+              {spotlight.title}
+            </h3>
+            {spotlightProject.summary && (
+              <p className="mt-3 text-[0.95rem] leading-7 text-muted">{spotlightProject.summary}</p>
+            )}
+            <dl className="mt-5 space-y-2.5 text-sm">
+              {spotlightProject.location && (
+                <div className="flex items-center gap-2.5">
+                  <MapPin className="size-4 text-accent" aria-hidden />
+                  <dt className="sr-only">Where</dt>
+                  <dd>{spotlightProject.location}</dd>
+                </div>
+              )}
+              {spotlightProject.durationLabel && (
+                <div className="flex items-center gap-2.5">
+                  <Clock className="size-4 text-accent" aria-hidden />
+                  <dt className="sr-only">How long it took</dt>
+                  <dd>{spotlightProject.durationLabel}</dd>
+                </div>
+              )}
+              {spotlightProject.completedOn && (
+                <div className="flex items-center gap-2.5">
+                  <CalendarDays className="size-4 text-accent" aria-hidden />
+                  <dt className="sr-only">Finished</dt>
+                  <dd>Finished {yearOf(spotlightProject.completedOn)}</dd>
+                </div>
+              )}
+            </dl>
+            {spotlightProject.tags.length > 0 && (
+              <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Tags">
+                {spotlightProject.tags.map((t) => (
+                  <li key={t} className="rounded-full border border-line px-2.5 py-1 text-xs text-muted">
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-auto pt-7">
+              <button
+                type="button"
+                onClick={() => open(spotlight.id)}
+                aria-haspopup="dialog"
+                className="press inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none"
+              >
+                <Images className="size-4" aria-hidden />
+                See the whole job
+                <span className="text-background/60 tabular-nums">{spotlight.frames.length}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {spotlight && !tag && filtered.length > 0 && (
+        <h3 className="mt-12 text-lg font-semibold tracking-tight">More work</h3>
+      )}
 
       <ul className="mt-6 grid auto-rows-[9.5rem] grid-cols-2 gap-2.5 sm:auto-rows-[12rem] md:grid-cols-4 md:gap-3">
         {shown.map((item, index) => {

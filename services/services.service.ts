@@ -93,6 +93,9 @@ type ProviderRead = {
   bio?: string | null;
   credentials?: string[] | null;
   service_areas?: string[] | null;
+  member_since?: string | null;
+  completed_jobs?: number | null;
+  review_count?: number | null;
 };
 
 export type ProjectRead = {
@@ -289,6 +292,9 @@ const toDetail = (d: DetailRead): ServiceDetail => ({
         bio: d.provider.bio ?? null,
         credentials: d.provider.credentials ?? [],
         serviceAreas: d.provider.service_areas ?? [],
+        memberSince: d.provider.member_since ?? null,
+        completedJobs: d.provider.completed_jobs ?? null,
+        reviewCount: d.provider.review_count ?? null,
       }
     : null,
   projects: (d.projects ?? []).map(toProject),

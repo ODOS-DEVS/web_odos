@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, BadgeCheck, Clock, FileText, MessageSquare, Star, Wrench } from "lucide-react";
+import { Clock, FileText, MessageSquare, Star, Wrench } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -14,6 +13,14 @@ import { BookingPanel } from "./booking-panel";
 import { PackagePlans } from "./package-plans";
 import { ProviderHero } from "./provider-hero";
 import { WorkGallery, buildGalleryItems } from "./work-gallery";
+import {
+  AtAGlance,
+  HowBookingWorks,
+  MeetProvider,
+  MoreFromProvider,
+  SectionTabs,
+  type PageSection,
+} from "./service-sections";
 import { RequestQuoteDialog } from "./request-quote-dialog";
 import { ServiceReviews } from "./service-reviews";
 import { useService } from "@/hooks/use-services";
@@ -28,6 +35,19 @@ export function ServiceDetailView({ id }: { id: string }) {
   const [packageId, setPackageId] = useState<string | null>(null);
   const bookingCard = useRef<HTMLElement>(null);
   const { data: service, isPending, isError } = useService(id);
+  // True once the reader has scrolled past the booking card: the tabs and the
+  // phone bar then offer a way back to it.
+  const [pastBooking, setPastBooking] = useState(false);
+  const loaded = Boolean(service);
+  useEffect(() => {
+    const node = bookingCard.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setPastBooking(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [loaded]);
 
   const [requestingQuote, setRequestingQuote] = useState(false);
 
@@ -93,20 +113,37 @@ export function ServiceDetailView({ id }: { id: string }) {
     }
   };
 
+  const sections: PageSection[] = [
+    { id: "overview", label: "Overview" },
+    ...(galleryItems.length > 0 ? [{ id: "work", label: "Work", count: galleryItems.length }] : []),
+    ...(service.packages.some((p) => p.isActive)
+      ? [{ id: "service-packages", label: "Packages", count: service.packages.filter((p) => p.isActive).length }]
+      : []),
+    ...(store ? [{ id: "provider", label: "About them" }] : []),
+    ...(service.reviewCount > 0 ? [{ id: "reviews", label: "Reviews", count: service.reviewCount }] : []),
+  ];
+  const priceLabel = chosen ? `${chosen.name} · ${formatMoney(chosen.price)}` : formatServicePrice(service);
+  const bookingAction = bookable ? "Book now" : "Request a quote";
+  const goToBooking = () =>
+    bookable
+      ? bookingCard.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+      : setRequestingQuote(true);
+
   return (
     <>
-    <Container className="py-6 sm:py-8">
-      <Link href="/services" className="press inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden />
-        All services
-      </Link>
-
-      <div className="mt-4">
-        <ProviderHero service={service} />
-      </div>
-
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1.6fr_1fr]">
-        <div className="min-w-0">
+    <ProviderHero service={service} />
+    <div className="mt-8 sm:mt-10">
+      <SectionTabs
+        sections={sections}
+        showBooking={pastBooking}
+        price={priceLabel}
+        action={bookingAction}
+        onAction={goToBooking}
+      />
+    </div>
+    <Container className="pt-10 pb-16 sm:pt-12">
+      <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr] xl:gap-14">
+        <div id="overview" className="min-w-0 scroll-mt-36">
           <div className="flex flex-wrap items-center gap-2">
             {service.bookingType === "instant" ? (
               <Badge tone="success">Book instantly</Badge>
@@ -129,10 +166,14 @@ export function ServiceDetailView({ id }: { id: string }) {
             )}
           </div>
 
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-4xl">{service.title}</h1>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-4xl lg:text-5xl">{service.title}</h1>
           {service.summary && (
             <p className="mt-3 max-w-prose text-lg leading-8 text-muted">{service.summary}</p>
           )}
+
+          <div className="mt-8">
+            <AtAGlance service={service} />
+          </div>
 
           {service.description && (
             <div className="mt-8">
@@ -141,51 +182,15 @@ export function ServiceDetailView({ id }: { id: string }) {
             </div>
           )}
 
-          {store && (store.bio || store.credentials.length > 0 || store.serviceAreas.length > 0) && (
-            <div className="mt-10 rounded-3xl border border-line bg-surface p-6">
-              <h2 className="text-lg font-semibold tracking-tight">Meet {store.name}</h2>
-              {store.bio && (
-                <p className="mt-3 max-w-prose text-sm leading-7 whitespace-pre-line text-muted">{store.bio}</p>
-              )}
-              {(store.credentials.length > 0 || store.serviceAreas.length > 0) && (
-                <dl className="mt-5 grid gap-5 sm:grid-cols-2">
-                  {store.credentials.length > 0 && (
-                    <div>
-                      <dt className="text-xs font-medium text-muted">Qualifications</dt>
-                      <dd className="mt-2">
-                        <ul className="space-y-1.5 text-sm">
-                          {store.credentials.map((item) => (
-                            <li key={item} className="flex items-start gap-2">
-                              <BadgeCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-                              {item}
-                            </li>
-                          ))}
-                        </ul>
-                      </dd>
-                    </div>
-                  )}
-                  {store.serviceAreas.length > 0 && (
-                    <div>
-                      <dt className="text-xs font-medium text-muted">Works across</dt>
-                      <dd className="mt-2 flex flex-wrap gap-1.5">
-                        {store.serviceAreas.map((area) => (
-                          <span key={area} className="rounded-full bg-surface-muted px-2.5 py-1 text-xs">
-                            {area}
-                          </span>
-                        ))}
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-              )}
-            </div>
-          )}
-
           {service.packages.some((p) => p.isActive) && (
             <div className="mt-12">
               <PackagePlans packages={service.packages} selectedId={packageId} onChoose={choosePackage} />
             </div>
           )}
+
+          <div className="mt-12">
+            <HowBookingWorks service={service} providerName={providerName} />
+          </div>
 
           {service.addons.length > 0 && (
             <section className="mt-12">
@@ -239,7 +244,7 @@ export function ServiceDetailView({ id }: { id: string }) {
             boxes competed for the same glance. Price leads, the booking
             follows it, and the provider moved into the main column where
             "who is this person" belongs. */}
-        <aside id="book" ref={bookingCard} className="min-w-0 scroll-mt-24 lg:sticky lg:top-24 lg:self-start">
+        <aside id="book" ref={bookingCard} className="min-w-0 scroll-mt-36 lg:sticky lg:top-36 lg:self-start">
           <div className="overflow-hidden rounded-2xl border border-line bg-surface">
             <div className="border-b border-line p-5">
               <p className="text-3xl font-bold tracking-tight tabular-nums">
@@ -328,18 +333,25 @@ export function ServiceDetailView({ id }: { id: string }) {
       </div>
 
       {galleryItems.length > 0 && (
-        <div className="mt-16 sm:mt-20">
+        <div className="mt-20 sm:mt-28">
           <WorkGallery items={galleryItems} providerName={providerName} />
         </div>
       )}
 
+      <div className="mt-20 sm:mt-28">
+        <MeetProvider service={service} />
+      </div>
 
-      <div id="reviews" className="mt-4 max-w-3xl scroll-mt-24">
+      <div id="reviews" className="mt-16 max-w-3xl scroll-mt-36 sm:mt-20">
         <ServiceReviews
           serviceId={service.id}
           rating={service.rating}
           reviewCount={service.reviewCount}
         />
+      </div>
+
+      <div className="mt-20 sm:mt-28">
+        <MoreFromProvider service={service} />
       </div>
 
       {/* Mounted for every listing now. Asking a question is not the same act
@@ -354,15 +366,11 @@ export function ServiceDetailView({ id }: { id: string }) {
       )}
     </Container>
     <StickyBookBar
-      target={bookingCard}
-      label={chosen ? `${chosen.name} · ${formatMoney(chosen.price)}` : formatServicePrice(service)}
+      visible={pastBooking}
+      label={priceLabel}
       title={service.title}
-      action={bookable ? "Book now" : "Request a quote"}
-      onAction={() =>
-        bookable
-          ? bookingCard.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-          : setRequestingQuote(true)
-      }
+      action={bookingAction}
+      onAction={goToBooking}
       hidden={requestingQuote}
     />
     </>
@@ -374,37 +382,25 @@ export function ServiceDetailView({ id }: { id: string }) {
  * so the gallery and the packages below are never a dead end.
  */
 function StickyBookBar({
-  target,
+  visible,
   label,
   title,
   action,
   onAction,
   hidden,
 }: {
-  target: React.RefObject<HTMLElement | null>;
+  visible: boolean;
   label: string;
   title: string;
   action: string;
   onAction: () => void;
   hidden: boolean;
 }) {
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const node = target.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      // Only once the reader has scrolled past the card, not before reaching it.
-      setVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0);
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [target]);
-
   return (
     <div
       aria-hidden={!visible || hidden}
       className={cn(
-        "fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-xl transition-all duration-300 ease-[var(--ease-snap)] sm:bottom-5 motion-reduce:transition-none",
+        "fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-xl lg:hidden transition-all duration-300 ease-[var(--ease-snap)] sm:bottom-5 motion-reduce:transition-none",
         visible && !hidden ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0",
       )}
     >

@@ -204,6 +204,12 @@ export type ServiceDetail = ServiceSummary & {
     bio: string | null;
     credentials: string[];
     serviceAreas: string[];
+    /** ISO date the business joined ODOS. */
+    memberSince: string | null;
+    /** Bookings completed across all their listings. */
+    completedJobs: number | null;
+    /** Published reviews across all their listings. */
+    reviewCount: number | null;
   } | null;
   description: string | null;
   paymentTiming: string;

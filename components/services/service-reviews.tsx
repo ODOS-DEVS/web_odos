@@ -67,9 +67,9 @@ export function ServiceReviews({
   const reviews = data?.items ?? [];
 
   return (
-    <section className="mt-12" aria-labelledby="service-reviews-heading">
+    <section aria-labelledby="service-reviews-heading">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 id="service-reviews-heading" className="text-sm font-semibold">
+        <h2 id="service-reviews-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">
           What customers say
         </h2>
         {rating !== null && (
