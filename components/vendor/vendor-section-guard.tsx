@@ -65,15 +65,21 @@ export function VendorSectionGuard({ children }: { children: ReactNode }) {
       description={
         wantsServices
           ? "This is where your service listings and bookings would live. Switch services on and you can start listing the work you do."
-          : "This section is for shops selling products. Your business is set up for services, so there is no inventory or order book here."
+          : // BIZ-015: the API refuses product creation for a services-only shop
+            // (403), so say how to get products switched on rather than leave
+            // the seller to find that out from a failed form.
+            "Your shop is approved for services only, so there is no product catalogue, inventory or order book here. To sell products as well, ask ODOS support to review your shop for selling products."
       }
       action={
         wantsServices ? (
           <ButtonLink href="/seller/services">Start offering services</ButtonLink>
         ) : (
-          <Link href="/seller" className="text-sm font-medium text-accent hover:underline">
-            Back to your dashboard
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <ButtonLink href="/help/chat">Ask ODOS support</ButtonLink>
+            <Link href="/seller" className="text-sm font-medium text-accent hover:underline">
+              Back to your dashboard
+            </Link>
+          </div>
         )
       }
     />
