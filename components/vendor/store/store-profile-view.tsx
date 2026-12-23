@@ -67,6 +67,7 @@ export function StoreProfileView() {
 
   const [form, setForm] = useState<Record<string, string>>({});
   const [vacation, setVacation] = useState<boolean | null>(null);
+  const [contactPublicEdit, setContactPublic] = useState<boolean | null>(null);
   const [hours, setHours] = useState<BusinessHours | null>(null);
   const [logo, setLogo] = useState<File | null>(null);
   const [banner, setBanner] = useState<File | null>(null);
@@ -94,6 +95,7 @@ export function StoreProfileView() {
   const value = (key: string, fallback: string | null) => form[key] ?? fallback ?? "";
   const set = (key: string, next: string) => setForm((f) => ({ ...f, [key]: next }));
   const onVacation = vacation ?? store.isOnVacation;
+  const contactPublic = contactPublicEdit ?? store.contactPublic;
   const currentHours = hours ?? store.businessHours ?? DEFAULT_HOURS;
 
   const onSubmit = (event: FormEvent) => {
@@ -132,6 +134,7 @@ export function StoreProfileView() {
         whatsappUrl: value("whatsappUrl", store.whatsappUrl) || null,
         websiteUrl: value("websiteUrl", store.websiteUrl) || null,
         isOnVacation: onVacation,
+        contactPublic,
         vacationMessage: value("vacationMessage", store.vacationMessage) || null,
         businessHours: currentHours,
         logo,
@@ -203,10 +206,27 @@ export function StoreProfileView() {
                     ))}
                   </select>
                 </Labelled>
-                <Labelled label="Phone">
-                  <input className={inputClass} value={value("phone", store.phone)} onChange={(e) => set("phone", e.target.value)} maxLength={30} />
+                <Labelled label="Business phone" hint="Use a shop number, not your personal one, if you plan to show it.">
+                  <input className={inputClass} type="tel" value={value("phone", store.phone)} onChange={(e) => set("phone", e.target.value)} maxLength={30} />
                 </Labelled>
               </div>
+              {/* UX-023 / D10: contacts are private unless the vendor opts in.
+                  Approval used to copy the owner's login email and personal
+                  phone onto the public store page. */}
+              <label className="flex items-start gap-3 rounded-xl border border-line p-4 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-4 accent-[var(--accent)]"
+                  checked={contactPublic}
+                  onChange={(e) => setContactPublic(e.target.checked)}
+                />
+                <span>
+                  <span className="block font-medium">Show my phone and email on my store page</span>
+                  <span className="mt-0.5 block text-muted">
+                    Off by default. Shoppers can always reach you through ODOS chat, which keeps your number private.
+                  </span>
+                </span>
+              </label>
             </div>
           </Panel>
 

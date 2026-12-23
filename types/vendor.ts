@@ -484,6 +484,8 @@ export type VendorStoreProfile = {
   vacationMessage: string | null;
   businessHours: BusinessHours | null;
   audienceSlugs: string[];
+  /** UX-023 / D10: whether shoppers see the store's phone and email. Off by default. */
+  contactPublic: boolean;
   /** Whether ODOS checked this is a registered business. See `SellerProfile`. */
   verificationStatus: "unverified" | "pending" | "verified";
   verifiedAt: string | null;
@@ -520,6 +522,7 @@ export type VendorStoreUpdate = {
   whatsappUrl?: string | null;
   websiteUrl?: string | null;
   isOnVacation?: boolean;
+  contactPublic?: boolean;
   vacationMessage?: string | null;
   businessHours?: BusinessHours | null;
   logo?: File | null;
