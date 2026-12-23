@@ -42,7 +42,7 @@ export function DeliverySettingsView() {
   const toggle = (key: string, stored: boolean) => toggles[key] ?? stored;
 
   const FEES: { key: string; label: string; stored: number | null; fallback: number; hint: string }[] = [
-    { key: "economyFee", label: "Economy delivery", stored: d.economyFee, fallback: d.defaultEconomyFee, hint: "Your standard rate." },
+    { key: "economyFee", label: "Standard delivery", stored: d.economyFee, fallback: d.defaultEconomyFee, hint: "What shoppers see as Standard delivery at checkout." },
     { key: "expressFee", label: "Express delivery", stored: d.expressFee, fallback: d.defaultExpressFee, hint: "Faster, priced higher." },
     { key: "sameDayFee", label: "Same-day delivery", stored: d.sameDayFee, fallback: d.defaultSameDayFee, hint: "Ordered and delivered today." },
     {

@@ -53,7 +53,7 @@ function CheckoutForm() {
   const checkout = useCheckout();
   const walletCheckout = useWalletCheckout();
   const { balance: walletBalance, ready: walletReady } = useWallet();
-  const { addresses } = useAddresses();
+  const { addresses, add: saveAddressToAccount } = useAddresses();
   const router = useRouter();
 
   const [name, setName] = useState(user?.full_name ?? "");
@@ -62,6 +62,9 @@ function CheckoutForm() {
   const [city, setCity] = useState(user?.city ?? "");
   const [region, setRegion] = useState<string>(user?.region ?? "Greater Accra");
   const [notes, setNotes] = useState("");
+  // A typed address is kept on the account unless the shopper says otherwise,
+  // so the next checkout offers it instead of asking again (STG-6).
+  const [keepAddress, setKeepAddress] = useState(true);
 
   /**
    * Which saved address to deliver to — the one picked here, else the account default. `"new"`
@@ -142,6 +145,26 @@ function CheckoutForm() {
     if (shipping === null) {
       toast.error("We're still pricing delivery. Give it a moment and try again.");
       return;
+    }
+
+    if (!usingSaved && keepAddress) {
+      const already = addresses.some(
+        (a) =>
+          a.street.trim().toLowerCase() === streetLine.trim().toLowerCase() &&
+          a.city.trim().toLowerCase() === cityName.trim().toLowerCase(),
+      );
+      if (!already) {
+        // Not awaited: the order must not wait on, or fail because of, a convenience.
+        saveAddressToAccount({
+          label: cityName.trim(),
+          fullName: fullName.trim(),
+          phone: phoneNumber.trim(),
+          street: streetLine.trim(),
+          city: cityName.trim(),
+          region: regionName,
+          isDefault: addresses.length === 0,
+        });
+      }
     }
 
     const order = {
@@ -286,6 +309,15 @@ function CheckoutForm() {
                 onRegionChange={setRegion}
                 onCityChange={setCity}
               />
+              <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2">
+                <input
+                  type="checkbox"
+                  className="size-4 shrink-0 accent-[var(--accent)]"
+                  checked={keepAddress}
+                  onChange={(e) => setKeepAddress(e.target.checked)}
+                />
+                Save this address for next time
+              </label>
             </div>
           )}
 
