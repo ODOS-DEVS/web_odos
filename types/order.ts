@@ -41,6 +41,8 @@ export type OrderItem = {
   lineTotal: number;
   size: string | null;
   color: string | null;
+  /** The seller accepts returns for this line. The API refuses a return otherwise. */
+  returnable: boolean;
   /**
    * Whether a shopper could still buy this product.
    *
