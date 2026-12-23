@@ -169,6 +169,11 @@ export const SERVICE_ENDPOINTS = {
   vendorService: (serviceId: string) => `/vendor/services/${enc(serviceId)}`,
   vendorServiceStatus: (serviceId: string) => `/vendor/services/${enc(serviceId)}/status`,
   vendorServiceAvailability: (serviceId: string) => `/vendor/services/${enc(serviceId)}/availability`,
+  vendorProjects: "/vendor/projects",
+  vendorProject: (projectId: string) => `/vendor/projects/${enc(projectId)}`,
+  vendorProjectImages: (projectId: string) => `/vendor/projects/${enc(projectId)}/images`,
+  vendorProjectImage: (projectId: string, imageId: string) =>
+    `/vendor/projects/${enc(projectId)}/images/${enc(imageId)}`,
   vendorServiceImages: (serviceId: string) => `/vendor/services/${enc(serviceId)}/images`,
   vendorServiceImage: (serviceId: string, imageId: string) =>
     `/vendor/services/${enc(serviceId)}/images/${enc(imageId)}`,

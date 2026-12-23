@@ -143,7 +143,51 @@ export type ServiceReview = {
   createdAt: string;
 };
 
+/** A photograph of a project. `before` and `after` frames pair up in order. */
+export type ProjectImage = {
+  id: string;
+  url: string;
+  caption: string | null;
+  kind: "gallery" | "before" | "after";
+  sortOrder: number;
+};
+
+/** One piece of a provider's past work: the job, its story, its photographs. */
+export type ProviderProject = {
+  id: string;
+  /** The listing it shows off; null = shown on every listing of the provider. */
+  serviceId: string | null;
+  title: string;
+  summary: string | null;
+  description: string | null;
+  location: string | null;
+  /** ISO date. */
+  completedOn: string | null;
+  durationLabel: string | null;
+  tags: string[];
+  isPublished: boolean;
+  sortOrder: number;
+  coverUrl: string | null;
+  images: ProjectImage[];
+};
+
+/** What a provider sends to add or change a project. Photographs go separately. */
+export type ProviderProjectInput = {
+  title: string;
+  summary: string | null;
+  description: string | null;
+  location: string | null;
+  completedOn: string | null;
+  durationLabel: string | null;
+  tags: string[];
+  serviceId: string | null;
+  isPublished: boolean;
+  sortOrder: number;
+};
+
 export type ServiceDetail = ServiceSummary & {
+  /** Published past work: this listing's first, then the provider's general projects. */
+  projects: ProviderProject[];
   /** Who is doing the work, carried by the listing itself. */
   provider: {
     storeId: string;
@@ -155,6 +199,11 @@ export type ServiceDetail = ServiceSummary & {
     yearsExperience: number | null;
     rating: number | null;
     logoUrl: string | null;
+    /** The store's banner, for the page's cover. */
+    coverUrl: string | null;
+    bio: string | null;
+    credentials: string[];
+    serviceAreas: string[];
   } | null;
   description: string | null;
   paymentTiming: string;

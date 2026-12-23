@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CreditCard,
   Handshake,
+  Images,
   LayoutDashboard,
   LayoutGrid,
   Megaphone,
@@ -86,6 +87,7 @@ export const VENDOR_NAV: VendorNavGroup[] = [
     items: [
       { href: "/seller/services", label: "Service listings", icon: Wrench, nested: true , requires: "services", selfGuards: true },
       { href: "/seller/bookings", label: "Bookings", icon: CalendarClock, count: "bookings" , requires: "services"},
+      { href: "/seller/projects", label: "Past work", icon: Images, requires: "services" },
       { href: "/seller/team", label: "Team", icon: Users, requires: "services" },
     ],
   },
