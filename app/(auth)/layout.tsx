@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Media } from "@/components/ui/media";
 import { catalogService } from "@/services/catalog.service";
+import { isOwnedImage } from "@/libs/image-host";
 
 /** Used only when the catalogue can't be reached. */
 const fallbackMosaic = [
@@ -23,10 +24,12 @@ const fallbackMosaic = [
 async function loadMosaic(): Promise<{ src: string; alt: string }[]> {
   try {
     const products = await catalogService.products({ limit: 60 });
+    // Only photos the site may show: `Media` turns any other host into an
+    // initials tile, which is what a "photographed" mosaic looked like.
     const tiles = products
-      .filter((p) => Boolean(p.images[0]))
-      .slice(0, 6)
-      .map((p) => ({ src: p.images[0], alt: p.name }));
+      .map((p) => ({ src: p.images.find((image) => isOwnedImage(image)), alt: p.name }))
+      .filter((tile): tile is { src: string; alt: string } => Boolean(tile.src))
+      .slice(0, 6);
     // Many listings have no photo yet. Three real ones, repeated, still beat
     // stock photos of things ODOS doesn't sell.
     if (tiles.length < 3) return fallbackMosaic;
