@@ -18,6 +18,7 @@ import {
 } from "@/hooks/use-vendor-ops";
 import { formatDate, formatMoney } from "@/libs/format";
 import type { VendorWallet } from "@/types/vendor";
+import { walletKindTag } from "@/libs/wallet-kinds";
 
 /** Mirrors the API's vendor_withdrawal_minimum; the server enforces it either way. */
 const WITHDRAWAL_MINIMUM = 20;
@@ -339,6 +340,7 @@ export function VendorWalletTab() {
               <li key={tx.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                 <div className="min-w-0">
                   <p className="truncate font-medium">{tx.title}</p>
+                  {walletKindTag(tx.kind) && <p className="mt-0.5 text-xs text-muted">{walletKindTag(tx.kind)}</p>}
                   <p className="mt-0.5 text-xs text-muted">
                     <time dateTime={tx.createdAt}>{formatDate(tx.createdAt)}</time>
                     {tx.commissionAmount !== null && tx.commissionAmount > 0 && (
