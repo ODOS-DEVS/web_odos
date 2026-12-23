@@ -18,7 +18,11 @@ export function RequireLogin({ children, next, message = "Log in to continue." }
   if (!mounted) return <div className="h-72 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   if (session) return <>{children}</>;
 
-  const query = `?next=${encodeURIComponent(next)}`;
+  // Returning to this same page keeps what its address asked for -- e.g.
+  // /account?tab=vendor&apply=1 from "Start your application" -- instead of
+  // dropping the visitor on the bare page after they log in.
+  const here = window.location.pathname === next ? `${next}${window.location.search}` : next;
+  const query = `?next=${encodeURIComponent(here)}`;
   return (
     <EmptyState
       icon={<LockKeyhole className="size-6 text-muted" aria-hidden />}
