@@ -8,12 +8,12 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { QuotationThread } from "@/components/services/quotation-thread";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { QuoteAcceptDialog } from "./quote-accept-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryError } from "@/components/ui/query-error";
 import { formatDate, formatDateTime, formatMoney } from "@/libs/format";
 import { locationModeLabel, quotationStatusLabel } from "@/libs/service-bookings";
 import {
-  useAcceptQuotation,
   useDeclineQuotation,
   useMyQuotations,
 } from "@/hooks/use-services";
@@ -41,7 +41,6 @@ function expiryLabel(iso: string) {
 }
 
 function QuoteRow({ quotation }: { quotation: Quotation }) {
-  const accept = useAcceptQuotation();
   const decline = useDeclineQuotation();
   const [confirming, setConfirming] = useState(false);
   const [declining, setDeclining] = useState(false);
@@ -51,24 +50,7 @@ function QuoteRow({ quotation }: { quotation: Quotation }) {
   // quote that still shows the button is refused by the API with a message,
   // which is a better outcome than a button that vanishes mid-read.
   const closed = ["accepted", "declined", "withdrawn", "expired"].includes(quotation.status);
-  const busy = accept.isPending || decline.isPending;
-
-  const onAccept = () =>
-    accept.mutate(
-      { quotationId: quotation.id },
-      {
-        onSuccess: () => {
-          setConfirming(false);
-          toast.success("Accepted. It's in your bookings now — pay there to confirm the slot.");
-        },
-        onError: (error) => {
-          setConfirming(false);
-          toast.error(
-            error instanceof ApiError ? error.message : "We couldn't accept that quote.",
-          );
-        },
-      },
-    );
+  const busy = decline.isPending;
 
   const onDecline = () =>
     decline.mutate(quotation.id, {
@@ -180,15 +162,8 @@ function QuoteRow({ quotation }: { quotation: Quotation }) {
         </ButtonLink>
       )}
 
-      <ConfirmDialog
-        open={confirming}
-        title={`Accept ${formatMoney(quotation.quotedAmount ?? 0)}?`}
-        description="This creates a booking at that price. You pay from your bookings afterwards, and ODOS holds the money until you confirm the work is done."
-        confirmLabel="Accept and book"
-        pending={accept.isPending}
-        onCancel={() => setConfirming(false)}
-        onConfirm={onAccept}
-      />
+      {/* D24: accepting books the work, so it asks for a time first. */}
+      <QuoteAcceptDialog quotation={quotation} open={confirming} onClose={() => setConfirming(false)} />
 
       <ConfirmDialog
         open={declining}

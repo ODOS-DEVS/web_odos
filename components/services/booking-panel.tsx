@@ -15,6 +15,7 @@ import { useSession } from "@/hooks/use-auth";
 import { useBookingCheckout, useBookingQuote, useCreateBooking, useServiceSlots } from "@/hooks/use-services";
 import { TIME_WINDOWS } from "@/types/services";
 import type { BookingDraft, ServiceDetail } from "@/types/services";
+import { dayLabel, nextDays, timeLabel } from "@/libs/booking-days";
 
 //: Half-hour steps, matching `_base_amount` in `service_pricing.py` -- finer
 //: increments invite disputes over minutes, coarser over-bills a 90-minute
@@ -48,26 +49,6 @@ function hoursLabel(value: number) {
   const hourPart = whole > 0 ? `${whole} hour${whole === 1 ? "" : "s"}` : "";
   return [hourPart, half ? "30 mins" : ""].filter(Boolean).join(" ");
 }
-
-/** Seven bookable days starting today, which is as far ahead as a slot grid stays useful. */
-function nextDays(count = 7) {
-  const today = new Date();
-  return Array.from({ length: count }, (_, i) => {
-    const date = new Date(today);
-    date.setDate(today.getDate() + i);
-    return date.toISOString().slice(0, 10);
-  });
-}
-
-const dayLabel = (iso: string) => {
-  const date = new Date(`${iso}T00:00:00`);
-  const today = new Date().toISOString().slice(0, 10);
-  if (iso === today) return "Today";
-  return date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
-};
-
-const timeLabel = (iso: string) =>
-  new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
 /**
  * Configure and pay for a booking.
