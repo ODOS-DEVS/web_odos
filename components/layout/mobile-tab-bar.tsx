@@ -7,6 +7,7 @@ import { useCart } from "@/hooks/use-cart";
 import { useSession } from "@/hooks/use-auth";
 import { activeMobileTab, showMobileTabBar, type MobileTab } from "@/libs/mobile-chrome";
 import { cn } from "@/libs/cn";
+import { itemCount } from "@/libs/money-text";
 
 /**
  * Bottom tab bar on phones (UX-010 / ODOS-11).
@@ -54,7 +55,7 @@ export function MobileTabBar() {
                 <Link
                   href={href}
                   aria-current={current ? "page" : undefined}
-                  aria-label={badge ? `${label}, ${badge} items` : undefined}
+                  aria-label={badge ? `${label}, ${itemCount(badge)}` : undefined}
                   onClick={(event) => {
                     if (id === "search" && focusSearch()) event.preventDefault();
                   }}

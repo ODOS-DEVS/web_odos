@@ -4,7 +4,8 @@ import type { OrderItemRead, OrderPackageRead, OrderRead, ReturnRequestRead } fr
 import type { FulfilmentStatus, Order, OrderItem, OrderPackage } from "@/types/order";
 import type { ReturnRequest, ReturnRequestType } from "@/types/returns";
 import { rollupStatus } from "@/libs/orders";
-import { titleFromSlugLike } from "@/libs/format";
+import { formatMoney, titleFromSlugLike } from "@/libs/format";
+import { rewriteMoneyText } from "@/libs/money-text";
 
 const NEW_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -193,7 +194,7 @@ export function toVoucher(v: StoreVoucherRead): Voucher {
     storeName: v.store_name ?? null,
     title: v.title,
     description: v.description ?? null,
-    rewardText: v.reward_text,
+    rewardText: rewriteMoneyText(v.reward_text, formatMoney),
     minSpend: v.min_subtotal,
     expiresAt: v.expires_at ?? null,
     claimed: Boolean(v.claimed),

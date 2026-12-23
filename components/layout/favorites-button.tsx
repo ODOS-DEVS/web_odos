@@ -9,6 +9,7 @@ import { Drawer } from "@/components/ui/drawer";
 import { Media } from "@/components/ui/media";
 import { Price } from "@/components/ui/price";
 import { ButtonLink } from "@/components/ui/button";
+import { itemCount } from "@/libs/money-text";
 
 /** Header trigger for a right-side drawer listing saved products. Owns its own open state. */
 export function FavoritesButton() {
@@ -21,7 +22,7 @@ export function FavoritesButton() {
         type="button"
         onClick={() => setOpen(true)}
         className="press relative grid size-9 place-items-center rounded-full hover:bg-surface-muted min-[320px]:size-10"
-        aria-label={ready && count > 0 ? `Favorites, ${count} items` : "Favorites"}
+        aria-label={ready && count > 0 ? `Favorites, ${itemCount(count)}` : "Favorites"}
       >
         <Heart className="size-4.5 min-[320px]:size-5" aria-hidden />
         {ready && count > 0 && (

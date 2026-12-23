@@ -1,4 +1,6 @@
 import Axios, { normalizeError } from "@/utils/axios";
+import { formatMoney } from "@/libs/format";
+import { rewriteMoneyText } from "@/libs/money-text";
 
 /** Error thrown for any failed request, carrying the backend's `detail` message. `status` 0 = no response. */
 export class ApiError extends Error {
@@ -43,7 +45,7 @@ function toApiError(error: unknown): unknown {
     case "cancel":
       return error;
     case "http":
-      return new ApiError(normalized.status, normalized.message, normalized.detail);
+      return new ApiError(normalized.status, rewriteMoneyText(normalized.message, formatMoney), normalized.detail);
     case "network":
       return new ApiError(0, normalized.message);
     case "unknown":
