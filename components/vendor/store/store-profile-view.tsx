@@ -61,6 +61,34 @@ function ImageField({
   );
 }
 
+/** A text field with a visible "Clear" — clearing a contact is a privacy action, so it gets a button. */
+function ClearableInput({
+  value,
+  onChange,
+  what,
+  ...rest
+}: Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & {
+  value: string;
+  onChange: (value: string) => void;
+  what: string;
+}) {
+  return (
+    <div className="relative">
+      <input {...rest} className={cn(inputClass, value && "pr-20")} value={value} onChange={(e) => onChange(e.target.value)} />
+      {value && (
+        <button
+          type="button"
+          onClick={() => onChange("")}
+          aria-label={`Clear ${what}`}
+          className="press absolute top-1/2 right-2 -translate-y-1/2 rounded-full px-3 py-1 text-xs font-medium text-muted hover:bg-surface-muted hover:text-foreground"
+        >
+          Clear
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function StoreProfileView() {
   const query = useVendorStoreProfile();
   const save = useSaveVendorStoreProfile();
@@ -128,6 +156,7 @@ export function StoreProfileView() {
         audienceSlugs: store.audienceSlugs,
         location: value("location", store.location) || null,
         phone: value("phone", store.phone) || null,
+        email: value("email", store.email).trim(),
         instagramUrl: value("instagramUrl", store.instagramUrl) || null,
         facebookUrl: value("facebookUrl", store.facebookUrl) || null,
         tiktokUrl: value("tiktokUrl", store.tiktokUrl) || null,
@@ -210,8 +239,20 @@ export function StoreProfileView() {
                     ))}
                   </select>
                 </Labelled>
+              </div>
+              {/* D19: the stored contact details are shown as they are, so the
+                  vendor can see exactly what the switch below would publish
+                  — including a login email copied at approval — and change or
+                  clear it. */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Labelled label="Business phone" hint="Use a shop number, not your personal one, if you plan to show it.">
-                  <input className={inputClass} type="tel" value={value("phone", store.phone)} onChange={(e) => set("phone", e.target.value)} maxLength={30} />
+                  <ClearableInput type="tel" value={value("phone", store.phone)} onChange={(v) => set("phone", v)} maxLength={30} what="phone number" />
+                </Labelled>
+                <Labelled label="Business email" hint="Leave empty to have none.">
+                  <ClearableInput type="email" value={value("email", store.email)} onChange={(v) => set("email", v)} maxLength={255} what="email" />
+                </Labelled>
+                <Labelled label="WhatsApp link" hint="For example https://wa.me/233241234567.">
+                  <ClearableInput type="url" value={value("whatsappUrl", store.whatsappUrl)} onChange={(v) => set("whatsappUrl", v)} maxLength={255} placeholder="https://wa.me/" what="WhatsApp link" />
                 </Labelled>
               </div>
               {/* UX-023 / D10: contacts are private unless the vendor opts in.
@@ -225,9 +266,12 @@ export function StoreProfileView() {
                   onChange={(e) => setContactPublic(e.target.checked)}
                 />
                 <span>
-                  <span className="block font-medium">Show my phone and email on my store page</span>
+                  <span className="block font-medium">Show my phone, email and WhatsApp on my store page</span>
                   <span className="mt-0.5 block text-muted">
-                    Off by default. Shoppers can always reach you through ODOS chat, which keeps your number private.
+                    Off by default. The phone, email and WhatsApp above appear on your store page only after you save
+                    this page with the switch on. Shoppers can always reach you through ODOS chat, which keeps your
+                    number private.
+                    {contactPublic && !store.contactConfirmedAt && " Check the details above, then save to publish them."}
                   </span>
                 </span>
               </label>
@@ -303,7 +347,6 @@ export function StoreProfileView() {
             <PanelHeader title="Links" />
             <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
               {([
-                ["whatsappUrl", "WhatsApp", store.whatsappUrl],
                 ["instagramUrl", "Instagram", store.instagramUrl],
                 ["facebookUrl", "Facebook", store.facebookUrl],
                 ["tiktokUrl", "TikTok", store.tiktokUrl],
