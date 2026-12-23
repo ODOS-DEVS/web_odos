@@ -95,7 +95,10 @@ function OrderRow({
             {/* UX-021: "Awaiting settlement" on a paid order read as "not paid
                 yet", so vendors waited instead of packing. Payment is what
                 matters here; settlement belongs on the wallet. */}
-            {order.paidAt ? (
+            {order.status === "cancelled" && order.paidAt ? (
+              // Shown since STG-16: the shopper paid, then cancelled, and is refunded.
+              <Badge tone="neutral">Paid, then cancelled · refunded to the shopper</Badge>
+            ) : order.paidAt ? (
               <Badge tone="success">Paid {formatDateTime(order.paidAt)}</Badge>
             ) : (
               <Badge tone="neutral">{order.paymentLabel ?? "Payment pending"}</Badge>

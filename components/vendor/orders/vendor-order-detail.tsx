@@ -215,11 +215,19 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
                 <dt>Order total</dt>
                 <dd className="tabular-nums">{formatMoney(order.total)}</dd>
               </div>
-              {order.netAmount !== null && (
-                <div className="flex justify-between font-semibold text-success">
+              {order.status === "cancelled" ? (
+                // A cancelled order pays the vendor nothing; the shopper is refunded.
+                <div className="flex justify-between font-semibold text-muted">
                   <dt>You receive</dt>
-                  <dd className="tabular-nums">{formatMoney(order.netAmount)}</dd>
+                  <dd className="tabular-nums">{formatMoney(0)} · cancelled</dd>
                 </div>
+              ) : (
+                order.netAmount !== null && (
+                  <div className="flex justify-between font-semibold text-success">
+                    <dt>You receive</dt>
+                    <dd className="tabular-nums">{formatMoney(order.netAmount)}</dd>
+                  </div>
+                )
               )}
             </dl>
           </Panel>
@@ -286,7 +294,11 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span className="text-muted">Settlement</span>
-                <Badge tone={order.isSettled ? "success" : "neutral"}>{order.isSettled ? "Settled" : "Awaiting"}</Badge>
+                {order.status === "cancelled" ? (
+                  <Badge tone="neutral">None · refunded to the shopper</Badge>
+                ) : (
+                  <Badge tone={order.isSettled ? "success" : "neutral"}>{order.isSettled ? "Settled" : "Awaiting"}</Badge>
+                )}
               </div>
               {order.paidAt && (
                 <div className="flex items-center justify-between gap-3">
