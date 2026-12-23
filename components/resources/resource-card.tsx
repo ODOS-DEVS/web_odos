@@ -100,23 +100,33 @@ export function ResourceFeature({
       <Link
         href={resourceHref(resource.slug)}
         className={cn(
-          "group flex min-h-72 min-w-0 flex-col justify-between rounded-3xl p-6 sm:min-h-80 sm:p-9",
+          "group relative flex min-w-0 flex-col overflow-hidden rounded-3xl p-6 sm:min-h-72 sm:p-9",
           KIND_SURFACE[resource.kind],
           focusRing,
         )}
       >
-        <span className="inline-flex items-center gap-2 text-sm font-semibold">
+        {/* One large, cropped mark carries the card where a cover would. */}
+        <Icon
+          aria-hidden
+          strokeWidth={1}
+          className="pointer-events-none absolute -right-10 -bottom-12 size-56 -rotate-12 opacity-15 sm:size-72"
+        />
+        <span className="relative inline-flex items-center gap-2 text-sm font-semibold">
           <Icon className="size-5" aria-hidden />
           {KIND_COPY[resource.kind].label}
           {timeLabel(resource) && <span className="font-normal opacity-75">{timeLabel(resource)}</span>}
         </span>
-        <span className="mt-10 block max-w-2xl">
+        <span className="relative mt-6 block max-w-2xl sm:mt-auto sm:pt-10">
           <H className="text-2xl leading-tight font-semibold text-balance group-hover:underline sm:text-[2rem]">
             {resource.title}
           </H>
           {resource.summary && (
             <span className="mt-3 line-clamp-3 block text-sm leading-6 opacity-75 sm:text-base">{resource.summary}</span>
           )}
+          <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold">
+            {resource.kind === "video" ? "Watch now" : "Read it"}
+            <span aria-hidden className="transition-transform group-hover:translate-x-0.5">›</span>
+          </span>
         </span>
       </Link>
     );

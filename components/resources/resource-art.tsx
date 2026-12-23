@@ -54,13 +54,13 @@ export function ResourceArt({
   priority,
   className,
   showPlay = true,
-  iconClassName = "size-9",
 }: {
   resource: Pick<ResourceSummary, "kind" | "title" | "coverImageUrl" | "video" | "durationSeconds">;
   sizes?: string;
   priority?: boolean;
   className?: string;
   showPlay?: boolean;
+  /** Ignored: the fallback mark now scales with the frame. Kept for callers. */
   iconClassName?: string;
 }) {
   const src = resourceImage(resource);
@@ -81,8 +81,15 @@ export function ResourceArt({
           className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
       ) : (
-        <div className="grid size-full place-items-center" aria-hidden>
-          <Icon className={cn(iconClassName, "opacity-80")} strokeWidth={1.5} />
+        // No picture: the format's mark, drawn large and cropped by the
+        // frame over a fine dot grid, so a row of text-only resources still
+        // looks composed rather than like empty placeholders.
+        <div className="absolute inset-0" aria-hidden>
+          <div className="absolute inset-0 [background-image:radial-gradient(currentColor_1px,transparent_1px)] [background-size:14px_14px] opacity-[0.12]" />
+          <Icon
+            className="absolute -right-[6%] -bottom-[16%] h-[92%] w-auto -rotate-12 opacity-90"
+            strokeWidth={1.25}
+          />
         </div>
       )}
       {isVideo && showPlay && src && (
