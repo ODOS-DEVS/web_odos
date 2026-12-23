@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SupportDock } from "@/components/layout/support-dock";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
+import { SkipLink } from "@/components/layout/skip-link";
 import { PendingPaymentResumer } from "@/components/checkout/pending-payment-resumer";
 
 // Each page warms its own slice of the query cache (see the `HydrationBoundary` in the pages below),
@@ -21,12 +22,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
 
   return (
     <>
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-foreground focus:px-4 focus:py-2 focus:text-sm focus:text-background"
-      >
-        Skip to content
-      </a>
+      <SkipLink />
       <div className="no-print">
         <HydrationBoundary state={headerState}>
           <SiteHeader />

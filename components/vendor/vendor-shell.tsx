@@ -16,6 +16,7 @@ import { useSession } from "@/hooks/use-auth";
 import { useVendorStatusCopy, useVendorStore } from "@/hooks/use-vendor";
 import { useVendorPortalCounts } from "@/hooks/use-vendor-portal";
 import { isVendorNavItemActive, vendorPageTitle, visibleVendorNav, type VendorNavCountKey } from "./vendor-nav";
+import { SkipLink } from "@/components/layout/skip-link";
 
 function NavList({ counts, onNavigate }: { counts: Record<VendorNavCountKey, number>; onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -145,6 +146,7 @@ export function VendorShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-background">
+      <SkipLink />
       <aside className="sticky top-0 hidden h-screen w-[17rem] shrink-0 flex-col gap-5 overflow-y-auto border-r border-line bg-surface px-4 py-5 lg:flex">
         <Link href="/" className="press flex items-center gap-2 px-2 text-sm font-semibold">
           <PanelsTopLeft className="size-5 text-accent" aria-hidden />
@@ -256,6 +258,7 @@ function Gate({
     // Inside the storefront header and footer, so whoever lands here (logged
     // out, pending, rejected or suspended) can get back to shopping (UX-002).
     <div className="flex min-h-screen flex-col">
+      <SkipLink />
       <SiteHeader />
       <main id="main" className="mx-auto grid w-full max-w-xl flex-1 place-items-center px-4 py-16">
         <div className="w-full rounded-3xl border border-line bg-surface p-8 text-center sm:p-10">
