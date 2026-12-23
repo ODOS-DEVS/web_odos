@@ -396,6 +396,12 @@ export type VendorWithdrawal = {
 export type VendorWallet = {
   currency: string;
   availableBalance: number;
+  /** What can be withdrawn now. */
+  withdrawableBalance: number;
+  /** Earnings from recent deliveries, held until the return window closes. */
+  heldBalance: number;
+  /** Days after delivery before earnings are released (the return window). */
+  earningsHoldDays: number | null;
   pendingWithdrawalBalance: number;
   lifetimeEarnings: number;
   totalWithdrawn: number;

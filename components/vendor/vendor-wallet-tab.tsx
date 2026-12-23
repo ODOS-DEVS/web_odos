@@ -164,7 +164,12 @@ export function VendorWalletTab() {
 
   const hasPayoutDetails = Boolean(w.payoutMethodType && w.payoutAccountNumberMasked);
   const requested = Number(amount);
-  const amountValid = Number.isFinite(requested) && requested >= WITHDRAWAL_MINIMUM && requested <= w.availableBalance;
+  // Capped at what can leave now, not the whole balance: earnings from recent
+  // deliveries are held until the return window closes (BIZ-007), and the API
+  // refuses anything above `withdrawable_balance`.
+  const withdrawable = w.withdrawableBalance;
+  const amountValid = Number.isFinite(requested) && requested >= WITHDRAWAL_MINIMUM && requested <= withdrawable;
+  const holdDays = w.earningsHoldDays ?? 14;
 
   const submitWithdrawal = () => {
     withdraw.mutate(
@@ -188,9 +193,11 @@ export function VendorWalletTab() {
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-2xl border border-line bg-surface p-4">
-          <p className="text-xs text-muted">Available</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums">{formatMoney(w.availableBalance)}</p>
-          <p className="mt-0.5 text-xs text-muted">Ready to withdraw</p>
+          <p className="text-xs text-muted">Ready to withdraw</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums">{formatMoney(withdrawable)}</p>
+          <p className="mt-0.5 text-xs text-muted">
+            {w.heldBalance > 0 ? `+ ${formatMoney(w.heldBalance)} on hold` : "Nothing on hold"}
+          </p>
         </div>
         <div className="rounded-2xl border border-line bg-surface p-4">
           <p className="text-xs text-muted">Pending withdrawals</p>
@@ -247,8 +254,8 @@ export function VendorWalletTab() {
               }
               if (!amountValid) {
                 toast.error(
-                  requested > w.availableBalance
-                    ? "That’s more than your available balance."
+                  requested > withdrawable
+                    ? `You can withdraw up to ${formatMoney(withdrawable)} right now.`
                     : `Withdrawals start at ${formatMoney(WITHDRAWAL_MINIMUM)}.`,
                 );
                 return;
@@ -263,7 +270,7 @@ export function VendorWalletTab() {
               hint={<span className="text-muted">min {formatMoney(WITHDRAWAL_MINIMUM)}</span>}
               type="number"
               min={WITHDRAWAL_MINIMUM}
-              max={Math.max(w.availableBalance, WITHDRAWAL_MINIMUM)}
+              max={Math.max(withdrawable, WITHDRAWAL_MINIMUM)}
               step="0.01"
               inputMode="decimal"
               value={amount}
@@ -279,13 +286,20 @@ export function VendorWalletTab() {
               onChange={(e) => setNote(e.target.value)}
               maxLength={255}
             />
-            <Button type="submit" disabled={withdraw.isPending || w.availableBalance < WITHDRAWAL_MINIMUM}>
+            {w.heldBalance > 0 && (
+              <p className="rounded-xl bg-surface-muted p-3 text-xs leading-5 text-muted">
+                <span className="font-medium text-foreground">{formatMoney(w.heldBalance)} is on hold.</span>{" "}
+                Earnings from an order are released {holdDays} days after it’s delivered, once the
+                customer’s return window has closed. Up to {formatMoney(withdrawable)} can be withdrawn now.
+              </p>
+            )}
+            <Button type="submit" disabled={withdraw.isPending || withdrawable < WITHDRAWAL_MINIMUM}>
               <Banknote className="size-4" aria-hidden />
               Request withdrawal
             </Button>
-            {w.availableBalance < WITHDRAWAL_MINIMUM && (
+            {withdrawable < WITHDRAWAL_MINIMUM && (
               <p className="text-xs text-muted">
-                You need at least {formatMoney(WITHDRAWAL_MINIMUM)} available to withdraw.
+                You need at least {formatMoney(WITHDRAWAL_MINIMUM)} ready to withdraw.
               </p>
             )}
           </form>
