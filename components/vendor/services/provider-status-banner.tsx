@@ -94,10 +94,12 @@ export function ProviderStatusBanner({
         <div className="flex flex-wrap items-start gap-3">
           <Clock className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-warning">We&apos;re checking your application</p>
+            {/* UX-019: approving a services application now carries its trades
+                into this review, so there is nothing to re-enter. */}
+            <p className="text-sm font-semibold text-warning">ODOS is checking your trade details</p>
             <p className="mt-1 text-sm text-warning/90">
-              Keep building your listings in the meantime. You can submit them for review as soon
-              as this is approved.
+              You don&apos;t need to send anything again. Keep building your listings in the meantime,
+              and submit them for review once this is approved.
             </p>
           </div>
         </div>
@@ -115,8 +117,8 @@ export function ProviderStatusBanner({
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">One step before customers can see your work</p>
             <p className="mt-1 text-sm text-muted">
-              ODOS checks every service provider. It&apos;s short — you&apos;re already a verified
-              vendor, so we only need to know about the work itself.
+              ODOS checks every service provider. It&apos;s short: you&apos;re already an approved
+              vendor, so we only need your service details.
             </p>
           </div>
           <Button type="button" size="sm" onClick={onApply}>
