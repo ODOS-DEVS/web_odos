@@ -20,7 +20,7 @@ import {
 } from "@/libs/pending-payment";
 import { closePaymentWindow } from "@/libs/payment-window";
 import { formatMoney } from "@/libs/format";
-import { isLatePaymentOnClosedOrder } from "@/libs/payment-outcome";
+import { isExpiredPayment, isLatePaymentOnClosedOrder } from "@/libs/payment-outcome";
 import { orderQueries, paymentQueries } from "@/services/queries";
 import { PurchaseProgress } from "@/components/checkout/purchase-progress";
 import { purchaseStepsForOrder } from "@/libs/purchase-progress";
@@ -307,8 +307,18 @@ export function CheckoutResult({
     body = (
       <>
         <AlertTriangle className="size-10 text-warning" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Payment not completed</h1>
-        <p className="mt-3 max-w-md text-muted">{verification.data.message || "Your payment didn’t go through, and you haven’t been charged."}</p>
+        {/* D13: an attempt the API closed because the order's payment
+            window ran out ends like a failure, but says why. */}
+        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">
+          {isExpiredPayment(verification.data.status) || isExpiredPayment(verification.data.order.lifecycle)
+            ? "Payment window closed"
+            : "Payment not completed"}
+        </h1>
+        <p className="mt-3 max-w-md text-muted">
+          {isExpiredPayment(verification.data.status) || isExpiredPayment(verification.data.order.lifecycle)
+            ? "The time to pay for this order ran out, so it was closed and nothing was charged. If money does leave your account, we refund it in full automatically."
+            : verification.data.message || "Your payment didn’t go through, and you haven’t been charged."}
+        </p>
         {/* `failed` so the open steps read as stopped rather than spinning. A
             step that still looks in progress on a dead payment is the one
             thing here that would actively mislead. */}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLatePaymentOnClosedOrder } from "./payment-outcome";
+import { isExpiredPayment, isLatePaymentOnClosedOrder } from "./payment-outcome";
 
 describe("isLatePaymentOnClosedOrder", () => {
   it("is true for a paid order that was already cancelled or expired", () => {
@@ -11,5 +11,14 @@ describe("isLatePaymentOnClosedOrder", () => {
     expect(isLatePaymentOnClosedOrder(true, { lifecycle: "processing" })).toBe(false);
     expect(isLatePaymentOnClosedOrder(false, { lifecycle: "cancelled" })).toBe(false);
     expect(isLatePaymentOnClosedOrder(true, undefined)).toBe(false);
+  });
+});
+
+describe("isExpiredPayment (D13)", () => {
+  it("recognises the expired transaction status, and only that", () => {
+    expect(isExpiredPayment("expired")).toBe(true);
+    expect(isExpiredPayment(" Expired ")).toBe(true);
+    expect(isExpiredPayment("failed")).toBe(false);
+    expect(isExpiredPayment(null)).toBe(false);
   });
 });
