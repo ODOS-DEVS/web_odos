@@ -82,7 +82,13 @@ export function SpeedDial({ actions, className }: { actions: SpeedDialAction[]; 
 
   return (
     <div ref={rootRef} className={cn("relative z-30", className)}>
+      {/* UX-031: closed, the actions are invisible and pointer-events-none,
+          but were still in the tab order and the accessibility tree — so a
+          screen reader, a keyboard user or a test could find "Add … to cart"
+          and press a button that did nothing visible. `inert` takes them out
+          until the "+" opens the menu. */}
       <div
+        inert={!open}
         className={cn(
           "absolute right-11 bottom-0 z-40 flex flex-row-reverse items-center gap-1.5 transition-all duration-200 ease-out sm:right-0 sm:bottom-11 sm:flex-col sm:items-end sm:gap-2",
           open ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-1 opacity-0",
