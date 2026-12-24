@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { DeliverySpeed } from "@/types/delivery";
 import { RequireLogin } from "@/components/auth/require-login";
 import { OrderSummary } from "@/components/cart/order-summary";
+import { useBelowViewport } from "@/components/cart/use-below-viewport";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
@@ -34,14 +35,27 @@ import { ChoiceCard } from "./choice-card";
 import { PaymentMethodPicker } from "./payment-method-picker";
 import { VoucherCard } from "./voucher-card";
 
-function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
+/**
+ * One stage of checkout. The numbers are a real sequence (address, then
+ * speed, then payment), so they stay; the box around each stage does not --
+ * a rule between stages reads calmer than three stacked cards.
+ */
+function Step({ number, title, description, children }: { number: number; title: string; description?: string; children: ReactNode }) {
+  const id = `checkout-step-${number}`;
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-      <h2 className="flex items-center gap-3 text-lg font-semibold tracking-normal">
-        <span className="grid size-7 place-items-center rounded-full bg-foreground text-sm text-background tabular-nums">{number}</span>
-        {title}
-      </h2>
-      <div className="mt-5">{children}</div>
+    <section aria-labelledby={id} className="border-t border-line pt-7 pb-9 first:border-t-0 first:pt-0">
+      <div className="flex items-baseline gap-3">
+        <span className="grid size-6 shrink-0 translate-y-[-1px] place-items-center rounded-full border border-line text-xs font-semibold text-muted tabular-nums" aria-hidden>
+          {number}
+        </span>
+        <div className="min-w-0">
+          <h2 id={id} className="text-lg font-semibold tracking-tight">
+            {title}
+          </h2>
+          {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+        </div>
+      </div>
+      <div className="mt-5 sm:pl-9">{children}</div>
     </section>
   );
 }
@@ -99,8 +113,11 @@ function CheckoutForm() {
     region: regionName,
     items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, unitPrice: lineUnitPrice(l) })),
   });
+  // Phones: the summary (and its Pay button) comes after all three steps. A
+  // sticky bar keeps the total and Pay in reach until the summary is on screen.
+  const [summaryRef, summaryBelow] = useBelowViewport<HTMLDivElement>([ready, lines.length]);
 
-  if (!ready) return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+  if (!ready) return <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
 
   if (lines.length === 0 && !checkout.isPending && !checkout.isSuccess) {
     return (
@@ -169,7 +186,7 @@ function CheckoutForm() {
           region: regionName,
           isDefault: addresses.length === 0,
         }, {
-          onError: () => toast.error("Your order went through, but we couldn't save that address. Add it from Account › Addresses."),
+          onError: () => toast.error("Your order went through, but we couldn't save that address. Add it from Account, then Addresses."),
         });
       }
     }
@@ -201,6 +218,14 @@ function CheckoutForm() {
       // Pay button with the fix, not as a toast that vanishes.
       if (error instanceof ApiError && (error.status === 400 || error.status === 409)) {
         setProblem(describeCheckoutProblem(error.message, lines));
+        // Pay may have been pressed on the phone's sticky bar, far from where
+        // the problem is shown. Bring it (and its fix) on screen.
+        requestAnimationFrame(() =>
+          summaryRef.current?.scrollIntoView({
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+            block: "end",
+          }),
+        );
         return;
       }
       toast.error(error instanceof ApiError ? error.message : "We couldn’t start your payment. Please try again.");
@@ -273,8 +298,8 @@ function CheckoutForm() {
   };
 
   return (
-    <form onSubmit={onSubmit} className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="space-y-5">
+    <form onSubmit={onSubmit} className="grid grid-cols-1 items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="min-w-0">
         <Step number={1} title="Delivery address">
           {addresses.length > 0 && (
             <div className="mb-5 space-y-2.5">
@@ -285,8 +310,22 @@ function CheckoutForm() {
                   value={address.id}
                   checked={selectedAddress?.id === address.id}
                   onChange={setAddressChoice}
-                  title={`${address.label}${address.isDefault ? " · Default" : ""}`}
-                  description={`${address.fullName} · ${address.street}, ${address.city}, ${address.region}`}
+                  title={
+                    <span className="flex items-center gap-2">
+                      {address.label}
+                      {address.isDefault && (
+                        <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted">Default</span>
+                      )}
+                    </span>
+                  }
+                  description={
+                    <>
+                      <span className="block">{address.fullName}</span>
+                      <span className="block">
+                        {address.street}, {address.city}, {address.region}
+                      </span>
+                    </>
+                  }
                 />
               ))}
               <ChoiceCard
@@ -304,9 +343,9 @@ function CheckoutForm() {
               unfocusable, which makes the browser refuse to submit the form and do nothing at all. */}
           {!usingSaved && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field id="name" label="Full name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className="sm:col-span-2" />
-              <Field id="phone" label="Phone number" type="tel" autoComplete="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} />
-              <Field id="street" label="Street address" autoComplete="street-address" required value={street} onChange={(e) => setStreet(e.target.value)} className="sm:col-span-2" />
+              <Field id="name" label="Full name" autoComplete="name" autoCapitalize="words" enterKeyHint="next" required value={name} onChange={(e) => setName(e.target.value)} className="sm:col-span-2" />
+              <Field id="phone" label="Phone number" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="next" placeholder="024 123 4567" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <Field id="street" label="Street address" autoComplete="address-line1" enterKeyHint="next" required value={street} onChange={(e) => setStreet(e.target.value)} className="sm:col-span-2" />
               <RegionCitySelect
                 idPrefix="checkout"
                 required
@@ -317,10 +356,10 @@ function CheckoutForm() {
                 onCityChange={setCity}
               />
               {phoneCanSave ? (
-                <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-muted sm:col-span-2">
                   <input
                     type="checkbox"
-                    className="size-4 shrink-0 accent-[var(--accent)]"
+                    className="size-5 shrink-0 accent-[var(--accent)]"
                     checked={keepAddress}
                     onChange={(e) => setKeepAddress(e.target.checked)}
                   />
@@ -330,7 +369,7 @@ function CheckoutForm() {
                 <p className="text-sm text-muted sm:col-span-2">
                   To save addresses for next time, verify this phone number in{" "}
                   <Link href="/account?tab=address" className="underline underline-offset-2">
-                    Account › Addresses
+                    your account&apos;s addresses
                   </Link>
                   .
                 </p>
@@ -344,14 +383,19 @@ function CheckoutForm() {
             label="Delivery notes"
             hint="Optional"
             placeholder="Landmark, gate code, leave with security…"
+            autoComplete="off"
+            enterKeyHint="done"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             className={cn(!usingSaved && "mt-4")}
           />
         </Step>
 
-        <Step number={2} title="Delivery speed">
-          <p className="-mt-2 mb-5 text-sm text-muted">Each vendor delivers their own package; the speed you choose applies to the whole order.</p>
+        <Step
+          number={2}
+          title="Delivery speed"
+          description="Each vendor delivers their own package. The speed you choose applies to the whole order."
+        >
           {quote.isPending || (quote.isFetching && !quote.data) ? (
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" aria-busy="true">
               {[0, 1].map((i) => (
@@ -387,7 +431,7 @@ function CheckoutForm() {
           )}
 
           {quote.data && quote.data.packages.length > 0 && (
-            <ul className="mt-6 space-y-2 border-t border-line pt-5 text-sm">
+            <ul className="mt-5 space-y-2 text-sm">
               {quote.data.packages.map((pkg) => (
                 <li key={pkg.storeId ?? pkg.storeName} className="flex justify-between gap-4">
                   <span className="min-w-0 truncate">
@@ -395,7 +439,7 @@ function CheckoutForm() {
                           some shops -- "Izzy_fits" was live on checkout. */}
                       {pkg.storeName ? titleFromSlugLike(pkg.storeName) : "Vendor"}
                     </span>
-                  <span className="shrink-0 text-muted tabular-nums">{pkg.deliveryFee === 0 ? "Free delivery" : `${formatMoney(pkg.deliveryFee)} delivery`}</span>
+                  <span className="shrink-0 text-[13px] text-muted tabular-nums">{pkg.deliveryFee === 0 ? "Free delivery" : `${formatMoney(pkg.deliveryFee)} delivery`}</span>
                 </li>
               ))}
             </ul>
@@ -411,10 +455,22 @@ function CheckoutForm() {
         </Step>
       </div>
 
-      <div className="space-y-5 lg:sticky lg:top-40">
+      <div ref={summaryRef} className="min-w-0 lg:sticky lg:top-40">
         <OrderSummary
           totals={{ items: subtotal, delivery: shipping, total: rawTotal, vendors: new Set(lines.map((l) => l.storeId)).size }}
           discount={discount}
+          itemCount={count}
+          lines={lines}
+          voucher={
+            <VoucherCard
+              lines={lines}
+              subtotal={subtotal}
+              shipping={shipping}
+              appliedVoucher={appliedVoucher}
+              onApplyVoucher={setAppliedVoucher}
+              onRemoveVoucher={() => setAppliedVoucher(null)}
+            />
+          }
         >
           <Button
             type="submit"
@@ -423,7 +479,6 @@ function CheckoutForm() {
             className="w-full"
             disabled={placing || shipping === null || shortOnWallet}
           >
-            <Lock className="size-4" aria-hidden />
             {placing
               ? payingFromWallet
                 ? "Placing order…"
@@ -487,22 +542,49 @@ function CheckoutForm() {
               Your wallet has {formatMoney(walletBalance)}. Top it up or choose another payment method.
             </p>
           )}
-          <p className="mt-3 text-center text-xs text-muted">
-            {count} {count === 1 ? "item" : "items"} · Need to change something?{" "}
+          <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-muted">
+            <Lock className="size-3.5" aria-hidden />
+            {payingFromWallet
+              ? "Paid straight from your ODOS wallet balance."
+              : "You’ll confirm the payment on the provider’s secure page."}
+          </p>
+          <p className="mt-1 text-center text-[13px] text-muted">
+            Need to change something?{" "}
             <Link href="/cart" className="underline underline-offset-2 hover:text-foreground">
               Back to cart
             </Link>
           </p>
         </OrderSummary>
+      </div>
 
-        <VoucherCard
-          lines={lines}
-          subtotal={subtotal}
-          shipping={shipping}
-          appliedVoucher={appliedVoucher}
-          onApplyVoucher={setAppliedVoucher}
-          onRemoveVoucher={() => setAppliedVoucher(null)}
-        />
+      {/* Below lg: total and Pay in thumb reach. The tab bar and Help launcher
+          are hidden on checkout, so this sits on the bottom edge. It submits
+          the same form, and steps aside once the summary is on screen. */}
+      <div
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-30 border-t border-line bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl transition-transform duration-200 motion-reduce:transition-none lg:hidden no-print",
+          summaryBelow ? "translate-y-0" : "pointer-events-none translate-y-full opacity-0",
+        )}
+        aria-hidden={!summaryBelow || undefined}
+        inert={!summaryBelow || undefined}
+      >
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-[13px] text-muted">{discount > 0 ? "Total after discount" : "Total"}</p>
+            <p className="truncate text-lg font-semibold tracking-tight tabular-nums">
+              {shipping === null ? <span className="text-base font-normal text-muted">Pricing delivery…</span> : formatMoney(total)}
+            </p>
+          </div>
+          <Button
+            type="submit"
+            size="lg"
+            variant="accent"
+            className="shrink-0"
+            disabled={placing || shipping === null || shortOnWallet}
+          >
+            {placing ? (payingFromWallet ? "Placing order…" : "Starting payment…") : payingFromWallet ? "Pay from wallet" : "Pay now"}
+          </Button>
+        </div>
       </div>
     </form>
   );

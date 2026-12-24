@@ -31,15 +31,15 @@ export function ConfirmDialog({
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
-      <button type="button" aria-label="Close" onClick={onCancel} className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]" />
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+      <button type="button" aria-label="Close" tabIndex={-1} onClick={onCancel} className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]" />
       <div
         ref={dialogRef}
         tabIndex={-1}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-heading"
-        className="rise-in relative w-full max-w-sm rounded-3xl bg-surface p-6 shadow-2xl"
+        className="rise-in relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border border-line bg-surface p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-xl sm:max-w-sm sm:rounded-2xl sm:pb-6"
       >
         <h2 id="confirm-dialog-heading" className="text-lg font-semibold">
           {title}

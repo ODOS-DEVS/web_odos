@@ -32,7 +32,7 @@ function OrdersList({ status }: { status?: string }) {
     return (
       <div className="mt-6 space-y-4" aria-busy="true" aria-label="Loading orders">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-32 animate-pulse rounded-2xl bg-surface-muted" />
+          <div key={i} className="h-32 animate-pulse rounded-xl bg-surface-muted" />
         ))}
       </div>
     );
@@ -78,7 +78,7 @@ function OrdersList({ status }: { status?: string }) {
 export function OrdersView({ status }: { status?: string }) {
   return (
     <Container className="max-w-4xl py-8 sm:py-12">
-      <h1 className="text-3xl font-semibold sm:text-4xl">Your orders</h1>
+      <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Your orders</h1>
       <p className="mt-2 text-muted">Track each vendor’s package from one place.</p>
 
       <RequireLogin next="/orders" message="Log in to see your orders and track every delivery.">

@@ -142,13 +142,13 @@ export function CheckoutResult({
     const order = settledOrder.data;
     body = order ? (
       <>
-        <span className="rise-in grid size-20 place-items-center rounded-full bg-success-soft">
-          <CheckCircle2 className="size-10 text-success" aria-hidden />
+        <span className="rise-in grid size-14 place-items-center rounded-full bg-success-soft">
+          <CheckCircle2 className="size-7 text-success" aria-hidden />
         </span>
-        <h1 className="rise-in mt-6 text-3xl font-semibold sm:text-4xl">Thank you, your order is in</h1>
+        <h1 className="rise-in mt-5 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Thank you, your order is in</h1>
         <p className="rise-in mt-3 max-w-md text-muted">
-          Order <span className="font-medium text-foreground">{order.number}</span> ·{" "}
-          {formatMoney(order.total)}, paid from your ODOS wallet. Each vendor will confirm and
+          Order <span className="font-medium text-foreground">{order.number}</span> for{" "}
+          <span className="tabular-nums">{formatMoney(order.total)}</span>, paid from your ODOS wallet. Each vendor will confirm and
           pack their part, and you can follow every package separately.
         </p>
         <div className="rise-in mt-8 flex w-full justify-center">
@@ -158,7 +158,7 @@ export function CheckoutResult({
     ) : settledOrder.isError ? (
       <>
         <AlertTriangle className="size-10 text-warning" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">We couldn’t load your order</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">We couldn’t load your order</h1>
         <p className="mt-3 max-w-md text-muted">
           Your payment went through. The order is in your orders list — this page just couldn’t
           fetch it.
@@ -167,7 +167,7 @@ export function CheckoutResult({
     ) : (
       <>
         <Loader2 className="size-10 animate-spin text-muted" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Finishing your order…</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Finishing your order…</h1>
         <p className="mt-3 max-w-md text-muted">One moment.</p>
       </>
     );
@@ -175,7 +175,7 @@ export function CheckoutResult({
     body = (
       <>
         <Loader2 className="size-10 animate-spin text-muted" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Checking your payment…</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Checking your payment…</h1>
         <p className="mt-3 max-w-md text-muted">One moment.</p>
       </>
     );
@@ -183,7 +183,7 @@ export function CheckoutResult({
     body = (
       <>
         <AlertTriangle className="size-10 text-warning" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">No payment to confirm</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">No payment to confirm</h1>
         <p className="mt-3 max-w-md text-muted">We couldn’t find a payment reference. If you were charged, check your orders.</p>
       </>
     );
@@ -191,7 +191,7 @@ export function CheckoutResult({
     body = (
       <>
         <Loader2 className="size-10 animate-spin text-muted" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Confirming your payment…</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Confirming your payment…</h1>
         <p className="mt-3 max-w-md text-muted">This only takes a moment. Please don’t close this page.</p>
       </>
     );
@@ -206,10 +206,10 @@ export function CheckoutResult({
     const { bookingId: paidBookingId, paid } = bookingPayment.data;
     body = (
       <>
-        <span className="rise-in grid size-20 place-items-center rounded-full bg-success-soft">
-          <CheckCircle2 className="size-10 text-success" aria-hidden />
+        <span className="rise-in grid size-14 place-items-center rounded-full bg-success-soft">
+          <CheckCircle2 className="size-7 text-success" aria-hidden />
         </span>
-        <h1 className="rise-in mt-6 text-3xl font-semibold sm:text-4xl">
+        <h1 className="rise-in mt-5 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">
           {paid ? "Payment received" : "That payment didn’t go through"}
         </h1>
         <p className="rise-in mt-3 max-w-md text-muted">
@@ -228,7 +228,7 @@ export function CheckoutResult({
     body = (
       <>
         <AlertTriangle className="size-10 text-warning" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">We couldn’t confirm your payment</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">We couldn’t confirm your payment</h1>
         <p className="mt-3 max-w-md text-muted">
           {verification.error instanceof Error ? verification.error.message : "Something went wrong."} If you were charged, your order will still appear in
           your orders.
@@ -242,10 +242,10 @@ export function CheckoutResult({
     const { order } = verification.data;
     body = (
       <>
-        <span className="rise-in grid size-20 place-items-center rounded-full bg-warning-soft">
-          <AlertTriangle className="size-10 text-warning" aria-hidden />
+        <span className="rise-in grid size-14 place-items-center rounded-full bg-warning-soft">
+          <AlertTriangle className="size-7 text-warning" aria-hidden />
         </span>
-        <h1 className="rise-in mt-6 text-3xl font-semibold sm:text-4xl">This order was closed</h1>
+        <h1 className="rise-in mt-5 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">This order was closed</h1>
         <p className="rise-in mt-3 max-w-md text-muted">
           Order <span className="font-medium text-foreground">{order.number}</span> was{" "}
           {/expired/i.test(order.lifecycle) ? "closed because the payment didn’t arrive in time" : "cancelled"}, so
@@ -261,12 +261,13 @@ export function CheckoutResult({
     const { order } = verification.data;
     body = (
       <>
-        <span className="rise-in grid size-20 place-items-center rounded-full bg-success-soft">
-          <CheckCircle2 className="size-10 text-success" aria-hidden />
+        <span className="rise-in grid size-14 place-items-center rounded-full bg-success-soft">
+          <CheckCircle2 className="size-7 text-success" aria-hidden />
         </span>
-        <h1 className="rise-in mt-6 text-3xl font-semibold sm:text-4xl">Thank you, your order is in</h1>
+        <h1 className="rise-in mt-5 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Thank you, your order is in</h1>
         <p className="rise-in mt-3 max-w-md text-muted">
-          Order <span className="font-medium text-foreground">{order.number}</span> · {formatMoney(order.total)}. Each vendor will confirm and pack
+          Order <span className="font-medium text-foreground">{order.number}</span> for{" "}
+          <span className="tabular-nums">{formatMoney(order.total)}</span>. Each vendor will confirm and pack
           their part, and you can follow every package separately.
         </p>
         {/* Kept on screen after success rather than swapped for a tick. The
@@ -281,7 +282,7 @@ export function CheckoutResult({
     body = (
       <>
         <Loader2 className="size-10 animate-spin text-muted" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Waiting for your payment</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Waiting for your payment</h1>
         <p className="mt-3 max-w-md text-muted">
           Approve the prompt on your phone to finish paying. This page updates itself the moment it
           comes through — you don’t need to do anything else here.
@@ -296,7 +297,7 @@ export function CheckoutResult({
         {SIMULATED_GATEWAY_AVAILABLE && reference && (
           <a
             href={`${CONFIG.API_PREFIX}/payments/simulated/${encodeURIComponent(reference)}`}
-            className="mt-6 rounded-full border border-dashed border-line px-4 py-2 text-sm font-medium text-muted hover:text-foreground"
+            className="mt-6 rounded-lg border border-dashed border-line px-4 py-2 text-sm font-medium text-muted hover:text-foreground"
           >
             Local only: open the simulated payment page
           </a>
@@ -309,7 +310,7 @@ export function CheckoutResult({
         <AlertTriangle className="size-10 text-warning" aria-hidden />
         {/* D13: an attempt the API closed because the order's payment
             window ran out ends like a failure, but says why. */}
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">
           {isExpiredPayment(verification.data.status) || isExpiredPayment(verification.data.order.lifecycle)
             ? "Payment window closed"
             : "Payment not completed"}
@@ -334,13 +335,17 @@ export function CheckoutResult({
   const orderId = verification.data?.order.id;
 
   return (
-    <Container className="grid place-items-center py-24 text-center">
-      {body}
+    <Container className="grid place-items-center py-12 text-center sm:py-24">
+      {/* The status changes in place (confirming, waiting, paid), so it is
+          announced rather than left for a screen reader user to discover. */}
+      <div aria-live="polite" className="flex w-full flex-col items-center text-balance">
+        {body}
+      </div>
 
       {/* Always a way out of here. Waiting on a charge is not a reason to strand
           someone on a page -- the payment settles server-side whether or not
           this tab is open, and the result is in their orders either way. */}
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
+      <div className="mt-8 flex w-full max-w-sm flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center">
         <ButtonLink href={(ok || closedAndRefunding) && orderId ? `/orders/${orderId}` : "/orders"} size="lg">
           {ok ? "Track your order" : closedAndRefunding ? "View the order and refund" : "View your orders"}
         </ButtonLink>
@@ -354,7 +359,7 @@ export function CheckoutResult({
           <button
             type="button"
             onClick={() => setAbandoning(true)}
-            className="press mt-6 text-sm text-muted underline underline-offset-4 hover:text-foreground"
+            className="press mt-4 inline-flex min-h-11 items-center px-2 text-sm text-muted underline underline-offset-4 hover:text-foreground"
           >
             I’m not paying for this
           </button>

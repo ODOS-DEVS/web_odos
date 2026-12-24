@@ -44,7 +44,7 @@ export function VerifyPhoneStep({ initialPhone, next }: { initialPhone: string; 
           <ShieldCheck className="size-6" aria-hidden />
         </span>
 
-        <h1 className="mt-4 text-3xl font-semibold">Verify your phone</h1>
+        <h1 className="mt-4 text-3xl font-bold tracking-[-0.03em]">Verify your phone</h1>
         <p className="mt-2 text-sm leading-6 text-muted">
           This is optional. A verified number lets vendors and riders reach you about a delivery — you can do it
           now, or any time from your profile.

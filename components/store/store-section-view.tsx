@@ -101,7 +101,7 @@ export function StoreSectionView({ slug, sectionSlug }: { slug: string; sectionS
   if (storePending || section.isPending || !store || !section.data) {
     return (
       <Container className="py-8 sm:py-12">
-        <div className="h-40 animate-pulse rounded-3xl bg-surface-muted" aria-busy="true" />
+        <div className="h-40 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />
         <ProductGridSkeleton className="mt-8 lg:grid-cols-4" count={8} />
       </Container>
     );
@@ -119,7 +119,7 @@ export function StoreSectionView({ slug, sectionSlug }: { slug: string; sectionS
         {store.name}
       </Link>
 
-      <header className="mt-4 overflow-hidden rounded-3xl border border-line bg-surface">
+      <header className="mt-4 overflow-hidden rounded-2xl border border-line bg-surface">
         <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)]">
           {detail.coverImageUrl && (
             <Media
@@ -132,13 +132,13 @@ export function StoreSectionView({ slug, sectionSlug }: { slug: string; sectionS
             />
           )}
           <div className={detail.coverImageUrl ? "p-6 sm:p-8" : "p-6 sm:col-span-2 sm:p-8"}>
-            <p className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.1em] text-muted uppercase">
+            <p className="flex items-center gap-1.5 text-sm font-medium text-muted">
               {store.name}
               {store.verificationStatus === "verified" && <VerifiedBadge size="sm" />}
             </p>
-            <h1 className="mt-2 text-2xl leading-tight font-bold tracking-tight sm:text-3xl">{detail.title}</h1>
+            <h1 className="mt-1.5 text-3xl leading-tight font-bold tracking-[-0.03em] sm:text-4xl">{detail.title}</h1>
             {detail.description && <p className="mt-2 max-w-xl text-sm leading-6 text-muted">{detail.description}</p>}
-            <p className="mt-3 text-sm text-muted">
+            <p className="mt-3 text-sm text-muted tabular-nums">
               {detail.products.length} {detail.products.length === 1 ? "product" : "products"}
             </p>
           </div>
@@ -154,7 +154,7 @@ export function StoreSectionView({ slug, sectionSlug }: { slug: string; sectionS
       </div>
 
       {detail.products.length > 0 && (
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="mt-6 grid grid-cols-2 items-center gap-3 sm:flex sm:flex-wrap [&>*:first-child]:col-span-2 [&>label]:col-span-2 [&>select]:w-full sm:[&>select]:w-auto">
           <SearchInput
             value={query}
             onChange={setQuery}
@@ -166,7 +166,7 @@ export function StoreSectionView({ slug, sectionSlug }: { slug: string; sectionS
             value={band}
             onChange={(event) => setBand(event.target.value as typeof band)}
             aria-label="Filter by price"
-            className="h-11 rounded-full border border-line bg-surface px-4 text-sm"
+            className="h-11 min-w-0 max-w-full rounded-lg border border-line bg-surface px-3.5 text-base sm:text-sm"
           >
             {PRICE_BANDS.map((option) => (
               <option key={option.id} value={option.id}>
@@ -178,7 +178,7 @@ export function StoreSectionView({ slug, sectionSlug }: { slug: string; sectionS
             value={sort}
             onChange={(event) => setSort(event.target.value as SortKey)}
             aria-label="Sort products"
-            className="h-11 rounded-full border border-line bg-surface px-4 text-sm"
+            className="h-11 min-w-0 max-w-full rounded-lg border border-line bg-surface px-3.5 text-base sm:text-sm"
           >
             {Object.entries(SORTS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -186,7 +186,7 @@ export function StoreSectionView({ slug, sectionSlug }: { slug: string; sectionS
               </option>
             ))}
           </select>
-          <label className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm">
+          <label className="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-sm">
             <input
               type="checkbox"
               checked={inStockOnly}

@@ -185,21 +185,21 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
     <div className="space-y-5">
       <Link
         href="/account?tab=bookings"
-        className="press inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground"
+        className="press -my-2 inline-flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden />
         All bookings
       </Link>
 
-      <div className="rounded-2xl border border-line bg-surface p-5">
+      <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-lg font-semibold tracking-tight">
+            <h1 className="text-lg font-semibold tracking-tight break-words">
               {booking.serviceTitle ?? "Your booking"}
             </h1>
             <p className="mt-0.5 text-sm text-muted">Booking {booking.bookingNumber}</p>
           </div>
-          <div className="flex flex-col items-end gap-1.5">
+          <div className="flex flex-col items-start gap-1.5 sm:items-end">
             <Badge tone={STATUS_TONE[booking.status] ?? "neutral"}>
               {BOOKING_STATUS_LABELS[booking.status] ?? booking.status}
             </Badge>
@@ -224,7 +224,7 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
                 <FileText className="size-4 shrink-0" aria-hidden />
                 From your enquiry
               </dt>
-              <dd className="ml-6 font-medium">{booking.quotationReference}</dd>
+              <dd className="ml-6 font-medium break-all">{booking.quotationReference}</dd>
             </div>
           )}
 
@@ -284,7 +284,7 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
           {booking.customerNote && (
             <div>
               <dt className="text-muted">What you told them</dt>
-              <dd className="mt-0.5 whitespace-pre-line">{booking.customerNote}</dd>
+              <dd className="mt-0.5 whitespace-pre-line break-words">{booking.customerNote}</dd>
             </div>
           )}
         </dl>
@@ -355,7 +355,7 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
           </p>
         )}
 
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-5 grid gap-2 sm:flex sm:flex-wrap">
           {payable && (
             <Button type="button" size="lg" onClick={() => void pay()} disabled={paying}>
               {paying ? (

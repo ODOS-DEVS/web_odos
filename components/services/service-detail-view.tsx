@@ -142,8 +142,8 @@ export function ServiceDetailView({ id }: { id: string }) {
       action={bookingAction}
       onAction={goToBooking}
     />
-    <Container className="pt-10 pb-16 sm:pt-12">
-      <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr] xl:gap-14">
+    <Container className="pt-6 pb-16 sm:pt-12">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:gap-14">
         <div id="overview" className="min-w-0 scroll-mt-20">
           <div className="flex flex-wrap items-center gap-2">
             {service.bookingType === "instant" ? (
@@ -167,9 +167,9 @@ export function ServiceDetailView({ id }: { id: string }) {
             )}
           </div>
 
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-4xl lg:text-5xl">{service.title}</h1>
+          <h1 className="mt-4 text-[1.75rem] leading-tight font-bold tracking-tight text-balance break-words sm:text-4xl lg:text-5xl">{service.title}</h1>
           {service.summary && (
-            <p className="mt-3 max-w-prose text-lg leading-8 text-muted">{service.summary}</p>
+            <p className="mt-3 max-w-prose text-base leading-7 text-muted sm:text-lg sm:leading-8">{service.summary}</p>
           )}
 
           <div className="mt-8">
@@ -179,7 +179,7 @@ export function ServiceDetailView({ id }: { id: string }) {
           {service.description && (
             <div className="mt-8">
               <h2 className="text-lg font-semibold tracking-tight">About this service</h2>
-              <p className="mt-3 max-w-prose text-[0.975rem] leading-8 whitespace-pre-line text-muted">{service.description}</p>
+              <p className="mt-3 max-w-prose text-[0.975rem] leading-7 break-words whitespace-pre-line text-muted sm:leading-8">{service.description}</p>
             </div>
           )}
 
@@ -198,7 +198,7 @@ export function ServiceDetailView({ id }: { id: string }) {
               <h2 className="text-sm font-semibold">Optional extras</h2>
               <ul className="mt-3 space-y-2">
                 {service.addons.map((addon) => (
-                  <li key={addon.id} className="flex items-start justify-between gap-4 rounded-2xl border border-line bg-surface p-4">
+                  <li key={addon.id} className="flex items-start justify-between gap-4 rounded-xl border border-line bg-surface p-4">
                     <div className="min-w-0">
                       <p className="text-sm font-medium">{addon.name}</p>
                       {addon.description && <p className="mt-0.5 text-xs text-muted">{addon.description}</p>}
@@ -248,7 +248,7 @@ export function ServiceDetailView({ id }: { id: string }) {
         <aside id="book" ref={bookingCard} className="min-w-0 scroll-mt-20 lg:sticky lg:top-[4.5rem] lg:self-start">
           <div className="overflow-hidden rounded-2xl border border-line bg-surface">
             <div className="border-b border-line p-5">
-              <p className="text-3xl font-bold tracking-tight tabular-nums">
+              <p className="text-3xl font-bold tracking-tight break-words tabular-nums">
                 {formatServicePrice(service)}
               </p>
               <p className="mt-1 text-xs text-muted">
@@ -397,15 +397,29 @@ function StickyBookBar({
   onAction: () => void;
   hidden: boolean;
 }) {
+  const showing = visible && !hidden;
+  // While the bar shows, the Help launcher rises above it (see .support-dock
+  // in globals.css) and the end of the page gets room to scroll clear of it.
+  useEffect(() => {
+    if (!showing) return;
+    const root = document.documentElement;
+    root.style.setProperty("--sticky-cta-h", "4.5rem");
+    root.style.setProperty("--sticky-cta-h-md", "4.5rem");
+    return () => {
+      root.style.removeProperty("--sticky-cta-h");
+      root.style.removeProperty("--sticky-cta-h-md");
+    };
+  }, [showing]);
+
   return (
     <div
-      aria-hidden={!visible || hidden}
+      aria-hidden={!showing}
       className={cn(
         "fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-xl lg:hidden transition-all duration-300 ease-[var(--ease-snap)] sm:bottom-5 motion-reduce:transition-none",
         visible && !hidden ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0",
       )}
     >
-      <div className="flex items-center gap-3 rounded-full border border-line bg-surface/95 py-2 pr-2 pl-5 shadow-xl backdrop-blur-xl">
+      <div className="flex items-center gap-3 rounded-full border border-line bg-surface/95 py-1.5 pr-1.5 pl-5 shadow-xl backdrop-blur-xl">
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-muted">{title}</p>
           <p className="truncate text-sm font-semibold tabular-nums">{label}</p>

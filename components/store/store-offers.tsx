@@ -7,7 +7,7 @@ import { discountPercent } from "@/libs/format";
 function Offer({ icon, title, children, href, tone = "success" }: { icon: ReactNode; title: string; children: ReactNode; href?: string; tone?: "success" | "warning" }) {
   const body = (
     <>
-      <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${tone === "warning" ? "bg-warning-soft text-warning" : "bg-success-soft text-success"}`}>{icon}</span>
+      <span className={`grid size-11 shrink-0 place-items-center rounded-lg ${tone === "warning" ? "bg-warning-soft text-warning" : "bg-success-soft text-success"}`}>{icon}</span>
       <span className="min-w-0">
         <span className="block text-sm font-semibold">{title}</span>
         <span className="mt-0.5 block text-sm text-muted">{children}</span>
@@ -60,8 +60,8 @@ export function StoreOffers({ store, products }: { store: Store; products: Produ
 
   return (
     <section aria-labelledby="offers-heading">
-      <h2 id="offers-heading" className="mb-4 text-xl font-semibold">
-        Deals &amp; benefits
+      <h2 id="offers-heading" className="mb-4 text-xl font-semibold tracking-tight sm:text-2xl">
+        Deals and benefits
       </h2>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{offers}</div>
     </section>

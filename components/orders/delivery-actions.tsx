@@ -41,14 +41,15 @@ function ProblemForm({ order, onClose }: { order: Order; onClose: () => void }) 
     <div className="mt-4 rounded-xl border border-line bg-surface-muted/50 p-4">
       <p className="text-sm font-medium">What went wrong?</p>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="What went wrong?">
         {DELIVERY_PROBLEM_REASONS.map((option) => (
           <button
             key={option.value}
             type="button"
             onClick={() => setReason(option.value)}
+            aria-pressed={reason === option.value}
             className={cn(
-              "press rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+              "press inline-flex min-h-10 items-center rounded-full border px-3.5 text-[13px] font-medium transition-colors sm:min-h-8 sm:text-xs",
               reason === option.value ? "border-foreground bg-foreground text-background" : "border-line hover:border-foreground",
             )}
           >
@@ -59,7 +60,7 @@ function ProblemForm({ order, onClose }: { order: Order; onClose: () => void }) 
 
       {order.packages.length > 1 && (
         <div className="mt-3">
-          <label htmlFor="problem-package" className="mb-1.5 block text-xs font-medium">
+          <label htmlFor="problem-package" className="mb-1.5 block text-sm font-medium">
             Which package?
           </label>
           <select
@@ -84,15 +85,16 @@ function ProblemForm({ order, onClose }: { order: Order; onClose: () => void }) 
         onChange={(e) => setDetails(e.target.value.slice(0, 500))}
         rows={3}
         maxLength={500}
+        aria-label="Details (optional)"
         placeholder="Anything else we should know? (optional)"
         className={cn(inputClass, "mt-3 h-auto resize-y py-2.5")}
       />
 
       <div className="mt-3 flex gap-2.5">
-        <Button type="button" size="sm" variant="accent" onClick={onSubmit} disabled={report.isPending}>
+        <Button type="button" size="sm" variant="accent" className="h-11 flex-1 sm:h-9 sm:flex-none" onClick={onSubmit} disabled={report.isPending}>
           {report.isPending ? "Reporting…" : "Report problem"}
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={onClose}>
+        <Button type="button" size="sm" variant="outline" className="h-11 flex-1 sm:h-9 sm:flex-none" onClick={onClose}>
           Cancel
         </Button>
       </div>
@@ -131,10 +133,10 @@ function RescheduleForm({ order, onClose }: { order: Order; onClose: () => void 
         className={cn(inputClass, "mt-2 h-auto resize-y py-2.5")}
       />
       <div className="mt-3 flex gap-2.5">
-        <Button type="button" size="sm" variant="accent" onClick={onSubmit} disabled={reschedule.isPending}>
+        <Button type="button" size="sm" variant="accent" className="h-11 flex-1 sm:h-9 sm:flex-none" onClick={onSubmit} disabled={reschedule.isPending}>
           {reschedule.isPending ? "Requesting…" : "Request reschedule"}
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={onClose}>
+        <Button type="button" size="sm" variant="outline" className="h-11 flex-1 sm:h-9 sm:flex-none" onClick={onClose}>
           Cancel
         </Button>
       </div>
@@ -167,7 +169,7 @@ function DeliveryRating({ order }: { order: Order }) {
   return (
     <div>
       <p className="text-sm font-medium">How was the delivery?</p>
-      <div className="mt-2 flex items-center gap-1" onMouseLeave={() => setHovered(0)}>
+      <div className="mt-2 -ml-2 flex items-center" role="group" aria-label="Rate the delivery" onMouseLeave={() => setHovered(0)}>
         {Array.from({ length: 5 }, (_, i) => {
           const value = i + 1;
           return (
@@ -183,7 +185,7 @@ function DeliveryRating({ order }: { order: Order }) {
                   onError: (error) => toast.error(errorText(error, "We couldn't save your rating.")),
                 })
               }
-              className="press rounded-full p-0.5 disabled:opacity-60"
+              className="press grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-foreground disabled:opacity-60 sm:size-9"
             >
               <Star className={cn("size-6", value <= hovered ? "fill-warning text-warning" : "text-line")} aria-hidden />
             </button>
@@ -211,7 +213,7 @@ export function DeliveryActions({ order }: { order: Order }) {
   if (!inFlight && !anyDelivered) return null;
 
   return (
-    <section aria-labelledby="delivery-actions" className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+    <section aria-labelledby="delivery-actions" className="rounded-xl border border-line bg-surface p-4 sm:p-6">
       <h2 id="delivery-actions" className="font-semibold tracking-normal">
         Delivery
       </h2>
@@ -238,6 +240,7 @@ export function DeliveryActions({ order }: { order: Order }) {
             type="button"
             size="sm"
             variant="accent"
+            className="h-11 w-full sm:h-9 sm:w-auto"
             disabled={confirm.isPending}
             onClick={() =>
               confirm.mutate(undefined, {
@@ -250,12 +253,26 @@ export function DeliveryActions({ order }: { order: Order }) {
             {confirm.isPending ? "Confirming…" : "I’ve received everything"}
           </Button>
 
-          <Button type="button" size="sm" variant="outline" onClick={() => setPanel(panel === "problem" ? null : "problem")}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-11 flex-1 sm:h-9 sm:flex-none"
+            aria-expanded={panel === "problem"}
+            onClick={() => setPanel(panel === "problem" ? null : "problem")}
+          >
             Report a problem
           </Button>
 
           {!order.rescheduleRequestedAt && (
-            <Button type="button" size="sm" variant="outline" onClick={() => setPanel(panel === "reschedule" ? null : "reschedule")}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-11 flex-1 sm:h-9 sm:flex-none"
+              aria-expanded={panel === "reschedule"}
+              onClick={() => setPanel(panel === "reschedule" ? null : "reschedule")}
+            >
               Reschedule
             </Button>
           )}

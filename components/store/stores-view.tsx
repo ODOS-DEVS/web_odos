@@ -1,6 +1,5 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import { Store as StoreIcon } from "lucide-react";
 import { StoreCard, StoreCardSkeleton } from "@/components/store/store-card";
 import { Container } from "@/components/ui/container";
@@ -21,8 +20,8 @@ export function StoresView() {
   return (
     <Container className="py-8 sm:py-12">
       <header className="mb-10 max-w-2xl">
-        <h1 className="text-3xl font-semibold sm:text-4xl">Stores</h1>
-        <p className="mt-2 text-muted">Every store on ODOS packs and delivers its own orders, and sets its own delivery rates.</p>
+        <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Stores</h1>
+        <p className="mt-2 text-[15px] leading-7 text-muted">Every store on ODOS packs and delivers its own orders, and sets its own delivery rates.</p>
       </header>
 
       {stores.isPending ? (
@@ -41,8 +40,7 @@ export function StoresView() {
         <>
           <ul className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
             {all.slice(0, reveal.count).map((store, index) => (
-              // Staggered within its own batch, so a newly revealed batch does not wait behind the old.
-              <li key={store.id} className="rise-in" style={{ "--i": Math.min(index % BATCH, 8) } as CSSProperties}>
+              <li key={store.id}>
                 <StoreCard as="h2" store={store} priority={index < 3} />
               </li>
             ))}

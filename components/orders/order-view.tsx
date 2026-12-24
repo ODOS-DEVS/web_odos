@@ -8,6 +8,7 @@ import { OrderSummary } from "@/components/cart/order-summary";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { QueryError } from "@/components/ui/query-error";
+import { cn } from "@/libs/cn";
 import { formatDate, formatDateTime } from "@/libs/format";
 import { STATUS_LABEL } from "@/libs/orders";
 import { useStoreMap } from "@/hooks/use-catalog";
@@ -25,13 +26,13 @@ function OrderDetail({ id }: { id: string }) {
   const [confirming, setConfirming] = useState(false);
   const { map: stores } = useStoreMap();
 
-  if (order.isPending) return <div className="mt-8 h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+  if (order.isPending) return <div className="mt-8 h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   if (order.isError) {
     const missing = order.error instanceof ApiError && order.error.status === 404;
     return <div className="mt-8"><QueryError error={order.error} onRetry={() => order.refetch()} title={missing ? "We couldn’t find that order" : "We couldn’t load this order"} /></div>;
   }
 
-  if (!order.data) return <div className="mt-8 h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+  if (!order.data) return <div className="mt-8 h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
 
   const o = order.data;
   const mixed = new Set(o.packages.map((p) => p.status)).size > 1;
@@ -43,24 +44,25 @@ function OrderDetail({ id }: { id: string }) {
 
   return (
     <>
-      <header className="mt-2 mb-8 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold sm:text-4xl">Order {o.number}</h1>
-          <p className="mt-2 text-muted">
-            Placed <time dateTime={o.placedAt}>{formatDate(o.placedAt)}</time> · {o.packages.length} {o.packages.length === 1 ? "package" : "packages"}
+      <header className="mt-2 mb-6 flex flex-wrap items-start justify-between gap-4 sm:mb-8">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-bold tracking-[-0.03em] break-words sm:text-4xl">Order {o.number}</h1>
+          <p className="mt-2 text-[15px] text-muted">
+            Placed <time dateTime={o.placedAt}>{formatDate(o.placedAt)}</time>, in {o.packages.length}{" "}
+            {o.packages.length === 1 ? "package" : "packages"}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {/* Offered only once there is a payment to receipt — the page itself refuses
               otherwise, and a button leading to a refusal is just a dead end. */}
           {isOrderPaid(o) && (
-            <ButtonLink href={`/orders/${o.id}/receipt`} variant="outline" size="sm">
+            <ButtonLink href={`/orders/${o.id}/receipt`} variant="outline" size="sm" className="h-11 sm:h-9">
               <ReceiptText className="size-4" aria-hidden />
               Receipt
             </ButtonLink>
           )}
           {ability.can && (
-            <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>
+            <Button variant="outline" size="sm" className="h-11 sm:h-9" onClick={() => setConfirming(true)}>
               {ability.requiresReview ? "Request cancellation" : "Cancel order"}
             </Button>
           )}
@@ -71,14 +73,14 @@ function OrderDetail({ id }: { id: string }) {
       <CancelOrderDialog order={o} open={confirming} onClose={() => setConfirming(false)} />
 
       {!ability.can && ability.reason && (
-        <p className="mb-8 flex gap-3 rounded-2xl bg-surface-muted p-4 text-sm" role="note">
+        <p className="mb-8 flex gap-3 rounded-lg bg-surface-muted p-4 text-sm" role="note">
           <Info className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
           <span>{ability.reason}</span>
         </p>
       )}
 
       {mixed && (
-        <p className="mb-8 flex gap-3 rounded-2xl bg-surface-muted p-4 text-sm" role="note">
+        <p className="mb-8 flex gap-3 rounded-lg bg-surface-muted p-4 text-sm" role="note">
           <Info className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
           <span>
             <strong className="font-semibold">Each vendor delivers separately.</strong> Your order status follows its least advanced package: {laggard} of{" "}
@@ -87,8 +89,16 @@ function OrderDetail({ id }: { id: string }) {
         </p>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="space-y-5">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-8 lg:gap-y-0">
+        {/* First in the DOM and on a phone: "I've received everything" and
+            "Report a problem" are what someone opens a live order for, so
+            they should not sit below every package. From lg they head the
+            side column. */}
+        <div className="min-w-0 empty:hidden lg:col-start-2 lg:row-start-1 lg:mb-5">
+          <DeliveryActions order={o} />
+        </div>
+
+        <div className="min-w-0 space-y-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <OrderStateNotice order={o} />
 
           {o.packages.map((pkg, index) => (
@@ -104,17 +114,18 @@ function OrderDetail({ id }: { id: string }) {
           ))}
         </div>
 
-        <div className="space-y-5 lg:tall:sticky lg:tall:top-40">
-          <DeliveryActions order={o} />
+        <div className="min-w-0 space-y-5 lg:col-start-2 lg:row-start-2 lg:tall:sticky lg:tall:top-40">
 
           <OrderSummary totals={{ items: o.subtotal, delivery: o.shipping, total: o.subtotal + o.shipping, vendors: o.packages.length }} discount={o.discount} />
 
-          <section className="rounded-2xl border border-line bg-surface p-5 text-sm sm:p-6">
-            <h2 className="flex items-center gap-2 font-semibold tracking-normal">
+          {/* Reference details, not actions: set as plain text under rules
+              rather than another bordered card in the column. */}
+          <section className="border-t border-line pt-5 text-sm" aria-labelledby="delivery-address-heading">
+            <h2 id="delivery-address-heading" className="flex items-center gap-2 font-semibold">
               <MapPin className="size-4 text-muted" aria-hidden />
               Delivery address
             </h2>
-            <address className="mt-3 leading-6 text-muted not-italic">
+            <address className="mt-2 pl-6 leading-6 text-muted not-italic">
               {o.address.name}
               <br />
               {o.address.street}
@@ -123,26 +134,37 @@ function OrderDetail({ id }: { id: string }) {
               <br />
               {o.address.phone}
             </address>
-            <h2 className="mt-6 flex items-center gap-2 font-semibold tracking-normal">
+          </section>
+
+          <section className="border-t border-line pt-5 text-sm" aria-labelledby="payment-heading">
+            <h2 id="payment-heading" className="flex items-center gap-2 font-semibold">
               <CreditCard className="size-4 text-muted" aria-hidden />
               Payment
             </h2>
-            <p className="mt-3 text-muted">
-              {o.paymentLabel} · {paymentStateLabel(o)}
+            <p className="mt-2 pl-6 leading-6 text-muted">
+              {o.paymentLabel}
+              <br />
+              {paymentStateLabel(o)}
             </p>
           </section>
 
           {o.timeline.length > 0 && (
-            <section className="rounded-2xl border border-line bg-surface p-5 text-sm sm:p-6" aria-labelledby="timeline-heading">
-              <h2 id="timeline-heading" className="font-semibold tracking-normal">
+            <section className="border-t border-line pt-5 text-sm" aria-labelledby="timeline-heading">
+              <h2 id="timeline-heading" className="font-semibold">
                 Order history
               </h2>
-              <ol className="mt-4 space-y-4 border-l border-line pl-4">
+              <ol className="mt-4 ml-1 space-y-4 border-l border-line pl-4">
                 {[...o.timeline].reverse().map((event, i) => (
                   <li key={`${event.at}-${i}`} className="relative">
-                    <span className="absolute top-1.5 -left-[1.3125rem] size-2 rounded-full bg-foreground" aria-hidden />
-                    <p>{event.label}</p>
-                    <time dateTime={event.at} className="text-xs text-muted">
+                    <span
+                      className={cn(
+                        "absolute top-1.5 -left-[1.3125rem] size-2 rounded-full ring-4 ring-background",
+                        i === 0 ? "bg-foreground" : "bg-muted/50",
+                      )}
+                      aria-hidden
+                    />
+                    <p className={i === 0 ? "font-medium" : "text-foreground/80"}>{event.label}</p>
+                    <time dateTime={event.at} className="text-[13px] text-muted tabular-nums">
                       {formatDateTime(event.at)}
                     </time>
                   </li>
@@ -159,7 +181,7 @@ function OrderDetail({ id }: { id: string }) {
 export function OrderView({ id }: { id: string }) {
   return (
     <Container className="py-8 sm:py-12">
-      <Link href="/orders" className="press mb-2 inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+      <Link href="/orders" className="-ml-1 mb-2 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm text-muted hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden />
         All orders
       </Link>

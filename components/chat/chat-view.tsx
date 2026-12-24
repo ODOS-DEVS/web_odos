@@ -107,22 +107,22 @@ export function ChatConversation({
   const loading = isOpening || messages.isPending;
 
   return (
-    <div className={cn("flex h-[calc(100vh-10rem)] flex-col overflow-hidden rounded-3xl border border-line bg-surface", className)}>
-      <div className="flex items-center gap-3 border-b border-line px-5 py-4">
+    <div className={cn("flex h-[calc(100dvh-10rem)] flex-col overflow-hidden rounded-xl border border-line bg-surface", className)}>
+      <div className="flex items-center gap-3 border-b border-line px-3 py-3 sm:px-5 sm:py-4">
         {onBack ? (
-          <button type="button" onClick={onBack} className="press grid size-9 shrink-0 place-items-center rounded-full hover:bg-surface-muted" aria-label="Back to conversations">
+          <button type="button" onClick={onBack} className="press grid size-11 shrink-0 place-items-center rounded-full hover:bg-surface-muted sm:size-9" aria-label="Back to conversations">
             <ChevronLeft className="size-5" aria-hidden />
           </button>
         ) : (
           peer.slug && (
-            <Link href={`/stores/${peer.slug}`} className="press grid size-9 shrink-0 place-items-center rounded-full hover:bg-surface-muted" aria-label="Back to store">
+            <Link href={`/stores/${peer.slug}`} className="press grid size-11 shrink-0 place-items-center rounded-full hover:bg-surface-muted sm:size-9" aria-label="Back to store">
               <ChevronLeft className="size-5" aria-hidden />
             </Link>
           )
         )}
         <Media src={peer.logoUrl} name={peerName} sizes="40px" className="size-10 shrink-0 rounded-full" />
         <div className="min-w-0">
-          <p className="truncate font-semibold">{peerName}</p>
+          <h2 className="truncate text-base font-semibold">{peerName}</h2>
           {/* A promise about how fast a *shop* answers. Shown to the vendor it
               described the customer instead, telling a provider that the
               person waiting on them usually replies within a few hours. */}
@@ -136,7 +136,7 @@ export function ChatConversation({
           confirmation that their question is attached to the right job; the
           provider gets the answer to "regarding what?" without asking. */}
       {about && (
-        <div className="flex items-center gap-3 border-b border-line bg-surface-muted px-5 py-3">
+        <div className="flex items-center gap-3 border-b border-line bg-surface-muted px-3 py-2.5 sm:px-5 sm:py-3">
           <Media src={about.imageUrl} name={about.title} sizes="36px" className="size-9 shrink-0 rounded-lg" />
           <div className="min-w-0">
             <p className="text-xs text-muted">
@@ -147,7 +147,12 @@ export function ChatConversation({
         </div>
       )}
 
-      <ul className="flex-1 space-y-3 overflow-y-auto px-5 py-6">
+      <ul
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5 sm:py-6"
+        role="log"
+        aria-live="polite"
+        aria-label={`Messages with ${peerName}`}
+      >
         {loading ? (
           <li className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((i) => (
@@ -177,7 +182,7 @@ export function ChatConversation({
           const mine = message.from === "me";
           return (
             <li key={message.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
-              <div className={cn("max-w-[75%] rounded-2xl px-4 py-2.5 text-sm leading-6", mine ? "rounded-br-sm bg-accent text-accent-foreground" : "rounded-bl-sm bg-surface-muted")}>
+              <div className={cn("max-w-[85%] rounded-2xl px-4 py-2.5 text-[15px] leading-6 break-words sm:max-w-[75%] sm:text-sm", mine ? "rounded-br-sm bg-accent text-accent-foreground" : "rounded-bl-sm bg-surface-muted")}>
                 <p>{message.text}</p>
                 <p className={cn("mt-1 text-[11px]", mine ? "text-accent-foreground/70" : "text-muted")}>{formatChatTime(message.createdAt)}</p>
               </div>
@@ -195,7 +200,7 @@ export function ChatConversation({
               type="button"
               onClick={() => setAttachment(null)}
               aria-label={`Remove ${attachment.name}`}
-              className="press shrink-0 text-muted hover:text-foreground"
+              className="press -my-1 -mr-2 grid size-8 shrink-0 place-items-center rounded-full text-muted hover:text-foreground"
             >
               <X className="size-3.5" aria-hidden />
             </button>
@@ -203,7 +208,7 @@ export function ChatConversation({
         </div>
       )}
 
-      <form onSubmit={onSubmit} className={cn("flex min-w-0 items-center gap-2 p-4", !attachment && "border-t border-line")}>
+      <form onSubmit={onSubmit} className={cn("flex min-w-0 items-center gap-2 p-2.5 sm:p-4", !attachment && "border-t border-line")}>
         <input
           ref={fileInput}
           type="file"
@@ -232,7 +237,10 @@ export function ChatConversation({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder={`Message ${peerName}…`}
-          className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-sm outline-none focus-visible:outline-none focus:border-foreground"
+          aria-label={`Message ${peerName}`}
+          autoComplete="off"
+          enterKeyHint="send"
+          className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-base outline-none focus-visible:outline-none focus:border-foreground sm:text-sm"
         />
         {/* Always a Send button.
             This showed a disabled microphone until something was typed, so
@@ -293,9 +301,16 @@ export function ChatView({ store, serviceId }: { store: Store; serviceId?: strin
     : `/stores/${store.slug}/chat`;
 
   return (
-    <Container className="py-8 sm:py-12">
+    <Container className="py-3 sm:py-12">
+      <h1 className="sr-only">Chat with {store.name}</h1>
       <RequireLogin next={next} message={`Log in to chat with ${store.name}.`}>
-        <ChatThread store={store} serviceId={serviceId} />
+        {/* Phones: the sticky header is about 7.5rem with its search row, so
+            this fills exactly what is left and the message box is on screen. */}
+        <ChatThread
+          store={store}
+          serviceId={serviceId}
+          className="h-[max(20rem,calc(100dvh-9.5rem))] sm:h-[calc(100dvh-10rem)]"
+        />
       </RequireLogin>
     </Container>
   );

@@ -92,7 +92,7 @@ export function SignupForm({ next = "/" }: { next?: string }) {
 
   return (
     <div className="w-full max-w-sm">
-      <h1 className="text-3xl font-semibold">Create your account</h1>
+      <h1 className="text-3xl font-bold tracking-[-0.03em]">Create your account</h1>
       <p className="mt-2 text-sm text-muted">Shop many vendors and check out once.</p>
 
       <GoogleSignIn
@@ -132,7 +132,7 @@ export function SignupForm({ next = "/" }: { next?: string }) {
           id="email"
           label="Email"
           type="email"
-          autoComplete="email"
+          autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
@@ -191,7 +191,7 @@ export function SignupForm({ next = "/" }: { next?: string }) {
         />
 
         {message && (
-          <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
             {message}
           </p>
         )}

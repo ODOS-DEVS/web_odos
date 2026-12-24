@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountSection } from "./account-section";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Check, Copy, Ticket } from "lucide-react";
@@ -38,22 +39,26 @@ function RedeemForm() {
   };
 
   return (
-    <form onSubmit={onSubmit} className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-      <h2 className="text-sm font-semibold">Redeem a code</h2>
-      <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
+    <AccountSection title="Redeem a code" description="Got a code from a store or a promotion? Add it here and it’s saved for checkout.">
+    <form onSubmit={onSubmit} aria-label="Redeem a voucher code">
+      <div className="flex max-w-md flex-col gap-2.5 sm:flex-row">
         <input
           type="text"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
           placeholder="Enter voucher code"
           aria-label="Voucher code"
           value={code}
           onChange={(e) => setCode(e.target.value)}
           className={cn(inputClass, "sm:flex-1")}
         />
-        <Button type="submit" variant="accent" disabled={!code.trim() || redeem.isPending} className="sm:w-auto">
+        <Button type="submit" variant="primary" disabled={!code.trim() || redeem.isPending} className="w-full sm:w-auto">
           {redeem.isPending ? "Redeeming…" : "Redeem"}
         </Button>
       </div>
     </form>
+    </AccountSection>
   );
 }
 
@@ -72,29 +77,26 @@ function SavedVoucherCard({ voucher }: { voucher: SavedVoucher }) {
   };
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5">
+    <div className="flex min-w-0 flex-col justify-between rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
-        <span className="text-xs font-medium text-muted">Voucher</span>
-        <Badge tone="accent">{voucher.label}</Badge>
+        <p className="min-w-0 text-xl font-semibold tracking-tight break-words">{voucher.rewardText}</p>
+        <Badge tone="accent" className="shrink-0">{voucher.label}</Badge>
       </div>
-      <p className="mt-3 text-2xl font-semibold">{voucher.rewardText}</p>
       <p className="mt-1 text-sm text-muted">
         {voucher.minSpend > 0 ? `Min spend ${formatMoneyCompact(voucher.minSpend)}` : "No minimum spend"}
       </p>
-      <div className="mt-5 flex items-end justify-between gap-3">
-        <div className="flex flex-col uppercase">
-          <span className="text-[10px] font-medium leading-tight text-muted">{voucher.expiresAt ? "Expires" : "Valid"}</span>
-          <span className="text-[11px] font-semibold leading-tight tabular-nums">
-            {voucher.expiresAt ? formatVoucherDate(voucher.expiresAt) : "No end date"}
-          </span>
-        </div>
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
+        <p className="text-[13px] text-muted tabular-nums">
+          {voucher.expiresAt ? `Expires ${formatVoucherDate(voucher.expiresAt)}` : "No end date"}
+        </p>
         <button
           type="button"
           onClick={onCopy}
-          className="press inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-medium hover:border-foreground"
+          aria-label={`Copy code ${voucher.code}`}
+          className="press inline-flex h-9 max-w-full items-center gap-1.5 rounded-lg border border-dashed border-line px-3 text-xs font-semibold hover:border-foreground pointer-coarse:h-11"
         >
-          {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-          <span className="font-mono tracking-wide">{voucher.code}</span>
+          {copied ? <Check className="size-3.5 shrink-0" aria-hidden /> : <Copy className="size-3.5 shrink-0" aria-hidden />}
+          <span className="truncate">{voucher.code}</span>
         </button>
       </div>
     </div>
@@ -105,9 +107,10 @@ export function VouchersTab() {
   const { vouchers } = useSavedVouchers();
 
   return (
-    <div className="space-y-5">
+    <div>
       <RedeemForm />
 
+      <AccountSection title="Saved vouchers">
       {vouchers.length === 0 ? (
         <EmptyState
           icon={<Ticket className="size-6 text-muted" aria-hidden />}
@@ -122,6 +125,7 @@ export function VouchersTab() {
           ))}
         </div>
       )}
+      </AccountSection>
     </div>
   );
 }

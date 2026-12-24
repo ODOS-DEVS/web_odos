@@ -69,7 +69,9 @@ export function CancelOrderDialog({
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+    // A bottom sheet on phones (scrolls inside itself, clear of the home
+    // indicator), a centred dialog from sm up.
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <button
         type="button"
         aria-label="Close"
@@ -82,7 +84,7 @@ export function CancelOrderDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="cancel-order-heading"
-        className="rise-in relative w-full max-w-md rounded-3xl bg-surface p-6 shadow-2xl"
+        className="rise-in relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-6"
       >
         <h2 id="cancel-order-heading" className="text-lg font-semibold">
           {sellerAccepted ? `Ask to cancel order ${order.number}?` : `Cancel order ${order.number}?`}

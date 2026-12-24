@@ -119,7 +119,7 @@ export function WorkGallery({ items, providerName }: { items: GalleryItem[]; pro
       </div>
 
       {spotlight && spotlightFrame && spotlightProject && !tag && (
-        <div className="mt-7 grid overflow-hidden rounded-3xl border border-line bg-surface lg:grid-cols-[1.65fr_1fr]">
+        <div className="mt-7 grid grid-cols-1 overflow-hidden rounded-2xl border border-line bg-surface lg:grid-cols-[1.65fr_1fr]">
           <BeforeAfter
             before={spotlightFrame.before}
             after={spotlightFrame.after}
@@ -336,7 +336,7 @@ function ProjectViewer({
       >
         {/* Stage */}
         <div className="relative flex shrink-0 flex-col lg:min-h-0 lg:flex-1 lg:shrink">
-          <div className="flex items-center justify-between gap-3 px-4 py-3 text-white/80 lg:px-6">
+          <div className="flex items-center justify-between gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white/80 lg:px-6 lg:pt-3">
             <span className="text-sm tabular-nums">
               {frames.length > 1 ? `Photo ${index + 1} of ${frames.length}` : "\u00a0"}
             </span>
@@ -344,7 +344,7 @@ function ProjectViewer({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="press grid size-10 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none lg:hidden"
+              className="press grid size-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none lg:hidden"
             >
               <X className="size-5" aria-hidden />
             </button>

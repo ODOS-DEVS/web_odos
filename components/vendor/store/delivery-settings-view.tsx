@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/field";
 import { QueryError } from "@/components/ui/query-error";
 import { Badge } from "@/components/ui/badge";
-import { PageHeader, Panel, PanelHeader } from "@/components/vendor/vendor-ui";
+import { PageHeader, Panel, PanelHeader, StickyActionBar } from "@/components/vendor/vendor-ui";
 import { formatMoney } from "@/libs/format";
 import { useSaveVendorDeliverySettings, useVendorDeliverySettings } from "@/hooks/use-vendor-store";
+import { DeliveryModePanel } from "./delivery-mode-panel";
+import { VendorRidersPanel } from "./vendor-riders-panel";
 
 /**
  * An empty box means "use the ODOS default" and sends `null`; a typed `0` means "I deliver free"
@@ -34,7 +36,7 @@ export function DeliverySettingsView() {
     return <QueryError title="We couldn't load your delivery settings" error={query.error} onRetry={() => query.refetch()} />;
   }
   if (query.isPending || !query.data) {
-    return <div className="h-80 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+    return <div className="h-80 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   }
 
   const d = query.data;
@@ -112,10 +114,10 @@ export function DeliverySettingsView() {
   };
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Delivery"
-        description="What you charge to deliver. New prices apply to future orders only."
+        description="Who carries your orders, the riders who deliver for you, and what shoppers pay for delivery."
         actions={
           <>
             {d.badge && <Badge tone="accent">{d.badge}</Badge>}
@@ -124,72 +126,84 @@ export function DeliverySettingsView() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <Panel>
-            <PanelHeader title="Your rates" />
-            <div className="space-y-4 p-5">
-              <p className="rounded-xl bg-surface-muted p-3 text-xs text-muted">
-                Leave a box empty to use the ODOS default shown inside it. Typing <strong>0</strong> is different — it
-                means you deliver that tier free.
+      <DeliveryModePanel settings={d} />
+
+      <VendorRidersPanel />
+
+      <form onSubmit={onSubmit} className="space-y-5">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <Panel>
+              <PanelHeader title="What shoppers pay" meta="Future orders only" />
+              <div className="space-y-4 p-4 sm:p-5">
+                <p className="rounded-lg bg-surface-muted p-3 text-[13px] leading-5 text-foreground/80">
+                  Leave a box empty to use the ODOS default shown inside it. Typing <strong>0</strong> is different — it
+                  means you deliver that tier free.
+                </p>
+                {FEES.map((fee) => (
+                  <label key={fee.key} className="block">
+                    <span className="mb-1.5 block text-sm font-medium">{fee.label}</span>
+                    <input
+                      className={inputClass}
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      name={fee.key}
+                      aria-describedby={`${fee.key}-hint`}
+                      value={field(fee.key, fee.stored)}
+                      placeholder={`ODOS default: ${formatMoney(fee.fallback)}`}
+                      onChange={(e) => setForm((f) => ({ ...f, [fee.key]: e.target.value.replace(/[^0-9.]/g, "") }))}
+                    />
+                    <span id={`${fee.key}-hint`} className="mt-1 block text-[13px] leading-5 text-muted">
+                      {fee.hint}
+                      {fee.stored === null && " Currently using the ODOS default."}
+                      {` Max ${formatMoney(fee.key === "freeDeliveryThreshold" ? d.maxFreeDeliveryThreshold : d.maxFee)}.`}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </Panel>
+          </div>
+
+          <div className="space-y-5">
+            <Panel>
+              <PanelHeader title="Tiers you offer" />
+              <div className="space-y-1 p-4 sm:p-5">
+                {([
+                  ["expressEnabled", "Express delivery", d.expressEnabled],
+                  ["sameDayEnabled", "Same-day delivery", d.sameDayEnabled],
+                ] as const).map(([key, label, stored]) => (
+                  <label key={key} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={toggle(key, stored)}
+                      onChange={(e) => setToggles((t) => ({ ...t, [key]: e.target.checked }))}
+                      className="size-5 shrink-0 accent-[var(--accent)] sm:size-4"
+                    />
+                    Offer {label.toLowerCase()}
+                  </label>
+                ))}
+                <p className="flex items-start gap-2 pt-2 text-[13px] text-muted">
+                  <Truck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                  Turning a tier off hides it at checkout for your products.
+                </p>
+              </div>
+            </Panel>
+
+            {error && (
+              <p role="alert" className="rounded-lg bg-danger-soft p-4 text-sm text-danger">
+                {error}
               </p>
-              {FEES.map((fee) => (
-                <label key={fee.key} className="block">
-                  <span className="mb-1.5 block text-sm font-medium">{fee.label}</span>
-                  <input
-                    className={inputClass}
-                    inputMode="decimal"
-                    value={field(fee.key, fee.stored)}
-                    placeholder={`ODOS default: ${formatMoney(fee.fallback)}`}
-                    onChange={(e) => setForm((f) => ({ ...f, [fee.key]: e.target.value.replace(/[^0-9.]/g, "") }))}
-                  />
-                  <span className="mt-1 block text-xs text-muted">
-                    {fee.hint}
-                    {fee.stored === null && " Currently using the ODOS default."}
-                    {` Max ${formatMoney(fee.key === "freeDeliveryThreshold" ? d.maxFreeDeliveryThreshold : d.maxFee)}.`}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </Panel>
+            )}
+
+            <StickyActionBar>
+              <Button type="submit" size="lg" className="w-full" disabled={save.isPending} aria-busy={save.isPending || undefined}>
+                {save.isPending ? "Saving…" : "Save delivery settings"}
+              </Button>
+            </StickyActionBar>
+          </div>
         </div>
-
-        <div className="space-y-5">
-          <Panel>
-            <PanelHeader title="Tiers you offer" />
-            <div className="space-y-3 p-5">
-              {([
-                ["expressEnabled", "Express delivery", d.expressEnabled],
-                ["sameDayEnabled", "Same-day delivery", d.sameDayEnabled],
-              ] as const).map(([key, label, stored]) => (
-                <label key={key} className="flex items-center gap-3 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={toggle(key, stored)}
-                    onChange={(e) => setToggles((t) => ({ ...t, [key]: e.target.checked }))}
-                    className="size-4 accent-[var(--accent)]"
-                  />
-                  Offer {label.toLowerCase()}
-                </label>
-              ))}
-              <p className="flex items-start gap-2 pt-1 text-xs text-muted">
-                <Truck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                Turning a tier off hides it at checkout for your products.
-              </p>
-            </div>
-          </Panel>
-
-          {error && (
-            <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-sm text-danger">
-              {error}
-            </p>
-          )}
-
-          <Button type="submit" size="lg" className="w-full" disabled={save.isPending}>
-            {save.isPending ? "Saving…" : "Save delivery settings"}
-          </Button>
-        </div>
-      </div>
-    </form>
+      </form>
+    </div>
   );
 }

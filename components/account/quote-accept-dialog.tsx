@@ -76,7 +76,7 @@ export function QuoteAcceptDialog({
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+    <div className="fixed inset-0 z-50 grid items-end sm:place-items-center sm:p-4">
       <button
         type="button"
         aria-label="Close"
@@ -89,7 +89,7 @@ export function QuoteAcceptDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="quote-accept-heading"
-        className="rise-in relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface p-6 shadow-2xl"
+        className="rise-in relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-h-[90vh] sm:max-w-md sm:rounded-2xl sm:p-6"
       >
         <h2 id="quote-accept-heading" className="text-lg font-semibold">
           Accept {formatMoney(quotation.quotedAmount ?? 0)}?
@@ -101,7 +101,7 @@ export function QuoteAcceptDialog({
 
         <fieldset className="mt-5 min-w-0">
           <legend className="mb-2 text-sm font-semibold">When</legend>
-          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:-mx-6 sm:px-6">
             {nextDays(14).map((iso) => (
               <button
                 key={iso}
@@ -113,7 +113,7 @@ export function QuoteAcceptDialog({
                   setProblem(null);
                 }}
                 className={cn(
-                  "press shrink-0 rounded-xl border px-3 py-2 text-xs font-medium",
+                  "press min-h-11 shrink-0 rounded-lg border px-3 py-2 text-sm font-medium",
                   day === iso ? "border-foreground bg-foreground text-background" : "border-line hover:border-foreground",
                 )}
               >
@@ -125,7 +125,7 @@ export function QuoteAcceptDialog({
           {day && (
             <div className="mt-3">
               {slots.isPending ? (
-                <p className="flex items-center gap-2 text-xs text-muted">
+                <p role="status" className="flex items-center gap-2 text-xs text-muted">
                   <Loader2 className="size-3.5 animate-spin" aria-hidden />
                   Checking the provider&apos;s diary…
                 </p>
@@ -148,7 +148,7 @@ export function QuoteAcceptDialog({
                         setProblem(null);
                       }}
                       className={cn(
-                        "press rounded-full border px-3 py-1.5 text-xs font-medium",
+                        "press min-h-11 rounded-full border px-4 py-2 text-sm font-medium",
                         startAt === slot.startAt
                           ? "border-accent bg-accent text-accent-foreground"
                           : "border-line hover:border-foreground",
@@ -170,11 +170,11 @@ export function QuoteAcceptDialog({
         )}
 
         <div className="mt-6 flex flex-col gap-2.5">
-          <Button type="button" size="lg" className="w-full" onClick={submit} disabled={accept.isPending || !startAt}>
+          <Button type="button" size="lg" className="h-auto min-h-12 w-full py-3 whitespace-normal" onClick={submit} disabled={accept.isPending || !startAt}>
             {accept.isPending
               ? "Please wait…"
               : startAt && day
-                ? `Accept and book · ${dayLabel(day)}, ${timeLabel(startAt)}`
+                ? `Accept and book for ${dayLabel(day)}, ${timeLabel(startAt)}`
                 : "Pick a time to accept"}
           </Button>
           <Button type="button" variant="outline" size="lg" className="w-full" onClick={close} disabled={accept.isPending}>

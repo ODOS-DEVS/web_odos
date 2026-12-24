@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountSection } from "./account-section";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -72,10 +73,9 @@ function TopUpForm() {
   };
 
   return (
-    <form onSubmit={onSubmit} className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-      <h2 className="text-lg font-semibold tracking-normal">Top up wallet</h2>
-
-      <div className="mt-4 flex flex-wrap gap-2">
+    <AccountSection title="Top up" description="Add money to pay for orders and bookings without entering payment details each time.">
+    <form onSubmit={onSubmit} className="max-w-lg" aria-label="Top up your wallet">
+      <div className="flex flex-wrap gap-2">
         {QUICK_AMOUNTS.map((value) => (
           <TogglePill key={value} selected={amount === value} onClick={() => setAmount(value)}>
             {formatMoney(value)}
@@ -90,6 +90,7 @@ function TopUpForm() {
         <input
           id="amount"
           type="number"
+          inputMode="numeric"
           min={1}
           step={1}
           required
@@ -101,19 +102,20 @@ function TopUpForm() {
 
       {methods.length > 0 && (
         <div className="mt-4">
-          <p className="mb-2 text-sm font-medium">Pay with</p>
-          <div className="flex flex-wrap gap-2">
+          <p id="topup-method" className="mb-2 text-sm font-medium">Pay with</p>
+          <div role="group" aria-labelledby="topup-method" className="flex flex-wrap gap-2">
             {methods.map((m) => (
-              <LogoPill key={m.id} selected={methodId === m.id} logo={m.logo} label={m.label} onClick={() => setMethodId(m.id)} />
+              <LogoPill key={m.id} selected={methodId === m.id} logo={m.logo} label={m.label} onClick={() => setMethodId(m.id)} className="pointer-coarse:min-h-11" />
             ))}
           </div>
         </div>
       )}
 
-      <Button type="submit" variant="accent" size="lg" className="mt-5 w-full" disabled={topUpMutation.isPending || !amount || !method}>
+      <Button type="submit" variant="accent" size="lg" className="mt-6 w-full sm:w-auto" disabled={topUpMutation.isPending || !amount || !method}>
         {topUpMutation.isPending ? "Starting payment…" : `Top up ${amount ? formatMoney(Number(amount)) : ""}`}
       </Button>
     </form>
+    </AccountSection>
   );
 }
 
@@ -138,48 +140,53 @@ export function WalletTab() {
       (stashed?.kind === "topup" ? stashed.reference : null);
 
   return (
-    <div className="space-y-5">
-      {reference && <TopUpResult reference={reference} onDismiss={() => setDismissed(true)} />}
-
-      <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-        <div className="flex items-center gap-3 text-sm text-muted">
-          <Wallet className="size-4" aria-hidden />
-          Available balance
+    <div>
+      {reference && (
+        <div className="mb-8">
+          <TopUpResult reference={reference} onDismiss={() => setDismissed(true)} />
         </div>
+      )}
+
+      <AccountSection title="Available balance">
         {isPending ? (
-          <div className="mt-2 h-10 w-40 animate-pulse rounded-lg bg-surface-muted" aria-busy="true" />
+          <div className="h-10 w-40 animate-pulse rounded-lg bg-surface-muted" aria-busy="true" />
         ) : (
-          <p className="mt-2 text-4xl font-semibold tabular-nums">{formatMoney(balance)}</p>
+          <p className="flex min-w-0 items-center gap-3 text-3xl font-bold tracking-[-0.03em] break-all tabular-nums sm:text-4xl">
+            <Wallet className="size-6 shrink-0 text-muted" aria-hidden />
+            {formatMoney(balance)}
+          </p>
         )}
-      </div>
+      </AccountSection>
 
       <TopUpForm />
 
       {transactions.length > 0 && (
-        <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-          <h2 className="text-lg font-semibold tracking-normal">Recent activity</h2>
-          <ul className="mt-4 divide-y divide-line">
+        <AccountSection title="Recent activity">
+          <ul className="divide-y divide-line">
             {transactions.map((tx) => {
               const credit = tx.amount >= 0;
               return (
                 <li key={tx.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <span
                       className={
                         credit
-                          ? "grid size-9 shrink-0 place-items-center rounded-full bg-success-soft text-success"
-                          : "grid size-9 shrink-0 place-items-center rounded-full bg-surface-muted text-muted"
+                          ? "grid size-8 shrink-0 place-items-center rounded-full bg-success-soft text-success"
+                          : "grid size-8 shrink-0 place-items-center rounded-full bg-surface-muted text-muted"
                       }
                     >
                       {credit ? <ArrowUpRight className="size-4" aria-hidden /> : <ArrowDownLeft className="size-4" aria-hidden />}
                     </span>
-                    <div>
-                      <p className="text-sm font-medium">{tx.title}</p>
-                      {walletKindTag(tx.kind) && <p className="text-xs text-muted">{walletKindTag(tx.kind)}</p>}
-                      <p className="text-xs text-muted">{formatDateTime(tx.createdAt)}</p>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium break-words">{tx.title}</p>
+                      <p className="flex flex-wrap gap-x-3 text-[13px] text-muted">
+                        {walletKindTag(tx.kind) && <span>{walletKindTag(tx.kind)}</span>}
+                        <span>{formatDateTime(tx.createdAt)}</span>
+                      </p>
                     </div>
                   </div>
-                  <span className={credit ? "font-medium tabular-nums text-success" : "font-medium tabular-nums"}>
+                  <span className={credit ? "shrink-0 font-medium tabular-nums text-success" : "shrink-0 font-medium tabular-nums"}>
+                    <span className="sr-only">{credit ? "Credit " : "Debit "}</span>
                     {credit ? "+" : "−"}
                     {formatMoney(Math.abs(tx.amount))}
                   </span>
@@ -187,7 +194,7 @@ export function WalletTab() {
               );
             })}
           </ul>
-        </div>
+        </AccountSection>
       )}
     </div>
   );

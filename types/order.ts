@@ -55,6 +55,23 @@ export type OrderItem = {
 };
 
 /** One package per vendor per order — the unit of fulfilment. */
+/**
+ * An ODOS rider's delivery of one package, as the shopper sees it. The rider's phone is only sent
+ * while they're bringing the package, and the drop-off code only to the order's owner between
+ * pickup and handover.
+ */
+export type OrderDelivery = {
+  /** Raw status; `deliveryStep(status, "shopper")` turns it into words. */
+  status: string;
+  /** The server's own wording, used only for a status this app doesn't know. */
+  stepLabel: string | null;
+  riderFirstName: string | null;
+  vehicleType: string | null;
+  riderPhone: string | null;
+  dropoffCode: string | null;
+  etaMinutes: number | null;
+};
+
 export type OrderPackage = {
   id: string;
   number: number;
@@ -73,6 +90,8 @@ export type OrderPackage = {
   deliveredAt: string | null;
   rescheduleRequestedAt: string | null;
   rescheduleNote: string | null;
+  /** Null when no rider delivery exists for this package (the shop delivers itself, or not yet). */
+  delivery: OrderDelivery | null;
 };
 
 /** One attempt to return money, with the arithmetic that produced it. */

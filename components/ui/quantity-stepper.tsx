@@ -21,7 +21,7 @@ export function QuantityStepper({
   className?: string;
 }) {
   const button = cn(
-    "press grid place-items-center rounded-full hover:bg-surface-muted disabled:opacity-40 disabled:pointer-events-none",
+    "press grid place-items-center rounded-md hover:bg-surface-muted disabled:opacity-40 disabled:pointer-events-none",
     size === "sm" ? "size-7 pointer-coarse:size-9" : "size-9 pointer-coarse:size-11",
   );
 
@@ -30,7 +30,7 @@ export function QuantityStepper({
       role="group"
       aria-label={label}
       className={cn(
-        "inline-flex items-center rounded-full border border-line bg-surface p-0.5",
+        "inline-flex items-center rounded-lg border border-line bg-surface p-0.5",
         className,
       )}
     >

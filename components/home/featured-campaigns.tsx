@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { Tag } from "lucide-react";
 import { CampaignShowcase } from "@/components/home/campaign-showcase";
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -18,28 +18,24 @@ function DefaultPromoCard() {
   return (
     <Link
       href="/deals"
-      className="group mx-auto block max-w-5xl overflow-hidden rounded-[1.75rem] border border-line bg-surface shadow-sm transition-shadow duration-300 hover:shadow-xl"
+      className="group mx-auto block max-w-5xl overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-foreground/30"
     >
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,0.92fr)_minmax(0,1fr)]">
-        <div className="relative grid aspect-[4/3] place-items-center bg-accent-soft sm:aspect-[16/10] md:h-full md:min-h-[21rem] md:aspect-auto">
-          <Sparkles className="size-16 text-accent" aria-hidden />
-          <span className="absolute top-4 left-4 inline-flex items-center rounded-full bg-accent px-3 py-1.5 text-[10px] font-bold tracking-[0.1em] text-white uppercase shadow-sm">
-            Always on
-          </span>
+        <div className="relative hidden place-items-center bg-surface-muted md:grid md:h-full md:min-h-[21rem]">
+          <Tag className="size-14 text-muted/60" strokeWidth={1.5} aria-hidden />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-5 p-6 sm:p-8 lg:p-10">
+        <div className="flex min-w-0 flex-col gap-5 p-5 sm:p-8 lg:p-10">
           <div>
-            <h3 className="text-2xl leading-tight font-bold tracking-tight sm:text-3xl">Deals across ODOS</h3>
-            <p className="mt-1.5 text-sm text-muted">Reduced by vendors, every day</p>
+            <h3 className="text-2xl leading-tight font-bold tracking-[-0.03em] sm:text-[1.75rem]">Deals across ODOS</h3>
+            <p className="mt-1.5 text-sm text-muted">Reduced by vendors, every day.</p>
           </div>
           <p className="text-sm leading-6 text-muted">
             No seasonal event is running right now, but vendors are discounting all the time. See
             what is reduced today across every market on ODOS.
           </p>
-          <span className="mt-auto inline-flex w-fit items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none">
+          <span className="mt-auto inline-flex h-11 w-fit items-center rounded-lg bg-foreground px-5 text-sm font-semibold text-background transition-opacity group-hover:opacity-90">
             Browse today&apos;s deals
-            <ArrowRight className="size-4" aria-hidden />
           </span>
         </div>
       </div>
@@ -69,7 +65,7 @@ export function FeaturedCampaigns({
           <div className="h-8 w-72 animate-pulse rounded-lg bg-surface-muted" aria-busy="true" />
           <div className="mt-2 h-5 w-96 max-w-full animate-pulse rounded bg-surface-muted" />
         </div>
-        <div className="mx-auto h-[21rem] max-w-5xl animate-pulse rounded-[1.75rem] bg-surface-muted" />
+        <div className="mx-auto h-[21rem] max-w-5xl animate-pulse rounded-2xl bg-surface-muted" />
       </Container>
     );
   }
@@ -96,7 +92,7 @@ export function FeaturedCampaigns({
 
   return (
     <Container>
-      {/* The shared heading, so the title, the "All campaigns" link and its arrow line up with
+      {/* The shared heading, so the title, the "All campaigns" link and its chevron line up with
           every other section on the home page. The card below stays centred on its own.
 
           The wording follows the count. "Choose the event that suits you" over

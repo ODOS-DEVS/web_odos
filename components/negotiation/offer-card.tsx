@@ -48,40 +48,40 @@ export function OfferCard({
     <li className={cn("flex", mine ? "justify-end" : "justify-start", className)}>
       <div
         className={cn(
-          "w-full max-w-sm rounded-2xl border p-4",
+          "w-[90%] max-w-sm rounded-xl border p-4 sm:w-full",
           offer.status === "accepted"
-            ? "border-success/40 bg-success/5"
+            ? "border-success/40 bg-surface"
             : offer.status === "pending"
               ? "border-accent/40 bg-surface"
               : "border-line bg-surface-muted/50",
         )}
       >
         <div className="flex items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase text-muted">
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted">
             <Handshake className="size-3.5" aria-hidden />
             {mine ? "Your offer" : offer.actorRole === "vendor" ? "Seller's offer" : "Buyer's offer"}
           </span>
           <Badge tone={STATUS_TONE[offer.status]}>{STATUS_LABEL[offer.status]}</Badge>
         </div>
 
-        <p className="mt-2.5 text-2xl font-bold tracking-tight">
+        <p className="mt-2.5 text-2xl font-bold tracking-[-0.03em] tabular-nums">
           {formatMoney(offer.unitPrice)}
           <span className="ml-1.5 text-sm font-medium text-muted">each</span>
         </p>
 
-        <p className="mt-1 text-sm text-muted">
-          {offer.quantity} {offer.quantity === 1 ? "unit" : "units"} ·{" "}
-          <span className="font-medium text-foreground">{formatMoney(total)}</span> total
+        <p className="mt-1 text-sm text-muted tabular-nums">
+          <span className="font-medium text-foreground">{formatMoney(total)}</span> for {offer.quantity}{" "}
+          {offer.quantity === 1 ? "unit" : "units"}
           {off > 0 && <span className="ml-1.5">({off}% off list)</span>}
         </p>
 
         {offer.message && (
-          <p className="mt-2.5 rounded-xl bg-surface-muted px-3 py-2 text-sm leading-5">
+          <p className="mt-2.5 rounded-lg bg-surface-muted px-3 py-2 text-sm leading-5 break-words">
             “{offer.message}”
           </p>
         )}
 
-        <p className="mt-2.5 flex items-center gap-1 text-[11px] text-muted">
+        <p className="mt-2.5 flex items-center gap-1 text-xs text-muted">
           <Clock className="size-3" aria-hidden />
           {new Date(offer.createdAt).toLocaleString(undefined, {
             day: "numeric",
@@ -113,7 +113,7 @@ export function NegotiationOutcome({
   return (
     <p
       className={cn(
-        "flex items-center justify-center gap-2 rounded-2xl border border-dashed border-line px-4 py-6 text-sm text-muted",
+        "flex items-center justify-center gap-2 rounded-xl border border-dashed border-line px-4 py-6 text-sm text-muted",
         className,
       )}
     >

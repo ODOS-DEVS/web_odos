@@ -93,14 +93,14 @@ export function MakeOfferDialog({
         <Drawer open onClose={() => setOpen(false)} title="Make an offer" labelId="make-offer">
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-              <div className="rounded-2xl bg-surface-muted p-4">
+              <div className="rounded-xl bg-surface-muted p-4">
                 <p className="text-sm font-medium">{product.name}</p>
-                <p className="mt-1 text-sm text-muted">
+                <p className="mt-1 text-sm text-foreground/80">
                   Listed at{" "}
                   <span className="font-semibold text-foreground">{formatMoney(product.price)}</span>
                 </p>
                 {product.negotiationNote && (
-                  <p className="mt-2 text-xs text-muted">Seller says: {product.negotiationNote}</p>
+                  <p className="mt-2 text-[13px] text-foreground/80">Seller says: {product.negotiationNote}</p>
                 )}
               </div>
 
@@ -114,12 +114,12 @@ export function MakeOfferDialog({
                   onChange={setPrice}
                 />
                 {tooHigh ? (
-                  <span className="mt-1.5 block text-xs text-danger">
-                    That is at or above the listed price — just buy it at {formatMoney(product.price)}.
+                  <span className="mt-1.5 block text-xs text-danger" role="alert">
+                    That is at or above the listed price. Buy it at {formatMoney(product.price)}.
                   </span>
                 ) : saving > 0 ? (
                   <span className="mt-1.5 block text-xs text-muted">
-                    {percent}% below the listed price · {formatMoney(saving * quantity)} off in total
+                    {percent}% below the listed price, {formatMoney(saving * quantity)} off in total
                   </span>
                 ) : null}
               </label>
@@ -129,6 +129,8 @@ export function MakeOfferDialog({
                 <input
                   className={inputClass}
                   inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="off"
                   value={quantity}
                   onChange={(event) =>
                     setQuantity(Math.max(1, Number(digitsOnly(event.target.value) || 1)))
@@ -159,9 +161,10 @@ export function MakeOfferDialog({
               )}
             </div>
 
-            <div className="border-t border-line p-5">
+            <div className="border-t border-line p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
               <Button
                 type="button"
+                size="lg"
                 className="w-full"
                 disabled={!offer || tooHigh || start.isPending}
                 onClick={submit}

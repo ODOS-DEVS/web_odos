@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { Maximize2, Sparkles, X } from "lucide-react";
 import { AssistantConversation } from "./assistant-conversation";
 import { usePathname } from "next/navigation";
 import { useScrollLockedEscape } from "@/hooks/use-scroll-locked-escape";
+import { phoneSheetClass, usePhoneSheet } from "@/components/chat/use-phone-sheet";
+import { cn } from "@/libs/cn";
 
 /**
  * The assistant launcher, pinned above the chat dock.
@@ -46,7 +48,12 @@ export function AssistantDock({
   );
 
   const pathname = usePathname();
-  useScrollLockedEscape(open, () => setOpen(false));
+  const panelRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), [setOpen]);
+  // Escape closes it and focus stays inside while it is open (it is modal).
+  useScrollLockedEscape(open, close, panelRef);
+  // Full screen on a phone, sized to the visible area above the keyboard.
+  usePhoneSheet(open, panelRef);
 
   if (HIDDEN_ON.some((pattern) => pattern.test(pathname))) return null;
 
@@ -69,21 +76,28 @@ export function AssistantDock({
 
   return (
     <div
+      ref={panelRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="ODOS Assistant"
-      className="fixed right-4 bottom-20 z-40 flex h-[min(32rem,calc(100vh-7rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl sm:right-6 sm:bottom-24"
+      aria-labelledby="assistant-dock-title"
+      className={cn(
+        "fixed right-4 bottom-20 z-40 flex h-[min(32rem,calc(100dvh-7rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xl sm:right-6 sm:bottom-24",
+        phoneSheetClass,
+      )}
     >
-      <header className="flex items-center gap-2 border-b border-line px-4 py-3">
+      <header className="flex items-center gap-2 border-b border-line px-3 py-2 sm:px-4 sm:py-3 max-sm:pt-[calc(0.5rem+env(safe-area-inset-top))]">
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
           <Sparkles className="size-4" aria-hidden />
         </span>
-        <p className="min-w-0 flex-1 truncate text-sm font-semibold">ODOS Assistant</p>
+        <h2 id="assistant-dock-title" className="min-w-0 flex-1 truncate text-[15px] font-semibold sm:text-sm">
+          ODOS Assistant
+        </h2>
         <Link
           href="/assistant"
           onClick={() => setOpen(false)}
           aria-label="Open the assistant full screen"
-          className="press grid size-8 place-items-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground"
+          className="press grid size-11 place-items-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground sm:size-8"
         >
           <Maximize2 className="size-4" aria-hidden />
         </Link>
@@ -91,7 +105,7 @@ export function AssistantDock({
           type="button"
           onClick={() => setOpen(false)}
           aria-label="Close the assistant"
-          className="press grid size-8 place-items-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground"
+          className="press grid size-11 place-items-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground sm:size-8"
         >
           <X className="size-4" aria-hidden />
         </button>

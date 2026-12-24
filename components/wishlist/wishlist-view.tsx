@@ -10,6 +10,7 @@ import { productHref } from "@/libs/product-url";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PriceAlertToggle } from "@/components/alerts/price-alert-toggle";
 import { Media } from "@/components/ui/media";
 import { Price } from "@/components/ui/price";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -40,14 +41,14 @@ function SavedStores() {
   if (rows.length === 0) return null;
 
   return (
-    <section className="mt-14">
+    <section className="mt-16">
       <SectionHeading
         title="Saved stores"
         description={`${rows.length} store${rows.length === 1 ? "" : "s"} saved to your account`}
         href="/account/saved-stores"
         hrefLabel="Manage"
       />
-      <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((row) => (
           <SavedStoreCard
             key={row.store.id}
@@ -100,9 +101,9 @@ export function WishlistView() {
   if (!ready) {
     return (
       <Container className="py-10">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-40 animate-pulse rounded-2xl bg-surface-muted" />
+            <div key={i} className="h-40 animate-pulse rounded-xl bg-surface-muted" />
           ))}
         </div>
       </Container>
@@ -134,9 +135,9 @@ export function WishlistView() {
       />
 
       {!session && (
-        <p className="mt-4 rounded-2xl bg-surface-muted p-4 text-sm text-muted">
+        <p className="mt-4 rounded-xl border border-line p-4 text-sm text-muted">
           You&apos;re not signed in, so these are saved in this browser only.{" "}
-          <Link href="/login?next=/wishlist" className="press font-medium text-accent">
+          <Link href="/login?next=/wishlist" className="font-medium text-foreground underline underline-offset-4">
             Sign in
           </Link>{" "}
           to keep them on your account and see them on your phone.
@@ -154,11 +155,11 @@ export function WishlistView() {
         </Button>
       </div>
 
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map(({ item, product, loading, gone, outOfStock, priceNow, priceChanged }) => (
-          <li key={item.productId} className="flex gap-4 rounded-2xl border border-line bg-surface p-4">
+          <li key={item.productId} className="flex gap-4 rounded-xl border border-line bg-surface p-4">
             <Link href={productHref({ id: item.productId, name: item.name })} className="press shrink-0">
-              <Media src={item.imageUrl} name={item.name} sizes="88px" className="size-22 rounded-xl" />
+              <Media src={item.imageUrl} name={item.name} sizes="88px" className="size-22 rounded-lg" />
             </Link>
 
             <div className="flex min-w-0 flex-1 flex-col">
@@ -189,7 +190,7 @@ export function WishlistView() {
                 {product && !outOfStock && product.stock <= 5 && <Badge tone="warning">Only {product.stock} left</Badge>}
               </div>
 
-              <div className="mt-auto flex items-center gap-2 pt-3">
+              <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
                 <Button
                   type="button"
                   size="sm"
@@ -211,6 +212,7 @@ export function WishlistView() {
                 >
                   <Trash2 className="size-4" aria-hidden />
                 </Button>
+                {product && <PriceAlertToggle productId={item.productId} variant="compact" className="ml-auto" />}
               </div>
             </div>
           </li>

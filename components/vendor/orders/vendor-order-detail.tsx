@@ -23,7 +23,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Media } from "@/components/ui/media";
 import { QueryError } from "@/components/ui/query-error";
 import { VendorStatusBadge } from "@/components/vendor/vendor-status-badge";
-import { Panel, PanelHeader } from "@/components/vendor/vendor-ui";
+import { Panel, PanelHeader, MetaList } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
 import { formatDate, formatDateTime, formatMoney } from "@/libs/format";
 import {
@@ -37,6 +37,9 @@ import {
   isVendorOrderOpen,
   isVendorOrderOverdue,
 } from "@/libs/vendor-orders";
+import { deliveryStepLabel, riderIsComingToShop, vehicleLabel } from "@/libs/vendor-delivery";
+import { attemptsLeftNote } from "@/libs/delivery-status";
+import { HandoverCode } from "@/components/delivery/handover-code";
 import {
   useAdvanceVendorOrder,
   useNotifyDeparture,
@@ -66,7 +69,7 @@ function Timeline({ order }: { order: VendorOrder }) {
         const done = i <= currentIndex;
         const current = i === currentIndex;
         return (
-          <li key={step} className="flex gap-3">
+          <li key={step} className="flex gap-3" aria-current={current ? "step" : undefined}>
             <div className="flex flex-col items-center">
               <span
                 className={cn(
@@ -77,12 +80,16 @@ function Timeline({ order }: { order: VendorOrder }) {
                 {done ? <Check className="size-3.5" aria-hidden /> : i + 1}
               </span>
               {i < VENDOR_ORDER_TIMELINE.length - 1 && (
-                <span className={cn("h-7 w-px", i < currentIndex ? "bg-accent" : "bg-line")} />
+                <span className={cn("h-7 w-px", i < currentIndex ? "bg-accent" : "bg-line")} aria-hidden />
               )}
             </div>
             <p className={cn("pb-1 text-sm", current ? "font-semibold" : done ? "text-foreground" : "text-muted")}>
               {VENDOR_ORDER_STATUS_LABELS[step]}
-              {current && <span className="ml-2 text-xs font-normal text-muted">current</span>}
+              {current ? (
+                <span className="ml-2 text-[13px] font-normal text-muted">current</span>
+              ) : (
+                done && <span className="sr-only"> (done)</span>
+              )}
             </p>
           </li>
         );
@@ -109,7 +116,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
     return <QueryError title="We couldn't load this order" error={query.error} onRetry={() => query.refetch()} />;
   }
   if (query.isPending) {
-    return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+    return <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   }
 
   const order = query.data;
@@ -142,7 +149,10 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
 
   return (
     <div className="space-y-5">
-      <Link href="/seller/orders" className="press inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+      <Link
+        href="/seller/orders"
+        className="press -my-2 inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground print:hidden"
+      >
         <ArrowLeft className="size-4" aria-hidden />
         All orders
       </Link>
@@ -151,17 +161,17 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
       <VendorCancellationRequests orders={[order]} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Order {order.number}</h2>
+        <div className="min-w-0">
+          <h2 className="text-xl font-semibold tracking-tight break-words sm:text-2xl">Order {order.number}</h2>
           <p className="mt-1 text-sm text-muted">
             Placed <time dateTime={order.placedAt}>{formatDate(order.placedAt)}</time>
-            {order.packageCount > 1 && ` · bag ${order.packageNumber} of ${order.packageCount}`}
+            {order.packageCount > 1 && `, bag ${order.packageNumber} of ${order.packageCount}`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <VendorStatusBadge status={order.status} />
           {isVendorOrderOverdue(order) && <Badge tone="danger">{formatVendorOrderWaitLabel(order)}</Badge>}
-          <Button type="button" variant="outline" size="sm" onClick={() => window.print()}>
+          <Button type="button" variant="outline" size="sm" className="h-11 sm:h-9 print:hidden" onClick={() => window.print()}>
             <Printer className="size-4" aria-hidden />
             Print
           </Button>
@@ -169,7 +179,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
       </div>
 
       {order.packageCount > 1 && (
-        <p className="rounded-2xl bg-surface-muted p-4 text-sm text-muted">
+        <p className="rounded-lg bg-surface-muted p-4 text-sm text-muted">
           This order has items from {order.packageCount} shops. Everything below is your bag only — the customer may ask
           about items another vendor is fulfilling.
         </p>
@@ -181,16 +191,19 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
             <PanelHeader title={`Items (${order.productCount})`} />
             <ul className="divide-y divide-line">
               {order.items.map((item) => (
-                <li key={item.id} className="flex items-center gap-3 px-5 py-4">
-                  <Media src={item.imageUrl} name={item.name} sizes="48px" className="size-12 shrink-0 rounded-xl" />
+                <li key={item.id} className="flex items-start gap-3 px-4 py-4 sm:items-center sm:px-5">
+                  <Media src={item.imageUrl} name={item.name} sizes="48px" className="size-12 shrink-0 rounded-lg" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{item.name}</p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      Qty {item.quantity} · {formatMoney(item.unitPrice)} each
-                      {(item.size || item.color) && (
-                        <> · {[item.color, item.size].filter(Boolean).join(" / ")}</>
-                      )}
-                    </p>
+                    {/* Wraps rather than truncates: this is the packing list. */}
+                    <p className="text-sm font-medium break-words">{item.name}</p>
+                    <MetaList
+                      className="mt-0.5 text-[13px] text-muted tabular-nums"
+                      items={[
+                        `Qty ${item.quantity}`,
+                        `${formatMoney(item.unitPrice)} each`,
+                        (item.size || item.color) && [item.color, item.size].filter(Boolean).join(" / "),
+                      ]}
+                    />
                   </div>
                   <p className="shrink-0 text-sm font-semibold tabular-nums">{formatMoney(item.unitPrice * item.quantity)}</p>
                 </li>
@@ -202,7 +215,8 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
                 <dd className="tabular-nums">{formatMoney(itemsSubtotal)}</dd>
               </div>
               <div className="flex justify-between text-muted">
-                <dt>Delivery fee (yours to keep)</dt>
+                {/* An ODOS rider carries it, so ODOS keeps the fee to pay them. */}
+                <dt>{order.delivery?.fleet === "odos" ? "Delivery fee (goes to the ODOS rider)" : "Delivery fee (yours to keep)"}</dt>
                 <dd className="tabular-nums">{formatMoney(order.deliveryFee)}</dd>
               </div>
               {order.commissionAmount !== null && (
@@ -219,7 +233,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
                 // A cancelled order pays the vendor nothing; the shopper is refunded.
                 <div className="flex justify-between font-semibold text-muted">
                   <dt>You receive</dt>
-                  <dd className="tabular-nums">{formatMoney(0)} · cancelled</dd>
+                  <dd className="tabular-nums">{formatMoney(0)} (cancelled)</dd>
                 </div>
               ) : (
                 order.netAmount !== null && (
@@ -236,10 +250,10 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
             <PanelHeader title="Fulfilment" />
             <Timeline order={order} />
             {order.timeline.length > 0 && (
-              <ul className="space-y-2 border-t border-line px-5 py-4 text-xs text-muted">
+              <ul className="space-y-3 border-t border-line px-4 py-4 text-[13px] text-muted sm:space-y-2 sm:px-5">
                 {order.timeline.map((event) => (
-                  <li key={event.id} className="flex justify-between gap-3">
-                    <span>
+                  <li key={event.id} className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3">
+                    <span className="min-w-0 break-words">
                       {event.label}
                       {event.actorRole && <span className="text-muted/70"> by {event.actorRole}</span>}
                       {event.note && ` — ${event.note}`}
@@ -255,19 +269,92 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
         </div>
 
         <div className="space-y-5">
+          {order.delivery && (
+            <Panel>
+              <PanelHeader title={order.delivery.fleet === "vendor" ? "Your rider" : "ODOS rider"} />
+              <div className="space-y-3 px-4 py-4 text-sm sm:px-5">
+                <p
+                  className={cn(
+                    "rounded-lg px-3 py-2 font-medium",
+                    riderIsComingToShop(order.delivery.status) ? "bg-accent-soft text-foreground" : "bg-surface-muted",
+                  )}
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                >
+                  {deliveryStepLabel(order.delivery.status)}
+                </p>
+                {order.delivery.pickupCode && (
+                  <HandoverCode
+                    label="Pickup code"
+                    code={order.delivery.pickupCode}
+                    instruction="Give this code to the rider when you hand over the package."
+                  />
+                )}
+                {order.delivery.pickupCode && attemptsLeftNote(order.delivery.pickupAttemptsLeft) && (
+                  <p className="rounded-lg bg-warning-soft px-3 py-2 text-[13px] text-foreground" role="status">
+                    {attemptsLeftNote(order.delivery.pickupAttemptsLeft)}
+                  </p>
+                )}
+                {order.delivery.riderName ? (
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Truck className="size-4 shrink-0 text-muted" aria-hidden />
+                    <span className="min-w-0 break-words">
+                      <span className="font-medium">{order.delivery.riderName}</span>
+                      {order.delivery.vehicleType && (
+                        <span className="text-muted">, {vehicleLabel(order.delivery.vehicleType).toLowerCase()}</span>
+                      )}
+                    </span>
+                  </div>
+                ) : (
+                  <p className="text-muted">No rider has taken it yet. We&apos;ll show who&apos;s coming as soon as one does.</p>
+                )}
+                {order.delivery.riderPhone && (
+                  <a
+                    href={`tel:${order.delivery.riderPhone.replace(/[^\d+]/g, "")}`}
+                    className="press -my-2 flex min-h-11 w-fit items-center gap-2 rounded-md text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                    aria-label={`Call ${order.delivery.riderName ?? "the rider"} on ${order.delivery.riderPhone}`}
+                  >
+                    <Phone className="size-4 shrink-0" aria-hidden />
+                    {order.delivery.riderPhone}
+                  </a>
+                )}
+                {(order.delivery.pickedUpAt || order.delivery.deliveredAt) && (
+                  <dl className="grid grid-cols-1 gap-1 text-[13px] text-muted">
+                    {order.delivery.pickedUpAt && (
+                      <div className="flex justify-between gap-3">
+                        <dt>Picked up</dt>
+                        <dd>{formatDateTime(order.delivery.pickedUpAt)}</dd>
+                      </div>
+                    )}
+                    {order.delivery.deliveredAt && (
+                      <div className="flex justify-between gap-3">
+                        <dt>Delivered</dt>
+                        <dd>{formatDateTime(order.delivery.deliveredAt)}</dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+              </div>
+            </Panel>
+          )}
           <Panel>
             <PanelHeader title="Deliver to" />
-            <div className="space-y-3 px-5 py-4 text-sm">
-              <p className="font-medium">{order.buyerName}</p>
+            <div className="space-y-3 px-4 py-4 text-sm sm:px-5">
+              <p className="font-medium break-words">{order.buyerName}</p>
               <address className="flex gap-2 text-muted not-italic">
                 <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span>
+                <span className="min-w-0 break-words">
                   {[order.address.street, order.address.city, order.address.region].filter(Boolean).join(", ") ||
                     "No address on file"}
                 </span>
               </address>
               {order.buyerPhone && (
-                <a href={`tel:${order.buyerPhone.replace(/[^\d+]/g, "")}`} className="press flex items-center gap-2 text-accent">
+                <a
+                  href={`tel:${order.buyerPhone.replace(/[^\d+]/g, "")}`}
+                  className="press -my-2 flex min-h-11 w-fit items-center gap-2 rounded-md text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                  aria-label={`Call ${order.buyerName || "the customer"} on ${order.buyerPhone}`}
+                >
                   <Phone className="size-4 shrink-0" aria-hidden />
                   {order.buyerPhone}
                 </a>
@@ -277,25 +364,25 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
                 {formatVendorDeliveryMethod(order.deliveryMethod)}
               </p>
               {order.deliveryInstructions && (
-                <p className="rounded-xl bg-surface-muted p-3 text-xs text-muted">“{order.deliveryInstructions}”</p>
+                <p className="rounded-lg bg-surface-muted p-3 text-[13px] break-words text-foreground/80">“{order.deliveryInstructions}”</p>
               )}
               {order.deliveryProblem && (
-                <p className="rounded-xl bg-danger-soft p-3 text-xs text-danger">{order.deliveryProblem}</p>
+                <p className="rounded-lg bg-danger-soft p-3 text-[13px] break-words text-danger">{order.deliveryProblem}</p>
               )}
             </div>
           </Panel>
 
           <Panel>
             <PanelHeader title="Payment" />
-            <div className="space-y-2 px-5 py-4 text-sm">
+            <div className="space-y-2 px-4 py-4 text-sm sm:px-5">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-muted">Method</span>
-                <span className="font-medium">{order.paymentLabel ?? "Not recorded"}</span>
+                <span className="shrink-0 text-muted">Method</span>
+                <span className="min-w-0 text-right font-medium break-words">{order.paymentLabel ?? "Not recorded"}</span>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span className="text-muted">Settlement</span>
                 {order.status === "cancelled" ? (
-                  <Badge tone="neutral">None · refunded to the shopper</Badge>
+                  <Badge tone="neutral" className="text-right leading-snug">None, refunded to the shopper</Badge>
                 ) : (
                   <Badge tone={order.isSettled ? "success" : "neutral"}>{order.isSettled ? "Settled" : "Awaiting"}</Badge>
                 )}
@@ -309,9 +396,11 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
             </div>
           </Panel>
 
-          <Panel>
-            <PanelHeader title="Actions" />
-            <div className="space-y-2 px-5 py-4">
+          <Panel className="print:hidden">
+            <div id="order-actions" className="scroll-mt-20">
+              <PanelHeader title="Actions" />
+            </div>
+            <div className="space-y-2 px-4 py-4 sm:px-5">
               {nextLabel ? (
                 <Button type="button" size="lg" className="w-full" onClick={onAdvance} disabled={busy}>
                   {advance.isPending ? "Updating…" : nextLabel}
@@ -326,9 +415,20 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
 
               {isVendorOrderOpen(order.status) && (
                 <>
-                  <label className="press flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-line bg-surface text-sm font-medium hover:border-foreground">
+                  <label
+                    className={cn(
+                      "press flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-surface text-sm font-medium hover:border-foreground",
+                      "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-foreground",
+                      busy && "pointer-events-none opacity-50",
+                    )}
+                    aria-busy={dispatchPhoto.isPending || undefined}
+                  >
                     <Camera className="size-4" aria-hidden />
-                    {order.dispatchPhotoUrl ? "Replace dispatch photo" : "Add dispatch photo"}
+                    {dispatchPhoto.isPending
+                      ? "Uploading photo…"
+                      : order.dispatchPhotoUrl
+                        ? "Replace dispatch photo"
+                        : "Add dispatch photo"}
                     <input
                       type="file"
                       accept="image/*"
@@ -387,14 +487,33 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
           {order.dispatchPhotoUrl && (
             <Panel>
               <PanelHeader title="Dispatch photo" />
-              <div className="p-5">
+              <div className="p-4 sm:p-5">
                 {/* eslint-disable-next-line @next/next/no-img-element -- Remote upload, not in the image allowlist. */}
-                <img src={order.dispatchPhotoUrl} alt="Dispatch proof" className="w-full rounded-xl border border-line" />
+                <img
+                  src={order.dispatchPhotoUrl}
+                  alt={`Dispatch photo for order ${order.number}`}
+                  loading="lazy"
+                  className="w-full rounded-lg border border-line"
+                />
               </div>
             </Panel>
           )}
         </div>
       </div>
+
+      {/* Phones and tablets: the Actions panel sits below the items, the
+          timeline and the address, so the next step rides along at the bottom
+          of the screen. From `lg` the panel is in the right column and in view. */}
+      {nextLabel && (
+        <div className="sticky bottom-0 z-20 -mx-4 flex items-center gap-2 border-t border-line bg-background/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6 lg:hidden print:hidden">
+          <Button type="button" size="lg" className="min-w-0 flex-1" onClick={onAdvance} disabled={busy} aria-busy={advance.isPending || undefined}>
+            <span className="truncate">{advance.isPending ? "Updating…" : nextLabel}</span>
+          </Button>
+          <ButtonLink href="#order-actions" variant="outline" size="lg" className="shrink-0 px-4">
+            More actions
+          </ButtonLink>
+        </div>
+      )}
 
       <VendorCancelOrderDialog
         order={cancelling ? order : null}

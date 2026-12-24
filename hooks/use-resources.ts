@@ -67,9 +67,13 @@ export function useResourceCategories() {
   return useQuery(resourceQueries.categories());
 }
 
-/** A filtered list, a page at a time, flattened. */
-export function useResourceBrowse(params: ResourceListParams, enabled = true) {
-  const query = useInfiniteQuery({ ...resourceQueries.browse(params), enabled });
+/**
+ * A filtered list, a page at a time, flattened. `pageSize` is part of the
+ * cache key, so the hub (which wants the whole library at once for its topic
+ * index) and search can each keep their own pages.
+ */
+export function useResourceBrowse(params: ResourceListParams, enabled = true, pageSize?: number) {
+  const query = useInfiniteQuery({ ...resourceQueries.browse(params, pageSize), enabled });
   const items = useMemo(() => {
     const seen = new Set<string>();
     return (query.data?.pages ?? [])

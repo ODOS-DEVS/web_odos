@@ -89,7 +89,7 @@ export function BuyAtAgreedPrice({
           ) : (
             <ShoppingCart className="size-4" aria-hidden />
           )}
-          Buy now · {formatMoney(total)}
+          Buy now for {formatMoney(total)}
         </Button>
         <Button
           type="button"

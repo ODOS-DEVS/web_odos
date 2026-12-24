@@ -25,7 +25,16 @@ const DEFAULT_WINDOW = { startTime: "09:00", endTime: "17:00" };
  * must always submit the complete picture, which is why it loads the existing rules first and
  * refuses to save before they arrive.
  */
-export function AvailabilityEditor({ serviceId, title }: { serviceId: string; title: string }) {
+export function AvailabilityEditor({
+  serviceId,
+  title,
+  onDone,
+}: {
+  serviceId: string;
+  title: string;
+  /** Optional close control in the header. The row's Hours button still toggles it too. */
+  onDone?: () => void;
+}) {
   const existing = useServiceAvailability(serviceId);
   const save = useSaveAvailability();
   const addException = useAddAvailabilityException();
@@ -85,7 +94,7 @@ export function AvailabilityEditor({ serviceId, title }: { serviceId: string; ti
     return (
       <Panel>
         <PanelHeader title="Availability" />
-        <p className="px-5 py-6 text-sm text-muted">
+        <p role="alert" className="px-4 py-6 text-sm text-muted sm:px-5">
           We couldn&apos;t load this service&apos;s hours, so saving is disabled — writing now would replace a
           pattern we can&apos;t see.
         </p>
@@ -95,10 +104,26 @@ export function AvailabilityEditor({ serviceId, title }: { serviceId: string; ti
 
   return (
     <Panel>
-      <PanelHeader title={`Availability — ${title}`} />
+      <PanelHeader
+        title={`Availability — ${title}`}
+        action={
+          onDone ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="-my-1 size-11 shrink-0 sm:size-9"
+              onClick={onDone}
+              aria-label="Close hours"
+            >
+              <X className="size-4" aria-hidden />
+            </Button>
+          ) : undefined
+        }
+      />
 
       {!loaded ? (
-        <p className="flex items-center gap-2 px-5 py-6 text-sm text-muted">
+        <p role="status" className="flex items-center gap-2 px-4 py-6 text-sm text-muted sm:px-5">
           <Loader2 className="size-4 animate-spin" aria-hidden />
           Loading your current hours…
         </p>
@@ -109,22 +134,24 @@ export function AvailabilityEditor({ serviceId, title }: { serviceId: string; ti
               const windows = forDay(weekday);
               const open = windows.length > 0;
               return (
-                <li key={label} className="px-5 py-4">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <label className="flex w-36 shrink-0 items-center gap-2.5 text-sm font-medium">
+                <li key={label} className="px-4 py-3 sm:px-5 sm:py-4">
+                  {/* Phones: the day and its switch on one line, its hours
+                      underneath at full width. From `sm` they sit side by side. */}
+                  <div className="flex flex-wrap items-start gap-x-3 gap-y-2 sm:flex-nowrap">
+                    <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2.5 text-sm font-medium sm:min-h-9 sm:w-36">
                       <input
                         type="checkbox"
                         checked={open}
                         onChange={(event) => setDayOpen(weekday, event.target.checked)}
-                        className="size-4 accent-[var(--accent)]"
+                        className="size-5 accent-[var(--accent)] sm:size-4"
                       />
                       {label}
                     </label>
 
                     {!open ? (
-                      <span className="text-xs text-muted">Closed</span>
+                      <span className="flex min-h-11 items-center text-xs text-muted sm:min-h-9">Closed</span>
                     ) : (
-                      <div className="flex min-w-0 flex-1 flex-col gap-2">
+                      <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-1">
                         {windows.map((window, index) => (
                           <div key={index} className="flex flex-wrap items-center gap-2">
                             <input
@@ -132,7 +159,11 @@ export function AvailabilityEditor({ serviceId, title }: { serviceId: string; ti
                               value={window.startTime}
                               aria-label={`${label} window ${index + 1} opens`}
                               onChange={(event) => updateWindow(weekday, index, { startTime: event.target.value })}
-                              className={cn(inputClass, "h-9 w-28")}
+                              className={cn(
+                                inputClass,
+                                "h-11 w-auto min-w-0 flex-1 px-3 sm:h-9 sm:w-32 sm:flex-none",
+                                window.startTime >= window.endTime && "border-danger",
+                              )}
                             />
                             <span className="text-xs text-muted">to</span>
                             <input
@@ -140,27 +171,33 @@ export function AvailabilityEditor({ serviceId, title }: { serviceId: string; ti
                               value={window.endTime}
                               aria-label={`${label} window ${index + 1} closes`}
                               onChange={(event) => updateWindow(weekday, index, { endTime: event.target.value })}
-                              className={cn(inputClass, "h-9 w-28")}
+                              className={cn(
+                                inputClass,
+                                "h-11 w-auto min-w-0 flex-1 px-3 sm:h-9 sm:w-32 sm:flex-none",
+                                window.startTime >= window.endTime && "border-danger",
+                              )}
                             />
-                            {window.startTime >= window.endTime && (
-                              <span className="text-xs text-danger">End must be after start</span>
-                            )}
                             {windows.length > 1 && (
                               <button
                                 type="button"
                                 onClick={() => removeWindow(weekday, index)}
                                 aria-label={`Remove ${label} window ${index + 1}`}
-                                className="press grid size-7 place-items-center rounded-full text-muted hover:bg-surface-muted"
+                                className="press grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:size-8"
                               >
-                                <X className="size-3.5" aria-hidden />
+                                <X className="size-4 sm:size-3.5" aria-hidden />
                               </button>
+                            )}
+                            {window.startTime >= window.endTime && (
+                              <span role="alert" className="w-full text-xs text-danger sm:w-auto">
+                                End must be after start
+                              </span>
                             )}
                           </div>
                         ))}
                         <button
                           type="button"
                           onClick={() => addWindow(weekday)}
-                          className="press inline-flex w-fit items-center gap-1 text-xs font-medium text-accent"
+                          className="press inline-flex min-h-11 w-fit items-center gap-1 rounded-lg text-sm font-medium text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:min-h-8 sm:text-xs"
                         >
                           <Plus className="size-3.5" aria-hidden />
                           Add another window
@@ -173,9 +210,13 @@ export function AvailabilityEditor({ serviceId, title }: { serviceId: string; ti
             })}
           </ul>
 
-          <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4">
+          {/* Seven days of hours run several screens on a phone, so the save
+              stays pinned to the bottom there; from `sm` it is the panel's
+              ordinary footer. */}
+          <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:bg-transparent sm:px-5 sm:py-4 sm:backdrop-blur-none">
             <Button
               type="button"
+              className="w-full sm:w-auto"
               disabled={save.isPending || Boolean(invalid)}
               onClick={() =>
                 save.mutate(
@@ -190,12 +231,16 @@ export function AvailabilityEditor({ serviceId, title }: { serviceId: string; ti
               {save.isPending ? "Saving…" : "Save the week"}
             </Button>
             {invalid && <p className="text-xs text-danger">Fix the highlighted times first.</p>}
-            <p className="text-xs text-muted">
+            <p className="hidden text-xs text-muted sm:block">
               Saving replaces the whole week, so what you see here is exactly what customers get offered.
             </p>
           </div>
 
-          <div className="border-t border-line px-5 py-4">
+          <p className="px-4 pt-3 text-xs text-muted sm:hidden">
+            Saving replaces the whole week, so what you see here is exactly what customers get offered.
+          </p>
+
+          <div className="border-t border-line px-4 py-4 sm:px-5">
             <h4 className="flex items-center gap-2 text-sm font-semibold">
               <CalendarOff className="size-4 text-muted" aria-hidden />
               Close a specific date
@@ -204,7 +249,7 @@ export function AvailabilityEditor({ serviceId, title }: { serviceId: string; ti
               A holiday or a day off, without changing your normal week.
             </p>
             <form
-              className="mt-3 flex flex-wrap items-end gap-2"
+              className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:gap-2"
               onSubmit={(event) => {
                 event.preventDefault();
                 if (!closureDate) return;
@@ -230,20 +275,20 @@ export function AvailabilityEditor({ serviceId, title }: { serviceId: string; ti
                   type="date"
                   value={closureDate}
                   onChange={(event) => setClosureDate(event.target.value)}
-                  className={cn(inputClass, "h-9 w-40")}
+                  className={cn(inputClass, "h-11 sm:h-9 sm:w-40")}
                 />
               </label>
-              <label className="block min-w-0 flex-1">
+              <label className="block min-w-0 sm:flex-1">
                 <span className="mb-1.5 block text-xs font-medium">Reason (optional)</span>
                 <input
                   value={closureNote}
                   onChange={(event) => setClosureNote(event.target.value)}
                   maxLength={255}
                   placeholder="Public holiday"
-                  className={cn(inputClass, "h-9")}
+                  className={cn(inputClass, "h-11 sm:h-9")}
                 />
               </label>
-              <Button type="submit" variant="outline" disabled={!closureDate || addException.isPending}>
+              <Button type="submit" variant="outline" className="w-full sm:w-auto" disabled={!closureDate || addException.isPending}>
                 {addException.isPending ? "Saving…" : "Close it"}
               </Button>
             </form>

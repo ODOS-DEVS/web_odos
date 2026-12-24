@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 
@@ -33,39 +33,35 @@ export function SectionHeading({
 }) {
   return (
     <div className="mb-5 sm:mb-6">
-      {eyebrow && <div className="mb-2 sm:mb-2.5">{eyebrow}</div>}
-      <div className="flex items-baseline justify-between gap-3 sm:gap-4">
-        <Tag className="min-w-0 text-lg leading-tight font-semibold min-[360px]:text-[1.35rem] sm:text-3xl">{title}</Tag>
+      {eyebrow && <div className="mb-1.5 text-sm font-medium text-muted">{eyebrow}</div>}
+      <div className="flex items-end justify-between gap-4">
+        <Tag
+          className={
+            Tag === "h1"
+              ? "min-w-0 text-3xl leading-tight font-bold tracking-[-0.03em] sm:text-4xl"
+              : "min-w-0 text-xl leading-tight font-semibold tracking-tight sm:text-2xl"
+          }
+        >
+          {title}
+        </Tag>
         {href && (
           hrefAsButton ? (
-            <ButtonLink
-              href={href}
-              variant="accent"
-              size="sm"
-              className="group inline-flex shrink-0"
-            >
+            <ButtonLink href={href} variant="outline" size="sm" className="shrink-0">
               {hrefLabel}
-              <ArrowRight
-                className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
-                aria-hidden
-              />
             </ButtonLink>
           ) : (
             <Link
               href={href}
-              className="group -my-2 inline-flex shrink-0 items-center gap-1 py-2 text-[11px] font-semibold min-[360px]:text-xs sm:text-sm sm:font-medium hover:text-accent"
+              className="-my-2 inline-flex shrink-0 items-center gap-0.5 py-2 text-sm font-medium text-muted transition-colors hover:text-foreground"
             >
               {hrefLabel}
-              <ArrowRight
-                className="size-3.5 transition-transform duration-200 sm:size-4 group-hover:translate-x-0.5"
-                aria-hidden
-              />
+              <ChevronRight className="size-4" aria-hidden />
             </Link>
           )
         )}
       </div>
       {description && (
-        <p className="mt-1.5 max-w-xl text-[13px] leading-5 text-muted min-[360px]:text-sm sm:mt-2 sm:text-base sm:leading-6">
+        <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted sm:text-[15px]">
           {description}
         </p>
       )}

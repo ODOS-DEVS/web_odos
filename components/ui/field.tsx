@@ -2,7 +2,7 @@ import { forwardRef, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/libs/cn";
 
 export const inputClass =
-  "h-12 w-full rounded-xl border border-line bg-surface px-4 text-base transition-colors sm:text-sm duration-150 placeholder:text-muted/70 hover:border-foreground/40 focus:border-foreground focus:outline-none disabled:opacity-50";
+  "h-12 w-full rounded-lg border border-line bg-surface px-4 text-base transition-colors sm:text-sm duration-150 placeholder:text-muted/70 hover:border-foreground/40 focus:border-foreground focus:outline-none disabled:opacity-50";
 
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode; id: string; error?: string };
 

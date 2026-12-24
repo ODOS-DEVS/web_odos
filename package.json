@@ -9,7 +9,9 @@
     "lint": "eslint",
     "api:types": "openapi-typescript https://appbe.odos.market/openapi.json -o types/api-schema.d.ts",
     "check:wire": "python3 scripts/check-wire-types.py",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "e2e:sweep": "playwright test -c e2e/sweep.config.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
@@ -32,6 +34,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@tanstack/react-query-devtools": "^5.103.2",
     "@types/node": "^20",

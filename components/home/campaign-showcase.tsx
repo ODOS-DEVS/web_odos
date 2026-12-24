@@ -117,7 +117,7 @@ export function CampaignShowcase({ campaigns, source = "home" }: { campaigns: Ca
         <Arrow side="right" disabled={atEnd} onClick={() => goTo(index + 1)} />
       </div>
 
-      <div className="mt-6 flex items-center justify-center gap-2">
+      <div className="mt-4 flex items-center justify-center gap-0.5">
         {campaigns.map((campaign, position) => (
           <button
             key={campaign.id}
@@ -125,11 +125,16 @@ export function CampaignShowcase({ campaigns, source = "home" }: { campaigns: Ca
             onClick={() => goTo(position)}
             aria-label={`Show ${campaign.title}`}
             aria-current={position === index}
-            className={cn(
-              "h-2 rounded-full transition-all duration-300",
-              position === index ? "w-7 bg-foreground" : "w-2 bg-line hover:bg-muted",
-            )}
-          />
+            className="group grid h-8 min-w-8 place-items-center"
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "block h-2 rounded-full transition-all duration-300 motion-reduce:transition-none",
+                position === index ? "w-7 bg-foreground" : "w-2 bg-line group-hover:bg-muted",
+              )}
+            />
+          </button>
         ))}
       </div>
     </div>
@@ -153,8 +158,8 @@ function Arrow({
       disabled={disabled}
       aria-label={side === "left" ? "Previous campaign" : "Next campaign"}
       className={cn(
-        "press absolute top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full",
-        "border border-line bg-surface shadow-lg transition-opacity",
+        "press absolute top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full max-sm:hidden",
+        "border border-line bg-surface shadow-md transition-opacity",
         // Over the card's corner on small screens; clear of it once there is room.
         side === "left" ? "left-1 lg:-left-6" : "right-1 lg:-right-6",
         disabled ? "pointer-events-none opacity-0" : "opacity-100 hover:bg-surface-muted",

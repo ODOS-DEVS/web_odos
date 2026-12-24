@@ -67,7 +67,7 @@ export function NegotiationView({
   if (query.isPending || !query.data) {
     return (
       <Container className="py-12">
-        <div className="h-64 animate-pulse rounded-3xl bg-surface-muted" aria-busy="true" />
+        <div className="h-64 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />
       </Container>
     );
   }
@@ -85,30 +85,32 @@ export function NegotiationView({
 
   return (
     <Container className="py-6 sm:py-10">
-      <Link href={backHref} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-foreground">
+      <Link href={backHref} className="-ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-medium text-muted hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden />
         All negotiations
       </Link>
 
-      <header className="mt-4 flex flex-wrap items-start gap-4 rounded-3xl border border-line bg-surface p-5">
-        <Media src={n.productImageUrl} name={n.productTitle} sizes="80px" className="size-20 shrink-0 rounded-2xl" />
+      <header className="mt-3 flex flex-wrap items-start gap-x-4 gap-y-3 border-b border-line pb-6 sm:mt-5">
+        <Media src={n.productImageUrl} name={n.productTitle} sizes="80px" className="size-16 shrink-0 rounded-xl sm:size-20" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold tracking-wide text-muted uppercase">{n.reference}</p>
-          <h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">{n.productTitle}</h1>
-          <p className="mt-1 text-sm text-muted">
-            {viewerRole === "vendor" ? (n.customerName ?? "Shopper") : (n.storeName ?? "Seller")} · listed at{" "}
-            {formatMoney(n.listedUnitPrice)}
-            {n.currentListedPrice !== null && n.currentListedPrice !== n.listedUnitPrice && (
-              <span> · now {formatMoney(n.currentListedPrice)}</span>
+          <p className="text-[13px] text-muted">Negotiation {n.reference}</p>
+          <h1 className="mt-0.5 text-2xl font-bold tracking-[-0.03em] break-words sm:text-3xl">{n.productTitle}</h1>
+          <p className="mt-1.5 flex flex-wrap gap-x-3 text-sm text-muted">
+            <span className="font-medium text-foreground">
+              {viewerRole === "vendor" ? (n.customerName ?? "Shopper") : (n.storeName ?? "Seller")}
+            </span>
+            <span className="tabular-nums">
+              Listed at {formatMoney(n.listedUnitPrice)}
+              {n.currentListedPrice !== null && n.currentListedPrice !== n.listedUnitPrice && (
+                <>, now {formatMoney(n.currentListedPrice)}</>
+              )}
+            </span>
+            {(n.selectedColor || n.selectedSize) && (
+              <span>{[n.selectedColor, n.selectedSize].filter(Boolean).join(", ")}</span>
             )}
           </p>
-          {(n.selectedColor || n.selectedSize) && (
-            <p className="mt-1 text-xs text-muted">
-              {[n.selectedColor, n.selectedSize].filter(Boolean).join(" · ")}
-            </p>
-          )}
         </div>
-        <ButtonLink href={`/stores/${n.storeId}/chat`} variant="outline" size="sm">
+        <ButtonLink href={`/stores/${n.storeId}/chat`} variant="outline" size="sm" className="h-11 w-full sm:h-9 sm:w-auto">
           <MessageCircle className="size-4" aria-hidden />
           Message
         </ButtonLink>
@@ -117,8 +119,8 @@ export function NegotiationView({
       {agreement && (
         <section
           className={cn(
-            "mt-5 rounded-3xl border p-5",
-            live ? "border-success/40 bg-success/5" : "border-line bg-surface-muted/50",
+            "mt-6 rounded-xl border p-4 sm:p-5",
+            live ? "border-success/40" : "border-line bg-surface-muted/50",
           )}
         >
           <p className="inline-flex items-center gap-2 text-sm font-semibold">
@@ -129,30 +131,30 @@ export function NegotiationView({
                 ? "Price agreed"
                 : "This agreed price has expired"}
           </p>
-          <p className="mt-2 text-3xl font-bold tracking-tight">
+          <p className="mt-2 text-3xl font-bold tracking-[-0.03em] tabular-nums">
             {formatMoney(agreement.agreedUnitPrice)}
             <span className="ml-1.5 text-sm font-medium text-muted">each</span>
           </p>
-          <p className="mt-1 text-sm text-muted">
-            {agreement.quantity} {agreement.quantity === 1 ? "unit" : "units"} ·{" "}
+          <p className="mt-1 text-sm text-muted tabular-nums">
             <span className="font-medium text-foreground">
               {formatMoney(agreement.agreedUnitPrice * agreement.quantity)}
             </span>{" "}
-            total · down from {formatMoney(agreement.listedUnitPrice)}
+            for {agreement.quantity} {agreement.quantity === 1 ? "unit" : "units"}, down from{" "}
+            {formatMoney(agreement.listedUnitPrice)} each
           </p>
           <p className="mt-1 text-xs text-muted">Agreement {agreement.reference}</p>
 
           {live && viewerRole === "customer" && (
             <>
               <p className="mt-3 text-sm">
-                Expires in <Countdown seconds={agreement.secondsRemaining} /> — only you can use this price.
+                Expires in <Countdown seconds={agreement.secondsRemaining} />. Only you can use this price.
               </p>
               <BuyAtAgreedPrice productId={n.productId} agreement={agreement} />
             </>
           )}
           {live && viewerRole === "vendor" && (
             <p className="mt-3 text-sm text-muted">
-              Waiting for the buyer to check out · expires in <Countdown seconds={agreement.secondsRemaining} />
+              Waiting for the buyer to check out. Expires in <Countdown seconds={agreement.secondsRemaining} />.
             </p>
           )}
           {agreement.status === "used" && agreement.orderNumber && (
@@ -166,8 +168,8 @@ export function NegotiationView({
         </section>
       )}
 
-      <section className="mt-6">
-        <h2 className="text-sm font-semibold tracking-wide text-muted uppercase">History</h2>
+      <section className="mt-8">
+        <h2 className="text-base font-semibold tracking-tight">Offer history</h2>
         <ul className="mt-3 space-y-3">
           {n.offers.map((offer) => (
             <OfferCard key={offer.id} offer={offer} viewerRole={viewerRole} listedPrice={n.listedUnitPrice} />
@@ -179,7 +181,7 @@ export function NegotiationView({
       </section>
 
       {n.status === "open" && (
-        <section className="mt-6 rounded-3xl border border-line bg-surface p-5">
+        <section className="mt-6 rounded-xl border border-line bg-surface p-4 sm:p-5" aria-live="polite">
           {myMove && pending ? (
             <>
               <p className="text-sm font-semibold">
@@ -187,7 +189,7 @@ export function NegotiationView({
                 {formatMoney(pending.unitPrice)} each for {pending.quantity}.
               </p>
               {!countering ? (
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="mt-3 grid grid-cols-1 gap-2 min-[420px]:flex min-[420px]:flex-wrap">
                   <Button
                     type="button"
                     disabled={busy}
@@ -232,12 +234,13 @@ export function NegotiationView({
                   </label>
                   <textarea
                     className={cn(inputClass, "h-20 resize-y py-3")}
+                    aria-label="Message to go with your counteroffer (optional)"
                     placeholder="Optional message"
                     maxLength={500}
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
                   />
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-1 gap-2 min-[420px]:flex min-[420px]:flex-wrap">
                     <Button
                       type="button"
                       disabled={busy || !price}
@@ -275,7 +278,7 @@ export function NegotiationView({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="mt-3"
+                className="mt-3 h-11 sm:h-9"
                 disabled={busy}
                 onClick={() =>
                   withdraw.mutate({ id: n.id }, { onSuccess: () => toast.success("Offer withdrawn"), onError })

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, Loader2, Minus } from "lucide-react";
 import { cn } from "@/libs/cn";
@@ -35,8 +35,8 @@ export function DeltaChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
-        good === null ? "bg-surface-muted text-muted" : good ? "bg-success-soft text-success" : "bg-danger-soft text-danger",
+        "inline-flex items-center gap-0.5 text-xs font-medium tabular-nums",
+        good === null ? "text-muted" : good ? "text-success" : "text-danger",
         className,
       )}
     >
@@ -50,7 +50,6 @@ export function DeltaChip({
 
 /** A tiny one-series line. Draws nothing for an all-zero series rather than a flat line on the floor. */
 export function Sparkline({ values, className }: { values: number[]; className?: string }) {
-  const id = useId();
   if (values.length < 2 || !values.some((v) => v > 0)) return null;
   const W = 120;
   const H = 32;
@@ -58,16 +57,8 @@ export function Sparkline({ values, className }: { values: number[]; className?:
   const step = W / (values.length - 1);
   const pts = values.map((v, i) => [i * step, H - 2 - (v / max) * (H - 4)] as const);
   const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-  const area = `${line} L${W},${H} L0,${H} Z`;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={cn("h-8 w-full", className)} aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="var(--chart-1)" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={area} fill={`url(#${id})`} />
       <path d={line} fill="none" stroke="var(--chart-1)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
     </svg>
   );
@@ -111,23 +102,21 @@ export function KpiTile({
   const body = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-xs font-medium text-muted">{label}</p>
-        {icon && (
-          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-muted text-muted">{icon}</span>
-        )}
+        <p className="truncate text-[13px] font-medium text-muted">{label}</p>
+        {icon && <span className="shrink-0 text-muted/70">{icon}</span>}
       </div>
-      <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <p className={cn("text-2xl font-bold tracking-tight tabular-nums", valueTone)}>{value}</p>
+      <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <p className={cn("min-w-0 text-xl font-semibold tracking-tight break-words tabular-nums sm:text-2xl", valueTone)}>{value}</p>
         {delta}
       </div>
-      {hint && <p className="mt-1 truncate text-xs text-muted">{hint}</p>}
+      {hint && <p className="mt-1 line-clamp-2 text-xs text-muted sm:line-clamp-1">{hint}</p>}
       {spark && <Sparkline values={spark} className="mt-3" />}
     </>
   );
   const shell = cn(
-    "relative block min-w-0 rounded-2xl border border-line bg-surface p-4 transition-opacity duration-200 sm:p-5",
+    "relative block min-w-0 rounded-xl border border-line bg-surface p-4 transition-opacity duration-200 sm:p-5",
     stale && "opacity-60",
-    href && "press hover:border-foreground/30",
+    href && "press hover:border-foreground/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
   );
   return href ? (
     <Link href={href} className={shell} aria-busy={stale || undefined}>
@@ -144,7 +133,7 @@ export function KpiGridSkeleton({ count = 4 }: { count?: number }) {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy="true">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="h-32 animate-pulse rounded-2xl bg-surface-muted" />
+        <div key={i} className="h-32 animate-pulse rounded-xl bg-surface-muted" />
       ))}
     </div>
   );
@@ -194,19 +183,24 @@ export function StatusPipeline({ breakdown, emptyLabel }: { breakdown: Record<st
   if (total === 0) return <p className="py-6 text-center text-sm text-muted">{emptyLabel}</p>;
   return (
     <div>
-      <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-muted" role="img" aria-label="Orders by status">
+      {/* 2px surface gaps between segments so neighbouring statuses never blur together. */}
+      <div className="flex h-2 w-full gap-[2px]" role="img" aria-label="Orders by status">
         {rows
           .filter((row) => row.count > 0)
           .map((row) => (
-            <span key={row.status} className={cn("h-full", row.bar)} style={{ width: `${(row.count / total) * 100}%` }} />
+            <span
+              key={row.status}
+              className={cn("h-full min-w-[3px] first:rounded-l-[3px] last:rounded-r-[3px]", row.bar)}
+              style={{ flexGrow: row.count, flexBasis: 0 }}
+            />
           ))}
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2.5 sm:grid-cols-3">
         {rows.map((row) => (
           <div key={row.status} className={cn("flex items-center gap-2 text-sm", row.count === 0 && "opacity-50")}>
-            <span className={cn("size-2.5 shrink-0 rounded-full", row.dot)} aria-hidden />
+            <span className={cn("size-2 shrink-0 rounded-[2px]", row.dot)} aria-hidden />
             <dt className="min-w-0 flex-1 truncate text-muted">{VENDOR_ORDER_STATUS_LABELS[row.status]}</dt>
-            <dd className="font-semibold tabular-nums">{row.count}</dd>
+            <dd className="font-medium tabular-nums">{row.count}</dd>
           </div>
         ))}
       </dl>
@@ -230,11 +224,11 @@ export function RankedBars({
       {rows.map((row) => (
         <li key={row.key}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="min-w-0 truncate font-medium">{row.label}</span>
-            <span className="shrink-0 font-semibold tabular-nums">{format(row.value)}</span>
+            <span className="min-w-0 truncate">{row.label}</span>
+            <span className="shrink-0 font-medium tabular-nums">{format(row.value)}</span>
           </div>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-            <span className="block h-full rounded-full bg-chart-1" style={{ width: max > 0 ? `${(row.value / max) * 100}%` : "0%" }} />
+          <div className="mt-1.5 h-1 w-full">
+            <span className="block h-full rounded-r-[2px] bg-chart-1" style={{ width: max > 0 ? `${(row.value / max) * 100}%` : "0%" }} />
           </div>
           {row.detail && <p className="mt-1 text-xs text-muted">{row.detail}</p>}
         </li>
@@ -255,19 +249,26 @@ export function WeekdayBars({
 }) {
   const max = Math.max(...points.map((p) => p.sales), 0);
   if (max === 0) return <p className="py-6 text-center text-sm text-muted">No sales in this window yet.</p>;
+  const sorted = [...points].sort((a, b) => a.weekday - b.weekday);
+  // The figures are in the accessible name, since hover-only labels never reach a screen reader or a finger.
+  const summary = sorted.map((p) => `${WEEKDAY_SHORT[p.weekday]} ${format(p.sales)}`).join(", ");
   return (
-    <div className="flex h-40 items-end gap-2" role="img" aria-label="Sales by day of the week">
-      {[...points]
-        .sort((a, b) => a.weekday - b.weekday)
-        .map((point) => {
+    <div className="flex h-40 items-end gap-1 sm:gap-2" role="img" aria-label={`Sales by day of the week: ${summary}`}>
+      {sorted.map((point) => {
           const best = point.sales === max;
           return (
             <div key={point.weekday} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
-              <span className="text-[10px] font-medium text-muted tabular-nums opacity-0 transition-opacity group-hover:opacity-100">
+              {/* The best day's figure is always shown (phones have no hover); the rest appear on hover. */}
+              <span
+                className={cn(
+                  "text-[10px] font-medium whitespace-nowrap text-muted tabular-nums transition-opacity",
+                  best ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+                )}
+              >
                 {format(point.sales)}
               </span>
               <span
-                className={cn("w-full max-w-10 rounded-t-md", best ? "bg-chart-1" : "bg-chart-1/30")}
+                className={cn("w-full max-w-9 rounded-t-[4px]", best ? "bg-chart-1" : "bg-chart-1/35")}
                 style={{ height: `${Math.max(4, (point.sales / max) * 100)}%` }}
                 title={`${WEEKDAY_SHORT[point.weekday]}: ${format(point.sales)} from ${point.orders} order${point.orders === 1 ? "" : "s"}`}
               />
@@ -296,20 +297,20 @@ export function SplitBar({
   const leftShare = (left.value / total) * 100;
   return (
     <div>
-      <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-muted">
-        <span className="h-full bg-chart-1" style={{ width: `${leftShare}%` }} />
-        <span className="h-full bg-chart-1/30" style={{ width: `${100 - leftShare}%` }} />
+      <div className="flex h-2 w-full gap-[2px]">
+        {left.value > 0 && <span className="h-full rounded-l-[3px] bg-chart-1" style={{ flexGrow: leftShare, flexBasis: 0 }} />}
+        {right.value > 0 && <span className="h-full rounded-r-[3px] bg-chart-1/35" style={{ flexGrow: 100 - leftShare, flexBasis: 0 }} />}
       </div>
       <div className="mt-2.5 flex justify-between gap-3 text-xs">
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-chart-1" aria-hidden />
+          <span className="size-2 rounded-[2px] bg-chart-1" aria-hidden />
           <span className="text-muted">{left.label}</span>
-          <span className="font-semibold tabular-nums">{left.value}</span>
+          <span className="font-medium tabular-nums">{left.value}</span>
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-chart-1/30" aria-hidden />
+          <span className="size-2 rounded-[2px] bg-chart-1/35" aria-hidden />
           <span className="text-muted">{right.label}</span>
-          <span className="font-semibold tabular-nums">{right.value}</span>
+          <span className="font-medium tabular-nums">{right.value}</span>
         </span>
       </div>
     </div>

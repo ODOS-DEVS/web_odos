@@ -69,6 +69,7 @@ export function BusinessCategorySelect({
           aria-expanded={open}
           aria-controls={listId}
           aria-required={required}
+          aria-label={chosen ? `Business category: ${chosen.title}` : "Business category"}
           className={cn(inputClass, "flex items-center justify-between gap-3 text-left")}
         >
           <span className={cn("truncate", !chosen && "text-muted/70")}>

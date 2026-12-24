@@ -269,6 +269,17 @@ export type OrderItemRead = {
   created_at: string;
 };
 
+/** Stage-2 delivery block on a shopper's package (`GET /orders/{id}`). */
+export type OrderPackageDeliveryRead = {
+  status: string;
+  step_label?: string | null;
+  rider_first_name?: string | null;
+  vehicle_type?: string | null;
+  rider_phone?: string | null;
+  dropoff_code?: string | null;
+  eta_minutes?: number | null;
+};
+
 export type OrderPackageRead = {
   id: string;
   order_id: string;
@@ -296,6 +307,8 @@ export type OrderPackageRead = {
   dispatch_photo_url: string | null;
   departure_notified_at: string | null;
   tracking_eta: string | null;
+  /** Missing on older responses; null when no rider delivery exists. */
+  delivery?: OrderPackageDeliveryRead | null;
   created_at: string;
   updated_at: string;
   item_ids: string[];

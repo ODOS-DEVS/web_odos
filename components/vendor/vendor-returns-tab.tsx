@@ -6,14 +6,16 @@ import { toast } from "sonner";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Drawer } from "@/components/ui/drawer";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Media } from "@/components/ui/media";
 import { QueryError } from "@/components/ui/query-error";
 import { TogglePill } from "@/components/ui/toggle-pill";
 import { useUpdateVendorReturn, useVendorReturns } from "@/hooks/use-vendor-ops";
+import { cn } from "@/libs/cn";
 import { formatDate, formatMoney } from "@/libs/format";
 import type { VendorReturn } from "@/types/vendor";
+import { MetaList } from "@/components/vendor/vendor-ui";
+import { VendorSheet } from "@/components/vendor/vendor-sheet";
 
 /** Statuses with nothing left to decide. Everything else is the vendor's queue. */
 const RESOLVED = new Set(["rejected", "refunded", "exchanged"]);
@@ -91,14 +93,12 @@ function ReturnDetails({ item, onClose }: { item: VendorReturn; onClose: () => v
   const refund = item.refundAmount;
 
   return (
-    <div className="flex-1 overflow-y-auto p-5">
+    <div>
       <div className="flex items-center gap-3">
-        <Media src={item.productImageUrl} name={item.productTitle} className="size-14 shrink-0 rounded-xl" />
+        <Media src={item.productImageUrl} name={item.productTitle} sizes="56px" className="size-14 shrink-0 rounded-lg" />
         <div className="min-w-0">
-          <p className="truncate font-semibold tracking-normal">{item.productTitle}</p>
-          <p className="text-sm text-muted">
-            Order {item.orderNumber} · Qty {item.quantity}
-          </p>
+          <p className="font-semibold tracking-normal break-words">{item.productTitle}</p>
+          <MetaList className="text-sm text-muted" items={[`Order ${item.orderNumber}`, `Qty ${item.quantity}`]} />
         </div>
       </div>
 
@@ -108,29 +108,29 @@ function ReturnDetails({ item, onClose }: { item: VendorReturn; onClose: () => v
         {refund !== null && <Badge tone="neutral">{formatMoney(refund)}</Badge>}
       </div>
 
-      <dl className="mt-5 space-y-3 rounded-2xl border border-line bg-surface-muted p-4 text-sm">
+      <dl className="mt-5 space-y-3 divide-line rounded-lg border border-line p-4 text-sm">
         <div>
-          <dt className="text-xs text-muted">Customer</dt>
-          <dd className="mt-0.5 font-medium">{item.customerName}</dd>
+          <dt className="text-[13px] text-muted">Customer</dt>
+          <dd className="mt-0.5 font-medium break-words">{item.customerName}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted">Reason</dt>
-          <dd className="mt-0.5">{item.reason}</dd>
+          <dt className="text-[13px] text-muted">Reason</dt>
+          <dd className="mt-0.5 break-words">{item.reason}</dd>
         </div>
         {item.details && (
           <div>
-            <dt className="text-xs text-muted">Details</dt>
-            <dd className="mt-0.5 whitespace-pre-wrap">{item.details}</dd>
+            <dt className="text-[13px] text-muted">Details</dt>
+            <dd className="mt-0.5 break-words whitespace-pre-wrap">{item.details}</dd>
           </div>
         )}
         {item.adminNote && (
           <div>
-            <dt className="text-xs text-muted">Note on file</dt>
-            <dd className="mt-0.5 whitespace-pre-wrap">{item.adminNote}</dd>
+            <dt className="text-[13px] text-muted">Note on file</dt>
+            <dd className="mt-0.5 break-words whitespace-pre-wrap">{item.adminNote}</dd>
           </div>
         )}
         <div>
-          <dt className="text-xs text-muted">Requested</dt>
+          <dt className="text-[13px] text-muted">Requested</dt>
           <dd className="mt-0.5">
             <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
           </dd>
@@ -141,9 +141,16 @@ function ReturnDetails({ item, onClose }: { item: VendorReturn; onClose: () => v
         <section className="mt-5">
           <h3 className="mb-2 text-sm font-semibold tracking-normal">Shopper’s photos</h3>
           <div className="grid grid-cols-3 gap-2">
-            {item.evidenceImageUrls.map((url) => (
-              <a key={url} href={url} target="_blank" rel="noreferrer" className="press block overflow-hidden rounded-xl border border-line">
-                <Media src={url} name="Evidence photo" className="aspect-square w-full" />
+            {item.evidenceImageUrls.map((url, index) => (
+              <a
+                key={url}
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Open shopper's photo ${index + 1} of ${item.evidenceImageUrls.length} in a new tab`}
+                className="press block overflow-hidden rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+              >
+                <Media src={url} name="Evidence photo" sizes="(min-width: 640px) 200px, 33vw" className="aspect-square w-full" />
               </a>
             ))}
           </div>
@@ -162,17 +169,17 @@ function ReturnDetails({ item, onClose }: { item: VendorReturn; onClose: () => v
             rows={2}
             maxLength={1000}
             placeholder="Saved with whichever decision you take below"
-            className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm placeholder:text-muted/70 focus:border-foreground focus:outline-none"
+            className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base placeholder:text-muted/70 focus:border-foreground focus:outline-none sm:text-sm"
           />
 
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap" aria-busy={update.isPending || undefined}>
             {actions.map((action) => (
               <Button
                 key={action.status}
                 size="sm"
                 variant={action.destructive ? "outline" : "primary"}
                 disabled={update.isPending}
-                className={action.destructive ? "border-danger text-danger hover:bg-danger-soft" : undefined}
+                className={cn("h-11 sm:h-9", action.destructive && "border-danger text-danger hover:bg-danger-soft")}
                 onClick={() => (action.confirm ? setPendingAction(action) : apply(action.status))}
               >
                 {action.label}
@@ -205,7 +212,7 @@ export function VendorReturnsTab() {
     return all.filter((r) => RESOLVED.has(r.status) === (queue === "resolved"));
   }, [returns.data, queue]);
 
-  if (returns.isPending) return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+  if (returns.isPending) return <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   if (returns.isError) return <QueryError error={returns.error} onRetry={() => returns.refetch()} />;
 
   const all = returns.data ?? [];
@@ -214,7 +221,7 @@ export function VendorReturnsTab() {
 
   return (
     <div className="space-y-5">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Show returns">
         <TogglePill selected={queue === "open"} onClick={() => setQueue("open")}>
           Open{openCount > 0 && ` (${openCount})`}
         </TogglePill>
@@ -230,15 +237,17 @@ export function VendorReturnsTab() {
               <button
                 type="button"
                 onClick={() => setSelectedId(item.id)}
-                className="flex w-full items-center gap-3 rounded-2xl border border-line bg-surface p-4 text-left"
+                aria-haspopup="dialog"
+                className="press flex w-full items-start gap-3 rounded-xl border border-line bg-surface p-4 text-left hover:border-foreground/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:items-center"
               >
-                <Media src={item.productImageUrl} name={item.productTitle} className="size-12 shrink-0 rounded-xl" />
+                <Media src={item.productImageUrl} name={item.productTitle} sizes="48px" className="size-12 shrink-0 rounded-lg" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{item.productTitle}</p>
-                  <p className="mt-0.5 truncate text-xs text-muted">
-                    {item.customerName} · Order {item.orderNumber} · {item.reason}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted">
+                  <MetaList
+                    className="mt-0.5 text-[13px] text-muted"
+                    items={[item.customerName, `Order ${item.orderNumber}`, item.reason]}
+                  />
+                  <p className="mt-0.5 text-[13px] text-muted">
                     <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
                   </p>
                 </div>
@@ -261,9 +270,9 @@ export function VendorReturnsTab() {
         />
       )}
 
-      <Drawer open={selected !== null} onClose={() => setSelectedId(null)} title="Return request" labelId="vendor-return-details-heading">
+      <VendorSheet open={selected !== null} onClose={() => setSelectedId(null)} title="Return request">
         {selected && <ReturnDetails item={selected} onClose={() => setSelectedId(null)} />}
-      </Drawer>
+      </VendorSheet>
     </div>
   );
 }

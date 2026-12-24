@@ -50,7 +50,7 @@ export function VerifyEmailForm({ email, phone, next }: { email: string; phone: 
   if (!email) {
     return (
       <div className="w-full max-w-sm">
-        <h1 className="text-3xl font-semibold">Verify your email</h1>
+        <h1 className="text-3xl font-bold tracking-[-0.03em]">Verify your email</h1>
         <p className="mt-2 text-sm leading-6 text-muted">
           We don&apos;t know which account to verify. Log in and we&apos;ll take you straight back here.
         </p>
@@ -112,7 +112,7 @@ export function VerifyEmailForm({ email, phone, next }: { email: string; phone: 
         <MailCheck className="size-6" aria-hidden />
       </span>
 
-      <h1 className="mt-4 text-3xl font-semibold">Check your email</h1>
+      <h1 className="mt-4 text-3xl font-bold tracking-[-0.03em]">Check your email</h1>
       <p className="mt-2 text-sm leading-6 text-muted">
         We sent a six-digit code to <span className="font-medium text-foreground">{maskEmail(email)}</span>. Enter it
         to finish setting up your account — you&apos;ll need this before you can shop.
@@ -123,7 +123,7 @@ export function VerifyEmailForm({ email, phone, next }: { email: string; phone: 
           id="code"
           label="Six-digit code"
           inputMode="numeric"
-          autoComplete="one-time-code"
+          autoComplete="one-time-code" pattern="[0-9]*" enterKeyHint="go"
           placeholder="123456"
           required
           autoFocus
@@ -132,7 +132,7 @@ export function VerifyEmailForm({ email, phone, next }: { email: string; phone: 
         />
 
         {message && (
-          <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
             {message}
           </p>
         )}
@@ -147,7 +147,7 @@ export function VerifyEmailForm({ email, phone, next }: { email: string; phone: 
           type="button"
           onClick={onResend}
           disabled={cooldown > 0 || resend.isPending}
-          className="press text-muted hover:text-foreground disabled:opacity-60"
+          className="press inline-flex min-h-11 items-center px-2 text-muted hover:text-foreground disabled:opacity-60"
         >
           {resend.isPending
             ? "Sending…"
@@ -157,7 +157,7 @@ export function VerifyEmailForm({ email, phone, next }: { email: string; phone: 
         </button>
       </div>
 
-      <div className="mt-6 rounded-xl bg-surface-muted px-4 py-3 text-xs leading-5 text-muted">
+      <div className="mt-6 rounded-xl bg-surface-muted px-4 py-3 text-[13px] leading-5 text-foreground/80">
         <p>
           Wrong address?{" "}
           <Link href="/signup" className="font-medium text-foreground underline underline-offset-2">

@@ -3,6 +3,7 @@ import type { BusinessOffering, Campaign, Category, Market, Product, ProductTag,
 import type { OrderItemRead, OrderPackageRead, OrderRead, ReturnRequestRead } from "@/types/api";
 import type { FulfilmentStatus, Order, OrderItem, OrderPackage } from "@/types/order";
 import type { ReturnRequest, ReturnRequestType } from "@/types/returns";
+import { toOrderDelivery } from "@/libs/delivery-status";
 import { rollupStatus } from "@/libs/orders";
 import { formatMoney, titleFromSlugLike } from "@/libs/format";
 import { rewriteMoneyText } from "@/libs/money-text";
@@ -291,8 +292,10 @@ function toPackage(p: OrderPackageRead, items: OrderItem[]): OrderPackage {
     deliveredAt: p.delivered_at ?? null,
     rescheduleRequestedAt: p.reschedule_requested_at ?? null,
     rescheduleNote: p.reschedule_note ?? null,
+    delivery: toOrderDelivery(p.delivery),
   };
 }
+
 
 const RETURN_TYPES = new Set<ReturnRequestType>(["refund", "exchange", "return"]);
 

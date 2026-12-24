@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Eye, EyeOff, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Panel, PanelHeader } from "@/components/vendor/vendor-ui";
+import { Panel, PanelHeader, StickyActionBar } from "@/components/vendor/vendor-ui";
 import { inputClass } from "@/components/ui/field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/libs/cn";
@@ -175,6 +175,8 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
   );
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** A validation problem with one field, shown under that field. */
+  const [fieldError, setFieldError] = useState<{ field: keyof Draft; message: string } | null>(null);
 
   const { data: categories } = useCategories();
   const create = useCreateVendorProduct();
@@ -193,18 +195,38 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
 
   const pending = create.isPending || save.isPending;
 
+  /** Props that tie a control to its inline validation message. */
+  const fieldProps = (field: keyof Draft) => ({
+    id: `product-${field}`,
+    "aria-invalid": fieldError?.field === field ? true : undefined,
+    "aria-errormessage": fieldError?.field === field ? `product-${field}-error` : undefined,
+  });
+  const renderFieldError = (field: keyof Draft) =>
+    fieldError?.field === field ? (
+      <p id={`product-${field}-error`} role="alert" className="mt-1.5 text-sm text-danger">
+        {fieldError.message}
+      </p>
+    ) : null;
+
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    setFieldError(null);
 
-    if (!draft.name.trim()) return setError("Give the product a name.");
-    if (!draft.description.trim()) return setError("A description is required by the catalogue.");
-    if (!draft.category.trim()) return setError("Choose a category so shoppers can find it.");
-    if (!draft.price) return setError("Set a price.");
+    const fail = (field: keyof Draft, message: string) => {
+      setFieldError({ field, message });
+      // Put the seller on the field that needs fixing — on a phone it is often off screen.
+      if (typeof document !== "undefined") document.getElementById(`product-${field}`)?.focus();
+    };
+
+    if (!draft.name.trim()) return fail("name", "Give the product a name.");
+    if (!draft.description.trim()) return fail("description", "A description is required by the catalogue.");
+    if (!draft.category.trim()) return fail("category", "Choose a category so shoppers can find it.");
+    if (!draft.price) return fail("price", "Set a price.");
 
     const compareAt = draft.compareAtPrice ? Number(draft.compareAtPrice) : null;
     if (compareAt !== null && compareAt <= Number(draft.price)) {
-      return setError("The compare-at price has to be higher than the price for a discount to show.");
+      return fail("compareAtPrice", "The compare-at price has to be higher than the price for a discount to show.");
     }
 
     const shared = {
@@ -266,12 +288,17 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
         <div className="space-y-5 lg:col-span-2">
           <Panel>
             <PanelHeader title="Basics" />
-            <div className="space-y-4 p-5">
-              <Labelled label="Product name">
-                <input className={inputClass} value={draft.name} onChange={(e) => set("name", e.target.value)} maxLength={255} required />
-              </Labelled>
+            <div className="space-y-4 p-4 sm:p-5">
+              <div>
+                <Labelled label="Product name">
+                  <input {...fieldProps("name")} className={inputClass} value={draft.name} onChange={(e) => set("name", e.target.value)} maxLength={255} required />
+                </Labelled>
+                {renderFieldError("name")}
+              </div>
+              <div>
               <Labelled label="Description" hint="Up to 1000 characters. Shoppers see this on the product page.">
                 <textarea
+                  {...fieldProps("description")}
                   className={cn(inputClass, "h-32 resize-y py-3")}
                   value={draft.description}
                   onChange={(e) => set("description", e.target.value)}
@@ -279,9 +306,13 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
                   required
                 />
               </Labelled>
+              {renderFieldError("description")}
+              </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
                 <Labelled label="Category">
                   <select
+                    {...fieldProps("category")}
                     className={inputClass}
                     value={draft.category}
                     onChange={(e) => {
@@ -298,6 +329,8 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
                     ))}
                   </select>
                 </Labelled>
+                {renderFieldError("category")}
+                </div>
                 <Labelled label="Subcategory">
                   <select
                     className={inputClass}
@@ -319,14 +352,14 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
 
           <Panel>
             <PanelHeader title="Photos" />
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
               <ImageManager slots={slots} onChange={setSlots} disabled={pending} />
             </div>
           </Panel>
 
           <Panel>
             <PanelHeader title="Variations and details" />
-            <div className="space-y-4 p-5">
+            <div className="space-y-4 p-4 sm:p-5">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Labelled label="Colours" hint="Comma separated, e.g. Black, Cream, Navy">
                   <input className={inputClass} value={draft.colorOptions} onChange={(e) => set("colorOptions", e.target.value)} maxLength={255} />
@@ -343,22 +376,22 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
                   maxLength={3000}
                 />
               </Labelled>
-              <label className="flex items-center gap-3 text-sm">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
                 <input
                   type="checkbox"
                   checked={draft.isReturnable}
                   onChange={(e) => set("isReturnable", e.target.checked)}
-                  className="size-4 accent-[var(--accent)]"
+                  className="size-5 shrink-0 accent-[var(--accent)] sm:size-4"
                 />
                 Customers can return this product
               </label>
 
-              <label className="flex items-center gap-3 text-sm">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
                 <input
                   type="checkbox"
                   checked={draft.isNegotiable}
                   onChange={(e) => set("isNegotiable", e.target.checked)}
-                  className="size-4 accent-[var(--accent)]"
+                  className="size-5 shrink-0 accent-[var(--accent)] sm:size-4"
                 />
                 Shoppers can make me an offer on this product
               </label>
@@ -366,7 +399,7 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
               {/* Only shown once negotiation is on: a floor and a cap mean nothing on a
                   product that accepts no offers. */}
               {draft.isNegotiable && (
-                <div className="space-y-4 rounded-2xl border border-line p-4">
+                <div className="space-y-4 rounded-xl border border-line p-4">
                   <Labelled
                     label="Lowest price you would accept"
                     hint="Private — never shown to shoppers, and never mentioned when an offer is too low. Leave blank to judge every offer yourself."
@@ -414,26 +447,35 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
         <div className="space-y-5">
           <Panel>
             <PanelHeader title="Pricing and stock" />
-            <div className="space-y-4 p-5">
-              <Labelled label="Price (GH₵)" hint="Up to two decimal places, e.g. 150.50.">
-                <CedisInput
-                  className={inputClass}
-                  value={draft.price}
-                  onChange={(v) => set("price", v)}
-                  required
-                />
-              </Labelled>
-              <Labelled label="Compare-at price (GH₵)" hint="Optional. Shows as a struck-through was-price.">
-                <CedisInput
-                  className={inputClass}
-                  value={draft.compareAtPrice}
-                  onChange={(v) => set("compareAtPrice", v)}
-                />
-              </Labelled>
+            <div className="space-y-4 p-4 sm:p-5">
+              <div>
+                <Labelled label="Price (GH₵)" hint="Up to two decimal places, e.g. 150.50.">
+                  <CedisInput
+                    {...fieldProps("price")}
+                    className={inputClass}
+                    value={draft.price}
+                    onChange={(v) => set("price", v)}
+                    required
+                  />
+                </Labelled>
+                {renderFieldError("price")}
+              </div>
+              <div>
+                <Labelled label="Compare-at price (GH₵)" hint="Optional. Shows as a struck-through was-price.">
+                  <CedisInput
+                    {...fieldProps("compareAtPrice")}
+                    className={inputClass}
+                    value={draft.compareAtPrice}
+                    onChange={(v) => set("compareAtPrice", v)}
+                  />
+                </Labelled>
+                {renderFieldError("compareAtPrice")}
+              </div>
               <Labelled label="Stock on hand">
                 <input
                   className={inputClass}
                   inputMode="numeric"
+                  pattern="[0-9]*"
                   value={draft.stock}
                   onChange={(e) => set("stock", digitsOnly(e.target.value))}
                 />
@@ -443,12 +485,14 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
           </Panel>
 
           {error && (
-            <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-sm text-danger">
+            <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm text-danger">
               {error}
             </p>
           )}
 
-          <div className="flex flex-col gap-2">
+          {/* Desktop: the actions sit under pricing. Below lg the form is one
+              column, so they move to the sticky bar at the end of the form. */}
+          <div className="hidden flex-col gap-2 lg:flex">
             <Button type="submit" size="lg" disabled={pending}>
               {pending ? "Saving…" : editing ? "Save changes" : "Add product"}
             </Button>
@@ -464,6 +508,10 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
           </div>
         </div>
       </div>
+
+      <p className="sr-only" aria-live="polite">
+        {pending ? "Saving product…" : ""}
+      </p>
 
       <ConfirmDialog
         open={confirmingDelete}
@@ -484,6 +532,28 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
           });
         }}
       />
+
+      <StickyActionBar className="lg:hidden">
+        {editing && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="mr-auto px-3 text-danger"
+            onClick={() => setConfirmingDelete(true)}
+            disabled={pending}
+            aria-label="Delete product"
+          >
+            <Trash2 className="size-4" aria-hidden />
+            <span className="hidden sm:inline">Delete product</span>
+          </Button>
+        )}
+        <Button type="button" variant="outline" onClick={() => router.push("/seller/products")} disabled={pending}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={pending} className="flex-1 sm:flex-none">
+          {pending ? "Saving…" : editing ? "Save changes" : "Add product"}
+        </Button>
+      </StickyActionBar>
     </form>
   );
 }

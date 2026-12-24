@@ -410,6 +410,11 @@ export const VENDOR_ENDPOINTS = {
     `/vendor/products/${enc(productId)}/inventory-movements?limit=${limit}`,
   voucherRedemptions: (voucherId: string) => `/vendor/vouchers/${enc(voucherId)}/redemptions`,
   deliverySettings: "/vendor/delivery-settings",
+  /** The shop's own riders and pending invites. */
+  riders: "/vendor/riders",
+  riderInvites: "/vendor/riders/invites",
+  riderInvite: (inviteId: string) => `/vendor/riders/invites/${enc(inviteId)}`,
+  riderRemove: (courierId: string) => `/vendor/riders/${enc(courierId)}/remove`,
   storeSections: "/vendor/store/sections",
   storeSection: (sectionId: string) => `/vendor/store/sections/${enc(sectionId)}`,
   storeSectionSuggestions: "/vendor/store/sections/starter-suggestions",

@@ -55,7 +55,7 @@ export function StoreVerificationCard({ profile }: { profile: VerificationState 
 
   if (status === "verified") {
     return (
-      <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+      <section className="rounded-xl border border-line bg-surface p-4 sm:p-6">
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-success-soft text-success">
             <BadgeCheck className="size-5" aria-hidden />
@@ -71,7 +71,7 @@ export function StoreVerificationCard({ profile }: { profile: VerificationState 
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="press mt-3 text-sm font-medium text-accent underline-offset-4 hover:underline"
+              className="press mt-2 inline-flex min-h-11 items-center text-sm font-medium text-accent underline-offset-4 hover:underline sm:min-h-0 sm:mt-3"
             >
               Replace the certificate on file
             </button>
@@ -92,7 +92,7 @@ export function StoreVerificationCard({ profile }: { profile: VerificationState 
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+    <section className="rounded-xl border border-line bg-surface p-4 sm:p-6">
       <div className="flex items-start gap-3">
         <span
           className={cn(
@@ -148,7 +148,7 @@ export function StoreVerificationCard({ profile }: { profile: VerificationState 
             submit(e.dataTransfer.files?.[0] ?? null);
           }}
           className={cn(
-            "mt-5 rounded-xl border border-dashed p-5 text-center transition-colors",
+            "mt-5 rounded-xl border border-dashed p-4 text-center transition-colors sm:p-5",
             dragging ? "border-accent bg-accent-soft/40" : "border-line",
           )}
         >
@@ -158,7 +158,7 @@ export function StoreVerificationCard({ profile }: { profile: VerificationState 
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="press font-medium text-accent underline-offset-4 hover:underline"
+              className="press -my-3 py-3 font-medium text-accent underline-offset-4 hover:underline"
             >
               choose a file
             </button>
@@ -171,11 +171,9 @@ export function StoreVerificationCard({ profile }: { profile: VerificationState 
             className="sr-only"
             onChange={(e) => submit(e.target.files?.[0] ?? null)}
           />
-          {upload.isPending && (
-            <p className="mt-3 text-sm text-muted" aria-live="polite">
-              Uploading…
-            </p>
-          )}
+          <p className="mt-3 text-sm text-muted empty:hidden" aria-live="polite">
+            {upload.isPending ? "Uploading…" : ""}
+          </p>
         </div>
       )}
 

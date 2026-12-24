@@ -20,7 +20,7 @@ import type { ServiceAddon, ServicePackage } from "@/types/services";
 import { menuEditTriggersReview } from "@/libs/service-review";
 
 const inputClass =
-  "w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-foreground";
+  "min-h-11 w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-base outline-none focus:border-foreground sm:text-sm";
 
 /**
  * The same list the customer reads it back from, so a provider choosing
@@ -86,6 +86,9 @@ export function ServiceMenuEditor({
     null,
   );
   const [error, setError] = useState<string | null>(null);
+  // The extras form had no error line of its own: a failed extra wrote into
+  // the package form's slot, which is not on screen unless a package is open.
+  const [addonError, setAddonError] = useState<string | null>(null);
   // What the package said when its form opened, to tell whether this
   // save changes reviewed text (D18). null = a new one.
   const [draftBefore, setDraftBefore] = useState<{ name: string; inclusions: string[] } | null>(null);
@@ -148,8 +151,8 @@ export function ServiceMenuEditor({
   const submitAddon = (event: FormEvent) => {
     event.preventDefault();
     if (!addonDraft) return;
-    setError(null);
-    if (addonDraft.name.trim().length < 2) return setError("Give this extra a name.");
+    setAddonError(null);
+    if (addonDraft.name.trim().length < 2) return setAddonError("Give this extra a name.");
 
     saveAddon.mutate(
       {
@@ -167,7 +170,7 @@ export function ServiceMenuEditor({
           toast.success("Extra saved");
           setAddonDraft(null);
         },
-        onError: (e) => setError(e instanceof Error ? e.message : "We couldn't save that."),
+        onError: (e) => setAddonError(e instanceof Error ? e.message : "We couldn't save that."),
       },
     );
   };
@@ -177,13 +180,20 @@ export function ServiceMenuEditor({
       <PanelHeader
         title={`What ${title} costs`}
         action={
-          <Button type="button" variant="ghost" size="sm" onClick={onDone} aria-label="Close">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="-my-1 size-11 shrink-0 sm:size-9"
+            onClick={onDone}
+            aria-label="Close prices"
+          >
             <X className="size-4" aria-hidden />
           </Button>
         }
       />
 
-      <div className="space-y-5 p-5">
+      <div className="space-y-5 p-4 sm:p-5">
         <p className="text-sm text-muted">
           Add a line for each thing you offer and what it includes. Customers pick one when they
           book, and your listing shows{" "}
@@ -194,9 +204,9 @@ export function ServiceMenuEditor({
         </p>
 
         {packages.isPending ? (
-          <p className="text-sm text-muted">Loading…</p>
+          <p role="status" className="text-sm text-muted">Loading…</p>
         ) : rows.length === 0 && !draft ? (
-          <div className="rounded-2xl border border-dashed border-line p-6 text-center">
+          <div className="rounded-xl border border-dashed border-line p-6 text-center">
             <p className="text-sm font-medium">No packages yet</p>
             <p className="mt-1 text-sm text-muted">
               A braider might add “Knotless — medium, GH₵250”. A caterer, “Jollof and chicken,
@@ -209,14 +219,14 @@ export function ServiceMenuEditor({
               <li
                 key={row.id}
                 className={cn(
-                  "flex items-start gap-3 rounded-2xl border border-line p-3.5",
+                  "flex flex-wrap items-start gap-x-3 gap-y-2 rounded-xl border border-line p-3.5 sm:flex-nowrap",
                   !row.isActive && "opacity-60",
                 )}
               >
                 <GripVertical className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-sm font-semibold">{row.name}</span>
+                    <span className="min-w-0 text-sm font-semibold break-words">{row.name}</span>
                     <span className="text-sm font-semibold tabular-nums">
                       {formatMoney(row.price)}
                       {row.minQuantity > 1 && (
@@ -230,7 +240,7 @@ export function ServiceMenuEditor({
                   {row.inclusions.length > 0 && (
                     <ul className="mt-1.5 space-y-0.5">
                       {row.inclusions.map((item) => (
-                        <li key={item} className="text-xs text-muted">
+                        <li key={item} className="text-xs break-words text-muted">
                           • {item}
                         </li>
                       ))}
@@ -242,14 +252,23 @@ export function ServiceMenuEditor({
                     </p>
                   )}
                 </div>
-                <div className="flex shrink-0 gap-1">
-                  <Button type="button" variant="ghost" size="sm" onClick={() => editPackage(row)}>
+                <div className="flex w-full justify-end gap-2 sm:w-auto sm:shrink-0 sm:gap-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-11 grow sm:h-9 sm:grow-0 sm:border-transparent sm:bg-transparent"
+                    aria-label={`Edit ${row.name}`}
+                    onClick={() => editPackage(row)}
+                  >
                     Edit
                   </Button>
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
+                    size="icon"
+                    className="size-11 sm:size-9"
+                    aria-label={`Remove ${row.name}`}
                     disabled={deletePackage.isPending}
                     onClick={() =>
                       deletePackage.mutate(row.id, {
@@ -259,8 +278,7 @@ export function ServiceMenuEditor({
                       })
                     }
                   >
-                    <Trash2 className="size-3.5" aria-hidden />
-                    <span className="sr-only">Remove {row.name}</span>
+                    <Trash2 className="size-4 sm:size-3.5" aria-hidden />
                   </Button>
                 </div>
               </li>
@@ -269,7 +287,7 @@ export function ServiceMenuEditor({
         )}
 
         {draft ? (
-          <form onSubmit={submitPackage} className="space-y-4 rounded-2xl border border-line p-4">
+          <form onSubmit={submitPackage} className="space-y-4 rounded-xl border border-line p-3.5 sm:p-4">
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">What is it called?</span>
               <input
@@ -278,6 +296,7 @@ export function ServiceMenuEditor({
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 placeholder="Knotless — medium"
                 maxLength={140}
+                autoComplete="off"
               />
             </label>
 
@@ -290,6 +309,7 @@ export function ServiceMenuEditor({
                   value={draft.price}
                   onChange={(e) => setDraft({ ...draft, price: moneyOnly(e.target.value) })}
                   placeholder="250"
+                  autoComplete="off"
                 />
               </label>
 
@@ -337,6 +357,8 @@ export function ServiceMenuEditor({
                   setDraft({ ...draft, minQuantity: e.target.value.replace(/[^0-9]/g, "") })
                 }
                 placeholder="1"
+                pattern="[0-9]*"
+                autoComplete="off"
               />
               <span className="mt-1 block text-xs text-muted">
                 A caterer charging per plate might set 50.
@@ -344,19 +366,19 @@ export function ServiceMenuEditor({
             </label>
 
             {packageToReview && (
-              <p role="status" className="rounded-xl bg-warning-soft p-3 text-sm text-foreground">
+              <p role="status" className="rounded-lg bg-warning-soft p-3 text-sm text-foreground">
                 {reviewNote}
               </p>
             )}
 
             {error && (
-              <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm text-danger">
+              <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm text-danger">
                 {error}
               </p>
             )}
 
             <div className="flex gap-2">
-              <Button type="submit" disabled={savePackage.isPending}>
+              <Button type="submit" className="grow sm:grow-0" disabled={savePackage.isPending}>
                 {savePackage.isPending ? (
                   <>
                     <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -374,14 +396,19 @@ export function ServiceMenuEditor({
             </div>
           </form>
         ) : (
-          <Button type="button" variant="outline" onClick={() => setDraft({ ...emptyPackage })}>
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full sm:w-auto"
+            onClick={() => setDraft({ ...emptyPackage })}
+          >
             <Plus className="size-4" aria-hidden />
             Add a package
           </Button>
         )}
 
         <div className="border-t border-line pt-5">
-          <p className="text-sm font-medium">Extras</p>
+          <h4 className="text-sm font-semibold">Extras</h4>
           <p className="mt-0.5 text-sm text-muted">
             Things a customer can add on top — a treatment, travel beyond your area.
           </p>
@@ -391,24 +418,27 @@ export function ServiceMenuEditor({
               {(addons.data ?? []).map((row: ServiceAddon) => (
                 <li
                   key={row.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-line py-1 pr-1 pl-3.5"
                 >
-                  <span className="min-w-0 truncate text-sm">{row.name}</span>
+                  <span className="min-w-0 text-sm break-words sm:truncate">{row.name}</span>
                   <span className="flex shrink-0 items-center gap-2">
                     <span className="text-sm font-medium tabular-nums">{formatMoney(row.price)}</span>
                     <Button
                       type="button"
                       variant="ghost"
-                      size="sm"
+                      size="icon"
+                      className="size-11 sm:size-9"
+                      aria-label={`Remove ${row.name}`}
                       disabled={deleteAddon.isPending}
                       onClick={() =>
                         deleteAddon.mutate(row.id, {
                           onSuccess: () => toast.success("Extra removed"),
+                          onError: (e) =>
+                            toast.error(e instanceof Error ? e.message : "We couldn't remove that."),
                         })
                       }
                     >
-                      <Trash2 className="size-3.5" aria-hidden />
-                      <span className="sr-only">Remove {row.name}</span>
+                      <Trash2 className="size-4 sm:size-3.5" aria-hidden />
                     </Button>
                   </span>
                 </li>
@@ -417,18 +447,24 @@ export function ServiceMenuEditor({
           )}
 
           {addonDraft ? (
-            <form onSubmit={submitAddon} className="mt-3 flex flex-wrap items-end gap-2">
-              <label className="min-w-0 flex-1">
+            <form
+              onSubmit={submitAddon}
+              className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:gap-2"
+            >
+              <label className="block min-w-0 sm:flex-1">
                 <span className="mb-1.5 block text-xs font-medium">Name</span>
                 <input
-                  className={inputClass}
+                  className={cn(inputClass, addonError && "border-danger")}
                   value={addonDraft.name}
+                  aria-invalid={addonError ? true : undefined}
+                  aria-describedby={addonError ? "addon-error" : undefined}
                   onChange={(e) => setAddonDraft({ ...addonDraft, name: e.target.value })}
                   placeholder="Hair treatment"
+                  autoComplete="off"
                 />
               </label>
-              <label className="w-28">
-                <span className="mb-1.5 block text-xs font-medium">GH₵</span>
+              <label className="block sm:w-28">
+                <span className="mb-1.5 block text-xs font-medium">Price (GH₵)</span>
                 <input
                   className={inputClass}
                   inputMode="decimal"
@@ -437,26 +473,41 @@ export function ServiceMenuEditor({
                     setAddonDraft({ ...addonDraft, price: moneyOnly(e.target.value) })
                   }
                   placeholder="60"
+                  autoComplete="off"
                 />
               </label>
-              <Button type="submit" disabled={saveAddon.isPending}>
-                {addonToReview ? "Add and send for review" : "Add"}
-              </Button>
+              {addonError && (
+                <p id="addon-error" role="alert" className="text-xs text-danger sm:order-last sm:basis-full">
+                  {addonError}
+                </p>
+              )}
               {addonToReview && (
-                <p role="status" className="basis-full rounded-xl bg-warning-soft p-3 text-sm text-foreground">
+                <p role="status" className="rounded-lg bg-warning-soft p-3 text-sm text-foreground sm:order-last sm:basis-full">
                   {reviewNote}
                 </p>
               )}
-              <Button type="button" variant="outline" onClick={() => setAddonDraft(null)}>
-                Cancel
-              </Button>
+              <div className="flex gap-2">
+                <Button type="submit" className="grow sm:grow-0" disabled={saveAddon.isPending}>
+                  {addonToReview ? "Add and send for review" : "Add"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setAddonDraft(null);
+                    setAddonError(null);
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
             </form>
           ) : (
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="mt-3"
+              className="mt-3 h-11 sm:h-9"
               onClick={() => setAddonDraft({ name: "", price: "" })}
             >
               <Plus className="size-4" aria-hidden />

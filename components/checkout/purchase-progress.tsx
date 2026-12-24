@@ -99,9 +99,9 @@ export function PurchaseProgress({
               {done ? (
                 <p className="mt-0.5 text-xs text-muted tabular-nums">
                   {timeOf(entry.at!)}
-                  {entry.actorRole && MOVED_BY[entry.actorRole]
-                    ? ` · ${MOVED_BY[entry.actorRole]}`
-                    : ""}
+                  {entry.actorRole && MOVED_BY[entry.actorRole] ? (
+                    <span className="ml-2">{MOVED_BY[entry.actorRole]}</span>
+                  ) : null}
                 </p>
               ) : active ? (
                 <p className="mt-0.5 text-xs text-muted" aria-live="polite">

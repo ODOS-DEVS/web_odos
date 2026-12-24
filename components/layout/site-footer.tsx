@@ -78,10 +78,10 @@ const columns = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-line bg-surface-muted/60">
-      <Container className="grid grid-cols-1 gap-10 py-14 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-[1.4fr_repeat(5,minmax(0,1fr))]">
-        <div className="max-w-sm">
-          <Link href="/" className="text-2xl font-bold tracking-tight">
+    <footer className="mt-20 border-t border-line bg-surface-muted/40 sm:mt-24">
+      <Container className="grid grid-cols-2 gap-x-8 gap-y-10 py-12 sm:grid-cols-3 sm:py-14 lg:grid-cols-[1.6fr_repeat(5,minmax(0,1fr))]">
+        <div className="col-span-2 max-w-sm sm:col-span-3 lg:col-span-1">
+          <Link href="/" className="inline-flex min-h-11 items-center text-2xl font-bold tracking-[-0.04em]">
             odos<span className="text-accent">.</span>
           </Link>
           <p className="mt-3 text-sm leading-6 text-muted">
@@ -92,14 +92,17 @@ export function SiteFooter() {
         {columns.map((column) => (
           <div key={column.title}>
             <h2 className="text-sm font-semibold">{column.title}</h2>
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-2 sm:mt-3.5 sm:space-y-2.5">
               {/* Whoever is reading decides what the Account column offers first. */}
               {column.title === "Account" && (
-                <FooterAccountLinks className="text-sm text-muted transition-colors hover:text-foreground" />
+                <FooterAccountLinks className="inline-flex min-h-11 items-center text-sm text-muted transition-colors hover:text-foreground sm:min-h-0" />
               )}
               {column.links.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-sm text-muted transition-colors hover:text-foreground">
+                  <Link
+                    href={link.href}
+                    className="inline-flex min-h-11 items-center text-sm text-muted transition-colors hover:text-foreground sm:min-h-0"
+                  >
                     {link.label}
                   </Link>
                 </li>

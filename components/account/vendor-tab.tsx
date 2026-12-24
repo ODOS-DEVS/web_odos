@@ -4,9 +4,9 @@ import { ApiError } from "@/services/http";
 import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, FileUp, ImagePlus, Layers, Store, Wrench, X } from "lucide-react";
+import { ChevronLeft, FileUp, ImagePlus, Layers, Store, Wrench, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, buttonStyles } from "@/components/ui/button";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { TogglePill } from "@/components/ui/toggle-pill";
@@ -89,7 +89,7 @@ function GhanaCardField({
 
       <div
         className={cn(
-          "flex h-12 w-full items-center rounded-xl border bg-surface transition-colors duration-150",
+          "flex h-12 w-full items-center rounded-lg border bg-surface transition-colors duration-150",
           "focus-within:border-foreground hover:border-foreground/40",
           incomplete ? "border-danger focus-within:border-danger" : "border-line",
         )}
@@ -202,16 +202,19 @@ function UploadSlot({
 
   return (
     <div>
-      <p className="mb-2 text-sm font-medium">{label}</p>
+      <p className="mb-2 text-sm font-medium break-words">{label}</p>
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
         className="press block aspect-square w-full overflow-hidden rounded-xl bg-surface-muted bg-cover bg-center"
         style={preview ? { backgroundImage: `url(${preview})` } : undefined}
-        aria-label={buttonLabel}
+        // The button underneath does the same thing and carries the label, so
+        // keyboard and screen-reader users meet it once rather than twice.
+        tabIndex={-1}
+        aria-hidden
       />
-      <input ref={inputRef} type="file" accept="image/*" onChange={onChange} className="sr-only" />
-      <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()} className="mt-2 w-full">
+      <input ref={inputRef} type="file" accept="image/*" onChange={onChange} className="sr-only" tabIndex={-1} aria-hidden />
+      <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()} className="mt-2 h-auto min-h-9 w-full px-2 py-2 whitespace-normal pointer-coarse:min-h-11">
         {buttonLabel}
       </Button>
     </div>
@@ -268,9 +271,9 @@ function PortfolioPicker({
               type="button"
               onClick={() => onChange(files.filter((_, position) => position !== index))}
               aria-label={`Remove photo ${index + 1}`}
-              className="press absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-foreground/70 text-background"
+              className="press absolute top-1 right-1 grid size-9 place-items-center rounded-full bg-foreground/75 text-background"
             >
-              <X className="size-3.5" aria-hidden />
+              <X className="size-4" aria-hidden />
             </button>
           </div>
         ))}
@@ -296,7 +299,7 @@ function PortfolioPicker({
         hidden
         onChange={onPick}
       />
-      <p className="mt-1.5 text-xs text-muted">
+      <p className="mt-1.5 text-xs text-muted" aria-live="polite">
         {files.length} of {max}
       </p>
     </div>
@@ -486,21 +489,21 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
   };
 
   return (
-    <form onSubmit={onSubmit} className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+    <form onSubmit={onSubmit} aria-labelledby="vendor-application-heading" className="min-w-0 rounded-xl border border-line bg-surface p-4 sm:p-6">
       <div className="flex items-start justify-between gap-4">
-        <div className="flex items-start gap-3">
+        <div className="flex min-w-0 items-start gap-2">
           <button
             type="button"
             onClick={onClose}
-            aria-label="Back"
-            className="press mt-0.5 grid size-7 shrink-0 place-items-center rounded-full hover:bg-surface-muted"
+            aria-label="Close the application"
+            className="press -mt-1.5 -ml-2 grid size-10 shrink-0 place-items-center rounded-full hover:bg-surface-muted"
           >
-            <ChevronLeft className="size-4" aria-hidden />
+            <ChevronLeft className="size-5" aria-hidden />
           </button>
           <div>
             {/* The card above already says "Become a Vendor"; a third copy of
                 it here was UX-007. */}
-            <h2 className="text-lg font-semibold tracking-normal">Your application</h2>
+            <h2 id="vendor-application-heading" className="text-lg font-semibold tracking-tight">Your application</h2>
             <p className="mt-1 text-sm text-muted">
               Submit your business and store details once. Customers keep the same account, and approved vendors unlock
               store management in the same app.
@@ -522,7 +525,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
             one, so picking "Offer services" led to a form that could never be
             submitted and would not say why. The options come back on their own the
             moment a service category exists -- same as the Services nav. */}
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {BUSINESS_TYPES.filter((type) => servicesAvailable || !type.offerings.includes("services")).map((type) => {
             const selected =
               offerings.length === type.offerings.length &&
@@ -534,7 +537,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
                 onClick={() => setOfferings([...type.offerings])}
                 aria-pressed={selected}
                 className={cn(
-                  "press rounded-2xl border p-4 text-left transition-colors",
+                  "press rounded-xl border p-4 text-left transition-colors",
                   selected ? "border-accent bg-accent-soft" : "border-line hover:border-foreground/40",
                 )}
               >
@@ -567,15 +570,16 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         <h3 className="text-sm font-semibold">Business information</h3>
         <Field
           id="businessName"
-          label="Business Name *"
+          label="Business name *"
           placeholder="eg. Irma Fashion House"
+          autoComplete="organization"
           required
           value={businessName}
           onChange={(e) => setBusinessName(e.target.value)}
         />
         {sellsProducts && (
           <div>
-            <p className="mb-1.5 text-sm font-medium">Business Category *</p>
+            <p className="mb-1.5 text-sm font-medium">Business category *</p>
             <BusinessCategorySelect value={businessCategory} onChange={setBusinessCategory} required />
             <p className="mt-1.5 text-xs text-muted">
               Where shoppers will find your shop when they browse.
@@ -584,7 +588,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         )}
         <div>
           <label htmlFor="businessDescription" className="mb-1.5 block text-sm font-medium">
-            Business Description *
+            Business description *
           </label>
           <textarea
             id="businessDescription"
@@ -602,8 +606,10 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         </div>
         <Field
           id="businessPhone"
-          label="Phone Number *"
+          label="Phone number *"
           type="tel"
+          inputMode="tel"
+          autoComplete="tel"
           placeholder="eg. 0241234568"
           required
           value={phoneNumber}
@@ -615,7 +621,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         <h3 className="text-sm font-semibold">{sellsProducts ? "Store setup" : "Your public profile"}</h3>
         <Field
           id="storeName"
-          label={sellsProducts ? "Store Name *" : "Trading name *"}
+          label={sellsProducts ? "Store name *" : "Trading name *"}
           placeholder="eg. The name customers will see"
           required
           value={storeName}
@@ -623,7 +629,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
         />
         <div>
           <label htmlFor="storeDescription" className="mb-1.5 block text-sm font-medium">
-            {sellsProducts ? "Store Description *" : "Short introduction *"}
+            {sellsProducts ? "Store description *" : "Short introduction *"}
           </label>
           <textarea
             id="storeDescription"
@@ -703,7 +709,8 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
                   e.preventDefault();
                   setBusinessCertificate(null);
                 }}
-                className="press shrink-0 text-xs font-medium text-muted underline-offset-4 hover:underline"
+                aria-label={`Remove ${businessCertificate.name}`}
+                className="press -my-3 inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-medium text-muted underline-offset-4 hover:underline"
               >
                 Remove
               </button>
@@ -751,7 +758,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
           <div>
             <p className="mb-1.5 text-sm font-medium">Where does the work happen? *</p>
             <p className="mb-2 text-xs text-muted">Choose every one that applies.</p>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {LOCATION_MODES.map((mode) => {
                 const selected = locationModes.includes(mode.value);
                 return (
@@ -801,7 +808,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
               A shop, salon, studio or workshop with an address. &ldquo;No&rdquo; is a perfectly
               normal answer for a trade that works on the move.
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <TogglePill selected={hasPremises === true} onClick={() => setHasPremises(true)}>
                 Yes, I have a place
               </TogglePill>
@@ -859,6 +866,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
           id="location"
           label="GhanaPost GPS, address or landmark *"
           placeholder="eg. GA-143-2301 or Accra Mall (King Road)"
+          autoComplete="off"
           required
           value={locationInput}
           onChange={(e) => setLocationInput(e.target.value)}
@@ -881,8 +889,8 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
           travels to the job does not trade from one. */}
       {sellsProducts && (
         <div className="mt-8 border-t border-line pt-6">
-          <p className="mb-2 text-sm font-medium">Preferred Market *</p>
-          <div className="flex flex-wrap gap-2">
+          <p id="preferred-market-label" className="mb-2 text-sm font-medium">Preferred market *</p>
+          <div role="group" aria-labelledby="preferred-market-label" className="flex flex-wrap gap-2">
             {(markets.data ?? []).map((market) => (
               <TogglePill key={market.id} selected={preferredMarket === market.id} onClick={() => setPreferredMarket(market.id)}>
                 {market.name}
@@ -899,7 +907,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
             ? "Upload a clean store logo and banner so your storefront feels trustworthy from day one."
             : "A clear logo and banner so your profile looks like a real business from day one."}
         </p>
-        <div className={cn("mt-4 grid gap-3", sellsProducts ? "grid-cols-3" : "grid-cols-2")}>
+        <div className={cn("mt-4 grid grid-cols-2 gap-3", sellsProducts && "sm:grid-cols-3")}>
           <UploadSlot
             label={sellsProducts ? "Store logo" : "Logo or photo of you"}
             buttonLabel="Upload logo"
@@ -907,8 +915,8 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
             onPick={pickImage(setLogo)}
           />
           <UploadSlot
-            label={sellsProducts ? "Store Banner" : "Cover image"}
-            buttonLabel="Upload Banner"
+            label={sellsProducts ? "Store banner" : "Cover image"}
+            buttonLabel="Upload banner"
             preview={banner?.preview ?? null}
             onPick={pickImage(setBanner)}
           />
@@ -917,7 +925,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
           {sellsProducts && (
             <UploadSlot
               label="Shop photo"
-              buttonLabel="Upload Shop Photo"
+              buttonLabel="Upload shop photo"
               preview={shopPhoto?.preview ?? null}
               onPick={pickImage(setShopPhoto)}
             />
@@ -926,7 +934,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
       </div>
 
       {missing.length > 0 && (
-        <div className="mt-8 rounded-2xl border border-line bg-surface-muted/50 p-4">
+        <div className="mt-8 rounded-xl border border-line bg-surface-muted/50 p-4" aria-live="polite">
           <p className="text-sm font-semibold">
             {missing.length === 1 ? "One thing left" : `${missing.length} things left`}
           </p>
@@ -980,15 +988,18 @@ export function VendorTab() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 sm:p-6">
-        <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-accent/40 bg-accent-soft text-accent">
-          <Store className="size-5" aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold">Become a Vendor</p>
-          <p className="mt-0.5 text-sm text-muted">
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-4 border-b border-line pb-6">
+        <div className="min-w-0 flex-1 basis-72">
+          <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight">
+            <Store className="size-4 text-muted" aria-hidden />
+            Sell on ODOS
+          </h2>
+          <p className="mt-1 max-w-prose text-sm leading-6 text-muted">
             Sell products or offer your services. Apply once and run it from this same ODOS
-            account after approval.
+            account after approval.{" "}
+            <Link href="/sell" className="text-foreground underline underline-offset-2">
+              How selling works
+            </Link>
           </p>
         </div>
         {checkingApplication ? (
@@ -999,19 +1010,17 @@ export function VendorTab() {
           <button
             type="button"
             onClick={() => setApplying(true)}
-            className="press flex shrink-0 items-center gap-1 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-foreground"
+            className={buttonStyles({ variant: "primary", size: "sm", className: "shrink-0 max-sm:h-11" })}
           >
-            {status === "rejected" ? "Apply again" : "Apply"}
-            <ChevronRight className="size-4" aria-hidden />
+            {status === "rejected" ? "Apply again" : "Start application"}
           </button>
         ) : null}
         {status === "approved" && (
           <Link
             href="/seller"
-            className="press flex shrink-0 items-center gap-1 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-foreground"
+            className={buttonStyles({ variant: "outline", size: "sm", className: "shrink-0 max-sm:h-11" })}
           >
-            Seller Center
-            <ChevronRight className="size-4" aria-hidden />
+            Open Seller Center
           </Link>
         )}
         {status !== "not_applied" && status !== "approved" ? (
@@ -1027,7 +1036,7 @@ export function VendorTab() {
           gate saw "Not Applied" and a blank form, whatever their real status was. */}
       {status !== "not_applied" && !applying ? (
         <div
-          className={`rounded-2xl border p-5 sm:p-6 ${
+          className={`rounded-xl border p-5 sm:p-6 ${
             copy.tone === "danger"
               ? "border-danger/40 bg-danger-soft/30"
               : copy.tone === "warning"
@@ -1036,19 +1045,19 @@ export function VendorTab() {
           }`}
         >
           <p className="text-sm font-semibold">{copy.heading}</p>
-          <p className="mt-1.5 text-sm text-muted">{copy.body}</p>
+          <p className="mt-1.5 text-sm break-words text-muted">{copy.body}</p>
 
           {application ? (
-            <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-line pt-4 text-sm sm:grid-cols-2">
+            <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-line pt-4 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs text-muted">Business name</dt>
-                <dd className="mt-0.5 font-medium">{application.businessName}</dd>
+                <dd className="mt-0.5 font-medium break-words">{application.businessName}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted">
                   {application.offerings.includes("products") ? "Store name" : "Trading name"}
                 </dt>
-                <dd className="mt-0.5 font-medium">{application.storeName}</dd>
+                <dd className="mt-0.5 font-medium break-words">{application.storeName}</dd>
               </div>
               {application.offerings.length > 0 && (
                 <div className="sm:col-span-2">

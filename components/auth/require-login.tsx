@@ -15,10 +15,14 @@ export function RequireLogin({ children, next, message = "Log in to continue." }
   const mounted = useMounted();
   const session = useSession();
 
-  if (!mounted) return <div className="h-72 animate-pulse rounded-3xl bg-surface-muted" aria-busy="true" />;
+  if (!mounted) return <div className="h-72 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   if (session) return <>{children}</>;
 
-  const query = `?next=${encodeURIComponent(next)}`;
+  // Returning to this same page keeps what its address asked for -- e.g.
+  // /account?tab=vendor&apply=1 from "Start your application" -- instead of
+  // dropping the visitor on the bare page after they log in.
+  const here = window.location.pathname === next ? `${next}${window.location.search}` : next;
+  const query = `?next=${encodeURIComponent(here)}`;
   return (
     <EmptyState
       icon={<LockKeyhole className="size-6 text-muted" aria-hidden />}
@@ -26,7 +30,7 @@ export function RequireLogin({ children, next, message = "Log in to continue." }
       title="Log in to continue"
       description={message}
       action={
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="flex w-full max-w-xs flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center">
           <ButtonLink href={`/login${query}`} size="lg">
             Log in
           </ButtonLink>

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { Check, ChevronDown, ChevronRight, ListChecks, Star } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Star } from "lucide-react";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { MakeOfferDialog } from "@/components/negotiation/make-offer-dialog";
 import { VerifiedBadge } from "@/components/store/verified-badge";
 import { ProductGrid } from "@/components/product/product-grid";
 import { ProductInfoGrid } from "@/components/product/product-info-grid";
 import { PurchasePanel } from "@/components/product/purchase-panel";
+import { PriceAlertToggle } from "@/components/alerts/price-alert-toggle";
 import { ReviewsList } from "@/components/product/reviews-list";
 import { Badge } from "@/components/ui/badge";
 import { Container } from "@/components/ui/container";
@@ -48,7 +49,7 @@ function ProductDescription({ description }: { description: string }) {
     <div className="mt-5">
       <p
         id={descriptionId}
-        className={`leading-7 whitespace-pre-line text-muted ${isLong && !expanded ? "line-clamp-6" : ""}`}
+        className={`max-w-[65ch] text-[15px] leading-7 whitespace-pre-line text-foreground/80 ${isLong && !expanded ? "line-clamp-6" : ""}`}
       >
         {description}
       </p>
@@ -58,7 +59,7 @@ function ProductDescription({ description }: { description: string }) {
           aria-expanded={expanded}
           aria-controls={descriptionId}
           onClick={() => setExpanded((current) => !current)}
-          className="press mt-2 inline-flex items-center gap-1 text-sm font-semibold text-accent hover:opacity-80"
+          className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium underline underline-offset-4 decoration-line hover:decoration-foreground"
         >
           {expanded ? "Show less" : "Show more"}
           <ChevronDown
@@ -97,7 +98,20 @@ export function ProductView({ id }: { id: string }) {
   const similar = useSimilarProducts(id);
 
   if (product.isError) return <Container className="py-12"><QueryError error={product.error} onRetry={() => product.refetch()} title="We couldn’t load this product" /></Container>;
-  if (!product.data) return <Container className="py-12"><div className="h-[32rem] animate-pulse rounded-3xl bg-surface-muted" aria-busy="true" /></Container>;
+  if (!product.data)
+    return (
+      <Container className="py-8 sm:py-12">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14" aria-busy="true">
+          <div className="aspect-square animate-pulse rounded-2xl bg-surface-muted" />
+          <div className="space-y-4">
+            <div className="h-5 w-40 animate-pulse rounded bg-surface-muted" />
+            <div className="h-9 w-3/4 animate-pulse rounded bg-surface-muted" />
+            <div className="h-7 w-32 animate-pulse rounded bg-surface-muted" />
+            <div className="h-24 animate-pulse rounded bg-surface-muted" />
+          </div>
+        </div>
+      </Container>
+    );
 
   const p = product.data;
   const store = p.storeId ? stores.get(p.storeId) : undefined;
@@ -112,38 +126,38 @@ export function ProductView({ id }: { id: string }) {
   const displayName = conciseProductName(p.name);
 
   return (
-    <Container className="py-8 sm:py-12">
-      <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1 text-sm text-muted">
-        <Link href="/products" className="hover:text-foreground">Products</Link>
+    <Container className="py-4 sm:py-12">
+      <nav aria-label="Breadcrumb" className="mb-3 flex min-w-0 flex-wrap items-center gap-x-1 text-sm text-muted sm:mb-6">
+        <Link href="/products" className="inline-flex min-h-10 items-center hover:text-foreground sm:min-h-0">Products</Link>
         {p.categoryName && (
           <>
             <ChevronRight className="size-3.5" aria-hidden />
-            <Link href={categorySlug ? `/categories/${categorySlug}` : "/products"} className="hover:text-foreground">
+            <Link href={categorySlug ? `/categories/${categorySlug}` : "/products"} className="inline-flex min-h-10 items-center hover:text-foreground sm:min-h-0">
               {p.categoryName}
             </Link>
           </>
         )}
         <ChevronRight className="size-3.5" aria-hidden />
-        <span aria-current="page" title={p.name} className="max-w-full truncate text-foreground">{displayName}</span>
+        <span aria-current="page" title={p.name} className="min-w-0 max-w-full truncate text-foreground">{displayName}</span>
       </nav>
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
+      <div className="grid grid-cols-1 gap-6 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
         <ProductGallery product={p} />
 
         <div className="lg:sticky lg:top-40 lg:self-start">
           {store && (
             <Link
               href={`/stores/${store.slug}`}
-              className="press inline-flex max-w-full items-center gap-2.5 rounded-full border border-line bg-surface py-1.5 pr-4 pl-1.5 text-sm hover:border-foreground"
+              className="group inline-flex min-h-11 max-w-full items-center gap-2.5 text-sm"
             >
-              <Media src={store.logoUrl} name={store.name} sizes="32px" className="size-8 shrink-0 rounded-full" />
-              <span className="truncate font-medium">{store.name}</span>
+              <Media src={store.logoUrl} name={store.name} sizes="32px" className="size-8 shrink-0 rounded-md" />
+              <span className="truncate font-medium underline-offset-4 group-hover:underline">{store.name}</span>
               {store.verificationStatus === "verified" && <VerifiedBadge size="sm" />}
               {store.rating > 0 && <Rating value={store.rating} />}
             </Link>
           )}
 
-          <h1 title={p.name} className="mt-5 text-3xl leading-tight font-semibold sm:text-4xl">{displayName}</h1>
+          <h1 title={p.name} className="mt-2 text-2xl break-words leading-tight font-semibold tracking-[-0.025em] text-balance sm:text-[2rem]">{displayName}</h1>
 
           <div className="mt-3 flex flex-wrap items-center gap-3">
             {p.reviewCount > 0 && <Rating value={p.rating} count={p.reviewCount} />}
@@ -158,7 +172,7 @@ export function ProductView({ id }: { id: string }) {
           {/* Negotiation sits beside the price, not in place of the normal buy controls: a
               shopper happy to pay the listed price should never have to think about it. */}
           {p.isNegotiable && (
-            <div className="mt-4 rounded-2xl border border-accent/30 bg-accent-soft/40 p-4">
+            <div className="mt-5 rounded-xl border border-line p-4">
               <p className="text-sm font-semibold">This seller accepts offers</p>
               <p className="mt-1 text-sm text-muted">
                 Propose your own price. If the seller agrees you can check out at that price —
@@ -174,24 +188,17 @@ export function ProductView({ id }: { id: string }) {
           {p.description && <ProductDescription description={p.description} />}
 
           {p.specifications.length > 0 && (
-            <details className="group mt-5 overflow-hidden rounded-2xl border border-line bg-surface">
-              <summary className="press flex cursor-pointer list-none items-center justify-between gap-4 p-4 marker:hidden hover:bg-surface-muted [&::-webkit-details-marker]:hidden">
-                <span className="flex min-w-0 items-center gap-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-                    <ListChecks className="size-4.5" aria-hidden />
-                  </span>
-                  <span className="min-w-0 text-left">
-                    <span className="block text-sm font-semibold">Product details</span>
-                    <span className="mt-0.5 block text-xs font-normal text-muted">
-                      {p.specifications.length} {p.specifications.length === 1 ? "specification" : "specifications"}
-                    </span>
+            <details className="group mt-6 border-y border-line">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-4 marker:hidden [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 text-left">
+                  <span className="text-[15px] font-semibold">Product details</span>
+                  <span className="ml-2 text-[13px] text-muted tabular-nums">
+                    {p.specifications.length} {p.specifications.length === 1 ? "specification" : "specifications"}
                   </span>
                 </span>
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-muted text-muted group-open:bg-accent-soft group-open:text-accent">
-                  <ChevronDown className="size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
-                </span>
+                <ChevronDown className="size-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
               </summary>
-              <ul className="space-y-2.5 border-t border-line px-4 py-4 text-sm">
+              <ul className="space-y-2.5 pb-5 text-sm">
                 {p.specifications.map((spec) => (
                   <li key={spec} className="flex items-start gap-2.5">
                     <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
@@ -204,19 +211,20 @@ export function ProductView({ id }: { id: string }) {
 
           <div className="mt-8">
             <PurchasePanel product={p} />
+            <PriceAlertToggle productId={p.id} className="mt-4" />
           </div>
         </div>
       </div>
 
       {store && (
-        <section className="mt-14">
+        <section className="mt-12 sm:mt-16">
           <ProductInfoGrid store={store} />
         </section>
       )}
 
-      <section className="mt-20" aria-labelledby="reviews-heading">
+      <section className="mt-14 sm:mt-20" aria-labelledby="reviews-heading">
         <div className="mb-6 flex items-end justify-between gap-4">
-          <h2 id="reviews-heading" className="text-2xl font-semibold sm:text-3xl">Reviews</h2>
+          <h2 id="reviews-heading" className="text-xl font-semibold tracking-tight sm:text-2xl">Reviews</h2>
           {p.reviewCount > 0 && (
             <div className="flex items-center gap-2 text-sm text-muted">
               <Star className="size-4 fill-current text-warning" aria-hidden />
@@ -226,16 +234,16 @@ export function ProductView({ id }: { id: string }) {
           )}
         </div>
         {reviews.isPending ? (
-          <div className="h-32 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />
+          <div className="h-32 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />
         ) : reviews.data && reviews.data.length > 0 ? (
           <ReviewsList reviews={reviews.data} />
         ) : (
-          <p className="rounded-2xl border border-dashed border-line px-6 py-10 text-center text-muted">No reviews yet.</p>
+          <p className="border-t border-line pt-5 text-sm text-muted">No reviews yet.</p>
         )}
       </section>
 
       {related.length > 0 && (
-        <section className="mt-20" aria-labelledby="related-heading">
+        <section className="mt-14 sm:mt-20" aria-labelledby="related-heading">
           <SectionHeading
             title={similar.data?.products.length ? similar.data.title : "You might also like"}
             href={store ? `/stores/${store.slug}` : undefined}

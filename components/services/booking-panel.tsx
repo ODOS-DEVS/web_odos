@@ -291,7 +291,7 @@ export function BookingPanel({
                 if (packageId) onPackageChange(null);
                 document.getElementById("service-packages")?.scrollIntoView({ behavior: "smooth", block: "start" });
               }}
-              className="press mt-2 text-xs font-medium text-accent hover:underline"
+              className="press mt-1 inline-flex min-h-10 items-center text-xs font-medium text-accent hover:underline"
             >
               {packageId ? "Change" : "See the packages"}
             </button>
@@ -321,7 +321,7 @@ export function BookingPanel({
                     }))
                   }
                   aria-label={`Quantity of ${addon.name}`}
-                  className={cn(inputClass, "h-9 w-16 text-center")}
+                  className={cn(inputClass, "h-11 w-16 px-2 text-center sm:h-9")}
                 />
               </div>
             ))}
@@ -339,7 +339,7 @@ export function BookingPanel({
                 onClick={() => setHours((h) => Math.max(MIN_HOURS, h - HOUR_STEP))}
                 disabled={hours <= MIN_HOURS}
                 aria-label="Half an hour less"
-                className="press grid size-8 place-items-center rounded-full text-base hover:bg-surface-muted disabled:opacity-40"
+                className="press grid size-10 place-items-center rounded-full text-base hover:bg-surface-muted disabled:opacity-40 sm:size-8"
               >
                 <Minus className="size-4" aria-hidden />
               </button>
@@ -354,7 +354,7 @@ export function BookingPanel({
                 onClick={() => setHours((h) => Math.min(MAX_HOURS, h + HOUR_STEP))}
                 disabled={hours >= MAX_HOURS}
                 aria-label="Half an hour more"
-                className="press grid size-8 place-items-center rounded-full text-base hover:bg-surface-muted disabled:opacity-40"
+                className="press grid size-10 place-items-center rounded-full text-base hover:bg-surface-muted disabled:opacity-40 sm:size-8"
               >
                 <Plus className="size-4" aria-hidden />
               </button>

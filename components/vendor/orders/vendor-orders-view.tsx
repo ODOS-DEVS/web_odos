@@ -24,7 +24,7 @@ import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { Media } from "@/components/ui/media";
 import { QueryError } from "@/components/ui/query-error";
 import { VendorStatusBadge } from "@/components/vendor/vendor-status-badge";
-import { PageHeader, SearchInput, SegmentedControl, SkeletonRows } from "@/components/vendor/vendor-ui";
+import { CountCell, CountStrip, MetaList, PageHeader, SearchInput, SegmentedControl, SkeletonRows } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
 import { formatDateTime, formatMoney, formatMoneyCompact } from "@/libs/format";
 import {
@@ -39,7 +39,7 @@ import {
   isVendorOrderOverdue,
   type VendorOrderQueue,
 } from "@/libs/vendor-orders";
-import { formatAge } from "@/libs/vendor-insights";
+import { formatElapsedSince } from "@/libs/vendor-elapsed";
 import { useAdvanceVendorOrder, useVendorOrderSummary, useVendorOrders, useVendorOrdersFeed } from "@/hooks/use-vendor";
 import { VendorCancelOrderDialog } from "./vendor-cancel-order-dialog";
 import { VendorCancellationRequests } from "./vendor-cancellation-requests";
@@ -89,32 +89,38 @@ function OrderRow({
   return (
     <article
       className={cn(
-        "relative overflow-hidden rounded-2xl border bg-surface p-4 sm:p-5",
+        "relative overflow-hidden rounded-xl border bg-surface p-4 sm:p-5",
         overdue ? "border-danger/40" : "border-line",
       )}
     >
-      {overdue && <span className="absolute inset-y-0 left-0 w-1 bg-danger" aria-hidden />}
-      <div className="flex items-start gap-4">
+      {overdue && <span className="absolute inset-y-0 left-0 w-0.5 bg-danger" aria-hidden />}
+      <div className="flex items-start gap-3 sm:gap-4">
         <ItemStack items={order.items} />
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-            <Link href={`/seller/orders/${order.id}`} className="press group min-w-0">
-              <h3 className="truncate font-semibold tracking-normal group-hover:text-accent">Order {order.number}</h3>
-              <p className="mt-0.5 truncate text-sm text-muted">
-                {order.buyerName}
-                {order.address.city && (
-                  <>
-                    {" · "}
-                    <MapPin className="inline size-3.5 -translate-y-px" aria-hidden /> {order.address.city}
-                  </>
-                )}
-              </p>
+            <Link
+              href={`/seller/orders/${order.id}`}
+              className="press group block max-w-full min-w-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+            >
+              <h3 className="truncate text-[15px] font-semibold tracking-normal underline-offset-4 group-hover:underline">Order {order.number}</h3>
+              <MetaList
+                className="mt-0.5 max-w-full text-sm text-muted"
+                items={[
+                  order.buyerName && <span className="break-words">{order.buyerName}</span>,
+                  order.address.city && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="size-3.5" aria-hidden />
+                      {order.address.city}
+                    </span>
+                  ),
+                ]}
+              />
             </Link>
             <div className="flex shrink-0 items-center gap-2">
               {open && (
-                <span className="text-xs text-muted tabular-nums" title={`Placed ${formatDateTime(order.placedAt)}`}>
-                  {formatAge(order.paidAt ?? order.placedAt)} ago
+                <span className="text-[13px] text-muted tabular-nums" title={`Placed ${formatDateTime(order.placedAt)}`}>
+                  {formatElapsedSince(order.paidAt ?? order.placedAt)} ago
                 </span>
               )}
               <VendorStatusBadge status={order.status} />
@@ -131,7 +137,7 @@ function OrderRow({
           {/* UX-021: what to pack, on the card, without opening the order. */}
           {primary && (primary.size || primary.color) && (
             <p className="mt-0.5 text-sm text-muted">
-              {[primary.size && `Size ${primary.size}`, primary.color].filter(Boolean).join(" · ")}
+              {[primary.size && `Size ${primary.size}`, primary.color].filter(Boolean).join(", ")}
             </p>
           )}
 
@@ -147,7 +153,7 @@ function OrderRow({
                 matters here; settlement belongs on the wallet. */}
             {order.status === "cancelled" && order.paidAt ? (
               // Shown since STG-16: the shopper paid, then cancelled, and is refunded.
-              <Badge tone="neutral">Paid, then cancelled · refunded to the shopper</Badge>
+              <Badge tone="neutral" className="leading-snug">Paid, then cancelled and refunded to the shopper</Badge>
             ) : order.paidAt ? (
               <Badge tone="success">Paid {formatDateTime(order.paidAt)}</Badge>
             ) : (
@@ -177,19 +183,34 @@ function OrderRow({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-        <ButtonLink href={`/seller/orders/${order.id}`} variant="ghost" size="sm">
+      {/* Phones: 44px buttons, the next step stretched to fill the row so it is
+          the obvious thumb target; from `sm` the compact desktop row. */}
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        <ButtonLink
+          href={`/seller/orders/${order.id}`}
+          variant="ghost"
+          size="sm"
+          className="-ml-2 h-11 sm:ml-0 sm:h-9"
+          aria-label={`View details of order ${order.number}`}
+        >
           View details
           <ChevronRight className="size-4" aria-hidden />
         </ButtonLink>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="flex w-full items-center justify-end gap-2 sm:ml-auto sm:w-auto">
           {canCancelVendorOrder(order.status) && (
-            <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={pending}>
+            <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-9" onClick={onCancel} disabled={pending}>
               Cancel
             </Button>
           )}
           {nextLabel && (
-            <Button type="button" size="sm" onClick={onAdvance} disabled={pending}>
+            <Button
+              type="button"
+              size="sm"
+              className="h-11 flex-1 whitespace-nowrap sm:h-9 sm:flex-none"
+              onClick={onAdvance}
+              disabled={pending}
+              aria-busy={pending || undefined}
+            >
               {pending ? "Updating…" : nextLabel}
             </Button>
           )}
@@ -200,40 +221,7 @@ function OrderRow({
 }
 
 /** One counter in the summary strip. Clicking it opens the queue it belongs to. */
-function Counter({
-  icon,
-  label,
-  value,
-  tone,
-  active,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: React.ReactNode;
-  tone?: "danger" | "warning" | "success";
-  active?: boolean;
-  onClick?: () => void;
-}) {
-  const color = tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : tone === "success" ? "text-success" : "";
-  const Tag = onClick ? "button" : "div";
-  return (
-    <Tag
-      {...(onClick ? { type: "button" as const, onClick } : {})}
-      className={cn(
-        "flex min-w-0 items-center gap-3 rounded-2xl border bg-surface p-3.5 text-left",
-        active ? "border-foreground" : "border-line",
-        onClick && "press hover:border-foreground/40",
-      )}
-    >
-      <span className={cn("grid size-9 shrink-0 place-items-center rounded-full bg-surface-muted", color || "text-muted")}>{icon}</span>
-      <span className="min-w-0">
-        <span className={cn("block text-lg leading-tight font-bold tabular-nums", color)}>{value}</span>
-        <span className="block truncate text-xs text-muted">{label}</span>
-      </span>
-    </Tag>
-  );
-}
+const Counter = CountCell;
 
 export function VendorOrdersView() {
   const [queue, setQueue] = useState<VendorOrderQueue>("new");
@@ -289,13 +277,13 @@ export function VendorOrdersView() {
         title="Orders"
         description={
           s
-            ? `${s.total} order${s.total === 1 ? "" : "s"} in all · ${s.queues.new + s.queues.active} still open`
+            ? `${s.queues.new + s.queues.active} open of ${s.total} order${s.total === 1 ? "" : "s"} in all. Confirm, prepare and dispatch them from here.`
             : "Confirm, prepare and dispatch the orders customers have placed with your store."
         }
       />
 
       {s && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <CountStrip>
           <Counter
             icon={<ShoppingBag className="size-4" aria-hidden />}
             label="To confirm"
@@ -335,30 +323,35 @@ export function VendorOrdersView() {
             label="Value still open"
             value={formatMoneyCompact(s.openValue)}
           />
-        </div>
+        </CountStrip>
       )}
 
       <VendorCancellationRequests orders={allOrders.data ?? []} />
 
-      <div className="sticky top-16 z-20 -mx-1 flex flex-wrap items-center gap-3 bg-background/90 px-1 py-2 backdrop-blur">
+      {/* Stacked on phones and only sticky from `sm`: pinned, the two rows
+          would take a sixth of a phone screen away from the orders. */}
+      <div className="-mx-1 flex flex-col gap-2 bg-background/90 px-1 py-2 backdrop-blur sm:sticky sm:top-14 sm:z-20 sm:flex-row sm:items-center sm:gap-3">
         <SegmentedControl
           label="Order queue"
           value={queue}
           onChange={setQueue}
+          className="self-start"
           options={VENDOR_ORDER_QUEUES.map((q) => ({ value: q.id, label: q.label, count: s?.queues[q.id] }))}
         />
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          label="Search orders"
-          placeholder="Search by order number, customer or phone"
-          icon={<Search className="size-4" aria-hidden />}
-        />
+        <div className="min-w-0 sm:flex-1">
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            label="Search orders"
+            placeholder="Order number, customer or phone"
+            icon={<Search className="size-4" aria-hidden />}
+          />
+        </div>
       </div>
 
       {queue !== "done" && rows.length > 1 && (
-        <p className="flex items-center gap-2 text-xs text-muted">
-          <PackageCheck className="size-3.5" aria-hidden />
+        <p className="flex items-center gap-2 text-[13px] text-muted">
+          <PackageCheck className="size-3.5 shrink-0" aria-hidden />
           Oldest first, so the customer who has waited longest is at the top.
         </p>
       )}
@@ -369,7 +362,7 @@ export function VendorOrdersView() {
         <SkeletonRows count={4} />
       ) : rows.length > 0 ? (
         <div className={cn("transition-opacity duration-200", switching && "opacity-60")} aria-busy={switching || undefined}>
-          <ul className="space-y-4">
+          <ul className="space-y-3">
             {rows.map((order) => (
               <li key={order.id}>
                 <OrderRow

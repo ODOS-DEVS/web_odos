@@ -15,11 +15,12 @@ import { packageTotal, stepEvidence } from "@/libs/orders";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Media } from "@/components/ui/media";
+import { PackageDelivery } from "./package-delivery";
 import { StatusBadge } from "./status-badge";
 import { StatusTimeline } from "./status-timeline";
 
 const actionLink =
-  "press inline-flex min-h-9 items-center rounded-full border border-line px-3 text-xs font-semibold text-foreground hover:border-accent hover:text-accent";
+  "press inline-flex min-h-11 items-center rounded-full border border-line px-3.5 text-[13px] font-semibold text-foreground hover:border-accent hover:text-accent sm:min-h-9 sm:px-3 sm:text-xs";
 
 /**
  * Return and review, on the delivered line itself (UX-033) — where shoppers
@@ -32,7 +33,7 @@ function AfterSaleActions({ item, orderId }: { item: OrderItem; orderId: string 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
       {status ? (
-        <Link href={`/account?tab=returns`} className="inline-flex items-center gap-1.5 text-xs text-muted hover:underline">
+        <Link href={`/account?tab=returns`} className="inline-flex min-h-11 items-center gap-1.5 text-[13px] text-muted hover:underline sm:min-h-9 sm:text-xs">
           Return <Badge tone={status.tone}>{status.label}</Badge>
         </Link>
       ) : item.returnable ? (
@@ -74,14 +75,14 @@ export function PackageCard({
   const confirmable = Boolean(pkg.dispatchedAt && !pkg.deliveredAt && pkg.status !== "cancelled");
 
   return (
-    <section aria-labelledby={`pkg-${pkg.id}`} className="overflow-hidden rounded-2xl border border-line bg-surface">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line bg-surface-muted/50 px-4 py-3 sm:px-5">
-        <Media src={store?.logoUrl} name={pkg.storeName} sizes="40px" className="size-10 shrink-0 rounded-full" imgClassName="object-contain p-0.5" />
+    <section aria-labelledby={`pkg-${pkg.id}`} className="overflow-hidden rounded-xl border border-line bg-surface">
+      <header className="flex items-center gap-3 border-b border-line px-4 py-3.5 sm:px-5">
+        <Media src={store?.logoUrl} name={pkg.storeName} sizes="36px" className="size-9 shrink-0 rounded-full ring-1 ring-line" imgClassName="object-contain p-0.5" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-muted">Package {index + 1}</p>
-          <h2 id={`pkg-${pkg.id}`} className="truncate font-semibold tracking-normal">
+          <p className="text-[13px] text-muted">Package {index + 1}</p>
+          <h2 id={`pkg-${pkg.id}`} className="truncate text-[15px] font-semibold">
             {store ? (
-              <Link href={`/stores/${store.slug}`} className="hover:underline">
+              <Link href={`/stores/${store.slug}`} className="underline-offset-2 hover:underline">
                 {pkg.storeName}
               </Link>
             ) : (
@@ -95,11 +96,14 @@ export function PackageCard({
       <div className="space-y-5 p-4 sm:p-5">
         <StatusTimeline status={pkg.status} evidence={stepEvidence(pkg, timeline, { packageCount })} />
 
+        {pkg.delivery && <PackageDelivery delivery={pkg.delivery} storeName={pkg.storeName} />}
+
         {confirmable && (
           <Button
             type="button"
             size="sm"
             variant="outline"
+            className="h-11 w-full sm:h-9 sm:w-auto"
             disabled={confirm.isPending}
             onClick={() =>
               confirm.mutate(pkg.id, {
@@ -115,7 +119,7 @@ export function PackageCard({
         )}
 
         {pkg.status === "delayed" && (
-          <p className="flex gap-2.5 rounded-xl bg-danger-soft p-3 text-sm text-danger" role="status">
+          <p className="flex gap-2.5 rounded-lg bg-danger-soft p-3 text-sm text-danger" role="status">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
               {pkg.problem ? `${pkg.problem}. ` : "This package is delayed. "}Other packages in your order are not affected and will still arrive on their
@@ -131,9 +135,9 @@ export function PackageCard({
           </p>
         )}
 
-        <ul className="divide-y divide-line rounded-xl border border-line">
+        <ul className="divide-y divide-line border-y border-line">
           {pkg.items.map((item) => (
-            <li key={item.id} className="flex items-center gap-3 p-3">
+            <li key={item.id} className="flex items-start gap-3 py-3.5">
               <Media src={item.imageUrl} name={item.name} sizes="56px" className="size-14 shrink-0 rounded-lg" />
               <div className="min-w-0 flex-1">
                 {/* The line always renders from its own snapshot, so the name, image and
@@ -144,21 +148,24 @@ export function PackageCard({
                 {item.available === false ? (
                   <p className="line-clamp-2 text-sm font-medium text-muted">{item.name}</p>
                 ) : (
-                  <Link href={productHref({ id: item.productId, name: item.name })} className="line-clamp-2 text-sm font-medium hover:underline">
+                  <Link href={productHref({ id: item.productId, name: item.name })} className="line-clamp-2 text-sm font-medium break-words hover:underline">
                     {item.name}
                   </Link>
                 )}
                 {item.available === false && (
                   <p className="mt-0.5 text-xs text-muted">No longer available</p>
                 )}
-                <p className="text-xs text-muted tabular-nums">
-                  {[item.size && `Size ${item.size}`, item.color].filter(Boolean).join(" · ")}
-                  {(item.size || item.color) && " · "}
-                  {item.quantity} × {formatMoney(item.unitPrice)}
+                <p className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-muted tabular-nums">
+                  {(item.size || item.color) && (
+                    <span>{[item.size && `Size ${item.size}`, item.color].filter(Boolean).join(", ")}</span>
+                  )}
+                  <span>
+                    {item.quantity} × {formatMoney(item.unitPrice)}
+                  </span>
                 </p>
                 {pkg.status === "delivered" && <AfterSaleActions item={item} orderId={orderId} />}
               </div>
-              <p className="text-sm font-medium tabular-nums">{formatMoney(item.lineTotal)}</p>
+              <p className="shrink-0 text-sm font-medium tabular-nums">{formatMoney(item.lineTotal)}</p>
             </li>
           ))}
         </ul>
@@ -178,7 +185,7 @@ export function PackageCard({
             <dt className="text-muted">Delivery</dt>
             <dd className="tabular-nums">{pkg.deliveryFee === 0 ? (pkg.deliveryFeeWaived ? "Free (waived)" : "Free") : formatMoney(pkg.deliveryFee)}</dd>
           </div>
-          <div className="flex justify-between gap-4 border-t border-line pt-2 font-semibold">
+          <div className="flex justify-between gap-4 pt-1 font-semibold">
             <dt>Package total</dt>
             <dd className="tabular-nums">{formatMoney(packageTotal(pkg))}</dd>
           </div>
