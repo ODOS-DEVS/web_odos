@@ -338,3 +338,12 @@ h3 {
     padding-bottom: var(--sticky-cta-h-md, 0px);
   }
 }
+
+/*
+ * Screen-reader-only text is absolutely positioned. Inside a sideways-scrolling
+ * table with no positioned ancestor it would be placed against the page and
+ * widen it, so pin it to the left edge of whatever contains it.
+ */
+.sr-only {
+  left: 0;
+}

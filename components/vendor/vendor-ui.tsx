@@ -108,7 +108,7 @@ export function StatCard({
 /** Horizontally scrollable wrapper so a wide table never makes the page scroll sideways. */
 export function TableScroll({ children }: { children: ReactNode }) {
   return (
-    <div className="-mx-4 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
+    <div className="relative -mx-4 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
       <div className="min-w-[44rem]">{children}</div>
     </div>
   );
