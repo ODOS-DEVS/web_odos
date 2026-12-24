@@ -293,7 +293,7 @@ function InviteRiderSheet({ open, onClose }: { open: boolean; onClose: () => voi
         <ol className="space-y-2 rounded-lg bg-surface-muted p-3 text-[13px] leading-5 text-foreground/80">
           <li>1. They download the ODOS Rider app.</li>
           <li>2. They sign up with this exact phone number.</li>
-          <li>3. They join your riders straight away, with no wait for approval.</li>
+          <li>3. Once they confirm the number with the code we text them, they join your riders. No ODOS approval needed.</li>
         </ol>
         <div aria-live="polite">
           {serverError && (
