@@ -153,6 +153,10 @@ export type VendorOrderDelivery = {
   acceptedAt: string | null;
   pickedUpAt: string | null;
   deliveredAt: string | null;
+  /** The code the shop gives the rider at handover; only sent while the rider is coming to the shop. */
+  pickupCode: string | null;
+  /** Wrong-code tries the rider has left at the shop, when the API says. */
+  pickupAttemptsLeft: number | null;
 };
 
 export type VendorOrder = {

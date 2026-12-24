@@ -14,6 +14,7 @@ import type {
   VendorProduct,
   VendorProductSelfServiceStatus,
 } from "@/types/vendor";
+import { DELIVERY_POLL_MS, deliveryIsActive } from "@/libs/delivery-status";
 import { useSession } from "./use-auth";
 
 /**
@@ -67,8 +68,13 @@ export function useVendorOrders() {
  * that has been delivered, cancelled or taken into a return is simply not in it. A
  * notification pointing at one of those landed on "order not found".
  */
+/** Re-asks every 20 seconds while a rider delivery is moving, so the pickup code and step stay current. */
 export function useVendorOrder(orderId: string) {
-  return useQuery({ ...vendorQueries.order(orderId), enabled: useVendorGate() && Boolean(orderId) });
+  return useQuery({
+    ...vendorQueries.order(orderId),
+    enabled: useVendorGate() && Boolean(orderId),
+    refetchInterval: (query) => (deliveryIsActive(query.state.data?.delivery?.status) ? DELIVERY_POLL_MS : false),
+  });
 }
 
 export function useVendorCustomers() {
