@@ -149,7 +149,7 @@ export function PackagePlans({
             onClick={() => setComparing((v) => !v)}
             aria-expanded={comparing}
             aria-controls="package-compare"
-            className="press inline-flex items-center gap-1.5 text-sm font-semibold hover:text-accent"
+            className="press inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:text-accent"
           >
             Compare what’s included
             <ChevronDown className={cn("size-4 transition-transform", comparing && "rotate-180")} aria-hidden />

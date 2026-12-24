@@ -69,7 +69,7 @@ export function ForgotPasswordForm() {
           Use a different email address
         </button>
 
-        <p className="mt-6 rounded-xl bg-surface-muted px-4 py-3 text-xs leading-5 text-muted">
+        <p className="mt-6 rounded-xl bg-surface-muted px-4 py-3 text-[13px] leading-5 text-foreground/80">
           No email after a few minutes? Check your spam folder. If the address has no ODOS account, nothing was sent —
           you can{" "}
           <Link href="/signup" className="font-medium text-foreground underline underline-offset-2">
@@ -95,7 +95,7 @@ export function ForgotPasswordForm() {
     <div className="w-full max-w-sm">
       <Link
         href="/login"
-        className="press inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground"
+        className="press -ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm text-muted hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden />
         Back to log in
@@ -111,7 +111,7 @@ export function ForgotPasswordForm() {
           id="email"
           label="Email"
           type="email"
-          autoComplete="email"
+          autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
           required
           autoFocus
           value={email}

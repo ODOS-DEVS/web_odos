@@ -154,7 +154,7 @@ export function StoreSectionView({ slug, sectionSlug }: { slug: string; sectionS
       </div>
 
       {detail.products.length > 0 && (
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="mt-6 grid grid-cols-2 items-center gap-3 sm:flex sm:flex-wrap [&>*:first-child]:col-span-2 [&>label]:col-span-2 [&>select]:w-full sm:[&>select]:w-auto">
           <SearchInput
             value={query}
             onChange={setQuery}
@@ -166,7 +166,7 @@ export function StoreSectionView({ slug, sectionSlug }: { slug: string; sectionS
             value={band}
             onChange={(event) => setBand(event.target.value as typeof band)}
             aria-label="Filter by price"
-            className="h-11 rounded-lg border border-line bg-surface px-3.5 text-sm"
+            className="h-11 min-w-0 max-w-full rounded-lg border border-line bg-surface px-3.5 text-base sm:text-sm"
           >
             {PRICE_BANDS.map((option) => (
               <option key={option.id} value={option.id}>
@@ -178,7 +178,7 @@ export function StoreSectionView({ slug, sectionSlug }: { slug: string; sectionS
             value={sort}
             onChange={(event) => setSort(event.target.value as SortKey)}
             aria-label="Sort products"
-            className="h-11 rounded-lg border border-line bg-surface px-3.5 text-sm"
+            className="h-11 min-w-0 max-w-full rounded-lg border border-line bg-surface px-3.5 text-base sm:text-sm"
           >
             {Object.entries(SORTS).map(([value, label]) => (
               <option key={value} value={value}>

@@ -51,17 +51,20 @@ export function Faq() {
                   type="button"
                   onClick={() => setOpenId(isOpen ? null : item.id)}
                   aria-expanded={isOpen}
-                  className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left text-[15px] font-medium"
+                  aria-controls={`faq-answer-${item.id}`}
+                  className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 py-4 text-left text-[15px] font-medium"
                 >
                   {item.question}
                   <ChevronDown
-                    className={cn("size-4 shrink-0 text-muted transition-transform duration-300 ease-out", isOpen && "rotate-180")}
+                    className={cn("size-4 shrink-0 text-muted transition-transform duration-300 ease-out motion-reduce:transition-none", isOpen && "rotate-180")}
                     aria-hidden
                   />
                 </button>
                 <div
+                  id={`faq-answer-${item.id}`}
+                  inert={!isOpen}
                   className={cn(
-                    "grid transition-[grid-template-rows] duration-300 ease-out",
+                    "grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none",
                     isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
                   )}
                 >
@@ -69,7 +72,7 @@ export function Faq() {
                     {/* The canonical answers are paragraphs, not one string —
                         a delivery answer that lists three speeds reads as
                         three lines and ran together as one. */}
-                    <div className="max-w-[65ch] space-y-2 pb-5 text-sm leading-6 text-muted">
+                    <div className="max-w-[65ch] space-y-2 pb-5 text-[15px] leading-7 text-muted sm:text-sm sm:leading-6">
                       {item.answer.map((paragraph) => (
                         <p key={paragraph}>{paragraph}</p>
                       ))}

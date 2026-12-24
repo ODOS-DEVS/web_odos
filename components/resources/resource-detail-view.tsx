@@ -98,7 +98,7 @@ function ResourceArticle({ resource }: { resource: ResourceDetail }) {
               <p className="flex items-center gap-2 text-sm font-medium text-muted">
                 <KindLabel resource={resource} />
               </p>
-              <h1 className="mt-3 text-3xl leading-[1.15] font-bold tracking-[-0.03em] text-balance sm:text-4xl">
+              <h1 className="mt-3 text-[1.75rem] leading-[1.15] font-bold tracking-[-0.03em] text-balance break-words sm:text-4xl">
                 {resource.title}
               </h1>
               {resource.summary && (
@@ -191,14 +191,14 @@ function Breadcrumb({ resource }: { resource: ResourceDetail }) {
     <nav aria-label="Breadcrumb">
       <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
         <li>
-          <Link href="/resources" className="hover:text-foreground">
+          <Link href="/resources" className="inline-flex min-h-10 items-center hover:text-foreground sm:min-h-0">
             Resources
           </Link>
         </li>
         {resource.category && (
           <li className="inline-flex items-center gap-1.5">
             <ChevronRight className="size-3.5" aria-hidden />
-            <Link href={searchHref({ category: resource.category.slug })} className="hover:text-foreground">
+            <Link href={searchHref({ category: resource.category.slug })} className="inline-flex min-h-10 items-center hover:text-foreground sm:min-h-0">
               {resource.category.title}
             </Link>
           </li>
@@ -265,7 +265,7 @@ function Chips({ resource }: { resource: ResourceDetail }) {
         <li key={t}>
           <Link
             href={searchHref({ tag: t })}
-            className="inline-flex rounded-full border border-line px-2.5 py-1 text-xs text-muted hover:border-foreground/40 hover:text-foreground"
+            className="inline-flex min-h-9 items-center rounded-full border border-line px-3 py-1 text-xs text-muted hover:border-foreground/40 hover:text-foreground sm:min-h-0 sm:px-2.5"
           >
             {t}
           </Link>

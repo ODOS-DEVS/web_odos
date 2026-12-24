@@ -83,7 +83,7 @@ export function MarketStrip({
       <div className="mb-3 flex items-center justify-between gap-4">
         <div>
           {activeSlug && (
-            <Link href={hrefFor(undefined)} scroll={false} className="text-sm font-medium underline underline-offset-4 decoration-line hover:decoration-foreground">
+            <Link href={hrefFor(undefined)} scroll={false} className="inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-4 decoration-line hover:decoration-foreground sm:min-h-0">
               Show all markets
             </Link>
           )}

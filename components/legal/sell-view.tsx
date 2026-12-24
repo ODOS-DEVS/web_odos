@@ -52,15 +52,15 @@ export function SellView() {
       {/* Opening: the offer in one sentence and the one action. No hero art,
           no stat bubbles -- the two kinds of business below are the substance. */}
       <header className="max-w-3xl">
-        <h1 className="text-4xl font-bold tracking-[-0.035em] text-balance sm:text-5xl">
+        <h1 className="text-[2rem] leading-tight font-bold tracking-[-0.035em] text-balance sm:text-5xl">
           Sell products or offer your services on ODOS
         </h1>
-        <p className="mt-5 max-w-2xl text-lg leading-8 text-foreground/80">
+        <p className="mt-5 max-w-2xl text-base leading-7 text-foreground/80 sm:text-lg sm:leading-8">
           Bring your shop or your trade to a marketplace that already has the customers. Applying
           is free, there is no monthly fee, and you run everything from the account you already
           shop with.
         </p>
-        <div className="mt-8 flex flex-wrap items-center gap-3">
+        <div className="mt-8 flex flex-col gap-3 min-[420px]:flex-row min-[420px]:flex-wrap min-[420px]:items-center">
           <ButtonLink href={APPLY_HREF} size="lg" variant="accent">
             Start your application
           </ButtonLink>
@@ -70,7 +70,7 @@ export function SellView() {
         </div>
         <p className="mt-4 text-[13px] text-muted">
           Already approved?{" "}
-          <Link href="/seller" className="text-foreground underline underline-offset-2">
+          <Link href="/seller" className="inline-flex min-h-11 items-center text-foreground underline underline-offset-2 sm:min-h-0">
             Open Seller Center
           </Link>
         </p>
@@ -154,21 +154,21 @@ export function SellView() {
 
       <section
         aria-labelledby="sell-apply"
-        className="mt-20 flex flex-col gap-6 rounded-2xl bg-surface-muted px-6 py-8 sm:mt-24 sm:flex-row sm:items-center sm:justify-between sm:px-10 sm:py-10"
+        className="mt-20 flex flex-col gap-6 rounded-2xl bg-surface-muted px-5 py-7 sm:mt-24 sm:flex-row sm:items-center sm:justify-between sm:px-10 sm:py-10"
       >
         <div>
           <h2 id="sell-apply" className="text-xl font-semibold tracking-tight">
             Ready to apply?
           </h2>
-          <p className="mt-1.5 max-w-xl text-[15px] leading-7 text-muted">
+          <p className="mt-1.5 max-w-xl text-[15px] leading-7 text-foreground/80">
             It takes one form. Questions first? Write to{" "}
-            <a href={`mailto:${LEGAL_EMAIL}`} className="text-foreground underline underline-offset-2">
+            <a href={`mailto:${LEGAL_EMAIL}`} className="break-words text-foreground underline underline-offset-2">
               {LEGAL_EMAIL}
             </a>
             .
           </p>
         </div>
-        <ButtonLink href={APPLY_HREF} size="lg" variant="primary" className="shrink-0">
+        <ButtonLink href={APPLY_HREF} size="lg" variant="primary" className="w-full shrink-0 sm:w-auto">
           Start your application
         </ButtonLink>
       </section>

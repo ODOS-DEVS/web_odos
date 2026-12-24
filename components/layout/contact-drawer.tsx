@@ -60,7 +60,7 @@ export function ContactUsButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="press text-xs text-muted underline underline-offset-2 hover:text-foreground"
+        className="press inline-flex min-h-11 items-center text-xs text-muted underline sm:min-h-0 underline-offset-2 hover:text-foreground"
       >
         Contact us
       </button>

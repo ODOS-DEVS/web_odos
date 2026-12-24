@@ -1,4 +1,7 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useId, useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import type { CartLine } from "@/types/cart";
 import { lineUnitPrice } from "@/libs/cart";
 import { formatMoney } from "@/libs/format";
@@ -35,6 +38,12 @@ export function OrderSummary({
   className?: string;
 }) {
   const total = totals.total - discount;
+  // On phones the item list folds behind a toggle: a long basket otherwise
+  // pushes the total and the Pay button a whole screen further down. From lg
+  // up it sits in the sticky side column and is always shown.
+  const [linesOpen, setLinesOpen] = useState(false);
+  const linesId = useId();
+  const lineCount = lines?.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
 
   return (
     <section
@@ -46,7 +55,28 @@ export function OrderSummary({
       </h2>
 
       {lines && lines.length > 0 && (
-        <ul className="mt-4 max-h-72 space-y-3 overflow-y-auto border-b border-line pb-4" aria-label="Items in this order">
+        <button
+          type="button"
+          onClick={() => setLinesOpen((open) => !open)}
+          aria-expanded={linesOpen}
+          aria-controls={linesId}
+          className="press -mx-2 mt-3 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 text-left text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-foreground lg:hidden"
+        >
+          <span>
+            {linesOpen ? "Hide" : "Show"} {lineCount} {lineCount === 1 ? "item" : "items"}
+          </span>
+          <ChevronDown className={cn("size-4 text-muted transition-transform motion-reduce:transition-none", linesOpen && "rotate-180")} aria-hidden />
+        </button>
+      )}
+      {lines && lines.length > 0 && (
+        <ul
+          id={linesId}
+          className={cn(
+            "mt-2 max-h-72 space-y-3 overflow-y-auto border-b border-line pb-4 lg:mt-4 lg:block",
+            !linesOpen && "hidden",
+          )}
+          aria-label="Items in this order"
+        >
           {lines.map((line) => (
             <li key={line.key} className="flex items-center gap-3 text-sm">
               <span className="relative shrink-0">
@@ -72,7 +102,11 @@ export function OrderSummary({
         </ul>
       )}
 
-      {voucher && <div className="border-b border-line py-4">{voucher}</div>}
+      {voucher && (
+        <div className={cn("border-b border-line py-4", lines?.length && !linesOpen && "mt-2 border-t lg:mt-0 lg:border-t-0")}>
+          {voucher}
+        </div>
+      )}
 
       <dl className={cn("space-y-2.5 text-sm", lines?.length || voucher ? "mt-4" : "mt-5")}>
         <div className="flex justify-between gap-4">

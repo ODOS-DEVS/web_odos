@@ -168,7 +168,7 @@ export function PurchasePanel({ product }: { product: Product }) {
               <button
                 type="button"
                 onClick={() => inlineRow.current?.scrollIntoView({ behavior: "smooth", block: "center" })}
-                className="press shrink-0 rounded-lg border border-foreground px-4 py-2.5 text-sm font-semibold"
+                className="press min-h-11 shrink-0 rounded-lg border border-foreground px-4 py-2.5 text-sm font-semibold"
               >
                 {toChoose}
               </button>

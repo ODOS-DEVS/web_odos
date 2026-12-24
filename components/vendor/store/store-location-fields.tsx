@@ -102,17 +102,17 @@ export function StoreLocationFields({
         </span>
       </label>
 
-      <div className="rounded-lg border border-line bg-surface-muted p-4">
+      <div className="rounded-lg border border-line bg-surface-muted p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="flex items-center gap-2 text-sm font-medium">
-            <MapPin className="size-4 text-accent" aria-hidden />
+          <p className="flex items-center gap-2 text-sm font-medium" aria-live="polite">
+            <MapPin className="size-4 shrink-0 text-accent" aria-hidden />
             {hasPin ? "Store pinned" : "Store not pinned yet"}
           </p>
           <button
             type="button"
             onClick={useMyLocation}
             disabled={locating}
-            className="press inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium hover:border-foreground disabled:opacity-60"
+            className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium hover:border-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:opacity-60 sm:min-h-10 sm:w-auto"
           >
             {locating ? (
               <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -132,8 +132,9 @@ export function StoreLocationFields({
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-muted">Latitude</span>
             <input
-              className={cn(inputClass, "h-10")}
+              className={cn(inputClass, "h-11 sm:h-10")}
               inputMode="decimal"
+              autoComplete="off"
               value={latitude ?? ""}
               onChange={(event) => setCoordinate("latitude", event.target.value)}
               placeholder="5.6667"
@@ -142,7 +143,7 @@ export function StoreLocationFields({
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-muted">Longitude</span>
             <input
-              className={cn(inputClass, "h-10")}
+              className={cn(inputClass, "h-11 sm:h-10")}
               inputMode="decimal"
               value={longitude ?? ""}
               onChange={(event) => setCoordinate("longitude", event.target.value)}
@@ -151,13 +152,17 @@ export function StoreLocationFields({
           </label>
         </div>
 
-        {locateError ? <p className="mt-2 text-xs text-danger">{locateError}</p> : null}
+        {locateError ? (
+          <p role="alert" className="mt-2 text-xs text-danger">
+            {locateError}
+          </p>
+        ) : null}
 
         {hasPin ? (
           <button
             type="button"
             onClick={() => onChange({ latitude: null, longitude: null })}
-            className="press mt-3 text-xs font-medium text-muted underline underline-offset-4 hover:text-foreground"
+            className="press mt-2 inline-flex min-h-11 items-center text-sm font-medium text-muted underline underline-offset-4 hover:text-foreground sm:min-h-0 sm:text-xs"
           >
             Clear the pin
           </button>

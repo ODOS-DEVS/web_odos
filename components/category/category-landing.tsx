@@ -145,18 +145,18 @@ export function CategoryLanding({ slug }: { slug: string }) {
   return (
     <Container className="py-8 sm:py-10">
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link href="/categories" className="hover:text-foreground">
+        <Link href="/categories" className="inline-flex min-h-10 items-center hover:text-foreground sm:min-h-0">
           Categories
         </Link>
         <ChevronRight className="mx-1 inline size-3.5 align-[-2px]" aria-hidden />
         <span className="text-foreground" aria-current="page">{category.name}</span>
       </nav>
 
-      <header className="mt-5 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
-        <div className="flex items-center gap-4">
-          <Media src={category.imageUrl} name={category.name} sizes="64px" className="size-16 shrink-0 rounded-xl" />
-          <div>
-            <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">{category.name}</h1>
+      <header className="mt-3 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5 sm:mt-5 sm:pb-6">
+        <div className="flex min-w-0 items-center gap-4">
+          <Media src={category.imageUrl} name={category.name} sizes="64px" className="size-14 shrink-0 rounded-xl sm:size-16" />
+          <div className="min-w-0">
+            <h1 className="text-[1.75rem] leading-tight font-bold break-words tracking-[-0.03em] sm:text-4xl">{category.name}</h1>
             <p className="mt-1 text-sm text-muted">
               {category.subtitle || `${countLabel} on ODOS`}
             </p>
@@ -164,18 +164,18 @@ export function CategoryLanding({ slug }: { slug: string }) {
         </div>
         {/* The hand-off to the filterable grid carries the chosen type, so
             "Browse all" continues the refinement rather than discarding it. */}
-        <ButtonLink href={browseAllHref} variant="outline">
+        <ButtonLink href={browseAllHref} variant="outline" className="w-full sm:w-auto">
           {activeType ? `Browse all ${activeType.toLowerCase()}` : "Browse all"}
         </ButtonLink>
       </header>
 
       {category.subcategories.length > 0 && (
-        <section className="mt-8" aria-label="Shop by type">
+        <section className="mt-6 sm:mt-8" aria-label="Shop by type">
           <h2 className="text-sm font-medium text-muted">Shop by type</h2>
           {/* Links rather than buttons, and to this page rather than away from
               it: the type is in the URL, so each chip is a real address that
               can be opened in a new tab, shared, and stepped back through. */}
-          <ul className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+          <ul className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto overscroll-x-contain px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
             <li>
               <FilterChip href={typeHref(null)} active={!activeType}>
                 All

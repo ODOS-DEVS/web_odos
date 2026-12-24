@@ -1,13 +1,12 @@
 "use client";
 
-import { createPortal } from "react-dom";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/field";
-import { useScrollLockedEscape } from "@/hooks/use-scroll-locked-escape";
 import { useCancelVendorOrder } from "@/hooks/use-vendor";
 import { cn } from "@/libs/cn";
+import { VendorSheet } from "@/components/vendor/vendor-sheet";
 import { formatMoney } from "@/libs/format";
 import { VENDOR_CANCEL_REASONS, type VendorCancelReason, type VendorOrder } from "@/types/vendor";
 
@@ -32,9 +31,7 @@ export function VendorCancelOrderDialog({
   const [reasonCode, setReasonCode] = useState<VendorCancelReason>("out_of_stock");
   const [note, setNote] = useState("");
 
-  useScrollLockedEscape(open, onClose);
-
-  if (!open || !order || typeof document === "undefined") return null;
+  if (!order) return null;
 
   const shared = order.packageCount > 1;
   const paid = Boolean(order.paidAt);
@@ -57,81 +54,70 @@ export function VendorCancelOrderDialog({
       },
     );
 
-  return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
-      <button
-        type="button"
-        aria-label="Close"
-        onClick={onClose}
-        className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="vendor-cancel-heading"
-        className="rise-in relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl"
-      >
-        <h2 id="vendor-cancel-heading" className="text-lg font-semibold">
-          Cancel your items on order {order.number}?
-        </h2>
-
-        <p className="mt-2 text-sm leading-6 text-muted">
+  return (
+    <VendorSheet
+      open={open}
+      onClose={onClose}
+      size="sm"
+      title={`Cancel your items on order ${order.number}?`}
+      description={
+        <>
           {shared
             ? `Only your ${order.productCount} item${order.productCount === 1 ? "" : "s"} come out of this order — the other shops on it are unaffected. `
             : ""}
           The stock goes back on your shelf
           {paid ? `, and we refund the customer ${formatMoney(order.total)}.` : "."}
-        </p>
-
-        <div className="mt-5 space-y-4">
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium">
-              Why? <span className="font-normal text-muted">The customer sees this.</span>
-            </span>
-            <select
-              className={inputClass}
-              value={reasonCode}
-              onChange={(event) => setReasonCode(event.target.value as VendorCancelReason)}
-            >
-              {VENDOR_CANCEL_REASONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium">
-              Anything to add? <span className="font-normal text-muted">(optional)</span>
-            </span>
-            <textarea
-              className={cn(inputClass, "h-20 resize-y py-3")}
-              maxLength={500}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              placeholder="e.g. back in stock on Friday if they'd rather wait"
-            />
-          </label>
-        </div>
-
-        <div className="mt-6 flex flex-col gap-2.5">
-          <Button type="button" size="lg" className="w-full" onClick={submit} disabled={cancel.isPending}>
-            {cancel.isPending ? "Please wait…" : "Cancel my items"}
+        </>
+      }
+      footer={
+        <>
+          <Button type="button" variant="outline" size="lg" className="w-full sm:w-auto" onClick={onClose} disabled={cancel.isPending}>
+            Keep the order
           </Button>
           <Button
             type="button"
-            variant="outline"
             size="lg"
-            className="w-full"
-            onClick={onClose}
+            className="w-full sm:w-auto"
+            onClick={submit}
             disabled={cancel.isPending}
+            aria-busy={cancel.isPending || undefined}
           >
-            Keep the order
+            {cancel.isPending ? "Please wait…" : "Cancel my items"}
           </Button>
-        </div>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium">
+            Why? <span className="font-normal text-muted">The customer sees this.</span>
+          </span>
+          <select
+            className={inputClass}
+            value={reasonCode}
+            onChange={(event) => setReasonCode(event.target.value as VendorCancelReason)}
+          >
+            {VENDOR_CANCEL_REASONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium">
+            Anything to add? <span className="font-normal text-muted">(optional)</span>
+          </span>
+          <textarea
+            className={cn(inputClass, "h-24 resize-y py-3")}
+            maxLength={500}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            placeholder="e.g. back in stock on Friday if they'd rather wait"
+          />
+        </label>
       </div>
-    </div>,
-    document.body,
+    </VendorSheet>
   );
 }

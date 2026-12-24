@@ -44,9 +44,9 @@ function OrderDetail({ id }: { id: string }) {
 
   return (
     <>
-      <header className="mt-2 mb-8 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Order {o.number}</h1>
+      <header className="mt-2 mb-6 flex flex-wrap items-start justify-between gap-4 sm:mb-8">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-bold tracking-[-0.03em] break-words sm:text-4xl">Order {o.number}</h1>
           <p className="mt-2 text-[15px] text-muted">
             Placed <time dateTime={o.placedAt}>{formatDate(o.placedAt)}</time>, in {o.packages.length}{" "}
             {o.packages.length === 1 ? "package" : "packages"}
@@ -56,13 +56,13 @@ function OrderDetail({ id }: { id: string }) {
           {/* Offered only once there is a payment to receipt — the page itself refuses
               otherwise, and a button leading to a refusal is just a dead end. */}
           {isOrderPaid(o) && (
-            <ButtonLink href={`/orders/${o.id}/receipt`} variant="outline" size="sm">
+            <ButtonLink href={`/orders/${o.id}/receipt`} variant="outline" size="sm" className="h-11 sm:h-9">
               <ReceiptText className="size-4" aria-hidden />
               Receipt
             </ButtonLink>
           )}
           {ability.can && (
-            <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>
+            <Button variant="outline" size="sm" className="h-11 sm:h-9" onClick={() => setConfirming(true)}>
               {ability.requiresReview ? "Request cancellation" : "Cancel order"}
             </Button>
           )}
@@ -89,8 +89,16 @@ function OrderDetail({ id }: { id: string }) {
         </p>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="space-y-5">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-8 lg:gap-y-0">
+        {/* First in the DOM and on a phone: "I've received everything" and
+            "Report a problem" are what someone opens a live order for, so
+            they should not sit below every package. From lg they head the
+            side column. */}
+        <div className="min-w-0 empty:hidden lg:col-start-2 lg:row-start-1 lg:mb-5">
+          <DeliveryActions order={o} />
+        </div>
+
+        <div className="min-w-0 space-y-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <OrderStateNotice order={o} />
 
           {o.packages.map((pkg, index) => (
@@ -106,8 +114,7 @@ function OrderDetail({ id }: { id: string }) {
           ))}
         </div>
 
-        <div className="space-y-5 lg:tall:sticky lg:tall:top-40">
-          <DeliveryActions order={o} />
+        <div className="min-w-0 space-y-5 lg:col-start-2 lg:row-start-2 lg:tall:sticky lg:tall:top-40">
 
           <OrderSummary totals={{ items: o.subtotal, delivery: o.shipping, total: o.subtotal + o.shipping, vendors: o.packages.length }} discount={o.discount} />
 
@@ -174,7 +181,7 @@ function OrderDetail({ id }: { id: string }) {
 export function OrderView({ id }: { id: string }) {
   return (
     <Container className="py-8 sm:py-12">
-      <Link href="/orders" className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+      <Link href="/orders" className="-ml-1 mb-2 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm text-muted hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden />
         All orders
       </Link>

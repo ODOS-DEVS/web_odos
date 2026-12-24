@@ -76,7 +76,10 @@ export function VendorSectionGuard({ children }: { children: ReactNode }) {
         ) : (
           <div className="flex flex-wrap items-center justify-center gap-4">
             <ButtonLink href="/help/chat">Ask ODOS support</ButtonLink>
-            <Link href="/seller" className="text-sm font-medium text-accent hover:underline">
+            <Link
+              href="/seller"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+            >
               Back to your dashboard
             </Link>
           </div>

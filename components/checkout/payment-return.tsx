@@ -103,10 +103,10 @@ export function PaymentReturn({
   }, [bookingId, cancelled, hydrated, payment, pending, reference, resolvedKind, router]);
 
   return (
-    <Container className="grid place-items-center py-24 text-center">
+    <Container className="grid place-items-center py-16 text-center sm:py-24" aria-busy="true">
       <Loader2 className="size-10 animate-spin text-muted" aria-hidden />
       <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Bringing you back…</h1>
-      <p className="mt-3 max-w-md text-muted">
+      <p className="mt-3 max-w-md text-muted" role="status">
         One moment while we pick your payment back up.
       </p>
     </Container>

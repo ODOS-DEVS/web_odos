@@ -2,7 +2,7 @@
 
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
-import { useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { VendorDelayedOrdersBanner } from "@/components/vendor/vendor-delayed-orders-banner";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,6 +17,7 @@ import { useVendorStatusCopy, useVendorStore } from "@/hooks/use-vendor";
 import { useVendorPortalCounts } from "@/hooks/use-vendor-portal";
 import { isVendorNavItemActive, vendorPageTitle, visibleVendorNav, type VendorNavCountKey } from "./vendor-nav";
 import { SkipLink } from "@/components/layout/skip-link";
+import { useScrollLockedEscape } from "@/hooks/use-scroll-locked-escape";
 
 function NavList({ counts, onNavigate }: { counts: Record<VendorNavCountKey, number>; onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -52,7 +53,9 @@ function NavList({ counts, onNavigate }: { counts: Record<VendorNavCountKey, num
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "press flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm",
+                      // Taller rows in the phone drawer, where they are tapped rather than clicked.
+                      "press flex items-center gap-2.5 rounded-lg px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-foreground",
+                      onNavigate ? "h-11" : "h-9",
                       active
                         ? "bg-surface-muted font-medium text-foreground"
                         : "text-foreground/75 hover:bg-surface-muted/60 hover:text-foreground",
@@ -107,6 +110,17 @@ function StoreCard() {
 export function VendorShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  // Escape closes it, the page behind stops scrolling, focus stays inside.
+  useScrollLockedEscape(menuOpen, closeMenu, drawerRef);
+  // Any navigation (including back/forward) closes the drawer. Adjusted
+  // during render rather than in an effect, so it never paints open first.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    if (menuOpen) setMenuOpen(false);
+  }
   const mounted = useMounted();
   const session = useSession();
   const { isVendor, copy } = useVendorStatusCopy({
@@ -178,12 +192,14 @@ export function VendorShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-background/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-background/90 px-3 backdrop-blur sm:gap-3 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-label="Open menu"
-            className="press grid size-10 shrink-0 place-items-center rounded-lg border border-line hover:bg-surface-muted lg:hidden"
+            aria-expanded={menuOpen}
+            aria-haspopup="dialog"
+            className="press grid size-11 shrink-0 place-items-center rounded-lg border border-line hover:bg-surface-muted lg:hidden"
           >
             <Menu className="size-4" aria-hidden />
           </button>
@@ -196,12 +212,12 @@ export function VendorShell({ children }: { children: ReactNode }) {
             Shopping
           </Link>
           <ThemeToggle />
-          <Link href="/seller/settings" className="press shrink-0 rounded-full" aria-label="Settings">
+          <Link href="/seller/settings" className="press grid size-11 shrink-0 place-items-center rounded-full" aria-label="Settings">
             <UserAvatar name={user?.full_name ?? "Vendor"} avatarUrl={user?.avatar_url} sizes="36px" className="size-9 text-sm" />
           </Link>
         </header>
 
-        <main id="main" className="mx-auto w-full max-w-[88rem] min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main id="main" className="mx-auto w-full max-w-[88rem] min-w-0 flex-1 px-4 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8 lg:py-8">
           {/* Above the page, not inside it: an order waiting on this vendor matters
               whichever screen they happen to be on. */}
           <VendorDelayedOrdersBanner />
@@ -211,14 +227,14 @@ export function VendorShell({ children }: { children: ReactNode }) {
 
       {menuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]" />
-          <div role="dialog" aria-modal="true" aria-label="Seller Center menu" className="slide-in-left absolute inset-y-0 left-0 flex w-64 max-w-[85vw] flex-col gap-4 overflow-y-auto border-r border-line bg-surface px-3 py-4 shadow-xl">
+          <button type="button" aria-label="Close menu" tabIndex={-1} onClick={() => setMenuOpen(false)} className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]" />
+          <div ref={drawerRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Seller Center menu" className="slide-in-left absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-4 overflow-y-auto overscroll-contain border-r border-line bg-surface px-3 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl">
             <div className="flex items-center justify-between pl-2.5">
               <span className="flex items-center gap-2 text-sm font-semibold">
                 <PanelsTopLeft className="size-5 text-accent" aria-hidden />
                 ODOS <span className="text-muted">Seller</span>
               </span>
-              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="press grid size-9 place-items-center rounded-lg hover:bg-surface-muted">
+              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="press grid size-11 place-items-center rounded-lg hover:bg-surface-muted">
                 <X className="size-4" aria-hidden />
               </button>
             </div>
@@ -228,12 +244,12 @@ export function VendorShell({ children }: { children: ReactNode }) {
               <Link
                 href="/account"
                 onClick={() => setMenuOpen(false)}
-                className="press flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium hover:bg-surface-muted"
+                className="press flex h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium hover:bg-surface-muted"
               >
                 <ArrowLeftRight className="size-4 shrink-0 text-muted" aria-hidden />
                 Switch to shopping
               </Link>
-              <Link href="/" onClick={() => setMenuOpen(false)} className="press flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm text-foreground/75 hover:bg-surface-muted">
+              <Link href="/" onClick={() => setMenuOpen(false)} className="press flex h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm text-foreground/75 hover:bg-surface-muted">
                 <Store className="size-4 shrink-0 text-muted" aria-hidden />
                 Browse the storefront
               </Link>

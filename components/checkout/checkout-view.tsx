@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { DeliverySpeed } from "@/types/delivery";
 import { RequireLogin } from "@/components/auth/require-login";
 import { OrderSummary } from "@/components/cart/order-summary";
+import { useBelowViewport } from "@/components/cart/use-below-viewport";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
@@ -112,6 +113,9 @@ function CheckoutForm() {
     region: regionName,
     items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, unitPrice: lineUnitPrice(l) })),
   });
+  // Phones: the summary (and its Pay button) comes after all three steps. A
+  // sticky bar keeps the total and Pay in reach until the summary is on screen.
+  const [summaryRef, summaryBelow] = useBelowViewport<HTMLDivElement>([ready, lines.length]);
 
   if (!ready) return <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
 
@@ -214,6 +218,14 @@ function CheckoutForm() {
       // Pay button with the fix, not as a toast that vanishes.
       if (error instanceof ApiError && (error.status === 400 || error.status === 409)) {
         setProblem(describeCheckoutProblem(error.message, lines));
+        // Pay may have been pressed on the phone's sticky bar, far from where
+        // the problem is shown. Bring it (and its fix) on screen.
+        requestAnimationFrame(() =>
+          summaryRef.current?.scrollIntoView({
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+            block: "end",
+          }),
+        );
         return;
       }
       toast.error(error instanceof ApiError ? error.message : "We couldn’t start your payment. Please try again.");
@@ -286,8 +298,8 @@ function CheckoutForm() {
   };
 
   return (
-    <form onSubmit={onSubmit} className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <div>
+    <form onSubmit={onSubmit} className="grid grid-cols-1 items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="min-w-0">
         <Step number={1} title="Delivery address">
           {addresses.length > 0 && (
             <div className="mb-5 space-y-2.5">
@@ -331,9 +343,9 @@ function CheckoutForm() {
               unfocusable, which makes the browser refuse to submit the form and do nothing at all. */}
           {!usingSaved && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field id="name" label="Full name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className="sm:col-span-2" />
-              <Field id="phone" label="Phone number" type="tel" autoComplete="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} />
-              <Field id="street" label="Street address" autoComplete="street-address" required value={street} onChange={(e) => setStreet(e.target.value)} className="sm:col-span-2" />
+              <Field id="name" label="Full name" autoComplete="name" autoCapitalize="words" enterKeyHint="next" required value={name} onChange={(e) => setName(e.target.value)} className="sm:col-span-2" />
+              <Field id="phone" label="Phone number" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="next" placeholder="024 123 4567" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <Field id="street" label="Street address" autoComplete="address-line1" enterKeyHint="next" required value={street} onChange={(e) => setStreet(e.target.value)} className="sm:col-span-2" />
               <RegionCitySelect
                 idPrefix="checkout"
                 required
@@ -344,10 +356,10 @@ function CheckoutForm() {
                 onCityChange={setCity}
               />
               {phoneCanSave ? (
-                <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-muted sm:col-span-2">
                   <input
                     type="checkbox"
-                    className="size-4 shrink-0 accent-[var(--accent)]"
+                    className="size-5 shrink-0 accent-[var(--accent)]"
                     checked={keepAddress}
                     onChange={(e) => setKeepAddress(e.target.checked)}
                   />
@@ -371,6 +383,8 @@ function CheckoutForm() {
             label="Delivery notes"
             hint="Optional"
             placeholder="Landmark, gate code, leave with security…"
+            autoComplete="off"
+            enterKeyHint="done"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             className={cn(!usingSaved && "mt-4")}
@@ -441,7 +455,7 @@ function CheckoutForm() {
         </Step>
       </div>
 
-      <div className="lg:sticky lg:top-40">
+      <div ref={summaryRef} className="min-w-0 lg:sticky lg:top-40">
         <OrderSummary
           totals={{ items: subtotal, delivery: shipping, total: rawTotal, vendors: new Set(lines.map((l) => l.storeId)).size }}
           discount={discount}
@@ -541,6 +555,36 @@ function CheckoutForm() {
             </Link>
           </p>
         </OrderSummary>
+      </div>
+
+      {/* Below lg: total and Pay in thumb reach. The tab bar and Help launcher
+          are hidden on checkout, so this sits on the bottom edge. It submits
+          the same form, and steps aside once the summary is on screen. */}
+      <div
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-30 border-t border-line bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl transition-transform duration-200 motion-reduce:transition-none lg:hidden no-print",
+          summaryBelow ? "translate-y-0" : "pointer-events-none translate-y-full opacity-0",
+        )}
+        aria-hidden={!summaryBelow || undefined}
+        inert={!summaryBelow || undefined}
+      >
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-[13px] text-muted">{discount > 0 ? "Total after discount" : "Total"}</p>
+            <p className="truncate text-lg font-semibold tracking-tight tabular-nums">
+              {shipping === null ? <span className="text-base font-normal text-muted">Pricing delivery…</span> : formatMoney(total)}
+            </p>
+          </div>
+          <Button
+            type="submit"
+            size="lg"
+            variant="accent"
+            className="shrink-0"
+            disabled={placing || shipping === null || shortOnWallet}
+          >
+            {placing ? (payingFromWallet ? "Placing order…" : "Starting payment…") : payingFromWallet ? "Pay from wallet" : "Pay now"}
+          </Button>
+        </div>
       </div>
     </form>
   );

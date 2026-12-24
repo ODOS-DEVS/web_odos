@@ -88,12 +88,12 @@ function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; on
   };
 
   return (
-    <form onSubmit={onSubmit} className="rounded-xl border border-line bg-surface p-5 sm:col-span-2 sm:p-6">
+    <form onSubmit={onSubmit} aria-label={initial ? `Edit ${initial.label}` : "New address"} className="min-w-0 rounded-xl border border-line bg-surface p-4 sm:col-span-2 sm:p-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field id="address-label" label="Label" placeholder="Home, Office…" value={draft.label} onChange={(e) => set("label", e.target.value)} />
+        <Field id="address-label" label="Label" placeholder="Home, Office…" autoComplete="off" value={draft.label} onChange={(e) => set("label", e.target.value)} />
         <Field id="address-name" label="Full name" autoComplete="name" required value={draft.fullName} onChange={(e) => set("fullName", e.target.value)} />
-        <Field id="address-phone" label="Phone number" type="tel" autoComplete="tel" required value={draft.phone} onChange={(e) => set("phone", e.target.value)} />
-        <Field id="address-street" label="Street address" autoComplete="street-address" required value={draft.street} onChange={(e) => set("street", e.target.value)} className="sm:col-span-2" />
+        <Field id="address-phone" label="Phone number" type="tel" inputMode="tel" autoComplete="tel" required value={draft.phone} onChange={(e) => set("phone", e.target.value)} />
+        <Field id="address-street" label="Street address" autoComplete="address-line1" required value={draft.street} onChange={(e) => set("street", e.target.value)} className="sm:col-span-2" />
         <RegionCitySelect
           idPrefix="address"
           required
@@ -116,6 +116,7 @@ function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; on
           label="House or building number"
           hint="Optional"
           placeholder="eg. 12B"
+          autoComplete="address-line2"
           value={draft.houseNumber ?? ""}
           onChange={(e) => set("houseNumber", e.target.value)}
         />
@@ -133,6 +134,9 @@ function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; on
           label="GhanaPost GPS"
           hint="Optional"
           placeholder="eg. GA-143-2301"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
           value={draft.gpsCode ?? ""}
           onChange={(e) => set("gpsCode", e.target.value)}
         />
@@ -151,11 +155,11 @@ function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; on
         <LocationPicker value={pin} onChange={setPin} onApplySuggestion={applySuggestion} />
       </div>
 
-      <div className="mt-5 flex gap-2.5">
-        <Button type="submit" variant="accent">
+      <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+        <Button type="submit" variant="accent" className="w-full sm:w-auto">
           Save address
         </Button>
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onCancel}>
           Cancel
         </Button>
       </div>
@@ -167,14 +171,14 @@ function AddressRow({ address, onEdit }: { address: SavedAddress; onEdit: () => 
   const { remove, setDefault } = useAddresses();
 
   return (
-    <div className="flex flex-col rounded-xl border border-line bg-surface p-5">
+    <div className="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-center gap-2">
-        <MapPin className="size-4 text-muted" aria-hidden />
-        <p className="font-semibold">{address.label}</p>
+        <MapPin className="size-4 shrink-0 text-muted" aria-hidden />
+        <p className="min-w-0 truncate font-semibold">{address.label}</p>
         {address.isDefault && <Badge tone="neutral">Default</Badge>}
       </div>
       
-      <div className="mt-4 space-y-1">
+      <div className="mt-4 space-y-1 break-words">
         <p className="text-sm font-medium">{address.fullName}</p>
         <p className="text-sm text-muted">
           {[address.houseNumber, address.street, address.area, address.city, address.region]
@@ -190,11 +194,11 @@ function AddressRow({ address, onEdit }: { address: SavedAddress; onEdit: () => 
             Pinned on the map
           </p>
         )}
-        <p className="text-sm text-muted">{address.phone}</p>
+        <p className="text-sm text-muted tabular-nums">{address.phone}</p>
       </div>
 
-      <div className="mt-5 flex items-center gap-5 border-t border-line pt-4">
-        <button type="button" onClick={onEdit} className="flex items-center gap-1.5 text-[13px] font-medium text-foreground hover:underline">
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line pt-2">
+        <button type="button" onClick={onEdit} aria-label={`Edit ${address.label}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-foreground underline-offset-2 hover:underline">
           <Pencil className="size-3.5" aria-hidden />
           Edit
         </button>
@@ -207,7 +211,7 @@ function AddressRow({ address, onEdit }: { address: SavedAddress; onEdit: () => 
                 onError: () => toast.error("We couldn't update your default address"),
               })
             }
-            className="text-[13px] font-medium text-foreground hover:underline"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-foreground underline-offset-2 hover:underline"
           >
             Make default
           </button>
@@ -220,7 +224,8 @@ function AddressRow({ address, onEdit }: { address: SavedAddress; onEdit: () => 
               onError: () => toast.error("We couldn't remove that address"),
             })
           }
-          className="flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-danger"
+          aria-label={`Remove ${address.label}`}
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted hover:text-danger"
         >
           <Trash2 className="size-3.5" aria-hidden />
           Remove

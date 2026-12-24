@@ -58,9 +58,9 @@ export function StoreSectionsView() {
         description="Group your products into rows shoppers scroll through on your store page."
       />
 
-      <Panel className="p-5">
+      <Panel className="p-4 sm:p-5">
         <form
-          className="flex flex-wrap gap-3"
+          className="flex flex-col gap-3 sm:flex-row"
           onSubmit={(event) => {
             event.preventDefault();
             const trimmed = title.trim();
@@ -82,7 +82,7 @@ export function StoreSectionsView() {
             maxLength={80}
             aria-label="New section name"
           />
-          <Button type="submit" disabled={create.isPending || !title.trim()}>
+          <Button type="submit" className="shrink-0" disabled={create.isPending || !title.trim()}>
             <Plus className="size-4" aria-hidden />
             Add section
           </Button>
@@ -95,38 +95,42 @@ export function StoreSectionsView() {
         <EmptyState
           icon={<LayoutGrid className="size-10 text-muted" aria-hidden />}
           title="No sections yet"
-          description="Without sections your storefront shows one long product list. Add a few to group what you sell."
+          description="Without sections your storefront shows one long product list. Add a few above to group what you sell."
         />
       ) : (
         <Panel>
           <ul className="divide-y divide-line">
             {sections.map((section, index) => (
-              <li key={section.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
-                <div className="flex shrink-0 flex-col">
+              <li key={section.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5 sm:py-4">
+                {/* Phones: name and status on top, then one row of 44px controls
+                    (reorder on the left, edit/hide/delete on the right). From sm
+                    the reorder arrows lead the row as a small column. */}
+                <div className="order-2 flex shrink-0 gap-1 sm:order-none sm:flex-col sm:gap-0">
                   <button
                     type="button"
                     aria-label={`Move ${section.title} up`}
                     disabled={index === 0 || reorder.isPending}
                     onClick={() => move(index, -1)}
-                    className="press grid size-6 place-items-center rounded text-muted hover:text-foreground disabled:opacity-30"
+                    className="press grid size-11 place-items-center rounded-lg border border-line text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground disabled:opacity-30 sm:size-6 sm:rounded sm:border-0"
                   >
-                    <ArrowUp className="size-3.5" aria-hidden />
+                    <ArrowUp className="size-4 sm:size-3.5" aria-hidden />
                   </button>
                   <button
                     type="button"
                     aria-label={`Move ${section.title} down`}
                     disabled={index === sections.length - 1 || reorder.isPending}
                     onClick={() => move(index, 1)}
-                    className="press grid size-6 place-items-center rounded text-muted hover:text-foreground disabled:opacity-30"
+                    className="press grid size-11 place-items-center rounded-lg border border-line text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground disabled:opacity-30 sm:size-6 sm:rounded sm:border-0"
                   >
-                    <ArrowDown className="size-3.5" aria-hidden />
+                    <ArrowDown className="size-4 sm:size-3.5" aria-hidden />
                   </button>
                 </div>
 
+                <div className="order-1 flex min-w-0 basis-full items-start gap-3 sm:order-none sm:basis-auto sm:flex-1 sm:items-center">
                 <div className="min-w-0 flex-1">
                   {renamingId === section.id ? (
                     <form
-                      className="flex gap-2"
+                      className="flex flex-wrap gap-2 sm:flex-nowrap"
                       onSubmit={(event) => {
                         event.preventDefault();
                         update.mutate(
@@ -142,17 +146,17 @@ export function StoreSectionsView() {
                       }}
                     >
                       <input
-                        className={`${inputClass} h-9`}
+                        className={`${inputClass} h-11 min-w-0 basis-full sm:h-9 sm:basis-auto`}
                         value={renameValue}
                         onChange={(e) => setRenameValue(e.target.value)}
                         maxLength={80}
                         aria-label="Section name"
                         autoFocus
                       />
-                      <Button type="submit" size="sm" disabled={update.isPending}>
+                      <Button type="submit" size="sm" className="h-11 flex-1 sm:h-9 sm:flex-none" disabled={update.isPending}>
                         Save
                       </Button>
-                      <Button type="button" size="sm" variant="ghost" onClick={() => setRenamingId(null)}>
+                      <Button type="button" size="sm" variant="ghost" className="h-11 sm:h-9" onClick={() => setRenamingId(null)}>
                         Cancel
                       </Button>
                     </form>
@@ -163,9 +167,10 @@ export function StoreSectionsView() {
                         setRenamingId(section.id);
                         setRenameValue(section.title);
                       }}
-                      className="press text-left"
+                      aria-label={`Rename ${section.title}`}
+                      className="press -my-1 min-h-11 max-w-full rounded-lg py-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
                     >
-                      <span className="block font-medium">{section.title}</span>
+                      <span className="block font-medium break-words">{section.title}</span>
                       <MetaList
                         className="flex text-xs text-muted"
                         items={[
@@ -177,9 +182,11 @@ export function StoreSectionsView() {
                   )}
                 </div>
 
-                <Badge tone={section.isActive ? "success" : "neutral"}>{section.isActive ? "Visible" : "Hidden"}</Badge>
+                <Badge tone={section.isActive ? "success" : "neutral"} className="mt-1 shrink-0 sm:mt-0">{section.isActive ? "Visible" : "Hidden"}</Badge>
+                </div>
 
-                <Button type="button" variant="outline" size="sm" onClick={() => setEditing(section)}>
+                <div className="order-3 ml-auto flex shrink-0 items-center gap-1 sm:order-none sm:ml-0 sm:gap-3">
+                <Button type="button" variant="outline" size="sm" className="h-11 sm:h-9" onClick={() => setEditing(section)} aria-label={`Edit ${section.title}`}>
                   <Pencil className="size-4" aria-hidden />
                   Edit
                 </Button>
@@ -188,6 +195,8 @@ export function StoreSectionsView() {
                   type="button"
                   variant="ghost"
                   size="sm"
+                  className="h-11 sm:h-9"
+                  aria-label={`${section.isActive ? "Hide" : "Show"} ${section.title}`}
                   disabled={update.isPending}
                   onClick={() =>
                     update.mutate(
@@ -203,10 +212,11 @@ export function StoreSectionsView() {
                   {section.isActive ? "Hide" : "Show"}
                 </Button>
 
-                <Button type="button" variant="ghost" size="sm" className="text-danger" onClick={() => setDeleting(section)}>
+                <Button type="button" variant="ghost" size="sm" className="size-11 px-0 text-danger sm:size-9" onClick={() => setDeleting(section)}>
                   <Trash2 className="size-4" aria-hidden />
                   <span className="sr-only">Delete {section.title}</span>
                 </Button>
+                </div>
               </li>
             ))}
           </ul>

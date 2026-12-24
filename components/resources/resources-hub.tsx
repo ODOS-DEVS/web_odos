@@ -259,7 +259,7 @@ function RecentStrip({ signedIn }: { signedIn: boolean }) {
               <li key={r.slug} className="shrink-0">
                 <Link
                   href={resourceHref(r.slug)}
-                  className="font-medium underline decoration-line underline-offset-4 hover:decoration-foreground"
+                  className="inline-flex min-h-10 items-center font-medium underline decoration-line underline-offset-4 hover:decoration-foreground sm:min-h-0"
                 >
                   {r.title}
                 </Link>

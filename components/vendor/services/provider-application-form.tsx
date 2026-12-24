@@ -10,7 +10,7 @@ import { useApplyAsProvider, useServiceCategories } from "@/hooks/use-services";
 import type { ProviderServicesState } from "@/types/services";
 
 const inputClass =
-  "w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-foreground";
+  "min-h-11 w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-base outline-none focus:border-foreground sm:text-sm";
 
 /**
  * Where the work happens. The whole question for a service, and the thing a
@@ -68,6 +68,10 @@ export function ProviderApplicationForm({
     credentials: state.credentials.join("\n"),
   });
   const [error, setError] = useState<string | null>(null);
+  // Shown beside the field they are about, not at the bottom of a long form
+  // a phone user has scrolled away from.
+  const [headlineError, setHeadlineError] = useState<string | null>(null);
+  const [tradesError, setTradesError] = useState<string | null>(null);
 
   const set = (key: keyof typeof form, value: string | string[]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -87,12 +91,18 @@ export function ProviderApplicationForm({
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    setHeadlineError(null);
+    setTradesError(null);
 
     if (form.headline.trim().length < 3) {
-      return setError("Say in a line what work you do.");
+      setHeadlineError("Say in a line what work you do.");
+      document.getElementById("provider-headline")?.focus();
+      return;
     }
     if (form.categoryIds.length === 0) {
-      return setError("Choose at least one trade, so we know what we're checking.");
+      setTradesError("Choose at least one trade, so we know what we're checking.");
+      document.getElementById("provider-trades")?.scrollIntoView({ block: "center" });
+      return;
     }
 
     apply.mutate(
@@ -131,9 +141,9 @@ export function ProviderApplicationForm({
               : "Apply to offer services"
         }
       />
-      <form onSubmit={onSubmit} className="space-y-5 p-5">
+      <form onSubmit={onSubmit} noValidate className="space-y-5 p-4 sm:p-5">
         {answeringRequest && state.changesRequested ? (
-          <div className="rounded-xl border border-warning/30 bg-warning-soft p-3">
+          <div className="rounded-lg border border-warning/30 bg-warning-soft p-3">
             <p className="text-xs font-semibold text-warning">ODOS asked for:</p>
             <p className="mt-1 whitespace-pre-line text-sm text-warning/90">
               {state.changesRequested}
@@ -148,21 +158,37 @@ export function ProviderApplicationForm({
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium">What work do you do?</span>
           <input
-            className={inputClass}
+            id="provider-headline"
+            className={cn(inputClass, headlineError && "border-danger")}
             value={form.headline}
-            onChange={(e) => set("headline", e.target.value)}
+            aria-invalid={headlineError ? true : undefined}
+            aria-describedby={headlineError ? "provider-headline-error" : undefined}
+            onChange={(e) => {
+              set("headline", e.target.value);
+              if (headlineError) setHeadlineError(null);
+            }}
             placeholder="Electrical installation and fault-finding"
             maxLength={160}
+            autoComplete="off"
             required
           />
+          {headlineError && (
+            <span id="provider-headline-error" role="alert" className="mt-1.5 block text-xs text-danger">
+              {headlineError}
+            </span>
+          )}
         </label>
 
-        <fieldset className="block">
+        <fieldset
+          id="provider-trades"
+          className="block scroll-mt-20"
+          aria-describedby={tradesError ? "provider-trades-error" : undefined}
+        >
           <legend className="mb-1.5 block text-sm font-medium">
             Which trades? <span className="text-muted">Pick all that apply.</span>
           </legend>
           {categories.isPending ? (
-            <p className="text-sm text-muted">Loading trades…</p>
+            <p role="status" className="text-sm text-muted">Loading trades…</p>
           ) : (
             <div className="space-y-3">
               {groups.map((group) => (
@@ -175,10 +201,13 @@ export function ProviderApplicationForm({
                         <button
                           key={trade.id}
                           type="button"
-                          onClick={() => toggle("categoryIds", trade.id)}
+                          onClick={() => {
+                            toggle("categoryIds", trade.id);
+                            if (tradesError) setTradesError(null);
+                          }}
                           aria-pressed={on}
                           className={cn(
-                            "press inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm",
+                            "press inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm sm:min-h-9 sm:px-3",
                             on
                               ? "border-accent bg-accent text-accent-foreground font-medium"
                               : "border-line bg-surface hover:border-foreground",
@@ -194,6 +223,11 @@ export function ProviderApplicationForm({
               ))}
             </div>
           )}
+          {tradesError && (
+            <p id="provider-trades-error" role="alert" className="mt-2 text-xs text-danger">
+              {tradesError}
+            </p>
+          )}
         </fieldset>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -205,6 +239,8 @@ export function ProviderApplicationForm({
               value={form.yearsExperience}
               onChange={(e) => set("yearsExperience", e.target.value.replace(/[^0-9]/g, ""))}
               placeholder="Years"
+              pattern="[0-9]*"
+              autoComplete="off"
               maxLength={2}
             />
           </label>
@@ -221,7 +257,7 @@ export function ProviderApplicationForm({
                     onClick={() => toggle("locationModes", mode.value)}
                     aria-pressed={on}
                     className={cn(
-                      "press inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs",
+                      "press inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm sm:min-h-9 sm:px-3 sm:text-xs",
                       on
                         ? "border-accent bg-accent text-accent-foreground font-medium"
                         : "border-line bg-surface hover:border-foreground",
@@ -278,13 +314,15 @@ export function ProviderApplicationForm({
         </label>
 
         {error && (
-          <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm text-danger">
+          <p role="alert" className="rounded-lg bg-danger-soft p-4 text-sm text-danger">
             {error}
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" disabled={apply.isPending}>
+        {/* A long form on a phone: the send button stays reachable at the
+            bottom of the screen. From `sm` it is an ordinary footer row. */}
+        <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-t border-line bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:pt-0 sm:pb-0 sm:backdrop-blur-none">
+          <Button type="submit" className="grow sm:grow-0" disabled={apply.isPending}>
             {apply.isPending ? (
               <>
                 <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -302,7 +340,7 @@ export function ProviderApplicationForm({
               Cancel
             </Button>
           )}
-          <span className="text-xs text-muted">
+          <span className="hidden text-xs text-muted sm:inline">
             You can keep building listings while this is checked.
           </span>
         </div>

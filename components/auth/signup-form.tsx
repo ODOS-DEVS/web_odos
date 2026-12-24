@@ -132,7 +132,7 @@ export function SignupForm({ next = "/" }: { next?: string }) {
           id="email"
           label="Email"
           type="email"
-          autoComplete="email"
+          autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}

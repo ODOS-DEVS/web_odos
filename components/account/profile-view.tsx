@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { Suspense, useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { buildFullName, parseFullName } from "@/libs/full-name";
@@ -66,7 +66,7 @@ type TabId = (typeof TABS)[number]["id"] | (typeof HIDDEN_TAB_IDS)[number];
  * Orders has its own page, so it is a link.
  */
 const TAB_GROUPS: { label: string; items: (TabId | { href: string; label: string })[] }[] = [
-  { label: "Shopping", items: [{ href: "/orders", label: "Orders" }, "bookings", "quotes", "returns", "reviews", "saved-stores"] },
+  { label: "Shopping", items: [{ href: "/orders", label: "Orders" }, "bookings", "quotes", "returns", "reviews", "saved-stores", { href: "/account/saved-searches", label: "Saved searches and alerts" }] },
   { label: "Money", items: ["wallet", "payment", "vouchers", "loyalty"] },
   { label: "Activity", items: ["chats", "help"] },
   { label: "Settings", items: ["profile", "address", "vendor"] },
@@ -80,26 +80,28 @@ const TAB_GROUPS: { label: string; items: (TabId | { href: string; label: string
 const GENDERS = ["Male", "Female"] as const;
 
 function Switch({ checked, onChange, label, description }: { checked: boolean; onChange: (next: boolean) => void; label: string; description: string }) {
+  const descriptionId = useId();
   return (
-    <label className="flex cursor-pointer items-start justify-between gap-4 py-3.5">
-      <span>
+    <label className="flex min-h-11 cursor-pointer items-start justify-between gap-4 py-3.5">
+      <span className="min-w-0">
         <span className="block text-sm font-medium">{label}</span>
-        <span className="mt-0.5 block text-[13px] leading-5 text-muted">{description}</span>
+        <span id={descriptionId} className="mt-0.5 block text-[13px] leading-5 text-muted">{description}</span>
       </span>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
         aria-label={label}
+        aria-describedby={descriptionId}
         onClick={() => onChange(!checked)}
         className={cn(
-          "press relative h-6 w-11 shrink-0 rounded-full transition-colors",
-          checked ? "bg-accent" : "bg-surface-muted",
+          "press relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground motion-reduce:transition-none",
+          checked ? "bg-accent" : "bg-foreground/25",
         )}
       >
         <span
           className={cn(
-            "absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow-sm transition-transform",
+            "absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none",
             checked && "translate-x-5",
           )}
         />
@@ -197,11 +199,11 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
             type="button"
             onClick={() => avatarInputRef.current?.click()}
             aria-label="Change profile photo"
-            className="press absolute -right-1 -bottom-1 grid size-7 place-items-center rounded-full bg-surface text-foreground ring-1 ring-line"
+            className="press absolute -right-2 -bottom-2 grid size-10 place-items-center rounded-full bg-surface text-foreground ring-1 ring-line hover:ring-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
           >
-            <Camera className="size-3.5" aria-hidden />
+            <Camera className="size-4" aria-hidden />
           </button>
-          <input ref={avatarInputRef} type="file" accept="image/*" onChange={onAvatarChange} className="sr-only" />
+          <input ref={avatarInputRef} type="file" accept="image/*" onChange={onAvatarChange} className="sr-only" tabIndex={-1} aria-hidden />
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -254,7 +256,7 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
           <Switch
             checked={discountNotifications}
             onChange={setDiscountNotifications}
-            label="Deals & vouchers"
+            label="Deals and vouchers"
             description="Sales and limited-time offers"
           />
           <Switch
@@ -320,6 +322,64 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
   );
 }
 
+type NavEntry = { href: string; label: string } | { id: TabId; label: string };
+
+function AccountTabStrip({
+  groups,
+  activeTab,
+  onSelect,
+}: {
+  groups: { label: string; items: NavEntry[] }[];
+  activeTab: TabId;
+  onSelect: (tab: TabId) => void;
+}) {
+  const stripRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    const strip = stripRef.current;
+    const current = strip?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!strip || !current) return;
+    // Scrolls the strip only, never the page: scrollIntoView would also jump
+    // the window to the strip on every tab change.
+    const left = current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    strip.scrollTo({ left: Math.max(left, 0), behavior: reduce ? "auto" : "smooth" });
+  }, [activeTab]);
+
+  const pill =
+    "press inline-flex h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
+
+  return (
+    <nav aria-label="Account sections" className="-mx-4 sm:-mx-6 lg:hidden">
+      <ul ref={stripRef} className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 sm:px-6">
+        {groups.flatMap((group) => group.items).map((item) => (
+          <li key={"href" in item ? item.href : item.id}>
+            {"href" in item ? (
+              <Link href={item.href} className={cn(pill, "border-line bg-surface text-foreground/80 hover:border-foreground/40")}>
+                {item.label}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                aria-current={activeTab === item.id ? "page" : undefined}
+                onClick={() => onSelect(item.id)}
+                className={cn(
+                  pill,
+                  activeTab === item.id
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-line bg-surface text-foreground/80 hover:border-foreground/40",
+                )}
+              >
+                {item.label}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 function isTabId(value: string | null): value is TabId {
   return TABS.some((t) => t.id === value) || HIDDEN_TAB_IDS.some((id) => id === value);
 }
@@ -354,7 +414,6 @@ function ProfileTabs() {
   });
   // The become-a-vendor form must never render for someone already approved.
   const activeTab = visibleTabs.some((t) => t.id === tab) ? tab : "profile";
-  type NavEntry = { href: string; label: string } | { id: TabId; label: string };
   const groups: { label: string; items: NavEntry[] }[] = TAB_GROUPS.map((group) => ({
     label: group.label,
     items: group.items.flatMap((item): NavEntry[] => {
@@ -372,7 +431,7 @@ function ProfileTabs() {
           <div className="min-w-0">
             <p className="truncate text-[15px] font-semibold">{user.full_name}</p>
             <p className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-muted">
-              <span className="truncate">{user.email}</span>
+              <span className="max-w-full truncate">{user.email}</span>
               <span>Member since {formatDate(user.created_at)}</span>
             </p>
           </div>
@@ -387,35 +446,11 @@ function ProfileTabs() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-12">
-        {/* Phones: one grouped picker, so nothing is ever clipped off-screen. */}
-        <label className="block lg:hidden">
-          <span className="mb-1.5 block text-sm font-medium">Account section</span>
-          <select
-            className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm font-medium"
-            value={activeTab}
-            onChange={(e) => {
-              const value = e.target.value;
-              if (value.startsWith("/")) router.push(value);
-              else if (isTabId(value)) setTab(value);
-            }}
-          >
-            {groups.map((group) => (
-              <optgroup key={group.label} label={group.label}>
-                {group.items.map((item) =>
-                  "href" in item ? (
-                    <option key={item.href} value={item.href}>
-                      {item.label}
-                    </option>
-                  ) : (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ),
-                )}
-              </optgroup>
-            ))}
-          </select>
-        </label>
+        {/* Phones and tablets: one horizontal strip of every section, in the
+            same grouped order as the desktop sidebar. It bleeds to the screen
+            edge so the next pill is visibly cut off (the cue that it scrolls),
+            and the current section is scrolled into view on every change. */}
+        <AccountTabStrip groups={groups} activeTab={activeTab} onSelect={setTab} />
 
         <nav aria-label="Account" className="hidden lg:block">
           <div className="sticky top-24 space-y-6">

@@ -103,16 +103,16 @@ export function NegotiationList({
             <Link
               href={`${basePath}/${n.id}`}
               className={cn(
-                "press flex items-center gap-3 rounded-xl border bg-surface p-4 transition-colors hover:border-foreground/30",
+                "press flex items-center gap-3 rounded-xl border bg-surface p-3 transition-colors hover:border-foreground/30 sm:p-4",
                 needsMe ? "border-accent/50" : "border-line",
               )}
             >
-              <Media src={n.productImageUrl} name={n.productTitle} sizes="56px" className="size-14 shrink-0 rounded-lg" />
+              <Media src={n.productImageUrl} name={n.productTitle} sizes="56px" className="size-12 shrink-0 rounded-lg sm:size-14" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{n.productTitle}</p>
                 <p className="mt-0.5 flex gap-x-3 truncate text-[13px] text-muted">
                   <span className="truncate">{viewerRole === "vendor" ? (n.customerName ?? "Shopper") : (n.storeName ?? "Seller")}</span>
-                  <span className="shrink-0">{n.reference}</span>
+                  <span className="hidden shrink-0 sm:inline">{n.reference}</span>
                 </p>
                 <p className="mt-1 truncate text-xs text-muted">{summary(n, viewerRole)}</p>
               </div>

@@ -335,13 +335,17 @@ export function CheckoutResult({
   const orderId = verification.data?.order.id;
 
   return (
-    <Container className="grid place-items-center py-24 text-center">
-      {body}
+    <Container className="grid place-items-center py-12 text-center sm:py-24">
+      {/* The status changes in place (confirming, waiting, paid), so it is
+          announced rather than left for a screen reader user to discover. */}
+      <div aria-live="polite" className="flex w-full flex-col items-center text-balance">
+        {body}
+      </div>
 
       {/* Always a way out of here. Waiting on a charge is not a reason to strand
           someone on a page -- the payment settles server-side whether or not
           this tab is open, and the result is in their orders either way. */}
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
+      <div className="mt-8 flex w-full max-w-sm flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center">
         <ButtonLink href={(ok || closedAndRefunding) && orderId ? `/orders/${orderId}` : "/orders"} size="lg">
           {ok ? "Track your order" : closedAndRefunding ? "View the order and refund" : "View your orders"}
         </ButtonLink>
@@ -355,7 +359,7 @@ export function CheckoutResult({
           <button
             type="button"
             onClick={() => setAbandoning(true)}
-            className="press mt-6 text-sm text-muted underline underline-offset-4 hover:text-foreground"
+            className="press mt-4 inline-flex min-h-11 items-center px-2 text-sm text-muted underline underline-offset-4 hover:text-foreground"
           >
             I’m not paying for this
           </button>

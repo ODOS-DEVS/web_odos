@@ -14,6 +14,7 @@ import { inputClass } from "@/components/ui/field";
 import { cn } from "@/libs/cn";
 import { PageHeader, Panel, PanelHeader, SegmentedControl, SkeletonRows, MetaList } from "@/components/vendor/vendor-ui";
 import { formatDateTime, formatMoney } from "@/libs/format";
+import { formatElapsedSince } from "@/libs/vendor-elapsed";
 import {
   BOOKING_ACTION_LABELS,
   BOOKING_STATUS_LABELS,
@@ -70,7 +71,7 @@ function AssigneePicker({ booking, team }: { booking: Booking; team: TeamMember[
   if (assignable.length === 0) return null;
 
   return (
-    <label className="flex items-center gap-2 text-xs text-muted">
+    <label className="flex flex-col gap-1.5 text-[13px] text-muted sm:flex-row sm:items-center sm:gap-2 sm:text-xs">
       <span className="shrink-0">Who is going</span>
       <select
         value={booking.assignedMember?.id ?? ""}
@@ -84,7 +85,7 @@ function AssigneePicker({ booking, team }: { booking: Booking; team: TeamMember[
             },
           )
         }
-        className={cn(inputClass, "h-9 w-auto min-w-40 py-0 text-xs")}
+        className={cn(inputClass, "h-11 py-0 sm:h-9 sm:w-auto sm:min-w-40 sm:text-xs")}
       >
         <option value="">Not decided yet</option>
         {assignable.map((member) => (
@@ -115,13 +116,13 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
   const completeOpensAt = completionOpensAt(booking.scheduledStartAt, mountedAt);
 
   return (
-    <li className="px-5 py-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+    <li className="px-4 py-4 sm:px-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           {/* A row said "Booking BKG-123456" and nothing else: not who, not
               what, not which tier. A provider with six of them could not tell
               them apart without opening each one. */}
-          <p className="truncate text-sm font-medium">
+          <p className="text-sm font-medium break-words sm:truncate">
             {booking.serviceTitle ?? `Booking ${booking.bookingNumber}`}
             {booking.packageTitle && (
               <span className="ml-2 font-normal text-muted">{booking.packageTitle}</span>
@@ -161,18 +162,18 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
             )}
           </p>
           {(booking.locationCity || booking.locationAddress) && (
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
-              <MapPin className="size-3.5 shrink-0" aria-hidden />
+            <p className="mt-0.5 flex items-start gap-1 text-xs break-words text-muted">
+              <MapPin className="mt-px size-3.5 shrink-0" aria-hidden />
               {[booking.locationAddress, booking.locationCity].filter(Boolean).join(", ")}
             </p>
           )}
-          {booking.customerNote && <p className="mt-1.5 text-xs text-muted">“{booking.customerNote}”</p>}
+          {booking.customerNote && <p className="mt-1.5 text-xs break-words text-muted">“{booking.customerNote}”</p>}
           {booking.status === "cancelled" && cancelledPaymentNote(booking.paymentStatus, "provider") && (
             <p className="mt-1.5 text-xs text-muted">{cancelledPaymentNote(booking.paymentStatus, "provider")}</p>
           )}
         </div>
 
-        <div className="flex shrink-0 flex-col items-end gap-1.5">
+        <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
           <Badge tone={STATUS_TONE[booking.status] ?? "neutral"}>{BOOKING_STATUS_LABELS[booking.status]}</Badge>
           <span className="text-sm font-semibold tabular-nums">{formatMoney(booking.totalAmount)}</span>
           {booking.amountPaid > 0 && !bookingPaymentLabel(booking.paymentStatus) && (
@@ -216,6 +217,7 @@ function BookingRow({ booking, team }: { booking: Booking; team: TeamMember[] })
               type="button"
               size="sm"
               variant={next === "declined" || next === "cancelled" ? "ghost" : "outline"}
+              className="h-11 grow sm:h-9 sm:grow-0"
               disabled={transition.isPending || (next === "completed" && Boolean(completeOpensAt))}
               title={
                 next === "completed" && completeOpensAt
@@ -358,10 +360,10 @@ function QuoteForm({ quotation, onDone }: { quotation: Quotation; onDone: () => 
         />
       </label>
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={send.isPending || !amount}>
+        <Button type="submit" size="sm" className="h-11 grow sm:h-9 sm:grow-0" disabled={send.isPending || !amount}>
           {send.isPending ? "Sending…" : "Send quote"}
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onDone}>
+        <Button type="button" size="sm" variant="ghost" className="h-11 sm:h-9" onClick={onDone}>
           Cancel
         </Button>
       </div>
@@ -374,18 +376,24 @@ function QuotationRow({ quotation }: { quotation: Quotation }) {
   const accept = useAcceptQuotation();
 
   return (
-    <li className="px-5 py-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+    <li className="px-4 py-4 sm:px-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           {/* The enquiry form collects a date, a place, a budget, a package
               and photographs. None of it reached here, so a provider was
               pricing a brief with no idea when, where, for how much, or what
               the customer was even looking at. */}
-          <p className="truncate text-sm font-medium">
+          <p className="text-sm font-medium break-words sm:truncate">
             {quotation.customerName ?? "A customer"}
             <span className="ml-2 font-normal text-muted">{quotation.reference}</span>
           </p>
-          <p className="mt-1 text-sm">“{quotation.customerBrief}”</p>
+          {quotation.status === "requested" && quotation.createdAt && (
+            <p className="mt-0.5 text-xs text-muted">
+              Waiting{" "}
+              <time dateTime={quotation.createdAt}>{formatElapsedSince(quotation.createdAt)}</time>
+            </p>
+          )}
+          <p className="mt-1 text-sm break-words">“{quotation.customerBrief}”</p>
 
           <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
             {quotation.packageTitle && (
@@ -430,7 +438,13 @@ function QuotationRow({ quotation }: { quotation: Quotation }) {
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {quotation.attachments.slice(0, 6).map((file) => (
                 <li key={file.id}>
-                  <a href={file.fileUrl} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={file.fileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open ${file.fileName ?? (file.fileKind === "image" ? "photo" : "file")} in a new tab`}
+                    className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                  >
                     {file.fileKind === "image" ? (
                       <Media
                         src={file.fileUrl}
@@ -450,7 +464,7 @@ function QuotationRow({ quotation }: { quotation: Quotation }) {
             </ul>
           )}
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-1.5">
+        <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
           <Badge tone={quotation.status === "accepted" ? "success" : quotation.status === "requested" ? "warning" : "neutral"}>
             {quotationStatusLabel(quotation.status, "provider")}
           </Badge>
@@ -464,7 +478,7 @@ function QuotationRow({ quotation }: { quotation: Quotation }) {
           expiry and the estimate, which a counter does not. Everything after
           that is the thread. */}
       {quotation.status === "requested" && !quoting && (
-        <Button type="button" size="sm" className="mt-3" onClick={() => setQuoting(true)}>
+        <Button type="button" size="sm" className="mt-3 h-11 w-full sm:h-9 sm:w-auto" onClick={() => setQuoting(true)}>
           <MessageSquareQuote className="size-4" aria-hidden />
           Send a quote
         </Button>

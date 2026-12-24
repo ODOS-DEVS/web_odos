@@ -72,17 +72,17 @@ export function CampaignsView() {
       <Panel>
         <PanelHeader title="Your entries" />
         {optIns.isPending ? (
-          <div className="p-5">
+          <div className="p-4 sm:p-5">
             <SkeletonRows count={2} />
           </div>
         ) : mine.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-muted">You haven&apos;t entered any campaigns yet.</p>
+          <p className="px-4 py-6 text-sm text-muted sm:px-5">You haven&apos;t entered any campaigns yet.</p>
         ) : (
           <ul className="divide-y divide-line">
             {mine.map((entry) => {
               const product = products.data?.find((p) => p.id === entry.productId);
               return (
-                <li key={entry.id} className="flex items-center gap-3 px-5 py-3.5">
+                <li key={entry.id} className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
                   <Media
                     src={product?.imageUrl}
                     name={product?.name ?? entry.productId}
@@ -91,11 +91,11 @@ export function CampaignsView() {
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{product?.name ?? entry.productId}</p>
-                    <p className="mt-0.5 truncate text-xs text-muted">
+                    <p className="mt-0.5 line-clamp-2 text-xs text-muted sm:truncate">
                       {entry.campaignTitle ?? "Campaign"}, entered {formatDate(entry.createdAt)}
                     </p>
                   </div>
-                  <Badge tone={TONE[entry.status] ?? "neutral"}>{entry.status}</Badge>
+                  <Badge tone={TONE[entry.status] ?? "neutral"} className="shrink-0 capitalize">{entry.status}</Badge>
                 </li>
               );
             })}
@@ -120,11 +120,11 @@ function CampaignRow({ campaign, entries }: { campaign: CampaignBrief; entries: 
         <Media
           src={campaign.thumbnailImageUrl ?? campaign.bannerImageUrl}
           name={campaign.title}
-          className="size-20 shrink-0 rounded-xl"
+          className="size-16 shrink-0 rounded-lg sm:size-20"
           sizes="80px"
         />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-base font-semibold">{campaign.title}</h3>
+          <h3 className="line-clamp-2 text-base font-semibold break-words">{campaign.title}</h3>
           {campaign.subtitle && <p className="mt-0.5 line-clamp-2 text-sm opacity-80">{campaign.subtitle}</p>}
           <p className="mt-1.5 text-xs opacity-75">
             {campaign.productCount} {campaign.productCount === 1 ? "product" : "products"} live
@@ -132,17 +132,17 @@ function CampaignRow({ campaign, entries }: { campaign: CampaignBrief; entries: 
         </div>
       </div>
 
-      <div className="space-y-3 p-5">
+      <div className="space-y-3 p-4 sm:p-5">
         {campaign.submissionClosesAt && (
           <p className="flex items-center gap-1.5 text-xs text-muted">
-            <CalendarClock className="size-3.5" aria-hidden />
+            <CalendarClock className="size-3.5 shrink-0" aria-hidden />
             Submissions close {formatDate(campaign.submissionClosesAt)}
           </p>
         )}
 
         {campaign.requiresProposedPrice && (
           <p className="flex items-center gap-1.5 text-xs text-muted">
-            <Package className="size-3.5" aria-hidden />
+            <Package className="size-3.5 shrink-0" aria-hidden />
             A campaign price is required
             {campaign.minDiscountPercent ? `, at least ${campaign.minDiscountPercent}% off` : ""}
           </p>
@@ -157,7 +157,7 @@ function CampaignRow({ campaign, entries }: { campaign: CampaignBrief; entries: 
         )}
 
         <div className="flex flex-wrap gap-2 pt-1">
-          <ButtonLink href={`/seller/campaigns/${campaign.slug}/submit`}>
+          <ButtonLink href={`/seller/campaigns/${campaign.slug}/submit`} className="flex-1 sm:flex-none">
             {entries.length > 0 ? "Submit more products" : "Submit products"}
           </ButtonLink>
           <ButtonLink
@@ -165,6 +165,8 @@ function CampaignRow({ campaign, entries }: { campaign: CampaignBrief; entries: 
             variant="outline"
             target="_blank"
             rel="noopener noreferrer"
+            className="flex-1 sm:flex-none"
+            aria-label={`View the ${campaign.title} page (opens in a new tab)`}
           >
             View page
             <ArrowUpRight className="size-4" aria-hidden />

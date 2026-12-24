@@ -79,7 +79,7 @@ export function ResourceSearchBox({
         placeholder="Search guides, tips and answers"
         aria-keyshortcuts="/"
         className={cn(
-          "w-full rounded-lg border border-line bg-surface pr-20 pl-10 text-[15px] transition-colors placeholder:text-muted hover:border-foreground/30 focus:border-foreground/60 focus:ring-2 focus:ring-foreground/10 focus:outline-none [&::-webkit-search-cancel-button]:hidden",
+          "w-full rounded-lg border border-line bg-surface pr-20 pl-10 text-base transition-colors sm:text-[15px] placeholder:text-muted hover:border-foreground/30 focus:border-foreground/60 focus:ring-2 focus:ring-foreground/10 focus:outline-none [&::-webkit-search-cancel-button]:hidden",
           size === "lg" ? "h-12" : "h-11",
         )}
       />
@@ -93,7 +93,7 @@ export function ResourceSearchBox({
               input.current?.focus();
             }}
             aria-label="Clear search"
-            className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface-muted hover:text-foreground"
+            className="grid size-10 place-items-center rounded-md text-muted hover:bg-surface-muted hover:text-foreground sm:size-8"
           >
             <X className="size-4" aria-hidden />
           </button>

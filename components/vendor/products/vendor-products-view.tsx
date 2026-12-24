@@ -218,17 +218,24 @@ export function VendorProductsView() {
         <Select label="Sort products" value={sort} onChange={(v) => setSort(v as SortKey)} options={SORTS} />
       </div>
 
+      {/* On a phone the bulk bar is pinned to the bottom of the screen so the
+          actions stay in reach while the seller keeps ticking products; a
+          spacer after the list keeps it from covering the last rows. */}
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface-muted px-4 py-3">
-          <p className="text-sm font-medium">{selected.size} selected</p>
-          <div className="ml-auto flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={bulk.isPending} onClick={() => runBulk({ status: "active" }, "{n} products published")}>
+        <div
+          role="region"
+          aria-label="Bulk actions"
+          className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line bg-background/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgb(0_0_0/0.06)] backdrop-blur sm:static sm:mx-0 sm:rounded-lg sm:border sm:bg-surface-muted sm:py-3 sm:shadow-none sm:backdrop-blur-none"
+        >
+          <p className="text-sm font-medium" aria-live="polite">{selected.size} selected</p>
+          <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
+            <Button type="button" size="sm" variant="outline" className="h-11 flex-1 sm:h-9 sm:flex-none" disabled={bulk.isPending} onClick={() => runBulk({ status: "active" }, "{n} products published")}>
               Republish
             </Button>
-            <Button type="button" size="sm" variant="outline" disabled={bulk.isPending} onClick={() => runBulk({ status: "hidden" }, "{n} products hidden")}>
+            <Button type="button" size="sm" variant="outline" className="h-11 flex-1 sm:h-9 sm:flex-none" disabled={bulk.isPending} onClick={() => runBulk({ status: "hidden" }, "{n} products hidden")}>
               Unpublish
             </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+            <Button type="button" size="sm" variant="ghost" className="h-11 sm:h-9" onClick={() => setSelected(new Set())}>
               Clear
             </Button>
           </div>
@@ -249,7 +256,7 @@ export function VendorProductsView() {
           action={all.length === 0 ? <ButtonLink href="/seller/products/new">Add your first product</ButtonLink> : undefined}
         />
       ) : (
-        <div className="rounded-xl border border-line bg-surface p-5">
+        <div className="rounded-xl border border-line bg-surface p-4 md:p-5">
           {/* UX-014: "Under review" on its own didn't say the product is hidden. */}
           {all.some((p) => p.status === "pending") && (
             <p className="mb-4 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm">
@@ -261,21 +268,41 @@ export function VendorProductsView() {
           {/* On a phone each product is a card with everything a seller checks
               (price, stock, visibility) and Edit in view — the table needed
               sideways scrolling to reach any of them (UX-035). */}
-          <ul className="divide-y divide-line sm:hidden">
+          <label className="-mx-1 flex min-h-11 items-center gap-2 border-b border-line pb-2 text-sm text-muted md:hidden">
+            <span className="grid size-11 shrink-0 place-items-center">
+              <input
+                type="checkbox"
+                checked={allOnPageSelected}
+                onChange={() =>
+                  setSelected((prev) => {
+                    const next = new Set(prev);
+                    if (allOnPageSelected) pageRows.forEach((p) => next.delete(p.id));
+                    else pageRows.forEach((p) => next.add(p.id));
+                    return next;
+                  })
+                }
+                className="size-5 accent-[var(--accent)]"
+              />
+            </span>
+            Select all shown
+          </label>
+          <ul className="divide-y divide-line md:hidden">
             {pageRows.map((product) => {
               const stock = stockBadge(product);
               return (
-                <li key={product.id} className="flex gap-3 py-3 first:pt-0">
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${product.name}`}
-                    checked={selected.has(product.id)}
-                    onChange={() => toggle(product.id)}
-                    className="mt-3 size-4 shrink-0 accent-[var(--accent)]"
-                  />
-                  <Media src={product.imageUrl} name={product.name} sizes="48px" className="size-12 shrink-0 rounded-lg" />
+                <li key={product.id} className="flex gap-2 py-3">
+                  <label className="-ml-1 grid size-11 shrink-0 cursor-pointer place-items-center self-start">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${product.name}`}
+                      checked={selected.has(product.id)}
+                      onChange={() => toggle(product.id)}
+                      className="size-5 accent-[var(--accent)]"
+                    />
+                  </label>
+                  <Media src={product.imageUrl} name={product.name} sizes="56px" className="size-14 shrink-0 rounded-lg" />
                   <div className="min-w-0 flex-1">
-                    <Link href={`/seller/products/${product.id}`} className="line-clamp-2 text-sm font-medium break-words hover:text-accent">
+                    <Link href={`/seller/products/${product.id}`} className="line-clamp-2 text-[15px] font-medium break-words hover:text-accent">
                       {product.name}
                     </Link>
                     <Price value={product.price} compareAt={product.compareAtPrice ?? undefined} className="mt-0.5 text-sm" />
@@ -285,15 +312,14 @@ export function VendorProductsView() {
                       <Badge tone={stock.tone}>{stock.label}</Badge>
                     </div>
                   </div>
-                  <ButtonLink href={`/seller/products/${product.id}`} variant="ghost" size="sm" className="shrink-0 self-start" aria-label={`Edit ${product.name}`}>
-                    <Pencil className="size-3.5" aria-hidden />
-                    Edit
+                  <ButtonLink href={`/seller/products/${product.id}`} variant="ghost" size="icon" className="size-11 shrink-0 self-start" aria-label={`Edit ${product.name}`}>
+                    <Pencil className="size-4" aria-hidden />
                   </ButtonLink>
                 </li>
               );
             })}
           </ul>
-          <div className="hidden sm:block">
+          <div className="hidden md:block">
           <TableScroll>
             <table className="w-full text-sm">
               <caption className="sr-only">Your products, with price, stock and visibility</caption>
@@ -369,7 +395,7 @@ export function VendorProductsView() {
                       </td>
                       <td className="py-3 pr-4 text-xs whitespace-nowrap text-muted">{formatDate(product.updatedAt)}</td>
                       <td className="py-3 text-right">
-                        <ButtonLink href={`/seller/products/${product.id}`} variant="ghost" size="sm">
+                        <ButtonLink href={`/seller/products/${product.id}`} variant="ghost" size="sm" aria-label={`Edit ${product.name}`}>
                           <Pencil className="size-3.5" aria-hidden />
                           Edit
                         </ButtonLink>
@@ -387,6 +413,7 @@ export function VendorProductsView() {
           />
         </div>
       )}
+      {selected.size > 0 && <div aria-hidden className="h-32 sm:hidden" />}
     </div>
   );
 }

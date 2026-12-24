@@ -71,7 +71,7 @@ export function NotificationItem({
 
       <span className="min-w-0 flex-1">
         <span className={cn("flex items-start", compact ? "gap-2" : "gap-3")}>
-          <span className={cn("min-w-0 flex-1", isUnread ? "font-semibold" : "font-medium", compact ? "text-sm" : "text-[15px]")}>
+          <span className={cn("min-w-0 flex-1 break-words", isUnread ? "font-semibold" : "font-medium", compact ? "text-sm" : "text-[15px]")}>
             {notification.title}
           </span>
           <time
@@ -81,14 +81,18 @@ export function NotificationItem({
             {formatChatListTime(notification.createdAt)}
           </time>
           {isUnread && (
-            <span
-              className={cn("shrink-0 rounded-full bg-accent", compact ? "mt-1 size-2" : "mt-1.5 size-2.5")}
-              aria-label="Unread"
-            />
+            <>
+              <span
+                className={cn("shrink-0 rounded-full bg-accent", compact ? "mt-1 size-2" : "mt-1.5 size-2.5")}
+                aria-hidden
+              />
+              {/* A label on a bare span is not announced; text is. */}
+              <span className="sr-only">Unread</span>
+            </>
           )}
         </span>
 
-        <span className={cn("mt-1 block text-muted", compact ? "text-xs leading-5" : "text-sm leading-6")}>
+        <span className={cn("mt-1 block break-words text-muted", compact ? "text-xs leading-5" : "text-sm leading-6")}>
           {notification.body}
         </span>
 
@@ -101,9 +105,10 @@ export function NotificationItem({
     </>
   );
 
+  const focus = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground";
   const shell = compact
     ? "flex gap-3 border-t border-line px-4 py-4"
-    : "flex gap-4 px-4 py-4 sm:px-5";
+    : "flex gap-3 px-4 py-4 sm:gap-4 sm:px-5";
 
   // No destination, but still readable. This used to render as a plain article with no
   // click handler at all, so a notification the backend sent without a route could never
@@ -118,7 +123,7 @@ export function NotificationItem({
         type="button"
         onClick={markOnOpen}
         aria-label={`Mark as read: ${notification.title}`}
-        className={cn(shell, "w-full text-left hover:bg-surface-muted/60", !compact && "bg-surface-muted/40")}
+        className={cn(shell, focus, "w-full text-left hover:bg-surface-muted/60", !compact && "bg-surface-muted/40")}
       >
         {body}
       </button>
@@ -129,7 +134,7 @@ export function NotificationItem({
     <Link
       href={href}
       onClick={markOnOpen}
-      className={cn(shell, "text-left hover:bg-surface-muted/60", isUnread && !compact && "bg-surface-muted/40")}
+      className={cn(shell, focus, "text-left hover:bg-surface-muted/60", isUnread && !compact && "bg-surface-muted/40")}
     >
       {body}
     </Link>

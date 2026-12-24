@@ -40,7 +40,7 @@ function NotificationsList() {
             Saying this over an empty page as well is two answers to a question nobody
             asked. Above a list of read notifications it is correct and stays -- that
             list is history, and having none unread is the news. */}
-        <p className="text-sm text-muted tabular-nums">
+        <p className="text-sm text-muted tabular-nums" aria-live="polite">
           {notifications.length === 0
             ? ""
             : unreadCount === 0
@@ -57,7 +57,7 @@ function NotificationsList() {
                 { onError: () => toast.error("We couldn't mark those as read") },
               )
             }
-            className="press flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-sm font-medium hover:bg-surface-muted disabled:opacity-60"
+            className="press flex h-9 shrink-0 items-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:opacity-60 pointer-coarse:h-11"
           >
             <CheckCheck className="size-4" aria-hidden />
             {markRead.isPending ? "Marking…" : "Mark all read"}

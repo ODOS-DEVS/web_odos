@@ -312,6 +312,29 @@ h3 {
 }
 @media (min-width: 40rem) {
   .support-dock {
+    /* --sticky-cta-h-md: a sticky bar that still shows on tablets (the
+       service page's Book bar, hidden from lg). */
+    bottom: calc(1.5rem + var(--sticky-cta-h-md, 0px));
+  }
+}
+@media (min-width: 64rem) {
+  .support-dock {
     bottom: 1.5rem;
+  }
+}
+
+/*
+ * While a page's sticky phone bar is showing (it sets --sticky-cta-h), the end
+ * of the page needs that much more room, or the bar sits on the footer's last
+ * links. The tab bar already renders its own spacer.
+ */
+@media (max-width: 39.99rem) {
+  body {
+    padding-bottom: var(--sticky-cta-h, 0px);
+  }
+}
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  body {
+    padding-bottom: var(--sticky-cta-h-md, 0px);
   }
 }

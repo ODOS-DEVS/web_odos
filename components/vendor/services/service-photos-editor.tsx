@@ -77,26 +77,33 @@ export function ServicePhotosEditor({
       <PanelHeader
         title={`Photos of ${title}`}
         action={
-          <Button type="button" variant="ghost" size="sm" onClick={onDone} aria-label="Close">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="-my-1 size-11 shrink-0 sm:size-9"
+            onClick={onDone}
+            aria-label="Close photos"
+          >
             <X className="size-4" aria-hidden />
           </Button>
         }
       />
 
-      <div className="space-y-4 p-5">
+      <div className="space-y-4 p-4 sm:p-5">
         <p className="text-sm text-muted">
           Show work you&apos;ve finished. Customers choose a tradesperson by looking, and the first
           photo is the one your listing shows in the catalogue.
         </p>
         {photoTriggersReview(status) && (
-          <p role="status" className="rounded-xl bg-warning-soft p-3 text-sm text-foreground">
+          <p role="status" className="rounded-lg bg-warning-soft p-3 text-sm text-foreground">
             Adding a photo sends this service back to ODOS for review. It is off your storefront until
             it is approved again. Removing a photo doesn&apos;t.
           </p>
         )}
 
         {photos.isPending ? (
-          <p className="text-sm text-muted">Loading…</p>
+          <p role="status" className="text-sm text-muted">Loading…</p>
         ) : rows.length === 0 ? (
           <div className="rounded-xl border border-dashed border-line p-8 text-center">
             <ImageOff className="mx-auto size-8 text-muted" aria-hidden />
@@ -112,7 +119,8 @@ export function ServicePhotosEditor({
                 <Media
                   src={photo.imageUrl}
                   name={title}
-                  sizes="(min-width:640px) 33vw, 50vw"
+                  alt={`${title}, photo ${index + 1}`}
+                  sizes="(min-width:1024px) 16rem, (min-width:640px) 30vw, 50vw"
                   className="aspect-[4/3] w-full rounded-xl"
                 />
                 {index === 0 && (
@@ -123,8 +131,9 @@ export function ServicePhotosEditor({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  className="absolute top-1.5 right-1.5 bg-surface/90"
+                  size="icon"
+                  className="absolute top-1 right-1 size-11 bg-surface/90 hover:bg-surface sm:size-9"
+                  aria-label={`Remove photo ${index + 1}`}
                   disabled={removeImage.isPending}
                   onClick={() =>
                     removeImage.mutate(photo.id, {
@@ -134,8 +143,7 @@ export function ServicePhotosEditor({
                     })
                   }
                 >
-                  <Trash2 className="size-3.5" aria-hidden />
-                  <span className="sr-only">Remove photo {index + 1}</span>
+                  <Trash2 className="size-4 sm:size-3.5" aria-hidden />
                 </Button>
               </li>
             ))}
@@ -143,7 +151,7 @@ export function ServicePhotosEditor({
         )}
 
         {error && (
-          <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm text-danger">
+          <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm text-danger">
             {error}
           </p>
         )}
@@ -154,6 +162,8 @@ export function ServicePhotosEditor({
           accept="image/*"
           multiple
           className="hidden"
+          aria-hidden
+          tabIndex={-1}
           onChange={onPick}
         />
 
@@ -161,6 +171,7 @@ export function ServicePhotosEditor({
           <Button
             type="button"
             variant="outline"
+            className="w-full sm:w-auto"
             disabled={addImages.isPending || room <= 0}
             onClick={() => fileInput.current?.click()}
           >
@@ -176,7 +187,7 @@ export function ServicePhotosEditor({
               </>
             )}
           </Button>
-          <span className="text-xs text-muted">
+          <span role="status" className="text-xs text-muted">
             {room > 0
               ? `${rows.length} of ${MAX_PHOTOS} used`
               : `All ${MAX_PHOTOS} used — remove one to add another`}

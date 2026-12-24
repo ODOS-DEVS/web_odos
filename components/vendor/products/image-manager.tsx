@@ -125,7 +125,11 @@ export function ImageManager({
                 )}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- Remote uploads and local previews. */}
-                <img src={src} alt="" className="aspect-square w-full object-cover" />
+                <img
+                  src={src}
+                  alt={isCover ? `Image ${index + 1}, the cover` : `Image ${index + 1}`}
+                  className="aspect-square w-full object-cover"
+                />
 
                 <span className="absolute top-1.5 left-1.5 flex items-center gap-1">
                   {isCover ? (
@@ -141,17 +145,31 @@ export function ImageManager({
                   {slot.kind === "new" && <Badge tone="success">New</Badge>}
                 </span>
 
+                {/* A 44px hit area around a small visual chip, so it is easy to tap without hiding the photo. */}
                 <button
                   type="button"
                   disabled={disabled}
                   onClick={() => remove(index)}
                   aria-label={`Remove image ${index + 1}`}
-                  className="press absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-foreground/80 text-background backdrop-blur-sm"
+                  className="press group/remove absolute top-0 right-0 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-foreground"
                 >
-                  <X className="size-3.5" aria-hidden />
+                  <span className="grid size-7 place-items-center rounded-full bg-foreground/80 text-background backdrop-blur-sm group-hover/remove:bg-foreground">
+                    <X className="size-3.5" aria-hidden />
+                  </span>
                 </button>
 
-                <div className="flex items-center justify-between gap-1 border-t border-line bg-surface px-2 py-1.5">
+                {/* Earlier | cover | later. Arrows are the touch and keyboard way to
+                    reorder, since drag-and-drop does not work on phones. */}
+                <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center border-t border-line bg-surface sm:grid-cols-[2rem_minmax(0,1fr)_2rem] sm:px-1 sm:py-0.5">
+                  <button
+                    type="button"
+                    disabled={disabled || index === 0}
+                    onClick={() => move(index, index - 1)}
+                    aria-label={`Move image ${index + 1} earlier`}
+                    className="press grid size-11 place-items-center rounded-lg text-muted hover:text-foreground disabled:opacity-30 sm:size-8"
+                  >
+                    <ChevronLeft className="size-4" aria-hidden />
+                  </button>
                   {!isCover ? (
                     <button
                       type="button"
@@ -162,34 +180,23 @@ export function ImageManager({
                           ? "Save first — new images are added to the end, then can be made cover"
                           : undefined
                       }
-                      className="press text-[11px] font-medium text-accent disabled:text-muted disabled:opacity-60"
+                      aria-label={`Make image ${index + 1} the cover`}
+                      className="press min-h-11 rounded-lg px-1 text-xs leading-tight font-medium text-accent disabled:text-muted disabled:opacity-60 sm:min-h-8"
                     >
                       Make cover
                     </button>
                   ) : (
-                    <span className="text-[11px] text-muted">Shown first</span>
+                    <span className="text-center text-xs leading-tight text-muted">Shown first</span>
                   )}
-
-                  <span className="flex gap-0.5">
-                    <button
-                      type="button"
-                      disabled={disabled || index === 0}
-                      onClick={() => move(index, index - 1)}
-                      aria-label={`Move image ${index + 1} earlier`}
-                      className="press grid size-6 place-items-center rounded text-muted hover:text-foreground disabled:opacity-30"
-                    >
-                      <ChevronLeft className="size-3.5" aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={disabled || index === slots.length - 1}
-                      onClick={() => move(index, index + 1)}
-                      aria-label={`Move image ${index + 1} later`}
-                      className="press grid size-6 place-items-center rounded text-muted hover:text-foreground disabled:opacity-30"
-                    >
-                      <ChevronRight className="size-3.5" aria-hidden />
-                    </button>
-                  </span>
+                  <button
+                    type="button"
+                    disabled={disabled || index === slots.length - 1}
+                    onClick={() => move(index, index + 1)}
+                    aria-label={`Move image ${index + 1} later`}
+                    className="press grid size-11 place-items-center rounded-lg text-muted hover:text-foreground disabled:opacity-30 sm:size-8"
+                  >
+                    <ChevronRight className="size-4" aria-hidden />
+                  </button>
                 </div>
               </li>
             );
@@ -205,7 +212,7 @@ export function ImageManager({
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}
         className={cn(
-          "press flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed p-6 text-center text-sm",
+          "press flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed p-6 text-center text-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-foreground",
           dragOver ? "border-accent bg-accent-soft/40" : "border-line hover:border-foreground",
           (disabled || full) && "pointer-events-none opacity-50",
         )}
@@ -231,11 +238,11 @@ export function ImageManager({
       </label>
 
       {rejections.length > 0 && (
-        <ul className="space-y-1 rounded-xl bg-danger-soft p-3">
+        <ul className="space-y-1 rounded-xl bg-danger-soft p-3" role="alert">
           {rejections.map(({ file, reason }) => (
-            <li key={`${file.name}:${file.size}`} className="flex items-start gap-2 text-xs text-danger">
+            <li key={`${file.name}:${file.size}`} className="flex items-start gap-2 text-xs break-words text-danger">
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              <span>
+              <span className="min-w-0">
                 <strong>{file.name}</strong> — {reason}
               </span>
             </li>
@@ -244,7 +251,7 @@ export function ImageManager({
             <button
               type="button"
               onClick={() => setRejections([])}
-              className="press mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-danger underline"
+              className="press mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-danger underline sm:min-h-0"
             >
               <Trash2 className="size-3" aria-hidden />
               Dismiss

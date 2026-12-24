@@ -74,7 +74,7 @@ function TopUpForm() {
 
   return (
     <AccountSection title="Top up" description="Add money to pay for orders and bookings without entering payment details each time.">
-    <form onSubmit={onSubmit} className="max-w-lg">
+    <form onSubmit={onSubmit} className="max-w-lg" aria-label="Top up your wallet">
       <div className="flex flex-wrap gap-2">
         {QUICK_AMOUNTS.map((value) => (
           <TogglePill key={value} selected={amount === value} onClick={() => setAmount(value)}>
@@ -90,6 +90,7 @@ function TopUpForm() {
         <input
           id="amount"
           type="number"
+          inputMode="numeric"
           min={1}
           step={1}
           required
@@ -101,10 +102,10 @@ function TopUpForm() {
 
       {methods.length > 0 && (
         <div className="mt-4">
-          <p className="mb-2 text-sm font-medium">Pay with</p>
-          <div className="flex flex-wrap gap-2">
+          <p id="topup-method" className="mb-2 text-sm font-medium">Pay with</p>
+          <div role="group" aria-labelledby="topup-method" className="flex flex-wrap gap-2">
             {methods.map((m) => (
-              <LogoPill key={m.id} selected={methodId === m.id} logo={m.logo} label={m.label} onClick={() => setMethodId(m.id)} />
+              <LogoPill key={m.id} selected={methodId === m.id} logo={m.logo} label={m.label} onClick={() => setMethodId(m.id)} className="pointer-coarse:min-h-11" />
             ))}
           </div>
         </div>
@@ -150,8 +151,8 @@ export function WalletTab() {
         {isPending ? (
           <div className="h-10 w-40 animate-pulse rounded-lg bg-surface-muted" aria-busy="true" />
         ) : (
-          <p className="flex items-center gap-3 text-4xl font-bold tracking-[-0.03em] tabular-nums">
-            <Wallet className="size-6 text-muted" aria-hidden />
+          <p className="flex min-w-0 items-center gap-3 text-3xl font-bold tracking-[-0.03em] break-all tabular-nums sm:text-4xl">
+            <Wallet className="size-6 shrink-0 text-muted" aria-hidden />
             {formatMoney(balance)}
           </p>
         )}
@@ -166,7 +167,7 @@ export function WalletTab() {
               const credit = tx.amount >= 0;
               return (
                 <li key={tx.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <span
                       className={
                         credit
@@ -176,15 +177,16 @@ export function WalletTab() {
                     >
                       {credit ? <ArrowUpRight className="size-4" aria-hidden /> : <ArrowDownLeft className="size-4" aria-hidden />}
                     </span>
-                    <div>
-                      <p className="text-sm font-medium">{tx.title}</p>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium break-words">{tx.title}</p>
                       <p className="flex flex-wrap gap-x-3 text-[13px] text-muted">
                         {walletKindTag(tx.kind) && <span>{walletKindTag(tx.kind)}</span>}
                         <span>{formatDateTime(tx.createdAt)}</span>
                       </p>
                     </div>
                   </div>
-                  <span className={credit ? "font-medium tabular-nums text-success" : "font-medium tabular-nums"}>
+                  <span className={credit ? "shrink-0 font-medium tabular-nums text-success" : "shrink-0 font-medium tabular-nums"}>
+                    <span className="sr-only">{credit ? "Credit " : "Debit "}</span>
                     {credit ? "+" : "−"}
                     {formatMoney(Math.abs(tx.amount))}
                   </span>

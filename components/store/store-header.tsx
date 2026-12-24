@@ -21,7 +21,7 @@ export function StoreHeader({ store }: { store: Store }) {
         <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-linear-to-b from-black/25 to-transparent" aria-hidden />
         <Link
           href="/stores"
-          className="press absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-lg bg-surface py-2 pr-3.5 pl-3 text-xs font-medium shadow-sm min-[360px]:top-4 min-[360px]:left-4 min-[360px]:pr-4 min-[360px]:text-sm hover:bg-surface"
+          className="press absolute top-3 left-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-surface py-2 pr-3.5 pl-3 text-xs font-medium shadow-sm min-[360px]:top-4 min-[360px]:left-4 min-[360px]:pr-4 min-[360px]:text-sm hover:bg-surface"
         >
           <ArrowLeft className="size-4" aria-hidden />
           All stores
@@ -44,7 +44,7 @@ export function StoreHeader({ store }: { store: Store }) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             {/* The badge lives inside the heading so it wraps with the name rather than
                 orphaning onto its own line on a narrow screen. */}
-            <h1 className="max-w-full text-xl leading-tight font-bold tracking-[-0.03em] min-[360px]:text-2xl min-[400px]:text-3xl sm:text-4xl">
+            <h1 className="max-w-full text-xl leading-tight font-bold break-words tracking-[-0.03em] min-[360px]:text-2xl min-[400px]:text-3xl sm:text-4xl">
               {store.name}
               {store.verificationStatus === "verified" && <VerifiedBadge size="lg" className="ml-1.5" />}
             </h1>

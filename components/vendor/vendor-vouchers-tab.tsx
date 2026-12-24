@@ -7,7 +7,7 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { VoucherRedemptions } from "@/components/vendor/voucher-redemptions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Drawer } from "@/components/ui/drawer";
+import { VendorSheet } from "@/components/vendor/vendor-sheet";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { QueryError } from "@/components/ui/query-error";
@@ -108,23 +108,28 @@ function rewardPreview(form: FormState): string {
   return min ? `${reward} orders over ${formatMoney(min)}` : reward;
 }
 
+type FormErrors = Partial<Record<"code" | "title" | "discountValue", string>>;
+
+/** The editor, as a sheet: bottom sheet on phones with Save pinned, centred panel from `sm`. */
 function VoucherForm({ editing, onClose }: { editing: VendorVoucher | null; onClose: () => void }) {
   const save = useSaveVendorVoucher();
   const [form, setForm] = useState<FormState>(editing ? formFrom(editing) : EMPTY_FORM);
+  const [errors, setErrors] = useState<FormErrors>({});
   const set = (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch }));
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (form.code.trim().length < 2 || form.title.trim().length < 2) {
-      toast.error("Give the voucher a code and a title.");
-      return;
-    }
-    if (!(Number(form.discountValue) > 0)) {
-      toast.error("Enter the discount value.");
-      return;
-    }
-    if (form.discountType === "percent" && Number(form.discountValue) > 100) {
-      toast.error("A percentage discount can’t be over 100.");
+    const next: FormErrors = {};
+    if (form.code.trim().length < 2) next.code = "Give the voucher a code of at least 2 characters.";
+    if (form.title.trim().length < 2) next.title = "Give the voucher a title of at least 2 characters.";
+    if (!(Number(form.discountValue) > 0)) next.discountValue = "Enter the discount value.";
+    else if (form.discountType === "percent" && Number(form.discountValue) > 100)
+      next.discountValue = "A percentage discount can’t be over 100.";
+    setErrors(next);
+    const first = (["code", "title", "discountValue"] as const).find((key) => next[key]);
+    if (first) {
+      const ids = { code: "voucher-code", title: "voucher-title", discountValue: "voucher-value" } as const;
+      document.getElementById(ids[first])?.focus();
       return;
     }
     save.mutate(
@@ -146,11 +151,34 @@ function VoucherForm({ editing, onClose }: { editing: VendorVoucher | null; onCl
   const preview = rewardPreview(form);
 
   return (
-    <form onSubmit={submit} className="flex-1 space-y-4 overflow-y-auto p-5">
+    <VendorSheet
+      open
+      onClose={onClose}
+      size="lg"
+      title={editing ? `Edit ${editing.code}` : "New voucher"}
+      footer={
+        <>
+          <Button type="button" variant="ghost" onClick={onClose} disabled={save.isPending}>
+            Cancel
+          </Button>
+          <Button type="submit" form="vendor-voucher-form" disabled={save.isPending}>
+            {save.isPending ? "Saving…" : editing ? "Save changes" : "Create voucher"}
+          </Button>
+        </>
+      }
+    >
+    <form id="vendor-voucher-form" onSubmit={submit} noValidate className="space-y-4">
+      <p className="sr-only" aria-live="polite">
+        {save.isPending ? "Saving voucher…" : ""}
+      </p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field
           id="voucher-code"
           label="Code"
+          error={errors.code}
+          autoCapitalize="characters"
+          autoComplete="off"
+          spellCheck={false}
           value={form.code}
           onChange={(e) => set({ code: e.target.value.toUpperCase() })}
           placeholder="SAVE10"
@@ -160,6 +188,7 @@ function VoucherForm({ editing, onClose }: { editing: VendorVoucher | null; onCl
         <Field
           id="voucher-title"
           label="Title"
+          error={errors.title}
           value={form.title}
           onChange={(e) => set({ title: e.target.value })}
           placeholder="10% off everything"
@@ -178,7 +207,7 @@ function VoucherForm({ editing, onClose }: { editing: VendorVoucher | null; onCl
           onChange={(e) => set({ description: e.target.value })}
           rows={2}
           maxLength={255}
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm placeholder:text-muted/70 focus:border-foreground focus:outline-none"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base placeholder:text-muted/70 focus:border-foreground focus:outline-none sm:text-sm"
         />
       </div>
 
@@ -196,7 +225,7 @@ function VoucherForm({ editing, onClose }: { editing: VendorVoucher | null; onCl
 
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium">Discount</legend>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <TogglePill selected={form.discountType === "percent"} onClick={() => set({ discountType: "percent" })}>
             Percent
           </TogglePill>
@@ -210,6 +239,7 @@ function VoucherForm({ editing, onClose }: { editing: VendorVoucher | null; onCl
         <Field
           id="voucher-value"
           label={form.discountType === "percent" ? "Percent off" : "Amount off (GHS)"}
+          error={errors.discountValue}
           type="number"
           min="0.01"
           max={form.discountType === "percent" ? "100" : undefined}
@@ -276,20 +306,12 @@ function VoucherForm({ editing, onClose }: { editing: VendorVoucher | null; onCl
       </div>
 
       {preview && (
-        <p className="rounded-xl bg-surface-muted px-4 py-3 text-sm">
+        <p className="rounded-lg bg-surface-muted px-4 py-3 text-sm" aria-live="polite">
           Shoppers will see: <strong className="font-semibold">{preview}</strong>
         </p>
       )}
-
-      <div className="flex gap-2 pt-1">
-        <Button type="submit" disabled={save.isPending}>
-          {save.isPending ? "Saving…" : editing ? "Save changes" : "Create voucher"}
-        </Button>
-        <Button type="button" variant="ghost" onClick={onClose} disabled={save.isPending}>
-          Cancel
-        </Button>
-      </div>
     </form>
+    </VendorSheet>
   );
 }
 
@@ -313,7 +335,26 @@ function GiftForm({ voucher, onClose }: { voucher: VendorVoucher; onClose: () =>
   };
 
   return (
-    <form onSubmit={submit} className="flex-1 space-y-4 overflow-y-auto p-5">
+    <VendorSheet
+      open
+      onClose={onClose}
+      size="sm"
+      title="Gift voucher"
+      footer={
+        <>
+          <Button type="button" variant="ghost" onClick={onClose} disabled={gift.isPending}>
+            Cancel
+          </Button>
+          <Button type="submit" form="vendor-voucher-gift-form" disabled={gift.isPending || !email.trim()}>
+            {gift.isPending ? "Sending…" : "Send voucher"}
+          </Button>
+        </>
+      }
+    >
+    <form id="vendor-voucher-gift-form" onSubmit={submit} className="space-y-4">
+      <p className="sr-only" aria-live="polite">
+        {gift.isPending ? "Sending voucher…" : ""}
+      </p>
       <p className="text-sm text-muted">
         Send <strong className="font-semibold text-foreground">{voucher.code}</strong> ({voucher.rewardText}) to one shopper. It lands in their
         voucher wallet, addressed to them alone.
@@ -322,6 +363,8 @@ function GiftForm({ voucher, onClose }: { voucher: VendorVoucher; onClose: () =>
         id="gift-email"
         label="Shopper’s email"
         type="email"
+        inputMode="email"
+        autoComplete="off"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="them@example.com"
@@ -334,17 +377,10 @@ function GiftForm({ voucher, onClose }: { voucher: VendorVoucher; onClose: () =>
         value={note}
         onChange={(e) => setNote(e.target.value)}
         maxLength={255}
-        placeholder="Thanks for being a regular!"
+        placeholder="Thanks for being a regular"
       />
-      <div className="flex gap-2">
-        <Button type="submit" disabled={gift.isPending || !email.trim()}>
-          {gift.isPending ? "Sending…" : "Send voucher"}
-        </Button>
-        <Button type="button" variant="ghost" onClick={onClose} disabled={gift.isPending}>
-          Cancel
-        </Button>
-      </div>
     </form>
+    </VendorSheet>
   );
 }
 
@@ -366,10 +402,10 @@ function VoucherCard({
   const live = voucher.isActive && voucher.approvalStatus === "approved";
   return (
     <li className="rounded-xl border border-line bg-surface p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-mono text-sm font-semibold tracking-wide">{voucher.code}</p>
+            <p className="font-mono text-sm font-semibold break-all">{voucher.code}</p>
             {voucher.approvalStatus !== "approved" && (
               <Badge tone={APPROVAL_TONE[voucher.approvalStatus] ?? "neutral"}>
                 {voucher.approvalStatus === "pending" ? "Awaiting ODOS review" : "Rejected by ODOS"}
@@ -383,16 +419,16 @@ function VoucherCard({
             <p className="mt-1.5 text-xs text-danger">ODOS: {voucher.reviewNotes}</p>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button type="button" onClick={onEdit} aria-label={`Edit ${voucher.code}`} className="press grid size-9 place-items-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground">
+        <div className="-my-1 -mr-2 flex shrink-0 items-center gap-0.5 sm:my-0 sm:mr-0 sm:gap-1.5">
+          <button type="button" onClick={onEdit} aria-label={`Edit ${voucher.code}`} className="press grid size-11 place-items-center rounded-lg text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground sm:size-9">
             <Pencil className="size-4" aria-hidden />
           </button>
           {voucher.availability === "assigned" && (
-            <button type="button" onClick={onGift} aria-label={`Gift ${voucher.code}`} className="press grid size-9 place-items-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground">
+            <button type="button" onClick={onGift} aria-label={`Gift ${voucher.code}`} className="press grid size-11 place-items-center rounded-lg text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground sm:size-9">
               <Gift className="size-4" aria-hidden />
             </button>
           )}
-          <button type="button" onClick={onDelete} aria-label={`Archive ${voucher.code}`} className="press grid size-9 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger">
+          <button type="button" onClick={onDelete} aria-label={`Archive ${voucher.code}`} className="press grid size-11 place-items-center rounded-lg text-muted hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-foreground sm:size-9">
             <Trash2 className="size-4" aria-hidden />
           </button>
         </div>
@@ -412,7 +448,7 @@ function VoucherCard({
             </span>
           )}
         </p>
-        <Button size="sm" variant="outline" onClick={onToggle} disabled={toggling}>
+        <Button size="sm" variant="outline" className="h-11 sm:h-9" onClick={onToggle} disabled={toggling} aria-label={`${voucher.isActive ? "Pause" : "Resume"} ${voucher.code}`}>
           {toggling ? "Saving…" : voucher.isActive ? "Pause" : "Resume"}
         </Button>
       </div>
@@ -457,7 +493,7 @@ export function VendorVouchersTab() {
     <div className="space-y-5">
       {/* The page header already says what vouchers are and that ODOS reviews them. */}
       <div className="flex items-center justify-end gap-3">
-        <Button size="sm" onClick={() => setEditor("create")}>
+        <Button size="sm" className="h-11 sm:h-9" onClick={() => setEditor("create")}>
           <Plus className="size-4" aria-hidden />
           New voucher
         </Button>
@@ -482,28 +518,20 @@ export function VendorVouchersTab() {
           icon={<Ticket className="size-10 text-muted" aria-hidden />}
           title="No vouchers yet"
           description="Create a discount code to bring shoppers back — percent or fixed amount, claimable or gifted."
+          action={<Button onClick={() => setEditor("create")}>Create a voucher</Button>}
         />
       )}
 
-      <Drawer
-        open={editor !== "closed"}
-        onClose={() => setEditor("closed")}
-        title={editor === "create" || editor === "closed" ? "New voucher" : `Edit ${editor.code}`}
-        labelId="vendor-voucher-editor-heading"
-      >
-        {editor !== "closed" && (
-          <VoucherForm
-            // Keyed so switching between rows resets the form state.
-            key={editor === "create" ? "create" : editor.id}
-            editing={editor === "create" ? null : editor}
-            onClose={() => setEditor("closed")}
-          />
-        )}
-      </Drawer>
+      {editor !== "closed" && (
+        <VoucherForm
+          // Keyed so switching between rows resets the form state.
+          key={editor === "create" ? "create" : editor.id}
+          editing={editor === "create" ? null : editor}
+          onClose={() => setEditor("closed")}
+        />
+      )}
 
-      <Drawer open={gifting !== null} onClose={() => setGifting(null)} title="Gift voucher" labelId="vendor-voucher-gift-heading">
-        {gifting && <GiftForm voucher={gifting} onClose={() => setGifting(null)} />}
-      </Drawer>
+      {gifting && <GiftForm key={gifting.id} voucher={gifting} onClose={() => setGifting(null)} />}
 
       <ConfirmDialog
         open={deleting !== null}

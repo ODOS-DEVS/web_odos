@@ -305,7 +305,7 @@ export function ActiveFilterChips({
           <button
             type="button"
             onClick={chip.onRemove}
-            className="press inline-flex h-8 items-center gap-1.5 rounded-full bg-surface-muted pr-2.5 pl-3 text-[13px] hover:bg-line/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+            className="press inline-flex h-10 items-center gap-1.5 rounded-full bg-surface-muted pr-2.5 pl-3 text-[13px] sm:h-8 hover:bg-line/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
           >
             {chip.label}
             <X className="size-3.5 text-muted" aria-hidden />
@@ -318,7 +318,7 @@ export function ActiveFilterChips({
           <button
             type="button"
             onClick={onClearAll}
-            className="press ml-1 text-[13px] font-medium underline underline-offset-4 hover:text-muted"
+            className="press ml-1 inline-flex min-h-10 items-center text-[13px] font-medium underline underline-offset-4 hover:text-muted sm:min-h-0"
           >
             Clear all
           </button>

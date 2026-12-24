@@ -108,21 +108,21 @@ function AddMethodForm({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <form onSubmit={onSubmit} className="rounded-xl border border-line bg-surface p-5 sm:p-6">
-      <div className="mb-4 flex gap-2">
+    <form onSubmit={onSubmit} aria-label="Add a payment method" className="min-w-0 rounded-xl border border-line bg-surface p-4 sm:p-6">
+      <div role="group" aria-label="Payment method type" className="mb-4 flex flex-wrap gap-2">
         <TogglePill selected={type === "momo"} onClick={() => setType("momo")}>
-          Mobile Money
+          Mobile money
         </TogglePill>
         <TogglePill selected={type === "card"} onClick={() => setType("card")}>
-          Bank Card
+          Bank card
         </TogglePill>
       </div>
 
       {type === "momo" ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Mobile money network" className="flex flex-wrap gap-2">
             {MOMO_NETWORKS.map((n) => (
-              <LogoPill key={n.id} selected={network.id === n.id} logo={n.logo} label={n.label} onClick={() => setNetwork(n)} />
+              <LogoPill key={n.id} selected={network.id === n.id} logo={n.logo} label={n.label} onClick={() => setNetwork(n)} className="pointer-coarse:min-h-11" />
             ))}
           </div>
           <Field
@@ -130,6 +130,7 @@ function AddMethodForm({ onDone }: { onDone: () => void }) {
             label="Phone number"
             type="tel"
             inputMode="numeric"
+            autoComplete="tel"
             required
             placeholder="0240000000"
             value={phone}
@@ -139,7 +140,7 @@ function AddMethodForm({ onDone }: { onDone: () => void }) {
 
           {codeSent && !verifiedForThisMethod && !isVerified && (
             <div className="rounded-xl border border-line bg-surface-muted p-4">
-              <p className="flex items-start gap-2 text-xs text-muted">
+              <p role="status" className="flex items-start gap-2 text-xs text-muted">
                 <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                 We sent a verification code to {phone}. Enter it below to add this payment method.
               </p>
@@ -147,7 +148,7 @@ function AddMethodForm({ onDone }: { onDone: () => void }) {
                 <label htmlFor="momo-phone-code" className="mb-2 block text-sm font-medium">
                   Enter the 6-digit code
                 </label>
-                <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+                <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
                   <InputOTP
                     id="momo-phone-code"
                     maxLength={6}
@@ -170,14 +171,14 @@ function AddMethodForm({ onDone }: { onDone: () => void }) {
                     </InputOTPGroup>
                   </InputOTP>
                   <Button type="button" variant="accent" onClick={verifyCode} disabled={code.length !== 6 || verify.isPending || isSaving}>
-                    {verify.isPending || isSaving ? "Adding…" : "Verify & add"}
+                    {verify.isPending || isSaving ? "Adding…" : "Verify and add"}
                   </Button>
                 </div>
                 <button
                   type="button"
                   onClick={sendVerificationCode}
                   disabled={canResendIn > 0 || sendCode.isPending}
-                  className="press mt-2 text-xs font-medium text-accent hover:opacity-80 disabled:text-muted disabled:hover:opacity-100"
+                  className="press mt-1 inline-flex min-h-11 items-center text-sm font-medium text-accent hover:opacity-80 disabled:text-muted disabled:hover:opacity-100"
                 >
                   {canResendIn > 0 ? `Resend in ${canResendIn}s` : "Resend code"}
                 </button>
@@ -191,6 +192,7 @@ function AddMethodForm({ onDone }: { onDone: () => void }) {
             id="card-name"
             label="Card type"
             placeholder="Visa, Mastercard…"
+            autoComplete="off"
             value={cardName}
             onChange={(e) => setCardName(e.target.value)}
             className="sm:col-span-2"
@@ -201,6 +203,7 @@ function AddMethodForm({ onDone }: { onDone: () => void }) {
               label="Last 4 digits"
               inputMode="numeric"
               maxLength={4}
+              autoComplete="off"
               required
               placeholder="8451"
               value={cardLast4}
@@ -213,7 +216,7 @@ function AddMethodForm({ onDone }: { onDone: () => void }) {
               </div>
             )}
           </div>
-          <Field id="card-expiry" label="Expiry" placeholder="MM/YY" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
+          <Field id="card-expiry" label="Expiry" placeholder="MM/YY" inputMode="numeric" autoComplete="cc-exp" maxLength={5} value={expiry} onChange={(e) => setExpiry(e.target.value)} />
           {/* Only the last 4 digits are stored — the full card number and CVV are never collected
               or transmitted, so there is nothing here to leak. The card is charged on the
               provider's own hosted page at checkout. */}
@@ -223,11 +226,12 @@ function AddMethodForm({ onDone }: { onDone: () => void }) {
         </div>
       )}
 
-      <div className="mt-5 flex gap-2.5">
+      <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
         {!(type === "momo" && codeSent && !verifiedForThisMethod && !isVerified) && (
           <Button
             type="submit"
             variant="accent"
+            className="w-full sm:w-auto"
             disabled={isSaving || sendCode.isPending || (type === "momo" && (!phone.trim() || Boolean(phoneError)))}
           >
             {isSaving
@@ -239,7 +243,7 @@ function AddMethodForm({ onDone }: { onDone: () => void }) {
                   : "Save method"}
           </Button>
         )}
-        <Button type="button" variant="outline" onClick={onDone}>
+        <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onDone}>
           Cancel
         </Button>
       </div>
@@ -253,11 +257,13 @@ function MethodRow({ method }: { method: SavedPaymentMethod }) {
   const expiryState = method.kind === "card" ? cardExpiryState(method.expiry) : "unknown";
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4">
-      <LogoBadge logo={logoForMethod(method)} className="size-10" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <p className="truncate font-semibold">{method.label}</p>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-surface p-4">
+      <LogoBadge logo={logoForMethod(method)} className="size-10 shrink-0" />
+      {/* On phones the details take the full row beside the logo and the
+          actions drop beneath them, so a long label is never squeezed. */}
+      <div className="min-w-0 flex-1 basis-[calc(100%-3.25rem)] sm:basis-0">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="min-w-0 truncate font-semibold">{method.label}</p>
           {method.isDefault && <Badge tone="neutral">Default</Badge>}
           {/* A card that expired two years ago is noise in a list someone is
               choosing from. Saying so beats listing it silently. */}
@@ -280,7 +286,8 @@ function MethodRow({ method }: { method: SavedPaymentMethod }) {
               onError: () => toast.error("We couldn't update your default method"),
             })
           }
-          className="press shrink-0 text-xs font-medium text-accent hover:opacity-80"
+          aria-label={`Make ${method.label} your default`}
+          className="press inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-medium text-accent hover:opacity-80 max-sm:ml-[3.25rem]"
         >
           Make default
         </button>
@@ -294,7 +301,7 @@ function MethodRow({ method }: { method: SavedPaymentMethod }) {
           })
         }
         aria-label={`Remove ${method.label}`}
-        className="press grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-muted hover:text-danger"
+        className="press ml-auto grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-muted hover:text-danger sm:ml-0 sm:size-9"
       >
         <Trash2 className="size-4" aria-hidden />
       </button>

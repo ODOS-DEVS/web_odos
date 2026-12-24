@@ -106,10 +106,10 @@ export function KpiTile({
         {icon && <span className="shrink-0 text-muted/70">{icon}</span>}
       </div>
       <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <p className={cn("text-2xl font-semibold tracking-tight tabular-nums", valueTone)}>{value}</p>
+        <p className={cn("min-w-0 text-xl font-semibold tracking-tight break-words tabular-nums sm:text-2xl", valueTone)}>{value}</p>
         {delta}
       </div>
-      {hint && <p className="mt-1 truncate text-xs text-muted">{hint}</p>}
+      {hint && <p className="mt-1 line-clamp-2 text-xs text-muted sm:line-clamp-1">{hint}</p>}
       {spark && <Sparkline values={spark} className="mt-3" />}
     </>
   );
@@ -249,15 +249,22 @@ export function WeekdayBars({
 }) {
   const max = Math.max(...points.map((p) => p.sales), 0);
   if (max === 0) return <p className="py-6 text-center text-sm text-muted">No sales in this window yet.</p>;
+  const sorted = [...points].sort((a, b) => a.weekday - b.weekday);
+  // The figures are in the accessible name, since hover-only labels never reach a screen reader or a finger.
+  const summary = sorted.map((p) => `${WEEKDAY_SHORT[p.weekday]} ${format(p.sales)}`).join(", ");
   return (
-    <div className="flex h-40 items-end gap-2" role="img" aria-label="Sales by day of the week">
-      {[...points]
-        .sort((a, b) => a.weekday - b.weekday)
-        .map((point) => {
+    <div className="flex h-40 items-end gap-1 sm:gap-2" role="img" aria-label={`Sales by day of the week: ${summary}`}>
+      {sorted.map((point) => {
           const best = point.sales === max;
           return (
             <div key={point.weekday} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
-              <span className="text-[10px] font-medium text-muted tabular-nums opacity-0 transition-opacity group-hover:opacity-100">
+              {/* The best day's figure is always shown (phones have no hover); the rest appear on hover. */}
+              <span
+                className={cn(
+                  "text-[10px] font-medium whitespace-nowrap text-muted tabular-nums transition-opacity",
+                  best ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+                )}
+              >
                 {format(point.sales)}
               </span>
               <span

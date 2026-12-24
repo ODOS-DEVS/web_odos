@@ -75,7 +75,7 @@ export function SectionTabs({
       )}
     >
       <Container className="flex h-14 items-center gap-4">
-        <ul className="no-scrollbar -mx-1 flex min-w-0 flex-1 gap-1 overflow-x-auto px-1">
+        <ul className="no-scrollbar -ml-4 flex min-w-0 flex-1 gap-1 overflow-x-auto overscroll-x-contain pl-1 sm:-mx-1 sm:px-1">
           {sections.map((section) => {
             const current = section.id === active;
             return (
@@ -84,7 +84,7 @@ export function SectionTabs({
                   href={`#${section.id}`}
                   aria-current={current ? "location" : undefined}
                   className={cn(
-                    "relative inline-flex h-14 items-center gap-1.5 px-3 text-sm font-medium outline-none transition-colors focus-visible:text-accent",
+                    "relative inline-flex h-14 items-center gap-1.5 px-3 text-sm font-medium outline-none transition-colors focus-visible:bg-surface-muted focus-visible:text-accent",
                     current ? "text-foreground" : "text-muted hover:text-foreground",
                   )}
                 >
@@ -287,7 +287,7 @@ export function MeetProvider({ service }: { service: ServiceDetail }) {
 
   return (
     <section id="provider" aria-labelledby="provider-heading" className="scroll-mt-20">
-      <div className="grid gap-8 rounded-2xl border border-line bg-surface p-6 sm:p-10 lg:grid-cols-[1.2fr_1fr] lg:gap-14">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 rounded-2xl border border-line bg-surface p-6 sm:p-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-14">
         <div>
           <div className="flex items-center gap-4">
             <Media src={provider.logoUrl} name={provider.name} sizes="72px" className="size-16 shrink-0 rounded-2xl sm:size-18" />
@@ -314,7 +314,7 @@ export function MeetProvider({ service }: { service: ServiceDetail }) {
           </div>
         </div>
 
-        <dl className="grid content-start gap-6 border-t border-line pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-14">
+        <dl className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-6 border-t border-line pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-14">
           {provider.credentials.length > 0 && (
             <div>
               <dt className="text-sm font-semibold">Qualifications</dt>
@@ -335,14 +335,14 @@ export function MeetProvider({ service }: { service: ServiceDetail }) {
               <dt className="text-sm font-semibold">Works across</dt>
               <dd className="mt-2.5 flex flex-wrap gap-1.5">
                 {provider.serviceAreas.map((area) => (
-                  <span key={area} className="rounded-full bg-surface-muted px-3 py-1 text-xs">
+                  <span key={area} className="max-w-full rounded-full bg-surface-muted px-3 py-1 text-xs break-words">
                     {area}
                   </span>
                 ))}
               </dd>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4 [&>div]:min-w-0 [&_dd]:break-words">
             {provider.yearsExperience ? (
               <div>
                 <dt className="text-xs text-muted">In the trade</dt>

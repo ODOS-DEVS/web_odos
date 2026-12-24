@@ -29,6 +29,9 @@ const LEGAL = [
   { href: "/sell", label: "Selling on ODOS", icon: Store },
 ];
 
+/** "Get started" -> "get-started": an id with a space breaks aria-labelledby, which splits on spaces. */
+const topicId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
 function FaqRow({ item }: { item: (typeof FAQ_ITEMS)[number] }) {
   const [open, setOpen] = useState(false);
   return (
@@ -37,13 +40,13 @@ function FaqRow({ item }: { item: (typeof FAQ_ITEMS)[number] }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-center gap-3 py-4 text-left hover:text-foreground/80"
+        className="flex min-h-12 w-full items-center gap-3 py-3.5 text-left hover:text-foreground/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
         <span className="min-w-0 flex-1 text-[15px] font-medium">{item.question}</span>
-        <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden />
+        <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform motion-reduce:transition-none", open && "rotate-180")} aria-hidden />
       </button>
       {open && (
-        <div className="max-w-prose pr-7 pb-5">
+        <div className="max-w-prose pb-5 sm:pr-7">
           {item.answer.map((line) => (
             <p key={line} className="mt-2 text-[15px] leading-7 text-foreground/80 first:mt-0">
               {line}
@@ -88,7 +91,7 @@ export function HelpView() {
 
   const chip = (active: boolean) =>
     cn(
-      "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
+      "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:h-9",
       active ? "border-foreground bg-foreground text-background" : "border-line text-foreground/80 hover:border-foreground/40 hover:text-foreground",
     );
 
@@ -109,12 +112,21 @@ export function HelpView() {
             onChange={(event) => setQuery(event.target.value)}
             aria-label="Search help"
             placeholder="Search, for example “refund” or “delivery fee”"
-            className="h-12 w-full rounded-lg border border-line bg-surface pr-4 pl-10 text-[15px] placeholder:text-muted/80 focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none"
+            enterKeyHint="search"
+            className="h-12 w-full rounded-lg border border-line bg-surface pr-4 pl-10 text-base placeholder:text-muted/80 focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none sm:text-[15px]"
           />
         </div>
+        {/* On a phone the contact options sit below every answer, so the way
+            to a person is offered up here as well. */}
+        <p className="mt-3 text-sm text-muted lg:hidden">
+          Can’t find it?{" "}
+          <Link href="/help/chat" className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-2">
+            Message the ODOS team
+          </Link>
+        </p>
       </header>
 
-      <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+      <div className="mt-6 grid gap-12 sm:mt-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
         <div className="min-w-0">
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Topics">
             <button type="button" onClick={() => setCategory("all")} aria-pressed={category === "all"} className={chip(category === "all")}>
@@ -148,8 +160,8 @@ export function HelpView() {
           ) : browsing ? (
             <div className="mt-8 space-y-12">
               {groups.map((group) => (
-                <section key={group.name} aria-labelledby={`faq-${group.name}`}>
-                  <h2 id={`faq-${group.name}`} className="text-lg font-semibold tracking-tight">
+                <section key={group.name} aria-labelledby={`faq-${topicId(group.name)}`}>
+                  <h2 id={`faq-${topicId(group.name)}`} className="text-lg font-semibold tracking-tight">
                     {group.name}
                   </h2>
                   <div className="mt-2 border-t border-line">
@@ -192,25 +204,25 @@ export function HelpView() {
             </Link>
             <ul className="mt-4 divide-y divide-line border-y border-line text-sm">
               <li>
-                <a href={`mailto:${SUPPORT_EMAIL}`} className="flex items-center gap-2.5 py-3 hover:text-accent">
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="flex min-h-11 items-center gap-2.5 py-2.5 hover:text-accent">
                   <Mail className="size-4 shrink-0 text-muted" aria-hidden />
                   <span className="min-w-0 truncate">{SUPPORT_EMAIL}</span>
                 </a>
               </li>
               <li>
-                <a href={ODOS_PHONE_TEL} className="flex items-center gap-2.5 py-3 hover:text-accent">
+                <a href={ODOS_PHONE_TEL} className="flex min-h-11 items-center gap-2.5 py-2.5 hover:text-accent">
                   <Phone className="size-4 shrink-0 text-muted" aria-hidden />
                   {ODOS_PHONE_DISPLAY}
                 </a>
               </li>
               <li>
-                <a href={ODOS_WHATSAPP_URL} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 py-3 hover:text-accent">
+                <a href={ODOS_WHATSAPP_URL} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2.5 py-2.5 hover:text-accent">
                   <MessageCircle className="size-4 shrink-0 text-muted" aria-hidden />
                   WhatsApp the same number
                 </a>
               </li>
               <li>
-                <Link href="/account?tab=chats" className="flex items-center gap-2.5 py-3 hover:text-accent">
+                <Link href="/account?tab=chats" className="flex min-h-11 items-center gap-2.5 py-2.5 hover:text-accent">
                   <MessageSquare className="size-4 shrink-0 text-muted" aria-hidden />
                   Your conversations
                 </Link>
@@ -218,7 +230,7 @@ export function HelpView() {
               <li>
                 {/* Was using the Phone icon, which now belongs to the actual
                     phone number above. */}
-                <Link href="/orders" className="flex items-center gap-2.5 py-3 hover:text-accent">
+                <Link href="/orders" className="flex min-h-11 items-center gap-2.5 py-2.5 hover:text-accent">
                   <Store className="size-4 shrink-0 text-muted" aria-hidden />
                   Message a store about an order
                 </Link>
@@ -233,7 +245,7 @@ export function HelpView() {
             <ul className="mt-3 divide-y divide-line border-y border-line text-sm">
               {LEGAL.map(({ href, label, icon: Icon }) => (
                 <li key={href}>
-                  <Link href={href} className="group flex items-center gap-2.5 py-3 hover:text-accent">
+                  <Link href={href} className="group flex min-h-11 items-center gap-2.5 py-2.5 hover:text-accent">
                     <Icon className="size-4 shrink-0 text-muted" aria-hidden />
                     <span className="min-w-0 flex-1">{label}</span>
                     <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
@@ -253,7 +265,7 @@ export function HelpView() {
             <p className="mt-1 text-sm leading-6 text-muted">
               Step-by-step guides for shopping, selling and offering services on ODOS.
             </p>
-            <Link href="/resources" className="mt-2 inline-flex text-sm font-medium underline underline-offset-2 hover:text-accent">
+            <Link href="/resources" className="mt-1 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-2 hover:text-accent">
               Browse resources
             </Link>
           </section>

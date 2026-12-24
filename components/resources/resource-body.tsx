@@ -74,7 +74,7 @@ function BodyImage({ url, alt, className }: { url: string; alt: string; classNam
 export function ResourceBody({ blocks, className }: { blocks: ResourceBlock[]; className?: string }) {
   const anchors = new Map(tableOfContents(blocks).map((t) => [t.block, t.id]));
   return (
-    <div className={cn("space-y-6 text-[15px] leading-7 text-foreground/90 sm:text-base sm:leading-[1.8]", className)}>
+    <div className={cn("space-y-6 text-[15px] leading-7 break-words text-foreground/90 sm:text-base sm:leading-[1.8]", className)}>
       {blocks.map((block, i) => {
         const id = anchors.get(i);
         switch (block.type) {

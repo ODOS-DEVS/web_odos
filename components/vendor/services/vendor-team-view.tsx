@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Eye, EyeOff, Pencil, Trash2, UserPlus, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -68,11 +68,12 @@ function MemberForm({
   };
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5 p-5">
+    <form onSubmit={onSubmit} className="space-y-5 p-4 sm:p-5">
       <Field
         id="memberName"
         label="Full name *"
         placeholder="eg. Ama Boateng"
+        autoComplete="off"
         required
         value={draft.fullName}
         onChange={(e) => set("fullName", e.target.value)}
@@ -89,6 +90,8 @@ function MemberForm({
           id="memberPhone"
           label="Phone"
           type="tel"
+          inputMode="tel"
+          autoComplete="off"
           placeholder="eg. 0241234568"
           hint={<span className="text-muted">For you, never shown to customers.</span>}
           value={draft.phoneNumber ?? ""}
@@ -98,6 +101,7 @@ function MemberForm({
           id="memberEmail"
           label="Email"
           type="email"
+          autoComplete="off"
           placeholder="optional"
           value={draft.email ?? ""}
           onChange={(e) => set("email", e.target.value)}
@@ -114,12 +118,12 @@ function MemberForm({
         max={MAX_SPECIALTIES}
       />
 
-      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3">
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-line p-3">
         <input
           type="checkbox"
           checked={draft.isPublic ?? false}
           onChange={(e) => set("isPublic", e.target.checked)}
-          className="mt-0.5 size-4 accent-[var(--color-accent)]"
+          className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent)] sm:size-4"
         />
         <span className="min-w-0">
           <span className="block text-sm font-medium">Show them on your public profile</span>
@@ -132,12 +136,12 @@ function MemberForm({
       </label>
 
       {editing && (
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3">
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-line p-3">
           <input
             type="checkbox"
             checked={draft.isActive ?? true}
             onChange={(e) => set("isActive", e.target.checked)}
-            className="mt-0.5 size-4 accent-[var(--color-accent)]"
+            className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent)] sm:size-4"
           />
           <span className="min-w-0">
             <span className="block text-sm font-medium">Still working here</span>
@@ -149,7 +153,7 @@ function MemberForm({
       )}
 
       <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-        <Button type="submit" disabled={pending || !draft.fullName.trim()}>
+        <Button type="submit" className="grow sm:grow-0" disabled={pending || !draft.fullName.trim()}>
           {pending ? "Saving…" : editing ? "Save changes" : "Add to team"}
         </Button>
         <Button type="button" variant="outline" onClick={onDone} disabled={pending}>
@@ -165,12 +169,12 @@ function MemberRow({ member, onEdit }: { member: TeamMember; onEdit: () => void 
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <li className={cn("flex flex-wrap items-start gap-3 px-5 py-4", !member.isActive && "opacity-60")}>
+    <li className={cn("flex flex-wrap items-start gap-3 px-4 py-4 sm:flex-nowrap sm:px-5", !member.isActive && "opacity-60")}>
       <Media src={member.avatarUrl} name={member.fullName} sizes="40px" className="size-10 shrink-0 rounded-full" />
 
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-          {member.fullName}
+          <span className="min-w-0 break-words">{member.fullName}</span>
           {!member.isActive && <Badge tone="neutral">No longer here</Badge>}
           {member.isPublic ? (
             <span className="inline-flex items-center gap-1 text-xs text-muted">
@@ -186,17 +190,32 @@ function MemberRow({ member, onEdit }: { member: TeamMember; onEdit: () => void 
         </p>
         {member.roleTitle && <p className="mt-0.5 text-xs text-muted">{member.roleTitle}</p>}
         {member.specialties.length > 0 && (
-          <p className="mt-1 text-xs text-muted">{member.specialties.join(", ")}</p>
+          <p className="mt-1 text-xs break-words text-muted">{member.specialties.join(", ")}</p>
         )}
         {member.phoneNumber && <p className="mt-1 text-xs text-muted">{member.phoneNumber}</p>}
       </div>
 
-      <div className="flex shrink-0 gap-1.5">
-        <Button type="button" size="sm" variant="outline" onClick={onEdit}>
+      <div className="flex w-full gap-2 sm:w-auto sm:shrink-0 sm:gap-1.5">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-11 grow sm:h-9 sm:grow-0"
+          aria-label={`Edit ${member.fullName}`}
+          onClick={onEdit}
+        >
           <Pencil className="size-3.5" aria-hidden />
           Edit
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => setConfirming(true)} disabled={remove.isPending}>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-11 grow sm:h-9 sm:grow-0"
+          aria-label={`Remove ${member.fullName}`}
+          onClick={() => setConfirming(true)}
+          disabled={remove.isPending}
+        >
           <Trash2 className="size-3.5" aria-hidden />
           Remove
         </Button>
@@ -233,6 +252,16 @@ export function VendorTeamView() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<TeamMember | null>(null);
 
+  // The form opens at the top of the page. On a phone the Edit button that
+  // opened it can be several screens down, so bring the form into view.
+  const formRef = useRef<HTMLDivElement>(null);
+  const formKey = adding ? "new" : (editing?.id ?? null);
+  useEffect(() => {
+    if (!formKey) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    formRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [formKey]);
+
   const members = team.data ?? [];
   const active = members.filter((member) => member.isActive);
 
@@ -244,7 +273,7 @@ export function VendorTeamView() {
         actions={
           !adding &&
           !editing && (
-            <Button type="button" size="sm" onClick={() => setAdding(true)}>
+            <Button type="button" size="sm" className="h-11 sm:h-9" onClick={() => setAdding(true)}>
               <UserPlus className="size-4" aria-hidden />
               Add someone
             </Button>
@@ -253,30 +282,32 @@ export function VendorTeamView() {
       />
 
       {(adding || editing) && (
-        <Panel>
-          <PanelHeader title={editing ? `Edit ${editing.fullName}` : "Add someone to your team"} />
-          <MemberForm
-            key={editing?.id ?? "new"}
-            editing={editing}
-            initial={
-              editing
-                ? {
-                    fullName: editing.fullName,
-                    roleTitle: editing.roleTitle ?? "",
-                    phoneNumber: editing.phoneNumber ?? "",
-                    email: editing.email ?? "",
-                    specialties: editing.specialties,
-                    isPublic: editing.isPublic,
-                    isActive: editing.isActive,
-                  }
-                : emptyDraft
-            }
-            onDone={() => {
-              setAdding(false);
-              setEditing(null);
-            }}
-          />
-        </Panel>
+        <div ref={formRef} className="scroll-mt-20">
+          <Panel>
+            <PanelHeader title={editing ? `Edit ${editing.fullName}` : "Add someone to your team"} />
+            <MemberForm
+              key={editing?.id ?? "new"}
+              editing={editing}
+              initial={
+                editing
+                  ? {
+                      fullName: editing.fullName,
+                      roleTitle: editing.roleTitle ?? "",
+                      phoneNumber: editing.phoneNumber ?? "",
+                      email: editing.email ?? "",
+                      specialties: editing.specialties,
+                      isPublic: editing.isPublic,
+                      isActive: editing.isActive,
+                    }
+                  : emptyDraft
+              }
+              onDone={() => {
+                setAdding(false);
+                setEditing(null);
+              }}
+            />
+          </Panel>
+        </div>
       )}
 
       <Panel>

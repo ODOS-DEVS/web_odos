@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Mail, MapPin, Phone, Search, Users } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, MapPin, Phone, Search, Users } from "lucide-react";
 import { VendorStatusBadge } from "@/components/vendor/vendor-status-badge";
-import { Drawer } from "@/components/ui/drawer";
+import { SearchInput } from "@/components/vendor/vendor-ui";
+import { VendorSheet } from "@/components/vendor/vendor-sheet";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Media } from "@/components/ui/media";
 import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
@@ -37,13 +39,18 @@ function withOrders(customers: VendorCustomerRow[], orders: VendorOrder[]): Vend
 
 function CustomerRow({ customer, onSelect }: { customer: VendorCustomer; onSelect: () => void }) {
   return (
-    <button type="button" onClick={onSelect} className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-4 text-left">
-      <Media src={null} name={customer.name} className="size-12 shrink-0 rounded-full" />
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-haspopup="dialog"
+      className="press flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-4 text-left hover:border-foreground/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+    >
+      <Media src={null} name={customer.name} sizes="48px" className="size-12 shrink-0 rounded-full" />
 
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{customer.name}</p>
-        <p className="mt-0.5 truncate text-xs text-muted">{customer.phone ?? "No phone on file"}</p>
-        <p className="mt-0.5 text-xs text-muted">
+        <p className="mt-0.5 truncate text-[13px] text-muted">{customer.phone ?? "No phone on file"}</p>
+        <p className="mt-0.5 text-[13px] text-muted">
           {customer.orderCount} {customer.orderCount === 1 ? "order" : "orders"}
           {customer.lastOrderAt && (
             <>
@@ -64,9 +71,9 @@ function CustomerDetails({ customer }: { customer: VendorCustomer }) {
   const orders = customer.orders;
 
   return (
-    <div className="flex-1 overflow-y-auto p-5">
+    <div>
       <div className="flex items-center gap-3">
-        <Media src={null} name={customer.name} className="size-14 shrink-0 rounded-full" />
+        <Media src={null} name={customer.name} sizes="56px" className="size-14 shrink-0 rounded-full" />
         <div className="min-w-0">
           <p className="truncate font-semibold tracking-normal">{customer.name}</p>
           <p className="truncate text-sm text-muted">{customer.phone ?? "No phone on file"}</p>
@@ -75,19 +82,19 @@ function CustomerDetails({ customer }: { customer: VendorCustomer }) {
 
       <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line">
         <div className="bg-surface p-3.5">
-          <p className="text-xs text-muted">Orders</p>
+          <p className="text-[13px] text-muted">Orders</p>
           <p className="mt-1 text-lg font-semibold tabular-nums">{customer.orderCount}</p>
         </div>
         <div className="bg-surface p-3.5">
-          <p className="text-xs text-muted">Lifetime spent</p>
+          <p className="text-[13px] text-muted">Lifetime spent</p>
           <p className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(customer.totalSpent)}</p>
         </div>
         <div className="bg-surface p-3.5">
-          <p className="text-xs text-muted">Average order</p>
+          <p className="text-[13px] text-muted">Average order</p>
           <p className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(averageOrder)}</p>
         </div>
         <div className="bg-surface p-3.5">
-          <p className="text-xs text-muted">Last order</p>
+          <p className="text-[13px] text-muted">Last order</p>
           <p className="mt-1 text-sm font-semibold">{customer.lastOrderAt ? formatDate(customer.lastOrderAt) : "—"}</p>
         </div>
       </div>
@@ -95,17 +102,25 @@ function CustomerDetails({ customer }: { customer: VendorCustomer }) {
       <section className="mt-6">
         <h3 className="mb-2 text-sm font-semibold tracking-normal">Contact</h3>
         <div className="space-y-2 text-sm">
-          <p className="flex items-center gap-2">
-            <Mail className="size-4 shrink-0 text-muted" aria-hidden />
-            {customer.phone ?? "No phone on file"}
-          </p>
-          <p className="flex items-center gap-2">
-            <Phone className="size-4 shrink-0 text-muted" aria-hidden />
-            {customer.phone ?? "—"}
-          </p>
+          {/* The roster has no email; this row used to repeat the phone under a mail icon. */}
+          {customer.phone ? (
+            <a
+              href={`tel:${customer.phone.replace(/[^\d+]/g, "")}`}
+              aria-label={`Call ${customer.name} on ${customer.phone}`}
+              className="press flex min-h-11 w-fit items-center gap-2 rounded-md text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+            >
+              <Phone className="size-4 shrink-0" aria-hidden />
+              {customer.phone}
+            </a>
+          ) : (
+            <p className="flex items-center gap-2 text-muted">
+              <Phone className="size-4 shrink-0" aria-hidden />
+              No phone on file
+            </p>
+          )}
           <p className="flex items-start gap-2">
             <MapPin className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-            <span>
+            <span className="min-w-0 break-words">
               {customer.address?.street ?? "No address on file"}
               <br />
               {[customer.address?.city, customer.address?.region].filter(Boolean).join(", ")}
@@ -118,18 +133,25 @@ function CustomerDetails({ customer }: { customer: VendorCustomer }) {
         <h3 className="mb-2 text-sm font-semibold tracking-normal">Recent orders</h3>
         <ul className="space-y-2">
           {orders.map((order) => (
-            <li key={order.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3.5 text-sm">
-              <div className="min-w-0">
-                <p className="truncate font-medium">{order.number}</p>
-                <p className="mt-0.5 text-xs text-muted">{formatDate(order.placedAt)}</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2.5">
-                <VendorStatusBadge status={order.status} />
-                <p className="font-semibold tabular-nums">{formatMoney(order.total)}</p>
-              </div>
+            <li key={order.id}>
+              <Link
+                href={`/seller/orders/${order.id}`}
+                className="press flex items-center gap-3 rounded-lg border border-line bg-surface p-3.5 text-sm hover:border-foreground/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{order.number}</p>
+                  <p className="mt-0.5 text-[13px] text-muted">{formatDate(order.placedAt)}</p>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2.5">
+                  <VendorStatusBadge status={order.status} />
+                  <p className="font-semibold tabular-nums">{formatMoney(order.total)}</p>
+                </div>
+                <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
+              </Link>
             </li>
           ))}
         </ul>
+        {orders.length === 0 && <p className="text-sm text-muted">No orders from this customer in your recent list.</p>}
       </section>
     </div>
   );
@@ -158,17 +180,13 @@ export function VendorCustomersTab() {
 
   return (
     <div className="space-y-5">
-      <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" aria-hidden />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search by name or phone"
-          aria-label="Search customers"
-          className="h-11 w-full rounded-lg border border-line bg-surface pr-4 pl-10 text-sm placeholder:text-muted/70 focus:border-foreground focus:outline-none"
-        />
-      </div>
+      <SearchInput
+        value={query}
+        onChange={setQuery}
+        label="Search customers"
+        placeholder="Search by name or phone"
+        icon={<Search className="size-4" aria-hidden />}
+      />
 
       {rows.length > 0 ? (
         <>
@@ -194,14 +212,9 @@ export function VendorCustomersTab() {
         )
       )}
 
-      <Drawer
-        open={selectedCustomer !== null}
-        onClose={() => setSelectedKey(null)}
-        title={selectedCustomer?.name ?? "Customer"}
-        labelId="vendor-customer-details-heading"
-      >
+      <VendorSheet open={selectedCustomer !== null} onClose={() => setSelectedKey(null)} title={selectedCustomer?.name ?? "Customer"}>
         {selectedCustomer && <CustomerDetails customer={selectedCustomer} />}
-      </Drawer>
+      </VendorSheet>
     </div>
   );
 }

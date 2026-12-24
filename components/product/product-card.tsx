@@ -82,6 +82,7 @@ export function ProductCard({
           src={images[index]}
           name={product.name}
           priority={priority}
+          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
           className="aspect-square rounded-xl"
         />
         <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">

@@ -123,7 +123,7 @@ export function VerifyEmailForm({ email, phone, next }: { email: string; phone: 
           id="code"
           label="Six-digit code"
           inputMode="numeric"
-          autoComplete="one-time-code"
+          autoComplete="one-time-code" pattern="[0-9]*" enterKeyHint="go"
           placeholder="123456"
           required
           autoFocus
@@ -147,7 +147,7 @@ export function VerifyEmailForm({ email, phone, next }: { email: string; phone: 
           type="button"
           onClick={onResend}
           disabled={cooldown > 0 || resend.isPending}
-          className="press text-muted hover:text-foreground disabled:opacity-60"
+          className="press inline-flex min-h-11 items-center px-2 text-muted hover:text-foreground disabled:opacity-60"
         >
           {resend.isPending
             ? "Sending…"
@@ -157,7 +157,7 @@ export function VerifyEmailForm({ email, phone, next }: { email: string; phone: 
         </button>
       </div>
 
-      <div className="mt-6 rounded-xl bg-surface-muted px-4 py-3 text-xs leading-5 text-muted">
+      <div className="mt-6 rounded-xl bg-surface-muted px-4 py-3 text-[13px] leading-5 text-foreground/80">
         <p>
           Wrong address?{" "}
           <Link href="/signup" className="font-medium text-foreground underline underline-offset-2">

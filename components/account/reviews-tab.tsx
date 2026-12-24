@@ -51,9 +51,9 @@ function reviewableItems(orders: Order[]): ReviewableItem[] {
   return items;
 }
 
-function StarPicker({ value, onChange }: { value: number; onChange: (next: number) => void }) {
+function StarPicker({ value, onChange, labelledBy }: { value: number; onChange: (next: number) => void; labelledBy: string }) {
   return (
-    <div role="radiogroup" aria-label="Rating" className="flex gap-1">
+    <div role="radiogroup" aria-labelledby={labelledBy} className="-ml-2 flex">
       {Array.from({ length: 5 }, (_, i) => {
         const starValue = i + 1;
         const filled = starValue <= value;
@@ -62,10 +62,10 @@ function StarPicker({ value, onChange }: { value: number; onChange: (next: numbe
             key={starValue}
             type="button"
             role="radio"
-            aria-checked={filled}
+            aria-checked={starValue === value}
             aria-label={`${starValue} star${starValue > 1 ? "s" : ""}`}
             onClick={() => onChange(starValue)}
-            className="press p-0.5 text-warning"
+            className="press grid size-11 place-items-center rounded-lg text-warning focus-visible:outline-2 focus-visible:outline-foreground"
           >
             <Star className={cn("size-7", filled ? "fill-current" : "text-line")} aria-hidden />
           </button>
@@ -108,8 +108,8 @@ function ReviewForm({ item, initial, onCancel, onDone }: { item: ReviewableItem;
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-4 border-t border-line pt-4">
       <div>
-        <p className="mb-1.5 text-sm font-medium">Your rating</p>
-        <StarPicker value={rating} onChange={setRating} />
+        <p id={`rating-${item.orderItemId}`} className="mb-1 text-sm font-medium">Your rating</p>
+        <StarPicker value={rating} onChange={setRating} labelledBy={`rating-${item.orderItemId}`} />
       </div>
       <div>
         <label htmlFor={`comment-${item.orderItemId}`} className="mb-1.5 block text-sm font-medium">
@@ -124,11 +124,11 @@ function ReviewForm({ item, initial, onCancel, onDone }: { item: ReviewableItem;
           className={cn(inputClass, "h-auto min-h-24 resize-none py-3")}
         />
       </div>
-      <div className="flex gap-2.5">
-        <Button type="submit" variant="accent" disabled={rating === 0 || submit.isPending}>
+      <div className="flex flex-col gap-2.5 sm:flex-row">
+        <Button type="submit" variant="accent" className="w-full sm:w-auto" disabled={rating === 0 || submit.isPending}>
           {submit.isPending ? "Submitting…" : "Submit review"}
         </Button>
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onCancel}>
           Cancel
         </Button>
       </div>
@@ -147,18 +147,18 @@ function ReviewableItemRow({ item, linked }: { item: ReviewableItem; linked: boo
       ref={linked ? scrollTo : undefined}
       className={cn("rounded-xl border bg-surface p-4 sm:p-5", linked ? "border-accent" : "border-line")}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Media src={item.imageUrl} name={item.name} sizes="56px" className="size-14 shrink-0 rounded-lg" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold">{item.name}</p>
+          <p className="line-clamp-2 text-[15px] font-semibold break-words">{item.name}</p>
           <p className="flex flex-wrap gap-x-3 text-[13px] text-muted">
             <span>Order {item.orderNumber}</span>
             <span>Delivered {formatDate(item.deliveredAt)}</span>
           </p>
         </div>
         {!review && !open && (
-          <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => setOpen(true)}>
-            Rate & review
+          <Button type="button" size="sm" variant="outline" className="max-sm:h-11 max-sm:basis-full shrink-0" onClick={() => setOpen(true)}>
+            Rate and review
           </Button>
         )}
       </div>
@@ -167,12 +167,12 @@ function ReviewableItemRow({ item, linked }: { item: ReviewableItem; linked: boo
         <div className="mt-4 border-t border-line pt-4">
           <div className="flex items-center justify-between gap-3">
             <Stars value={review.rating} />
-            <button type="button" onClick={() => setOpen(true)} className="press flex items-center gap-1 text-xs font-medium text-accent hover:opacity-80">
+            <button type="button" onClick={() => setOpen(true)} aria-label={`Edit your review of ${item.name}`} className="press -mr-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm font-medium text-accent hover:opacity-80">
               <Pencil className="size-3.5" aria-hidden />
               Edit
             </button>
           </div>
-          {review.comment && <p className="mt-2 text-sm text-muted">{review.comment}</p>}
+          {review.comment && <p className="mt-2 text-sm break-words text-muted">{review.comment}</p>}
         </div>
       )}
 

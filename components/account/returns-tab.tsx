@@ -53,14 +53,14 @@ const REQUEST_TYPES: { id: ReturnRequestType; label: string }[] = [
   { id: "return", label: "Return" },
 ];
 
-const outlinePill = "press inline-flex h-9 items-center justify-center rounded-lg border border-line px-3.5 text-sm font-medium hover:border-foreground/40 hover:bg-surface-muted/60";
+const outlinePill = "press inline-flex h-9 pointer-coarse:h-11 items-center justify-center rounded-lg border border-line px-3.5 text-sm font-medium hover:border-foreground/40 hover:bg-surface-muted/60";
 
 function ItemSummary({ item }: { item: ReturnEligibleItem }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex min-w-0 items-center gap-3">
       <Media src={item.imageUrl} name={item.name} sizes="56px" className="size-14 shrink-0 rounded-lg" />
       <div className="min-w-0">
-        <p className="truncate text-[15px] font-semibold">{item.name}</p>
+        <p className="line-clamp-2 text-[15px] font-semibold break-words">{item.name}</p>
         <p className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-muted">
           {item.variant && <span>{item.variant}</span>}
           <span>Delivered {formatDate(item.deliveredAt)}</span>
@@ -120,12 +120,12 @@ function ReturnRequestForm({ item, onCancel, onSubmitted }: { item: ReturnEligib
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
+          className="-ml-1 inline-flex min-h-11 items-center gap-1 pr-2 text-sm text-muted hover:text-foreground"
         >
           <ChevronLeft className="size-4" aria-hidden />
           All returns
         </button>
-        <h2 className="mt-3 text-xl font-semibold tracking-tight">New return request</h2>
+        <h2 className="mt-1 text-xl font-semibold tracking-tight">New return request</h2>
       </div>
 
       <div className="rounded-xl border border-line p-4">
@@ -133,8 +133,8 @@ function ReturnRequestForm({ item, onCancel, onSubmitted }: { item: ReturnEligib
       </div>
 
       <div className="border-t border-line pt-6">
-        <h3 className="text-sm font-semibold">Request type</h3>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <h3 id="return-type-label" className="text-sm font-semibold">Request type</h3>
+        <div role="group" aria-labelledby="return-type-label" className="mt-3 flex flex-wrap gap-2">
           {REQUEST_TYPES.map((t) => (
             <TogglePill key={t.id} selected={type === t.id} onClick={() => setType(t.id)}>
               {t.label}
@@ -144,8 +144,8 @@ function ReturnRequestForm({ item, onCancel, onSubmitted }: { item: ReturnEligib
       </div>
 
       <div className="border-t border-line pt-6">
-        <div className="flex items-center justify-between gap-4">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 flex-1 basis-48">
             <h3 className="text-sm font-semibold">Quantity</h3>
             <p className="mt-0.5 text-xs text-muted">Select how many units of this item should be reviewed or returned.</p>
           </div>
@@ -158,7 +158,6 @@ function ReturnRequestForm({ item, onCancel, onSubmitted }: { item: ReturnEligib
           id="reason"
           label="Reason"
           placeholder="What's the issue with this item?"
-          hint="Help us specify this issue"
           required
           value={reason}
           onChange={(e) => setReason(e.target.value)}
@@ -188,26 +187,26 @@ function ReturnRequestForm({ item, onCancel, onSubmitted }: { item: ReturnEligib
             type="button"
             onClick={() => photoInputRef.current?.click()}
             disabled={photos.length >= 3}
-            className="press inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3.5 text-sm font-medium hover:border-foreground/40 hover:bg-surface-muted/60 disabled:pointer-events-none disabled:opacity-50"
+            className="press inline-flex h-9 pointer-coarse:h-11 items-center gap-1.5 rounded-lg border border-line px-3.5 text-sm font-medium hover:border-foreground/40 hover:bg-surface-muted/60 disabled:pointer-events-none disabled:opacity-50"
           >
             <ImagePlus className="size-4" aria-hidden />
             Add photo
           </button>
-          <input ref={photoInputRef} type="file" accept="image/*" multiple onChange={onAddPhotos} className="sr-only" />
+          <input ref={photoInputRef} type="file" accept="image/*" multiple onChange={onAddPhotos} className="sr-only" tabIndex={-1} aria-hidden />
         </div>
 
         {photos.length > 0 && (
           <ul className="mt-3 space-y-2">
             {photos.map((file, i) => (
-              <li key={`${file.name}-${i}`} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
-                <span className="truncate">{file.name}</span>
+              <li key={`${file.name}-${i}`} className="flex items-center justify-between gap-3 rounded-lg border border-line py-1 pr-1 pl-3 text-sm">
+                <span className="min-w-0 truncate">{file.name}</span>
                 <button
                   type="button"
                   onClick={() => setPhotos((prev) => prev.filter((_, idx) => idx !== i))}
                   aria-label={`Remove ${file.name}`}
-                  className="press shrink-0 rounded-full p-1 text-muted hover:bg-surface-muted"
+                  className="press grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-muted pointer-coarse:size-11"
                 >
-                  <X className="size-3.5" aria-hidden />
+                  <X className="size-4" aria-hidden />
                 </button>
               </li>
             ))}
@@ -233,19 +232,19 @@ function ReturnItemCard({ item, onStart }: { item: ReturnEligibleItem; onStart: 
 
   return (
     <li className="py-5 first:pt-0">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <ItemSummary item={item} />
         {status ? (
           <Badge tone={status.tone} className="shrink-0">
             {status.label}
           </Badge>
         ) : (
-          <button type="button" onClick={onStart} className={`${outlinePill} shrink-0`}>
+          <button type="button" onClick={onStart} aria-label={`Start a return request for ${item.name}`} className={`${outlinePill} shrink-0 max-sm:w-full`}>
             Start request
           </button>
         )}
       </div>
-      {status && <p className="mt-3 pl-[4.25rem] text-[13px] text-muted">{status.next}</p>}
+      {status && <p className="mt-3 text-[13px] text-muted sm:pl-[4.25rem]">{status.next}</p>}
     </li>
   );
 }

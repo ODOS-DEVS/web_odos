@@ -9,6 +9,7 @@ import { VerifiedBadge } from "@/components/store/verified-badge";
 import { ProductGrid } from "@/components/product/product-grid";
 import { ProductInfoGrid } from "@/components/product/product-info-grid";
 import { PurchasePanel } from "@/components/product/purchase-panel";
+import { PriceAlertToggle } from "@/components/alerts/price-alert-toggle";
 import { ReviewsList } from "@/components/product/reviews-list";
 import { Badge } from "@/components/ui/badge";
 import { Container } from "@/components/ui/container";
@@ -58,7 +59,7 @@ function ProductDescription({ description }: { description: string }) {
           aria-expanded={expanded}
           aria-controls={descriptionId}
           onClick={() => setExpanded((current) => !current)}
-          className="mt-2 inline-flex items-center gap-1 text-sm font-medium underline underline-offset-4 decoration-line hover:decoration-foreground"
+          className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium underline underline-offset-4 decoration-line hover:decoration-foreground"
         >
           {expanded ? "Show less" : "Show more"}
           <ChevronDown
@@ -125,29 +126,29 @@ export function ProductView({ id }: { id: string }) {
   const displayName = conciseProductName(p.name);
 
   return (
-    <Container className="py-8 sm:py-12">
-      <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1 text-sm text-muted">
-        <Link href="/products" className="hover:text-foreground">Products</Link>
+    <Container className="py-4 sm:py-12">
+      <nav aria-label="Breadcrumb" className="mb-3 flex min-w-0 flex-wrap items-center gap-x-1 text-sm text-muted sm:mb-6">
+        <Link href="/products" className="inline-flex min-h-10 items-center hover:text-foreground sm:min-h-0">Products</Link>
         {p.categoryName && (
           <>
             <ChevronRight className="size-3.5" aria-hidden />
-            <Link href={categorySlug ? `/categories/${categorySlug}` : "/products"} className="hover:text-foreground">
+            <Link href={categorySlug ? `/categories/${categorySlug}` : "/products"} className="inline-flex min-h-10 items-center hover:text-foreground sm:min-h-0">
               {p.categoryName}
             </Link>
           </>
         )}
         <ChevronRight className="size-3.5" aria-hidden />
-        <span aria-current="page" title={p.name} className="max-w-full truncate text-foreground">{displayName}</span>
+        <span aria-current="page" title={p.name} className="min-w-0 max-w-full truncate text-foreground">{displayName}</span>
       </nav>
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
+      <div className="grid grid-cols-1 gap-6 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
         <ProductGallery product={p} />
 
         <div className="lg:sticky lg:top-40 lg:self-start">
           {store && (
             <Link
               href={`/stores/${store.slug}`}
-              className="group inline-flex max-w-full items-center gap-2.5 text-sm"
+              className="group inline-flex min-h-11 max-w-full items-center gap-2.5 text-sm"
             >
               <Media src={store.logoUrl} name={store.name} sizes="32px" className="size-8 shrink-0 rounded-md" />
               <span className="truncate font-medium underline-offset-4 group-hover:underline">{store.name}</span>
@@ -156,7 +157,7 @@ export function ProductView({ id }: { id: string }) {
             </Link>
           )}
 
-          <h1 title={p.name} className="mt-4 text-2xl leading-tight font-semibold tracking-[-0.025em] text-balance sm:text-[2rem]">{displayName}</h1>
+          <h1 title={p.name} className="mt-2 text-2xl break-words leading-tight font-semibold tracking-[-0.025em] text-balance sm:text-[2rem]">{displayName}</h1>
 
           <div className="mt-3 flex flex-wrap items-center gap-3">
             {p.reviewCount > 0 && <Rating value={p.rating} count={p.reviewCount} />}
@@ -188,7 +189,7 @@ export function ProductView({ id }: { id: string }) {
 
           {p.specifications.length > 0 && (
             <details className="group mt-6 border-y border-line">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 marker:hidden [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-4 marker:hidden [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0 text-left">
                   <span className="text-[15px] font-semibold">Product details</span>
                   <span className="ml-2 text-[13px] text-muted tabular-nums">
@@ -210,17 +211,18 @@ export function ProductView({ id }: { id: string }) {
 
           <div className="mt-8">
             <PurchasePanel product={p} />
+            <PriceAlertToggle productId={p.id} className="mt-4" />
           </div>
         </div>
       </div>
 
       {store && (
-        <section className="mt-16">
+        <section className="mt-12 sm:mt-16">
           <ProductInfoGrid store={store} />
         </section>
       )}
 
-      <section className="mt-20" aria-labelledby="reviews-heading">
+      <section className="mt-14 sm:mt-20" aria-labelledby="reviews-heading">
         <div className="mb-6 flex items-end justify-between gap-4">
           <h2 id="reviews-heading" className="text-xl font-semibold tracking-tight sm:text-2xl">Reviews</h2>
           {p.reviewCount > 0 && (
@@ -241,7 +243,7 @@ export function ProductView({ id }: { id: string }) {
       </section>
 
       {related.length > 0 && (
-        <section className="mt-20" aria-labelledby="related-heading">
+        <section className="mt-14 sm:mt-20" aria-labelledby="related-heading">
           <SectionHeading
             title={similar.data?.products.length ? similar.data.title : "You might also like"}
             href={store ? `/stores/${store.slug}` : undefined}

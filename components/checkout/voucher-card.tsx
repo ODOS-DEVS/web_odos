@@ -86,7 +86,7 @@ export function VoucherCard({
           <button
             type="button"
             onClick={() => setWalletOpen(true)}
-            className="text-[13px] font-medium text-muted underline underline-offset-2 hover:text-foreground"
+            className="-my-2 inline-flex min-h-11 items-center text-[13px] font-medium text-muted underline underline-offset-2 hover:text-foreground sm:min-h-0"
           >
             Your saved vouchers
           </button>
@@ -107,7 +107,7 @@ export function VoucherCard({
               type="button"
               onClick={onRemoveVoucher}
               aria-label="Remove voucher"
-              className="press grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-line hover:text-foreground"
+              className="press grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-line hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground"
             >
               <X className="size-4" aria-hidden />
             </button>
@@ -117,6 +117,11 @@ export function VoucherCard({
             <input
               type="text"
               aria-label="Voucher code"
+              autoComplete="off"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
               placeholder="Enter code"
               value={code}
               onChange={(e) => setCode(e.target.value)}
@@ -126,7 +131,7 @@ export function VoucherCard({
                   applyCode(code);
                 }
               }}
-              className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm text-foreground outline-none transition placeholder:text-muted focus:border-foreground focus:ring-1 focus:ring-foreground"
+              className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-base text-foreground outline-none transition placeholder:text-muted focus:border-foreground focus:ring-1 focus:ring-foreground sm:h-10 sm:text-sm"
             />
             <Button
               type="button"
@@ -134,7 +139,7 @@ export function VoucherCard({
               size="md"
               disabled={!code.trim() || isApplying}
               onClick={() => applyCode(code)}
-              className="h-10 px-4"
+              className="h-11 px-4 sm:h-10"
             >
               {isApplying ? "Applying…" : "Apply"}
             </Button>
@@ -212,6 +217,7 @@ export function VoucherCard({
                           type="button"
                           variant="outline"
                           size="sm"
+                          className="h-11 sm:h-9"
                           onClick={() => {
                             onRemoveVoucher();
                             setWalletOpen(false);
@@ -224,6 +230,7 @@ export function VoucherCard({
                           type="button"
                           variant="accent"
                           size="sm"
+                          className="h-11 px-5 sm:h-9 sm:px-3.5"
                           disabled={!eligible || isApplying}
                           onClick={() => applyCode(voucher.code)}
                         >

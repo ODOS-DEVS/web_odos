@@ -47,6 +47,7 @@ function RedeemForm({ totalPoints }: { totalPoints: number }) {
       <div className="flex max-w-md flex-col gap-2.5 sm:flex-row">
         <input
           type="number"
+          inputMode="numeric"
           min={POINTS_PER_GHS}
           step={POINTS_PER_GHS}
           max={totalPoints}
@@ -55,12 +56,12 @@ function RedeemForm({ totalPoints }: { totalPoints: number }) {
           aria-label="Points to redeem"
           className={cn(inputClass, "sm:flex-1")}
         />
-        <Button type="button" variant="accent" onClick={onRedeem} disabled={invalid || redeem.isPending} className="sm:w-auto">
+        <Button type="button" variant="accent" onClick={onRedeem} disabled={invalid || redeem.isPending} className="w-full sm:w-auto">
           {redeem.isPending ? "Redeeming…" : `Redeem ${formatMoney(amount / POINTS_PER_GHS)}`}
         </Button>
       </div>
 
-      {amount > totalPoints && <p className="mt-2 text-xs text-danger">You only have {totalPoints} points.</p>}
+      {amount > totalPoints && <p role="alert" className="mt-2 text-xs text-danger">You only have {totalPoints} points.</p>}
     </AccountSection>
   );
 }
@@ -92,7 +93,7 @@ export function LoyaltyTab() {
         title="Points balance"
         action={<Badge tone="accent">{TIER_LABEL[data.tier] ?? data.tier}</Badge>}
       >
-        <p className="text-4xl font-bold tracking-[-0.03em] tabular-nums">{data.totalPoints.toLocaleString()}</p>
+        <p className="text-3xl font-bold tracking-[-0.03em] tabular-nums sm:text-4xl">{data.totalPoints.toLocaleString()}</p>
         <p className="mt-1 text-sm text-muted">Worth {formatMoney(data.pointsValue)}</p>
 
         <div className="mt-6 max-w-md">
@@ -166,7 +167,7 @@ export function LoyaltyTab() {
             {(history.data ?? []).map((tx) => (
               <li key={tx.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{tx.reason}</p>
+                  <p className="text-sm font-medium break-words">{tx.reason}</p>
                   <p className="text-xs text-muted">{formatDateTime(tx.createdAt)}</p>
                 </div>
                 <span className={cn("shrink-0 font-medium tabular-nums", tx.points >= 0 ? "text-success" : "text-muted")}>

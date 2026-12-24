@@ -10,6 +10,7 @@ import { productHref } from "@/libs/product-url";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PriceAlertToggle } from "@/components/alerts/price-alert-toggle";
 import { Media } from "@/components/ui/media";
 import { Price } from "@/components/ui/price";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -189,7 +190,7 @@ export function WishlistView() {
                 {product && !outOfStock && product.stock <= 5 && <Badge tone="warning">Only {product.stock} left</Badge>}
               </div>
 
-              <div className="mt-auto flex items-center gap-2 pt-3">
+              <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
                 <Button
                   type="button"
                   size="sm"
@@ -211,6 +212,7 @@ export function WishlistView() {
                 >
                   <Trash2 className="size-4" aria-hidden />
                 </Button>
+                {product && <PriceAlertToggle productId={item.productId} variant="compact" className="ml-auto" />}
               </div>
             </div>
           </li>

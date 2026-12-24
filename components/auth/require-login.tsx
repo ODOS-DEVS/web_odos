@@ -30,7 +30,7 @@ export function RequireLogin({ children, next, message = "Log in to continue." }
       title="Log in to continue"
       description={message}
       action={
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="flex w-full max-w-xs flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center">
           <ButtonLink href={`/login${query}`} size="lg">
             Log in
           </ButtonLink>

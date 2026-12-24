@@ -31,7 +31,7 @@ import {
   UpdatingHint,
   WeekdayBars,
 } from "@/components/vendor/insights/insight-ui";
-import { PageHeader, Panel, PanelHeader, SegmentedControl, TableScroll } from "@/components/vendor/vendor-ui";
+import { PageHeader, Panel, PanelHeader, SegmentedControl, StackedField, TableScroll } from "@/components/vendor/vendor-ui";
 import { formatDate, formatMoney, formatMoneyCompact } from "@/libs/format";
 import { bestWeekday, formatMinutes, formatShare } from "@/libs/vendor-insights";
 import { useVendorAnalytics, useVendorInsights, useVendorProducts } from "@/hooks/use-vendor";
@@ -210,7 +210,7 @@ export function VendorAnalyticsView() {
       )}
 
       <Panel>
-        <div className="flex flex-col gap-3 border-b border-line px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
             <h3 className="text-sm font-semibold">{metric === "sales" ? "Revenue" : "Orders"} per day</h3>
             {a && (
@@ -229,7 +229,7 @@ export function VendorAnalyticsView() {
             ]}
           />
         </div>
-        <div className="p-5">
+        <div className="p-4 sm:p-5">
           {analytics.isPending ? (
             <div className="h-56 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />
           ) : (
@@ -246,7 +246,7 @@ export function VendorAnalyticsView() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Panel>
             <PanelHeader title="Order pipeline" />
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
               {i ? (
                 <StaleArea stale={insights.isPlaceholderData}>
                   <StatusPipeline breakdown={i.statusBreakdown} emptyLabel="No orders placed in this window." />
@@ -259,7 +259,7 @@ export function VendorAnalyticsView() {
 
           <Panel>
             <PanelHeader title="Customers" />
-            <div className="space-y-5 p-5">
+            <div className="space-y-5 p-4 sm:p-5">
               {!i ? (
                 <div className="h-28 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />
               ) : i.customers === 0 ? (
@@ -288,13 +288,13 @@ export function VendorAnalyticsView() {
 
           <Panel>
             <PanelHeader title="Best days to sell" />
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
               {i ? (
                 <StaleArea stale={insights.isPlaceholderData}>
                   <WeekdayBars points={i.weekdays} format={formatMoneyCompact} />
                   {best && (
-                    <p className="mt-4 flex items-center gap-2 text-xs text-muted">
-                      <CalendarDays className="size-3.5 shrink-0" aria-hidden />
+                    <p className="mt-4 flex items-start gap-2 text-xs text-muted">
+                      <CalendarDays className="mt-px size-3.5 shrink-0" aria-hidden />
                       <span>
                         <span className="font-medium text-foreground">{best.name}</span> brought in the most:{" "}
                         {formatMoney(best.sales)} from {best.orders} order{best.orders === 1 ? "" : "s"}. A good day for a flash sale.
@@ -310,7 +310,7 @@ export function VendorAnalyticsView() {
 
           <Panel>
             <PanelHeader title="Where orders go" />
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
               {!i ? (
                 <div className="h-40 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />
               ) : i.topCities.length === 0 ? (
@@ -339,7 +339,7 @@ export function VendorAnalyticsView() {
       )}
 
       <Panel>
-        <div className="flex flex-col gap-3 border-b border-line px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <h3 className="text-sm font-semibold">Product performance</h3>
           <SegmentedControl
             label="Sort products by"
@@ -352,13 +352,40 @@ export function VendorAnalyticsView() {
             ]}
           />
         </div>
-        <div className="p-5">
+        <div className="p-4 sm:p-5">
           {performance.isPending ? (
             <div className="h-40 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />
           ) : rows.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted">No products sold in this window.</p>
           ) : (
             <StaleArea stale={performance.isPlaceholderData}>
+              {/* Phones: one block per product, the figures labelled, instead of a table to swipe through. */}
+              <ul className="divide-y divide-line md:hidden">
+                {rows.map((row) => {
+                  const share = perfTotal > 0 ? row.grossSales / perfTotal : 0;
+                  return (
+                    <li key={row.productId} className="py-3 first:pt-0 last:pb-0">
+                      <div className="flex items-start gap-3">
+                        <Media src={row.imageUrl} name={row.name} sizes="40px" className="size-10 shrink-0 rounded-lg" />
+                        <p className="line-clamp-2 min-w-0 flex-1 text-sm font-medium break-words">{row.name}</p>
+                        <p className="shrink-0 text-sm font-semibold tabular-nums">{formatMoney(row.grossSales)}</p>
+                      </div>
+                      <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 pl-[3.25rem]">
+                        <StackedField label="Units">{row.unitsSold}</StackedField>
+                        <StackedField label="Orders">{row.orderCount}</StackedField>
+                        <StackedField label="Share">{formatShare(share)}</StackedField>
+                        <StackedField label="Stock">
+                          <span className={row.stock !== null && row.stock <= 0 ? "font-medium text-danger" : undefined}>{row.stock ?? "—"}</span>
+                        </StackedField>
+                        <StackedField label="Last sold" className="col-span-2">
+                          {row.lastSoldAt ? formatDate(row.lastSoldAt) : "—"}
+                        </StackedField>
+                      </dl>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="hidden md:block">
               <TableScroll>
                 <table className="w-full text-sm">
                   <caption className="sr-only">Units sold and revenue per product</caption>
@@ -405,6 +432,7 @@ export function VendorAnalyticsView() {
                   </tbody>
                 </table>
               </TableScroll>
+              </div>
             </StaleArea>
           )}
         </div>
@@ -412,7 +440,7 @@ export function VendorAnalyticsView() {
 
       <Panel>
         <PanelHeader title="Promotion performance" />
-        <div className="p-5">
+        <div className="p-4 sm:p-5">
           {promos.isPending ? (
             <div className="h-32 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />
           ) : promos.isError ? (
@@ -425,7 +453,7 @@ export function VendorAnalyticsView() {
             />
           ) : (
             <StaleArea stale={promos.isPlaceholderData} className="space-y-5">
-              <dl className="flex flex-wrap gap-x-10 gap-y-3">
+              <dl className="flex flex-wrap gap-x-8 gap-y-3 sm:gap-x-10">
                 <div>
                   <dt className="text-[13px] text-muted">Discount given</dt>
                   <dd className="mt-0.5 text-xl font-semibold tracking-tight tabular-nums">{formatMoneyCompact(promos.data.totalDiscountGiven)}</dd>
@@ -435,6 +463,21 @@ export function VendorAnalyticsView() {
                   <dd className="mt-0.5 text-xl font-semibold tracking-tight tabular-nums">{promos.data.totalRedemptions}</dd>
                 </div>
               </dl>
+              <ul className="divide-y divide-line border-t border-line md:hidden">
+                {promos.data.channels.map((channel) => (
+                  <li key={channel.entityType} className="py-3 last:pb-0">
+                    <p className="text-sm font-medium capitalize">{channel.entityType}</p>
+                    <dl className="mt-1.5 grid grid-cols-2 gap-x-6 gap-y-1">
+                      <StackedField label="Tracked">{channel.trackedEntities}</StackedField>
+                      <StackedField label="Views">{channel.impressions}</StackedField>
+                      <StackedField label="Clicks">{channel.clicks}</StackedField>
+                      <StackedField label="Click-through">{formatShare(channel.clickThroughRate, 1)}</StackedField>
+                      <StackedField label="Conversions">{channel.conversions}</StackedField>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden md:block">
               <TableScroll>
                 <table className="w-full text-sm">
                   <caption className="sr-only">Promotion funnel by channel</caption>
@@ -462,12 +505,13 @@ export function VendorAnalyticsView() {
                   </tbody>
                 </table>
               </TableScroll>
+              </div>
             </StaleArea>
           )}
         </div>
       </Panel>
-      <p className="flex items-center gap-2 text-xs text-muted">
-        <BarChart3 className="size-3.5 shrink-0" aria-hidden />
+      <p className="flex items-start gap-2 text-xs text-muted">
+        <BarChart3 className="mt-px size-3.5 shrink-0" aria-hidden />
         Sales count orders you have confirmed, from the day they were placed. Pending and cancelled orders are left out.
       </p>
     </div>

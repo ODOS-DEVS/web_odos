@@ -36,18 +36,18 @@ export const HOME_FAQ_IDS = [
   "faq-markets-2",
 ] as const;
 
-export const FAQ_CATEGORIES = ["Get Started", "Orders", "Delivery", "Payment", "Vouchers", "Returns", "Markets"] as const;
+export const FAQ_CATEGORIES = ["Get started", "Orders", "Delivery", "Payment", "Vouchers", "Returns", "Markets"] as const;
 
 export const FAQ_ITEMS: FaqItem[] = [
   {
     id: "faq-account-1",
-    category: "Get Started",
+    category: "Get started",
     question: "How do I update my profile details?",
     answer: ["Go to Account, then the Profile tab.", "Edit your name, phone or photo and choose Save changes."],
   },
   {
     id: "faq-account-2",
-    category: "Get Started",
+    category: "Get started",
     question: "Do I need an account to shop on ODOS?",
     answer: ["You can browse stores and products as a guest.", "Sign in to save addresses, track orders, use vouchers, and chat with stores."],
   },

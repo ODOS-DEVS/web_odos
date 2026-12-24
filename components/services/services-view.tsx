@@ -5,7 +5,8 @@ import { MapPin, Search, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Carousel } from "@/components/ui/carousel";
 import { Container } from "@/components/ui/container";
-import { Drawer } from "@/components/ui/drawer";
+import { Sheet } from "@/components/ui/sheet";
+import { SaveSearchButton } from "@/components/search/save-search-button";
 import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { getCitiesForRegion } from "@/libs/ghana-locations";
 import { cn } from "@/libs/cn";
@@ -260,7 +261,7 @@ export function ServicesView() {
   );
 
   return (
-    <Container className="pt-8 pb-16 sm:pt-12 sm:pb-24">
+    <Container className="pt-6 pb-16 sm:pt-12 sm:pb-24">
       <header className="max-w-3xl">
         <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Hire local professionals</h1>
         <p className="mt-3 max-w-[60ch] text-[15px] leading-7 text-muted">
@@ -283,7 +284,7 @@ export function ServicesView() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Plumber, braider, generator repair"
-              className="h-full w-full min-w-0 bg-transparent text-[15px] placeholder:text-muted/80 focus:outline-none"
+              className="h-full w-full min-w-0 bg-transparent text-base placeholder:text-muted/80 focus:outline-none sm:text-[15px]"
             />
           </label>
           <span aria-hidden className="mx-4 h-px bg-line sm:mx-0 sm:h-7 sm:w-px" />
@@ -297,7 +298,7 @@ export function ServicesView() {
               onChange={(event) => setCity(event.target.value)}
               placeholder="Town or area"
               autoComplete="address-level2"
-              className="h-full w-full min-w-0 bg-transparent text-[15px] placeholder:text-muted/80 focus:outline-none"
+              className="h-full w-full min-w-0 bg-transparent text-base placeholder:text-muted/80 focus:outline-none sm:text-[15px]"
             />
             <datalist id="service-towns">
               {TOWN_SUGGESTIONS.map((town) => (
@@ -377,7 +378,8 @@ export function ServicesView() {
           <button
             type="button"
             onClick={() => setFiltersOpen(true)}
-            className="press inline-flex h-9 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm font-medium hover:border-foreground/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground lg:hidden"
+            aria-haspopup="dialog"
+            className="press inline-flex h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-medium sm:h-9 sm:px-3.5 hover:border-foreground/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground lg:hidden"
           >
             <SlidersHorizontal className="size-4" aria-hidden />
             Filters
@@ -396,7 +398,7 @@ export function ServicesView() {
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value as SortValue)}
-              className="h-9 rounded-full border border-line bg-surface pr-8 pl-3.5 text-sm font-medium hover:border-foreground/50 focus:border-foreground focus:outline-none"
+              className="h-11 max-w-[11rem] rounded-full border border-line bg-surface pr-8 pl-3.5 text-base font-medium sm:h-9 sm:max-w-none sm:text-sm hover:border-foreground/50 focus:border-foreground focus:outline-none"
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -417,6 +419,7 @@ export function ServicesView() {
               {place ? ` in ${place}` : ""}
             </p>
           )}
+          {browsing && <SaveSearchButton scope="services" query={q || undefined} className="w-full sm:ml-auto sm:w-auto" />}
         </div>
         {activeCategory?.subtitle && (
           <p className="mt-1 text-sm text-muted">{activeCategory.subtitle}</p>
@@ -515,23 +518,24 @@ export function ServicesView() {
         </ButtonLink>
       </section>
 
-      <Drawer
+      <Sheet
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
-        side="right"
         title="Filters"
         labelId="service-filters-title"
+        footer={
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="lg" onClick={() => setFilters(EMPTY_FILTERS)}>
+              Clear
+            </Button>
+            <Button size="lg" className="flex-1" onClick={() => setFiltersOpen(false)}>
+              Show {total} {total === 1 ? "service" : "services"}
+            </Button>
+          </div>
+        }
       >
         <ServiceFilterPanel filters={filters} onChange={setFilters} />
-        <div className="mt-8 flex items-center gap-3">
-          <Button variant="outline" onClick={() => setFilters(EMPTY_FILTERS)}>
-            Clear
-          </Button>
-          <Button className="flex-1" onClick={() => setFiltersOpen(false)}>
-            Show {total} {total === 1 ? "service" : "services"}
-          </Button>
-        </div>
-      </Drawer>
+      </Sheet>
     </Container>
   );
 }

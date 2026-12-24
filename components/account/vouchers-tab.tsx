@@ -40,17 +40,20 @@ function RedeemForm() {
 
   return (
     <AccountSection title="Redeem a code" description="Got a code from a store or a promotion? Add it here and it’s saved for checkout.">
-    <form onSubmit={onSubmit}>
+    <form onSubmit={onSubmit} aria-label="Redeem a voucher code">
       <div className="flex max-w-md flex-col gap-2.5 sm:flex-row">
         <input
           type="text"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
           placeholder="Enter voucher code"
           aria-label="Voucher code"
           value={code}
           onChange={(e) => setCode(e.target.value)}
           className={cn(inputClass, "sm:flex-1")}
         />
-        <Button type="submit" variant="primary" disabled={!code.trim() || redeem.isPending} className="sm:w-auto">
+        <Button type="submit" variant="primary" disabled={!code.trim() || redeem.isPending} className="w-full sm:w-auto">
           {redeem.isPending ? "Redeeming…" : "Redeem"}
         </Button>
       </div>
@@ -74,15 +77,15 @@ function SavedVoucherCard({ voucher }: { voucher: SavedVoucher }) {
   };
 
   return (
-    <div className="flex flex-col justify-between rounded-xl border border-line bg-surface p-5">
+    <div className="flex min-w-0 flex-col justify-between rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-xl font-semibold tracking-tight">{voucher.rewardText}</p>
+        <p className="min-w-0 text-xl font-semibold tracking-tight break-words">{voucher.rewardText}</p>
         <Badge tone="accent" className="shrink-0">{voucher.label}</Badge>
       </div>
       <p className="mt-1 text-sm text-muted">
         {voucher.minSpend > 0 ? `Min spend ${formatMoneyCompact(voucher.minSpend)}` : "No minimum spend"}
       </p>
-      <div className="mt-5 flex items-end justify-between gap-3">
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
         <p className="text-[13px] text-muted tabular-nums">
           {voucher.expiresAt ? `Expires ${formatVoucherDate(voucher.expiresAt)}` : "No end date"}
         </p>
@@ -90,10 +93,10 @@ function SavedVoucherCard({ voucher }: { voucher: SavedVoucher }) {
           type="button"
           onClick={onCopy}
           aria-label={`Copy code ${voucher.code}`}
-          className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-dashed border-line px-3 text-xs font-semibold hover:border-foreground"
+          className="press inline-flex h-9 max-w-full items-center gap-1.5 rounded-lg border border-dashed border-line px-3 text-xs font-semibold hover:border-foreground pointer-coarse:h-11"
         >
-          {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-          <span>{voucher.code}</span>
+          {copied ? <Check className="size-3.5 shrink-0" aria-hidden /> : <Copy className="size-3.5 shrink-0" aria-hidden />}
+          <span className="truncate">{voucher.code}</span>
         </button>
       </div>
     </div>

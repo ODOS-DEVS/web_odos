@@ -48,7 +48,7 @@ export function OfferCard({
     <li className={cn("flex", mine ? "justify-end" : "justify-start", className)}>
       <div
         className={cn(
-          "w-full max-w-sm rounded-xl border p-4",
+          "w-[90%] max-w-sm rounded-xl border p-4 sm:w-full",
           offer.status === "accepted"
             ? "border-success/40 bg-surface"
             : offer.status === "pending"
@@ -76,12 +76,12 @@ export function OfferCard({
         </p>
 
         {offer.message && (
-          <p className="mt-2.5 rounded-xl bg-surface-muted px-3 py-2 text-sm leading-5">
+          <p className="mt-2.5 rounded-lg bg-surface-muted px-3 py-2 text-sm leading-5 break-words">
             “{offer.message}”
           </p>
         )}
 
-        <p className="mt-2.5 flex items-center gap-1 text-[11px] text-muted">
+        <p className="mt-2.5 flex items-center gap-1 text-xs text-muted">
           <Clock className="size-3" aria-hidden />
           {new Date(offer.createdAt).toLocaleString(undefined, {
             day: "numeric",
@@ -113,7 +113,7 @@ export function NegotiationOutcome({
   return (
     <p
       className={cn(
-        "flex items-center justify-center gap-2 rounded-2xl border border-dashed border-line px-4 py-6 text-sm text-muted",
+        "flex items-center justify-center gap-2 rounded-xl border border-dashed border-line px-4 py-6 text-sm text-muted",
         className,
       )}
     >

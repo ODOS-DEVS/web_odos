@@ -14,7 +14,7 @@ import { useVendorReveal } from "@/hooks/use-vendor-reveal";
 import { formatDate, formatMoney } from "@/libs/format";
 import { VENDOR_PRODUCT_STATUS_LABELS } from "@/libs/vendor-orders";
 import type { VendorProduct } from "@/types/vendor";
-import { MetaList, CountCell, CountStrip } from "@/components/vendor/vendor-ui";
+import { MetaList, CountCell, CountStrip, SearchInput } from "@/components/vendor/vendor-ui";
 
 const STEP = 15;
 const LOW_STOCK_AT = 5;
@@ -54,11 +54,11 @@ function StockRow({
   const low = !out && product.stock <= LOW_STOCK_AT;
 
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4">
-      <Media src={product.imageUrl} name={product.name} className="size-12 shrink-0 rounded-xl" />
+    <li className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 sm:p-4">
+      <Media src={product.imageUrl} name={product.name} sizes="48px" className="size-12 shrink-0 self-start rounded-lg sm:self-center" />
 
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{product.name}</p>
+        <p className="line-clamp-2 font-medium break-words sm:line-clamp-1">{product.name}</p>
         <MetaList
           className="mt-0.5 text-xs text-muted tabular-nums"
           items={[
@@ -68,32 +68,40 @@ function StockRow({
           ]}
         />
         {(out || low) && (
-          <p className={`mt-1 flex items-center gap-1 text-xs font-medium ${out ? "text-danger" : "text-warning"}`}>
-            <AlertTriangle className="size-3.5" aria-hidden />
+          <p className={`mt-1 flex items-start gap-1 text-xs font-medium ${out ? "text-danger" : "text-warning"}`}>
+            <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
             {out ? "Out of stock — hidden from shoppers until restocked" : `Low stock — ${product.stock} left`}
           </p>
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 flex-col items-center gap-1">
         <label className="sr-only" htmlFor={`stock-${product.id}`}>
           Stock for {product.name}
         </label>
+        <span className="text-[11px] text-muted sm:hidden" aria-hidden>
+          Stock
+        </span>
         <input
           id={`stock-${product.id}`}
           type="number"
           min={0}
           inputMode="numeric"
+          pattern="[0-9]*"
           value={shown}
           disabled={saving}
+          aria-busy={saving || undefined}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === "Enter") (e.target as HTMLInputElement).blur();
             if (e.key === "Escape") setDraft(null);
           }}
-          className="h-10 w-20 rounded-xl border border-line bg-surface px-3 text-center text-sm tabular-nums focus:border-foreground focus:outline-none disabled:opacity-50"
+          className="h-11 w-20 rounded-lg border border-line bg-surface px-2 text-center text-base tabular-nums focus:border-foreground focus:outline-none disabled:opacity-50 sm:h-10 sm:text-sm"
         />
+        <span className="sr-only" aria-live="polite">
+          {saving ? `Saving stock for ${product.name}` : ""}
+        </span>
       </div>
     </li>
   );
@@ -109,9 +117,9 @@ function MovementsFeed() {
   return (
     <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
       {movements.data.map((m) => (
-        <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+        <li key={m.id} className="flex items-start justify-between gap-3 px-4 py-3 text-sm sm:items-center">
           <div className="min-w-0">
-            <p className="truncate font-medium">{m.productTitle}</p>
+            <p className="line-clamp-2 font-medium break-words sm:line-clamp-1">{m.productTitle}</p>
             <MetaList
               className="mt-0.5 text-xs text-muted"
               items={[
@@ -121,9 +129,9 @@ function MovementsFeed() {
               ]}
             />
           </div>
-          <p className={`shrink-0 font-semibold tabular-nums ${m.delta < 0 ? "text-danger" : "text-success"}`}>
+          <p className={`flex shrink-0 flex-col items-end font-semibold tabular-nums sm:flex-row sm:items-baseline sm:gap-2 ${m.delta < 0 ? "text-danger" : "text-success"}`}>
             {m.delta > 0 ? `+${m.delta}` : m.delta}
-            <span className="ml-2 font-normal text-muted">now {m.stockAfter}</span>
+            <span className="text-xs font-normal text-muted sm:text-sm">now {m.stockAfter}</span>
           </p>
         </li>
       ))}
@@ -190,21 +198,25 @@ export function VendorStockTab() {
         />
       </CountStrip>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <TogglePill selected={filter === "all"} onClick={() => setFilter("all")}>
-          All
-        </TogglePill>
-        <TogglePill selected={filter === "low"} onClick={() => setFilter("low")}>
-          Low stock{lowCount > 0 && ` (${lowCount})`}
-        </TogglePill>
-        <TogglePill selected={filter === "out"} onClick={() => setFilter("out")}>
-          Out of stock{outCount > 0 && ` (${outCount})`}
-        </TogglePill>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+        {/* Phones: the filters scroll sideways in their own row. */}
+        <div role="group" aria-label="Filter by stock level" className="no-scrollbar -mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0">
+          <TogglePill className="shrink-0 whitespace-nowrap" selected={filter === "all"} onClick={() => setFilter("all")}>
+            All
+          </TogglePill>
+          <TogglePill className="shrink-0 whitespace-nowrap" selected={filter === "low"} onClick={() => setFilter("low")}>
+            Low stock{lowCount > 0 && ` (${lowCount})`}
+          </TogglePill>
+          <TogglePill className="shrink-0 whitespace-nowrap" selected={filter === "out"} onClick={() => setFilter("out")}>
+            Out of stock{outCount > 0 && ` (${outCount})`}
+          </TogglePill>
+        </div>
 
         <button
           type="button"
+          aria-expanded={showFeed}
           onClick={() => setShowFeed((v) => !v)}
-          className="press ml-auto flex items-center gap-1.5 text-sm font-medium text-muted hover:text-foreground"
+          className="press flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:ml-auto sm:min-h-0"
         >
           <History className="size-4" aria-hidden />
           {showFeed ? "Hide movements" : "Stock movements"}
@@ -213,14 +225,13 @@ export function VendorStockTab() {
 
       {showFeed && <MovementsFeed />}
 
-      <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" aria-hidden />
-        <input
-          type="search"
+      <div className="flex">
+        <SearchInput
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={setQuery}
+          label="Search products"
           placeholder="Search products"
-          className="h-11 w-full rounded-lg border border-line bg-surface pr-4 pl-10 text-sm placeholder:text-muted/70 focus:border-foreground focus:outline-none"
+          icon={<Search className="size-4" aria-hidden />}
         />
       </div>
 

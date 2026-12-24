@@ -22,7 +22,7 @@ export function SavedResourcesView() {
       <nav aria-label="Breadcrumb">
         <ol className="flex items-center gap-1.5 text-sm text-muted">
           <li>
-            <Link href="/resources" className="hover:text-foreground">
+            <Link href="/resources" className="inline-flex min-h-10 items-center hover:text-foreground sm:min-h-0">
               Resources
             </Link>
           </li>

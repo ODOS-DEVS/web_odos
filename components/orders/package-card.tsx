@@ -19,7 +19,7 @@ import { StatusBadge } from "./status-badge";
 import { StatusTimeline } from "./status-timeline";
 
 const actionLink =
-  "press inline-flex min-h-9 items-center rounded-full border border-line px-3 text-xs font-semibold text-foreground hover:border-accent hover:text-accent";
+  "press inline-flex min-h-11 items-center rounded-full border border-line px-3.5 text-[13px] font-semibold text-foreground hover:border-accent hover:text-accent sm:min-h-9 sm:px-3 sm:text-xs";
 
 /**
  * Return and review, on the delivered line itself (UX-033) — where shoppers
@@ -32,7 +32,7 @@ function AfterSaleActions({ item, orderId }: { item: OrderItem; orderId: string 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
       {status ? (
-        <Link href={`/account?tab=returns`} className="inline-flex items-center gap-1.5 text-xs text-muted hover:underline">
+        <Link href={`/account?tab=returns`} className="inline-flex min-h-11 items-center gap-1.5 text-[13px] text-muted hover:underline sm:min-h-9 sm:text-xs">
           Return <Badge tone={status.tone}>{status.label}</Badge>
         </Link>
       ) : item.returnable ? (
@@ -75,7 +75,7 @@ export function PackageCard({
 
   return (
     <section aria-labelledby={`pkg-${pkg.id}`} className="overflow-hidden rounded-xl border border-line bg-surface">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3.5 sm:px-5">
+      <header className="flex items-center gap-3 border-b border-line px-4 py-3.5 sm:px-5">
         <Media src={store?.logoUrl} name={pkg.storeName} sizes="36px" className="size-9 shrink-0 rounded-full ring-1 ring-line" imgClassName="object-contain p-0.5" />
         <div className="min-w-0 flex-1">
           <p className="text-[13px] text-muted">Package {index + 1}</p>
@@ -100,6 +100,7 @@ export function PackageCard({
             type="button"
             size="sm"
             variant="outline"
+            className="h-11 w-full sm:h-9 sm:w-auto"
             disabled={confirm.isPending}
             onClick={() =>
               confirm.mutate(pkg.id, {
@@ -144,7 +145,7 @@ export function PackageCard({
                 {item.available === false ? (
                   <p className="line-clamp-2 text-sm font-medium text-muted">{item.name}</p>
                 ) : (
-                  <Link href={productHref({ id: item.productId, name: item.name })} className="line-clamp-2 text-sm font-medium hover:underline">
+                  <Link href={productHref({ id: item.productId, name: item.name })} className="line-clamp-2 text-sm font-medium break-words hover:underline">
                     {item.name}
                   </Link>
                 )}
@@ -161,7 +162,7 @@ export function PackageCard({
                 </p>
                 {pkg.status === "delivered" && <AfterSaleActions item={item} orderId={orderId} />}
               </div>
-              <p className="text-sm font-medium tabular-nums">{formatMoney(item.lineTotal)}</p>
+              <p className="shrink-0 text-sm font-medium tabular-nums">{formatMoney(item.lineTotal)}</p>
             </li>
           ))}
         </ul>

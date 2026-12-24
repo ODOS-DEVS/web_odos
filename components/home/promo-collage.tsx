@@ -119,7 +119,7 @@ export function PromoCollage({ products }: { products: Product[] }) {
       )}
 
       {pageCount > 1 && (
-        <div className="mt-3 flex items-center justify-center gap-2 sm:mt-4">
+        <div className="mt-2 flex items-center justify-center gap-0.5 sm:mt-3">
           {Array.from({ length: pageCount }, (_, index) => (
             <button
               key={index}
@@ -127,13 +127,16 @@ export function PromoCollage({ products }: { products: Product[] }) {
               onClick={() => goTo(index)}
               aria-label={`Show deals ${index + 1} of ${pageCount}`}
               aria-current={index === pageIndex ? "true" : undefined}
-              className={cn(
-                "press h-1.5 rounded-full transition-all duration-300",
-                index === pageIndex
-                  ? "w-6 bg-foreground"
-                  : "w-1.5 bg-line hover:bg-muted",
-              )}
-            />
+              className="group grid h-8 min-w-8 place-items-center"
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "block h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none",
+                  index === pageIndex ? "w-6 bg-foreground" : "w-1.5 bg-line group-hover:bg-muted",
+                )}
+              />
+            </button>
           ))}
         </div>
       )}

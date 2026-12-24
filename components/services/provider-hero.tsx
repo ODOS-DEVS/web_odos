@@ -128,10 +128,10 @@ export function ProviderHero({ service }: { service: ServiceDetail }) {
             )}
           >
             {stats.map((stat) => (
-              <div key={stat.label} className="flex flex-col justify-center bg-surface px-4 py-4 sm:px-6 sm:py-5">
+              <div key={stat.label} className="flex min-w-0 flex-col justify-center bg-surface px-3 py-3.5 sm:px-6 sm:py-5">
                 {/* The label comes first for assistive tech; the number leads visually. */}
                 <dt className="order-2 mt-0.5 text-xs text-muted sm:text-sm">{stat.label}</dt>
-                <dd className="order-1 flex items-center gap-1.5 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
+                <dd className="order-1 flex items-center gap-1.5 text-xl font-bold tracking-tight tabular-nums min-[400px]:text-2xl sm:text-3xl">
                   {stat.icon}
                   {stat.value}
                 </dd>

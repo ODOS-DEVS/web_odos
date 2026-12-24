@@ -92,14 +92,17 @@ export function SiteFooter() {
         {columns.map((column) => (
           <div key={column.title}>
             <h2 className="text-sm font-semibold">{column.title}</h2>
-            <ul className="mt-3.5 space-y-2.5">
+            <ul className="mt-2 sm:mt-3.5 sm:space-y-2.5">
               {/* Whoever is reading decides what the Account column offers first. */}
               {column.title === "Account" && (
-                <FooterAccountLinks className="text-sm text-muted transition-colors hover:text-foreground" />
+                <FooterAccountLinks className="inline-flex min-h-11 items-center text-sm text-muted transition-colors hover:text-foreground sm:min-h-0" />
               )}
               {column.links.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-sm text-muted transition-colors hover:text-foreground">
+                  <Link
+                    href={link.href}
+                    className="inline-flex min-h-11 items-center text-sm text-muted transition-colors hover:text-foreground sm:min-h-0"
+                  >
                     {link.label}
                   </Link>
                 </li>

@@ -19,6 +19,7 @@ import {
 } from "@/hooks/use-vendor-store";
 import { useVendorProducts } from "@/hooks/use-vendor";
 import type { VendorStoreSection } from "@/types/vendor";
+import { VENDOR_PRODUCT_STATUS_LABELS } from "@/libs/vendor-orders";
 
 const STATUS_FILTERS = {
   all: "All products",
@@ -125,7 +126,11 @@ export function SectionEditor({
   return (
     <Drawer open onClose={onClose} title={`Edit ${section.title}`} labelId="section-editor">
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className="space-y-3 border-b border-line px-5 py-4">
+        {/* One scroll area: the shelf's details scroll away, the search and
+            filter row sticks, and the product list fills the rest — so on a
+            short phone screen the list is never squeezed to a sliver. */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="space-y-3 border-b border-line px-4 py-4 sm:px-5">
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium">Section name</span>
             <input
@@ -151,12 +156,14 @@ export function SectionEditor({
             <Media
               src={section.coverImageUrl}
               name={section.title}
-              className="size-16 shrink-0 rounded-xl"
+              className="size-16 shrink-0 rounded-lg"
               sizes="64px"
             />
-            <label className="press inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-medium hover:border-foreground/40">
+            <label className="press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-medium hover:border-foreground/40 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-foreground">
               <ImagePlus className="size-4" aria-hidden />
-              {uploadCover.isPending ? "Uploading…" : section.coverImageUrl ? "Replace cover" : "Add cover"}
+              <span aria-live="polite">
+                {uploadCover.isPending ? "Uploading…" : section.coverImageUrl ? "Replace cover" : "Add cover"}
+              </span>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -173,7 +180,7 @@ export function SectionEditor({
           </div>
         </div>
 
-        <div className="space-y-2 border-b border-line px-5 py-3">
+        <div className="sticky top-0 z-10 space-y-2 border-b border-line bg-surface px-4 py-3 sm:px-5">
           <SearchInput
             value={query}
             onChange={setQuery}
@@ -186,7 +193,7 @@ export function SectionEditor({
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value as keyof typeof STATUS_FILTERS)}
               aria-label="Filter products"
-              className="h-9 rounded-lg border border-line bg-surface px-3 text-xs"
+              className="h-11 rounded-lg border border-line bg-surface px-3 text-base focus:border-foreground focus:outline-none sm:h-9 sm:text-sm"
             >
               {Object.entries(STATUS_FILTERS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -194,20 +201,22 @@ export function SectionEditor({
                 </option>
               ))}
             </select>
-            <Button type="button" size="sm" variant="ghost" onClick={toggleAllOnPage} disabled={pageIds.length === 0}>
+            <Button type="button" size="sm" variant="ghost" className="h-11 sm:h-9" onClick={toggleAllOnPage} disabled={pageIds.length === 0}>
               {allOnPageSelected ? "Clear these" : "Select all shown"}
             </Button>
-            <span className="ml-auto text-xs font-medium text-muted">{selection.length} selected</span>
+            <span className="ml-auto text-xs font-medium text-muted" aria-live="polite">
+              {selection.length} selected
+            </span>
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div>
           {products.isPending || assigned.isPending ? (
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
               <SkeletonRows count={4} />
             </div>
           ) : rows.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-muted">
+            <p className="px-4 py-6 text-sm text-muted sm:px-5">
               {query.trim() ? "No products match that search." : "You have no products yet."}
             </p>
           ) : (
@@ -216,17 +225,17 @@ export function SectionEditor({
                 const isPicked = selected.has(product.id);
                 return (
                   <li key={product.id}>
-                    <label className="flex cursor-pointer items-center gap-3 px-5 py-3">
+                    <label className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-3 hover:bg-surface-muted/60 sm:px-5">
                       <input
                         type="checkbox"
-                        className="sr-only"
+                        className="peer sr-only"
                         checked={isPicked}
                         onChange={() => toggle(product.id)}
                       />
                       <span
                         aria-hidden
                         className={cn(
-                          "grid size-5 shrink-0 place-items-center rounded-md border",
+                          "grid size-5 shrink-0 place-items-center rounded-md border peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foreground",
                           isPicked ? "border-accent bg-accent text-white" : "border-line",
                         )}
                       >
@@ -245,7 +254,11 @@ export function SectionEditor({
                           <span>{product.availableStock} in stock</span>
                         </span>
                       </span>
-                      {product.status !== "active" && <Badge tone="neutral">{product.status}</Badge>}
+                      {product.status !== "active" && (
+                        <Badge tone="neutral" className="shrink-0">
+                          {VENDOR_PRODUCT_STATUS_LABELS[product.status] ?? product.status}
+                        </Badge>
+                      )}
                     </label>
                   </li>
                 );
@@ -253,8 +266,9 @@ export function SectionEditor({
             </ul>
           )}
         </div>
+        </div>
 
-        <div className="border-t border-line px-5 py-4">
+        <div className="border-t border-line px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5 sm:py-4">
           <Button type="button" className="w-full" disabled={busy || assigned.isPending} onClick={save}>
             {busy
               ? "Saving…"

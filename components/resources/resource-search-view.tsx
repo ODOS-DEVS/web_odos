@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronRight, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { Drawer } from "@/components/ui/drawer";
+import { Sheet } from "@/components/ui/sheet";
 import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { QueryError } from "@/components/ui/query-error";
 import { inputClass } from "@/components/ui/field";
@@ -74,7 +74,7 @@ export function ResourceSearchView({ initial }: { initial: ResourceListParams })
       <nav aria-label="Breadcrumb">
         <ol className="flex items-center gap-1.5 text-sm text-muted">
           <li>
-            <Link href="/resources" className="hover:text-foreground">
+            <Link href="/resources" className="inline-flex min-h-10 items-center hover:text-foreground sm:min-h-0">
               Resources
             </Link>
           </li>
@@ -85,7 +85,7 @@ export function ResourceSearchView({ initial }: { initial: ResourceListParams })
         </ol>
       </nav>
       <div className="mt-3 flex flex-col gap-5 border-b border-line pb-6 lg:flex-row lg:items-end lg:justify-between">
-        <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">{heading}</h1>
+        <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.03em] break-words sm:text-4xl">{heading}</h1>
         <ResourceSearchBox
           key={params.q ?? ""}
           defaultValue={params.q ?? ""}
@@ -126,7 +126,7 @@ export function ResourceSearchView({ initial }: { initial: ResourceListParams })
                 <select
                   value={query.sort}
                   onChange={(e) => patch({ sort: e.target.value as ResourceSort })}
-                  className={cn(inputClass, "h-9 w-auto min-w-32 rounded-lg py-0 pr-8 text-sm")}
+                  className={cn(inputClass, "h-11 w-auto min-w-32 rounded-lg py-0 pr-8 text-base sm:h-9 sm:text-sm")}
                 >
                   {sorts.map((s) => (
                     <option key={s} value={s}>
@@ -180,14 +180,19 @@ export function ResourceSearchView({ initial }: { initial: ResourceListParams })
         </div>
       </div>
 
-      <Drawer open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filters" labelId="resource-filters-title">
-        <div className="flex-1 overflow-y-auto px-5 py-5">{filters}</div>
-        <div className="border-t border-line px-5 py-4">
-          <Button className="w-full rounded-lg" onClick={() => setFiltersOpen(false)}>
+      <Sheet
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title="Filters"
+        labelId="resource-filters-title"
+        footer={
+          <Button size="lg" className="w-full" onClick={() => setFiltersOpen(false)}>
             {list.isPending ? "Show results" : `Show ${list.total} ${list.total === 1 ? "result" : "results"}`}
           </Button>
-        </div>
-      </Drawer>
+        }
+      >
+        {filters}
+      </Sheet>
     </Container>
   );
 }
@@ -312,7 +317,7 @@ function ActiveFilters({
           <button
             type="button"
             onClick={() => patch(c.remove)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line py-1 pr-2 pl-3 text-[13px] font-medium hover:border-foreground/40"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line py-1 pr-2.5 pl-3 text-[13px] font-medium hover:border-foreground/40 sm:min-h-0"
           >
             {c.label}
             <X className="size-3.5 text-muted" aria-hidden />
@@ -358,7 +363,7 @@ function NoResults({
                 <button
                   type="button"
                   onClick={() => onTopic(c.slug)}
-                  className="inline-flex rounded-full border border-line px-3 py-1.5 text-sm hover:border-foreground/40"
+                  className="inline-flex min-h-10 items-center rounded-full border border-line px-3 py-1.5 text-sm hover:border-foreground/40 sm:min-h-0"
                 >
                   {c.title}
                 </button>

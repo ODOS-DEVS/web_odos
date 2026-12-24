@@ -100,8 +100,8 @@ function ReturnedFromPayment() {
 
   if (verify.isPending) {
     return (
-      <p className="flex items-center gap-2 rounded-xl border border-line bg-surface-muted p-4 text-sm">
-        <Loader2 className="size-4 animate-spin text-muted" aria-hidden />
+      <p role="status" className="flex items-center gap-2 rounded-xl border border-line bg-surface-muted p-4 text-sm">
+        <Loader2 className="size-4 shrink-0 animate-spin text-muted" aria-hidden />
         Confirming your payment with the provider…
       </p>
     );
@@ -109,7 +109,7 @@ function ReturnedFromPayment() {
 
   if (verify.isError) {
     return (
-      <p className="flex gap-3 rounded-2xl border border-warning/40 bg-warning-soft/30 p-4 text-sm">
+      <p role="alert" className="flex gap-3 rounded-xl border border-warning/40 bg-warning-soft/30 p-4 text-sm">
         <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
         <span>
           We couldn&apos;t confirm that payment just now. If it went through, the booking below
@@ -155,7 +155,7 @@ function EscrowPanel({ booking }: { booking: Booking }) {
   if (!relevant) return null;
   if (isPending) {
     return (
-      <p className="mt-3 flex items-center gap-2 border-t border-line pt-3 text-xs text-muted">
+      <p role="status" className="mt-3 flex items-center gap-2 border-t border-line pt-3 text-xs text-muted">
         <Loader2 className="size-3.5 animate-spin" aria-hidden />
         Checking what&apos;s held…
       </p>
@@ -192,11 +192,11 @@ function EscrowPanel({ booking }: { booking: Booking }) {
 
       {hold.awaitingConfirmation && (
         <div className="mt-2.5 flex flex-wrap gap-2">
-          <Button type="button" size="sm" onClick={() => setConfirming(true)} disabled={confirm.isPending}>
+          <Button type="button" size="sm" className="max-sm:h-11" onClick={() => setConfirming(true)} disabled={confirm.isPending}>
             <CheckCircle2 className="size-4" aria-hidden />
             Confirm and release
           </Button>
-          <Button type="button" size="sm" variant="ghost" className="text-danger" onClick={() => setDisputing(true)}>
+          <Button type="button" size="sm" variant="ghost" className="text-danger max-sm:h-11" onClick={() => setDisputing(true)}>
             <AlertTriangle className="size-4" aria-hidden />
             Something&apos;s wrong
           </Button>
@@ -257,7 +257,7 @@ function BookingRow({ booking }: { booking: Booking }) {
               unreachable from the place shoppers actually look. */}
           <Link
             href={`/account/bookings/${booking.id}`}
-            className="press text-sm font-medium hover:underline"
+            className="text-[15px] font-semibold break-words underline-offset-2 hover:underline"
           >
             {booking.serviceTitle ?? `Booking ${booking.bookingNumber}`}
           </Link>
@@ -282,13 +282,13 @@ function BookingRow({ booking }: { booking: Booking }) {
                 : "No time scheduled yet"}
           </p>
           {(booking.locationAddress || booking.locationCity) && (
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
-              <MapPin className="size-3.5 shrink-0" aria-hidden />
+            <p className="mt-0.5 flex items-start gap-1 text-xs break-words text-muted">
+              <MapPin className="mt-px size-3.5 shrink-0" aria-hidden />
               {[booking.locationAddress, booking.locationCity].filter(Boolean).join(", ")}
             </p>
           )}
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-1.5">
+        <div className="flex shrink-0 flex-row-reverse items-center gap-3 max-sm:w-full max-sm:justify-end sm:flex-col sm:items-end sm:gap-1.5">
           <Badge tone={TONE[booking.status] ?? "neutral"}>
             {bookingStatusLabel(booking.status, "customer", booking.providerName)}
           </Badge>
@@ -300,15 +300,15 @@ function BookingRow({ booking }: { booking: Booking }) {
           was outstanding and offered no way to make it. */}
       {payable && (
         <div className="mt-3 rounded-xl bg-warning-soft p-3">
-          <p className="flex items-center gap-2 text-xs text-warning">
-            <Clock className="size-3.5 shrink-0" aria-hidden />
+          <p className="flex items-start gap-2 text-xs text-foreground">
+            <Clock className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
             {booking.providerName ?? "The provider"} accepted
             {remainingLabel(booking.paymentDeadlineAt ?? "")
               ? ` — pay within ${remainingLabel(booking.paymentDeadlineAt!)}`
               : ""}
             .
           </p>
-          <ButtonLink href={`/account/bookings/${booking.id}`} size="sm" className="mt-2">
+          <ButtonLink href={`/account/bookings/${booking.id}`} size="sm" className="mt-2 max-sm:h-11 max-sm:w-full">
             <Lock className="size-4" aria-hidden />
             Pay {formatMoney(booking.totalAmount)}
           </ButtonLink>
@@ -324,8 +324,8 @@ function BookingRow({ booking }: { booking: Booking }) {
         booking.status !== "pending_provider" &&
         booking.status !== "cancelled" &&
         booking.status !== "declined" && (
-        <p className="mt-3 flex items-center gap-2 rounded-xl bg-warning-soft p-3 text-xs text-warning">
-          <Clock className="size-3.5 shrink-0" aria-hidden />
+        <p className="mt-3 flex items-start gap-2 rounded-xl bg-warning-soft p-3 text-xs text-foreground">
+          <Clock className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
           Payment not completed yet
           {remainingLabel(booking.paymentDeadlineAt ?? "")
             ? ` — due within ${remainingLabel(booking.paymentDeadlineAt!)}`
@@ -345,11 +345,11 @@ function BookingRow({ booking }: { booking: Booking }) {
       />
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <ButtonLink href={`/services/${booking.serviceId}`} variant="ghost" size="sm">
+        <ButtonLink href={`/services/${booking.serviceId}`} variant="ghost" size="sm" className="max-sm:h-11">
           View the service
         </ButtonLink>
         {canReview && (
-          <Button type="button" variant="outline" size="sm" onClick={() => setReviewing(true)}>
+          <Button type="button" variant="outline" size="sm" className="max-sm:h-11" onClick={() => setReviewing(true)}>
             <Star className="size-4" aria-hidden />
             Leave a review
           </Button>
@@ -418,7 +418,7 @@ export function BookingsTab() {
       <ReturnedFromPayment />
       <p className="text-sm text-muted">
         {data.length} booking{data.length === 1 ? "" : "s"}. ODOS holds each payment until the work is confirmed —{" "}
-        <Link href="/help" className="press font-medium text-accent">
+        <Link href="/help" className="font-medium text-foreground underline underline-offset-2">
           how this works
         </Link>
         .

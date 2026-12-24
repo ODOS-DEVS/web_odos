@@ -68,14 +68,14 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
 
       <ul className="divide-y divide-line">
         {lines.map((line) => (
-          <li key={line.key} className="flex gap-4 p-4 sm:p-5">
+          <li key={line.key} className="flex gap-3 p-4 sm:gap-4 sm:p-5">
             <Link href={productHref({ id: line.productId, name: line.name })} className="shrink-0" aria-label={line.name}>
               <Media src={line.imageUrl} name={line.name} sizes="96px" className="size-20 rounded-lg sm:size-24" />
             </Link>
             <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
               <div className="flex flex-col gap-1 min-[400px]:flex-row min-[400px]:items-start min-[400px]:justify-between min-[400px]:gap-3">
                 <div className="min-w-0">
-                  <Link href={productHref({ id: line.productId, name: line.name })} className="line-clamp-2 text-sm font-medium underline-offset-2 hover:underline sm:text-[15px]">
+                  <Link href={productHref({ id: line.productId, name: line.name })} className="line-clamp-2 text-[15px] font-medium break-words underline-offset-2 hover:underline">
                     {line.name}
                   </Link>
                   {(line.size || line.color) && (
@@ -105,8 +105,9 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
                 </p>
               </div>
               <div className="flex items-center justify-between gap-3">
+                {/* "md" so each button is 44px on a touch screen; "sm" was 36px. */}
                 <QuantityStepper
-                  size="sm"
+                  size="md"
                   label={`Quantity of ${line.name}`}
                   value={line.quantity}
                   max={maxQuantity(line)}
@@ -115,7 +116,7 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
                 <button
                   type="button"
                   onClick={() => removeLine(line.key, line.name)}
-                  className="press inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted hover:bg-surface-muted hover:text-danger"
+                  className="press inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm text-muted hover:bg-surface-muted hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
                 >
                   <Trash2 className="size-4" aria-hidden />
                   <span className="hidden min-[400px]:inline">Remove</span>

@@ -95,7 +95,7 @@ export function HomeServices({
                       <li key={trade.id}>
                         <Link
                           href={`/services?category=${encodeURIComponent(trade.id)}`}
-                          className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-[13px] font-medium transition-colors hover:border-foreground/40"
+                          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line px-3 py-1.5 text-[13px] font-medium transition-colors hover:border-foreground/40 sm:min-h-0"
                         >
                           <Icon className="size-3.5 text-muted" aria-hidden />
                           {trade.title}

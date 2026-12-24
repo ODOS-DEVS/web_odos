@@ -51,11 +51,11 @@ export function ProviderStatusBanner({
                 {state.changesRequested}
               </p>
             ) : null}
-            <p className="mt-2 text-xs text-muted">
+            <p className="mt-2 text-xs text-foreground/80">
               Update your application and send it again. Your listings and drafts are untouched.
             </p>
           </div>
-          <Button type="button" size="sm" onClick={onApply}>
+          <Button type="button" size="sm" className="h-11 w-full sm:h-9 sm:w-auto" onClick={onApply}>
             Update application
           </Button>
         </div>
@@ -75,11 +75,11 @@ export function ProviderStatusBanner({
               ODOS couldn&apos;t approve you as a service provider yet
             </p>
             <p className="mt-1 text-sm text-foreground/85">{state.rejectionReason}</p>
-            <p className="mt-2 text-xs text-muted">
+            <p className="mt-2 text-xs text-foreground/80">
               Fix what&apos;s above and send it again — your drafts are untouched.
             </p>
           </div>
-          <Button type="button" size="sm" onClick={onApply}>
+          <Button type="button" size="sm" className="h-11 w-full sm:h-9 sm:w-auto" onClick={onApply}>
             Apply again
           </Button>
         </div>
@@ -121,7 +121,7 @@ export function ProviderStatusBanner({
               vendor, so we only need your service details.
             </p>
           </div>
-          <Button type="button" size="sm" onClick={onApply}>
+          <Button type="button" size="sm" className="h-11 w-full sm:h-9 sm:w-auto" onClick={onApply}>
             Apply to offer services
           </Button>
         </div>

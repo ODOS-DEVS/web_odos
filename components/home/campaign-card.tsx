@@ -110,7 +110,7 @@ export function CampaignCard({
         </div>
 
         {/* Pitch: title, then the facts as a short definition list. */}
-        <div className="flex min-w-0 flex-col gap-5 p-6 sm:p-8 lg:p-10">
+        <div className="flex min-w-0 flex-col gap-5 p-5 sm:p-8 lg:p-10">
           <div className="min-w-0">
             <Heading className="text-2xl leading-tight font-bold tracking-[-0.03em] text-balance sm:text-[1.75rem]">
               {campaign.title}

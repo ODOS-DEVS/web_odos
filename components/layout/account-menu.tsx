@@ -60,7 +60,7 @@ export function AccountMenu() {
             className="size-9 text-xs min-[320px]:size-10 min-[320px]:text-sm"
           />
         </summary>
-        <div className="absolute right-0 z-50 mt-3 w-[min(24rem,calc(100vw-1rem))] rounded-xl border border-line bg-surface p-2 shadow-lg">
+        <div className="fixed inset-x-2 top-[4.25rem] z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-3 sm:max-h-none sm:w-[24rem] sm:overflow-visible rounded-xl border border-line bg-surface p-2 shadow-lg">
           <div className="flex items-center gap-3.5 rounded-lg bg-surface-muted p-4">
             <UserAvatar
               name={name}

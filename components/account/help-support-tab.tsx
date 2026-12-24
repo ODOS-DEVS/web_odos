@@ -26,21 +26,21 @@ const POLICIES: Record<
 > = {
   terms: {
     label: "Terms",
-    title: "Terms of Service",
+    title: "Terms of service",
     subtitle: "How using the platform works — what ODOS does, what the seller does, and who you are buying from.",
     clauses: [],
     href: "/terms",
   },
   privacy: {
     label: "Privacy",
-    title: "Privacy Policy",
+    title: "Privacy policy",
     subtitle: "What we collect, who else sees it, and what you can switch off or delete.",
     clauses: [],
     href: "/privacy",
   },
   shipping: {
     label: "Shipping",
-    title: "Shipping Policy",
+    title: "Shipping policy",
     subtitle: "How orders get to you.",
     clauses: [
       "Each vendor ships its own items; a single order may arrive in separate packages with separate tracking.",
@@ -64,7 +64,7 @@ function PolicyCenter() {
 
   return (
     <AccountSection title="Policies" description="The rules for shopping, payments, privacy and delivery on ODOS.">
-      <div className="flex flex-wrap gap-2">
+      <div role="group" aria-label="Policy" className="flex flex-wrap gap-2">
         {POLICY_IDS.map((id) => (
           <TogglePill key={id} selected={policyId === id} onClick={() => setPolicyParam(id === "terms" ? null : id)}>
             {POLICIES[id].label}
@@ -78,7 +78,7 @@ function PolicyCenter() {
         {policy.href ? (
           <Link
             href={policy.href}
-            className="mt-3 inline-flex text-sm font-medium underline underline-offset-2 hover:text-accent"
+            className="mt-3 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-2 hover:text-accent"
           >
             Read the full {policy.title.toLowerCase()}
           </Link>
@@ -98,7 +98,7 @@ function PolicyCenter() {
         Legal enquiries:{" "}
         {/* Was legal@odosapp.com, a domain that returns 404. This is the
             address the published policies themselves give. */}
-        <a href={`mailto:${LEGAL_EMAIL}`} className="font-medium text-foreground underline underline-offset-2 hover:text-accent">
+        <a href={`mailto:${LEGAL_EMAIL}`} className="font-medium break-all text-foreground underline underline-offset-2 hover:text-accent">
           {LEGAL_EMAIL}
         </a>
       </p>
@@ -116,14 +116,14 @@ export function HelpSupportTab() {
               <a
                 href={href}
                 {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                className="group flex items-center gap-3 px-4 py-3.5 hover:bg-surface-muted/60"
+                className="group flex min-h-14 items-center gap-3 px-4 py-3.5 hover:bg-surface-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
               >
                 <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", tone)}>
                   <Icon className="size-4" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{title}</span>
-                  <span className="block text-[13px] text-muted">{subtitle}</span>
+                  <span className="block text-[13px] break-words text-muted">{subtitle}</span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-muted group-hover:text-foreground" aria-hidden />
               </a>
@@ -137,12 +137,12 @@ export function HelpSupportTab() {
           {/* The same answers /help and the mobile app give. This used to
               import a second, separately-written list from the home page. */}
           {FAQ_ITEMS.map((item) => (
-            <details key={item.id} className="group py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 marker:hidden [&::-webkit-details-marker]:hidden">
+            <details key={item.id} className="group py-2">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-sm marker:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground [&::-webkit-details-marker]:hidden">
                 <span className="text-sm font-medium">{item.question}</span>
-                <ChevronDown className="size-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" aria-hidden />
+                <ChevronDown className="size-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
               </summary>
-              <div className="mt-2.5 max-w-prose space-y-2 text-sm leading-6 text-muted">
+              <div className="mt-1 mb-2 max-w-prose space-y-2 text-sm leading-6 text-muted">
                 {item.answer.map((paragraph) => (
                   <p key={paragraph}>{paragraph}</p>
                 ))}

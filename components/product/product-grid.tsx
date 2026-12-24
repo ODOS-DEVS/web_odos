@@ -38,7 +38,7 @@ export function ProductGrid({
       className={cn(
         "gap-4",
         scrollOnMobile
-          ? "no-scrollbar -mx-4 flex gap-3 snap-x snap-mandatory scroll-px-5 overflow-x-auto overscroll-x-contain px-5 pb-1 sm:mx-0 sm:px-0 sm:pb-0"
+          ? "no-scrollbar -mx-4 flex gap-3 snap-x snap-mandatory scroll-px-4 overflow-x-auto overscroll-x-contain px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0"
           : "grid grid-cols-2 gap-x-3 gap-y-7",
         "sm:grid sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 sm:overflow-visible",
         columns === 4 && "lg:grid-cols-4",
@@ -78,7 +78,7 @@ export function ProductGridSkeleton({
     <ul
       className={cn(
         "gap-4",
-        scrollOnMobile ? "no-scrollbar -mx-4 flex gap-3 overflow-hidden px-5 sm:mx-0 sm:px-0" : "grid grid-cols-2 gap-x-3 gap-y-7",
+        scrollOnMobile ? "no-scrollbar -mx-4 flex gap-3 overflow-hidden px-4 sm:mx-0 sm:px-0" : "grid grid-cols-2 gap-x-3 gap-y-7",
         "sm:grid sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4",
         className,
       )}

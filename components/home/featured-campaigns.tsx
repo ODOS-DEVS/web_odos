@@ -25,7 +25,7 @@ function DefaultPromoCard() {
           <Tag className="size-14 text-muted/60" strokeWidth={1.5} aria-hidden />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-5 p-6 sm:p-8 lg:p-10">
+        <div className="flex min-w-0 flex-col gap-5 p-5 sm:p-8 lg:p-10">
           <div>
             <h3 className="text-2xl leading-tight font-bold tracking-[-0.03em] sm:text-[1.75rem]">Deals across ODOS</h3>
             <p className="mt-1.5 text-sm text-muted">Reduced by vendors, every day.</p>

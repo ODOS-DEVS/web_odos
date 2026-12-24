@@ -115,7 +115,7 @@ export function Hero() {
           {campaign && (
             <Link
               href={`/campaigns/${campaign.slug}`}
-              className="group mt-6 flex max-w-full items-center gap-2 border-t border-line pt-4 text-sm"
+              className="group mt-6 flex min-h-11 max-w-full items-center gap-2 border-t border-line pt-3 text-sm sm:pt-4"
             >
               <span className="shrink-0 text-muted">Now on</span>
               <span className="min-w-0 truncate font-medium underline-offset-4 group-hover:underline">{campaign.title}</span>

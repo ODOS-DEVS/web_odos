@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { CalendarClock, Camera, Eye, EyeOff, Pencil, Plus, Tags, Wrench, X } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -100,6 +100,14 @@ const BOOKING_TYPES = [
   { value: "instant", label: "Customers book a slot instantly" },
 ];
 
+/**
+ * A listing row's action buttons: a two-column grid of 44px outlined buttons
+ * on phones (the fifth, lifecycle, one fills the last cell), quiet ghost
+ * buttons in a row from `sm`.
+ */
+const rowAction =
+  "h-11 justify-start border border-line px-3 last:odd:col-span-2 sm:h-9 sm:justify-center sm:border-0 sm:px-3.5";
+
 const splitList = (value: string) =>
   value
     .split(",")
@@ -107,6 +115,35 @@ const splitList = (value: string) =>
     .filter(Boolean);
 
 const digitsOnly = (value: string) => value.replace(/[^0-9.]/g, "");
+
+/**
+ * The editors open above the list. On a phone the row whose button opened one
+ * can be several screens further down, so the editor is scrolled into view
+ * when it appears — otherwise "Pricing" looks like it did nothing.
+ */
+function RevealOnOpen({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ref.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, []);
+  return (
+    <div ref={ref} className="scroll-mt-20">
+      {children}
+    </div>
+  );
+}
+
+type FieldKey = "title" | "price" | "cancel";
+
+function FieldError({ id, message }: { id: string; message: string | null }) {
+  if (!message) return null;
+  return (
+    <span id={id} role="alert" className="mt-1.5 block text-xs text-danger">
+      {message}
+    </span>
+  );
+}
 
 function ServiceForm({
   service,
@@ -148,35 +185,60 @@ function ServiceForm({
     cancelFeePercent: detail?.cancellationFeePercent != null ? String(detail.cancellationFeePercent) : "",
   });
   const [error, setError] = useState<string | null>(null);
+  // Validation messages sit under the field they are about. On a phone the
+  // form runs several screens, and a message at the bottom of it is not where
+  // the person is looking.
+  const [fieldError, setFieldError] = useState<{ field: FieldKey; message: string } | null>(null);
+  const errorFor = (field: FieldKey) => (fieldError?.field === field ? fieldError.message : null);
+  const invalid = (field: FieldKey) =>
+    fieldError?.field === field
+      ? { "aria-invalid": true as const, "aria-describedby": `service-${field}-error` }
+      : {};
   // What the listing was when the form opened, to tell the provider before
   // saving whether this edit takes it off the storefront for review (BIZ-016).
   const [initial] = useState(form);
   const sendsToReview = editing && editTriggersReview(service?.status, initial, form);
 
-  const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key: keyof typeof form, value: string) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    if (fieldError) setFieldError(null);
+  };
   const pending = create.isPending || update.isPending;
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     setError(null);
-    if (form.title.trim().length < 3) return setError("Give the service a name of at least 3 characters.");
+    setFieldError(null);
+    const fail = (field: FieldKey, message: string, focusId: string) => {
+      setFieldError({ field, message });
+      document.getElementById(focusId)?.focus();
+    };
+    if (form.title.trim().length < 3) {
+      return fail("title", "Give the service a name of at least 3 characters.", "service-title");
+    }
     // Only the models that actually carry an up-front figure need one. A
     // package listing is priced by its menu, and a quote or a come-and-see
     // visit has no price yet by definition.
     if (!PRICELESS_MODELS.has(form.pricingModel) && !form.basePrice) {
-      return setError("Set a price, or choose a different way of charging.");
+      return fail("price", "Set a price, or choose a different way of charging.", "service-price");
     }
 
     // D23: both or neither. Blank = a full refund whenever the customer cancels.
     const freeHours = form.cancelFreeHours === "" ? null : Number(form.cancelFreeHours);
     const feePercent = form.cancelFeePercent === "" ? null : Number(form.cancelFeePercent);
     if ((freeHours === null) !== (feePercent === null)) {
-      return setError("Fill in both cancellation boxes, or leave both empty for a full refund.");
+      return fail(
+        "cancel",
+        "Fill in both cancellation boxes, or leave both empty for a full refund.",
+        freeHours === null ? "service-cancel-hours" : "service-cancel-fee",
+      );
     }
     if (freeHours !== null && (freeHours < 1 || freeHours > 720)) {
-      return setError("The free cancellation window is 1 to 720 hours.");
+      return fail("cancel", "The free cancellation window is 1 to 720 hours.", "service-cancel-hours");
     }
-    if (feePercent !== null && feePercent > 100) return setError("The cancellation fee is 0 to 100%.");
+    if (feePercent !== null && feePercent > 100) {
+      return fail("cancel", "The cancellation fee is 0 to 100%.", "service-cancel-fee");
+    }
 
     const payload = {
       cancellationFreeHours: freeHours,
@@ -214,20 +276,43 @@ function ServiceForm({
       <PanelHeader
         title={editing ? `Edit ${service?.title}` : "New service"}
         action={
-          <Button type="button" variant="ghost" size="sm" onClick={onDone} aria-label="Close">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="-my-1 size-11 shrink-0 sm:size-9"
+            onClick={onDone}
+            aria-label="Close service editor"
+          >
             <X className="size-4" aria-hidden />
           </Button>
         }
       />
-      <form onSubmit={onSubmit} className="space-y-4 p-5">
+      <form onSubmit={onSubmit} noValidate className="space-y-4 p-4 sm:p-5">
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium">Service name</span>
-          <input className={inputClass} value={form.title} onChange={(e) => set("title", e.target.value)} maxLength={255} required />
+          <input
+            id="service-title"
+            className={cn(inputClass, errorFor("title") && "border-danger")}
+            value={form.title}
+            onChange={(e) => set("title", e.target.value)}
+            maxLength={255}
+            autoComplete="off"
+            required
+            {...invalid("title")}
+          />
+          <FieldError id="service-title-error" message={errorFor("title")} />
         </label>
 
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium">Short summary</span>
-          <input className={inputClass} value={form.summary} onChange={(e) => set("summary", e.target.value)} maxLength={300} />
+          <input
+            className={inputClass}
+            value={form.summary}
+            onChange={(e) => set("summary", e.target.value)}
+            maxLength={300}
+            autoComplete="off"
+          />
         </label>
 
         <label className="block">
@@ -285,8 +370,11 @@ function ServiceForm({
               {form.pricingModel === "hourly" ? "Hourly rate (GH₵)" : "Price (GH₵)"}
             </span>
             <input
-              className={inputClass}
+              id="service-price"
+              className={cn(inputClass, errorFor("price") && "border-danger")}
               inputMode="decimal"
+              autoComplete="off"
+              {...invalid("price")}
               value={form.basePrice}
               onChange={(e) => set("basePrice", digitsOnly(e.target.value))}
               disabled={PRICELESS_MODELS.has(form.pricingModel)}
@@ -298,6 +386,7 @@ function ServiceForm({
                     : ""
               }
             />
+            <FieldError id="service-price-error" message={errorFor("price")} />
           </label>
 
           <label className="block">
@@ -305,6 +394,8 @@ function ServiceForm({
             <input
               className={inputClass}
               inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="off"
               value={form.durationMinutes}
               onChange={(e) => set("durationMinutes", e.target.value.replace(/[^0-9]/g, ""))}
             />
@@ -344,18 +435,23 @@ function ServiceForm({
             value={form.serviceAreas}
             onChange={(e) => set("serviceAreas", e.target.value)}
             placeholder="Accra, Tema, Legon"
+            autoComplete="off"
           />
           <span className="mt-1 block text-xs text-muted">Comma separated.</span>
         </label>
 
-        <fieldset className="rounded-xl border border-line p-4">
+        <fieldset className="min-w-0 rounded-xl border border-line p-3.5 sm:p-4">
           <legend className="px-1 text-sm font-medium">Cancellation terms (optional)</legend>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium">Free to cancel until (hours before)</span>
               <input
-                className={inputClass}
+                id="service-cancel-hours"
+                className={cn(inputClass, errorFor("cancel") && "border-danger")}
                 inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
+                {...invalid("cancel")}
                 value={form.cancelFreeHours}
                 onChange={(e) => set("cancelFreeHours", e.target.value.replace(/\D/g, "").slice(0, 3))}
                 placeholder="24"
@@ -364,14 +460,19 @@ function ServiceForm({
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium">You keep after that (%)</span>
               <input
-                className={inputClass}
+                id="service-cancel-fee"
+                className={cn(inputClass, errorFor("cancel") && "border-danger")}
                 inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
+                {...invalid("cancel")}
                 value={form.cancelFeePercent}
                 onChange={(e) => set("cancelFeePercent", e.target.value.replace(/\D/g, "").slice(0, 3))}
                 placeholder="50"
               />
             </label>
           </div>
+          <FieldError id="service-cancel-error" message={errorFor("cancel")} />
           <p className="mt-2 text-xs text-muted">
             {cancellationTermsText(
               {
@@ -384,13 +485,13 @@ function ServiceForm({
         </fieldset>
 
         {error && (
-          <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm text-danger">
+          <p role="alert" className="rounded-lg bg-danger-soft p-4 text-sm text-danger">
             {error}
           </p>
         )}
 
         {sendsToReview ? (
-          <p role="status" className="rounded-xl bg-warning-soft p-4 text-sm text-foreground">
+          <p role="status" className="rounded-lg bg-warning-soft p-4 text-sm text-foreground">
             Changing the name, summary, description, category or areas you cover sends this service
             back to ODOS for review. It is off your storefront until it is approved again. Price,
             duration and scheduling changes go live straight away.
@@ -402,8 +503,10 @@ function ServiceForm({
           </p>
         ) : null}
 
-        <div className="flex gap-2">
-          <Button type="submit" disabled={pending}>
+        {/* A long form on a phone: save stays reachable at the bottom of the
+            screen. From `sm` it is an ordinary footer row. */}
+        <div className="sticky bottom-0 z-10 -mx-4 flex gap-2 border-t border-line bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:pt-0 sm:pb-0 sm:backdrop-blur-none">
+          <Button type="submit" className="grow sm:grow-0" disabled={pending}>
             {pending ? "Saving…" : sendsToReview ? "Save and send for review" : editing ? "Save changes" : "Create service"}
           </Button>
           <Button type="button" variant="outline" onClick={onDone} disabled={pending}>
@@ -431,7 +534,7 @@ function EditServiceForm({ service, onDone }: { service: ServiceSummary; onDone:
     return (
       <Panel>
         <PanelHeader title={`Edit ${service.title}`} />
-        <div className="p-5">
+        <div className="p-4 sm:p-5">
           <QueryError
             title="We couldn't open that listing"
             error={full.error}
@@ -446,7 +549,7 @@ function EditServiceForm({ service, onDone }: { service: ServiceSummary; onDone:
     return (
       <Panel>
         <PanelHeader title={`Edit ${service.title}`} />
-        <p className="p-5 text-sm text-muted">Loading…</p>
+        <p role="status" className="p-4 text-sm text-muted sm:p-5">Loading…</p>
       </Panel>
     );
   }
@@ -542,7 +645,9 @@ export function VendorServicesView() {
       )}
 
       {applying && eligibility.data && (
-        <ProviderApplicationForm state={eligibility.data} onDone={() => setApplying(false)} />
+        <RevealOnOpen>
+          <ProviderApplicationForm state={eligibility.data} onDone={() => setApplying(false)} />
+        </RevealOnOpen>
       )}
 
       <PageHeader
@@ -560,24 +665,44 @@ export function VendorServicesView() {
         }
       />
 
-      {creating && <ServiceForm onDone={() => setCreating(false)} />}
-      {editing && <EditServiceForm service={editing} onDone={() => setEditing(null)} />}
-      {scheduling && <AvailabilityEditor serviceId={scheduling.id} title={scheduling.title} />}
+      {creating && (
+        <RevealOnOpen>
+          <ServiceForm onDone={() => setCreating(false)} />
+        </RevealOnOpen>
+      )}
+      {editing && (
+        <RevealOnOpen key={`edit-${editing.id}`}>
+          <EditServiceForm service={editing} onDone={() => setEditing(null)} />
+        </RevealOnOpen>
+      )}
+      {scheduling && (
+        <RevealOnOpen key={`hours-${scheduling.id}`}>
+          <AvailabilityEditor
+            serviceId={scheduling.id}
+            title={scheduling.title}
+            onDone={() => setScheduling(null)}
+          />
+        </RevealOnOpen>
+      )}
       {pricing && (
-        <ServiceMenuEditor
-          serviceId={pricing.id}
-          title={pricing.title}
-          status={pricing.status}
-          onDone={() => setPricing(null)}
-        />
+        <RevealOnOpen key={`pricing-${pricing.id}`}>
+          <ServiceMenuEditor
+            serviceId={pricing.id}
+            title={pricing.title}
+            status={pricing.status}
+            onDone={() => setPricing(null)}
+          />
+        </RevealOnOpen>
       )}
       {photos && (
-        <ServicePhotosEditor
-          serviceId={photos.id}
-          title={photos.title}
-          status={photos.status}
-          onDone={() => setPhotos(null)}
-        />
+        <RevealOnOpen key={`photos-${photos.id}`}>
+          <ServicePhotosEditor
+            serviceId={photos.id}
+            title={photos.title}
+            status={photos.status}
+            onDone={() => setPhotos(null)}
+          />
+        </RevealOnOpen>
       )}
 
       {query.isPending ? (
@@ -600,11 +725,11 @@ export function VendorServicesView() {
                 // called "Mobile mechanic — diagnostics and service" truncated
                 // on a 1440px screen with half the row empty. They are their
                 // own group now, and the title gets what is left.
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4"
+                className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-4 sm:px-5"
               >
                 <Media src={service.imageUrl} name={service.title} sizes="48px" className="size-12 shrink-0 rounded-lg" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-medium">{service.title}</p>
+                  <p className="text-[15px] font-medium break-words sm:truncate">{service.title}</p>
                   <MetaList
                     className="mt-0.5 text-[13px] tabular-nums"
                     items={[
@@ -636,7 +761,7 @@ export function VendorServicesView() {
                       <button
                         type="button"
                         onClick={() => setPhotos(service)}
-                        className="press font-medium text-warning hover:underline"
+                        className="press -my-1 rounded py-1 font-medium text-warning hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
                       >
                         Add a photo
                       </button>
@@ -661,8 +786,15 @@ export function VendorServicesView() {
                     actions take their own line and wrap; holding them rigid at
                     every width is 583px of buttons on a 390px screen, which is
                     horizontal scroll on the whole page. */}
-                <div className="flex w-full flex-wrap items-center gap-1 sm:w-auto sm:shrink-0">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(service)}>
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:flex-wrap sm:items-center sm:gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className={rowAction}
+                  aria-label={`Edit ${service.title}`}
+                  onClick={() => setEditing(service)}
+                >
                   <Pencil className="size-3.5" aria-hidden />
                   Edit
                 </Button>
@@ -670,6 +802,8 @@ export function VendorServicesView() {
                   type="button"
                   variant="ghost"
                   size="sm"
+                  className={rowAction}
+                  aria-pressed={pricing?.id === service.id}
                   onClick={() => setPricing((current) => (current?.id === service.id ? null : service))}
                 >
                   <Tags className="size-3.5" aria-hidden />
@@ -679,6 +813,8 @@ export function VendorServicesView() {
                   type="button"
                   variant="ghost"
                   size="sm"
+                  className={rowAction}
+                  aria-pressed={photos?.id === service.id}
                   onClick={() => setPhotos((current) => (current?.id === service.id ? null : service))}
                 >
                   <Camera className="size-3.5" aria-hidden />
@@ -688,6 +824,8 @@ export function VendorServicesView() {
                   type="button"
                   variant="ghost"
                   size="sm"
+                  className={rowAction}
+                  aria-pressed={scheduling?.id === service.id}
                   onClick={() => setScheduling((current) => (current?.id === service.id ? null : service))}
                 >
                   <CalendarClock className="size-3.5" aria-hidden />
@@ -704,6 +842,7 @@ export function VendorServicesView() {
                     type="button"
                     variant="ghost"
                     size="sm"
+                    className={rowAction}
                     disabled={setStatus.isPending}
                     onClick={() =>
                       setStatus.mutate(
@@ -733,6 +872,7 @@ export function VendorServicesView() {
                     type="button"
                     variant="ghost"
                     size="sm"
+                    className={rowAction}
                     // The server refuses this until the provider is approved;
                     // disabling it here means the vendor learns that from the
                     // banner above rather than from a rejected request.

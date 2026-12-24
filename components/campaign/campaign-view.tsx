@@ -150,9 +150,9 @@ export function CampaignView({ slug }: { slug: string }) {
             </span>
           </div>
 
-          <div className="flex min-w-0 flex-col gap-4 p-6 sm:p-8 lg:p-10">
+          <div className="flex min-w-0 flex-col gap-4 p-5 sm:p-8 lg:p-10">
             <div>
-              <h1 className="text-3xl leading-tight font-bold tracking-[-0.03em] text-balance sm:text-4xl">
+              <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.03em] text-balance break-words sm:text-4xl">
                 {detail.title}
               </h1>
               {detail.subtitle && <p className="mt-2 text-sm text-muted">{detail.subtitle}</p>}
@@ -191,7 +191,7 @@ export function CampaignView({ slug }: { slug: string }) {
       )}
 
       {detail.products.length > 0 && (
-        <div className="mt-8 flex flex-wrap items-center gap-3">
+        <div className="mt-8 grid grid-cols-2 items-center gap-3 sm:flex sm:flex-wrap [&>*:first-child]:col-span-2 [&>label]:col-span-2 [&>select]:w-full sm:[&>select]:w-auto">
           <SearchInput
             value={query}
             onChange={setQuery}
@@ -203,7 +203,7 @@ export function CampaignView({ slug }: { slug: string }) {
             value={storeId ?? ""}
             onChange={(event) => setStoreId(event.target.value || null)}
             aria-label="Filter by vendor"
-            className="h-11 rounded-lg border border-line bg-surface px-3.5 text-sm"
+            className="h-11 min-w-0 max-w-full rounded-lg border border-line bg-surface px-3.5 text-base sm:text-sm"
           >
             <option value="">All vendors</option>
             {vendors.map((vendor) => (
@@ -216,7 +216,7 @@ export function CampaignView({ slug }: { slug: string }) {
             value={sort}
             onChange={(event) => setSort(event.target.value as SortKey)}
             aria-label="Sort products"
-            className="h-11 rounded-lg border border-line bg-surface px-3.5 text-sm"
+            className="h-11 min-w-0 max-w-full rounded-lg border border-line bg-surface px-3.5 text-base sm:text-sm"
           >
             {Object.entries(SORTS).map(([value, label]) => (
               <option key={value} value={value}>

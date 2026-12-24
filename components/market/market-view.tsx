@@ -13,6 +13,7 @@ import { cn } from "@/libs/cn";
 import { buildHref } from "@/libs/url";
 import { useCategories, useMarkets, useStoreProducts, useStores } from "@/hooks/use-catalog";
 import { useProgressiveReveal } from "@/hooks/use-progressive-reveal";
+import { FilterSheet } from "@/components/product/filter-sheet";
 import { MarketFilters, type MarketActiveFilters } from "./market-filters";
 import { MarketStrip } from "./market-strip";
 
@@ -53,8 +54,8 @@ export function MarketView({ filters }: { filters: MarketActiveFilters }) {
   const storeHref = (slug: string) => buildHref("/market", filters, { store: slug });
 
   return (
-    <Container className="py-8 sm:py-12">
-      <header className="mb-8">
+    <Container className="py-6 sm:py-12">
+      <header className="mb-6 sm:mb-8">
         <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Markets</h1>
         <p className="mt-2 text-[15px] leading-7 text-muted">Markets are physical trading hubs. Pick one to see the vendors trading there.</p>
       </header>
@@ -68,13 +69,20 @@ export function MarketView({ filters }: { filters: MarketActiveFilters }) {
       />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12">
-        <div className="lg:sticky lg:top-40 lg:self-start">
+        <div className="hidden lg:sticky lg:top-40 lg:block lg:self-start">
           <MarketFilters active={filters} categories={categories.data ?? []} stores={visibleStores} markets={markets.data ?? []} />
         </div>
 
-        <section aria-label="Results">
+        <section aria-label="Results" className="min-w-0">
+          {/* Below lg the sidebar's filters open in a sheet. */}
+          <FilterSheet
+            className="mb-5"
+            activeCount={[filters.category, filters.store, filters.sale, filters.free].filter(Boolean).length}
+          >
+            <MarketFilters active={filters} categories={categories.data ?? []} stores={visibleStores} markets={markets.data ?? []} />
+          </FilterSheet>
           {visibleStores.length > 0 && (
-            <ul className="no-scrollbar mb-8 flex gap-3 overflow-x-auto">
+            <ul className="no-scrollbar -mx-4 mb-8 flex gap-3 overflow-x-auto overscroll-x-contain px-4 sm:mx-0 sm:px-0">
               {visibleStores.map((store) => (
                 <li key={store.id}>
                   <Link
@@ -101,14 +109,14 @@ export function MarketView({ filters }: { filters: MarketActiveFilters }) {
             <ProductGridSkeleton className="lg:grid-cols-3" scrollOnMobile={false} />
           ) : selectedStore ? (
             <>
-              <div className="mb-6 flex items-end justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">{selectedStore.name}</h2>
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                <div className="min-w-0">
+                  <h2 className="text-xl font-semibold tracking-tight break-words sm:text-2xl">{selectedStore.name}</h2>
                   <p className="mt-1 text-muted">
                     {results.length} {results.length === 1 ? "product" : "products"}
                   </p>
                 </div>
-                <ButtonLink href={`/stores/${selectedStore.slug}`} variant="outline" className="shrink-0">
+                <ButtonLink href={`/stores/${selectedStore.slug}`} variant="outline" className="w-full shrink-0 sm:w-auto">
                   <StoreIcon className="size-4" aria-hidden />
                   Visit Store
                 </ButtonLink>

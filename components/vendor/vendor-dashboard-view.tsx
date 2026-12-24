@@ -31,6 +31,7 @@ import { Badge } from "@/components/ui/badge";
 import { Media } from "@/components/ui/media";
 import { QueryError } from "@/components/ui/query-error";
 import { VendorStatusBadge } from "@/components/vendor/vendor-status-badge";
+import { VendorOnboardingChecklist } from "@/components/vendor/vendor-onboarding-checklist";
 import { TrendChart } from "@/components/vendor/charts/trend-chart";
 import {
   DeltaChip,
@@ -80,7 +81,7 @@ function ActionRow({ href, icon, label, count, tone }: { href: string; icon: Rea
   // Colour on the icon only: the row stays calm, the icon says how urgent it is.
   const ink = { danger: "text-danger", warning: "text-warning", accent: "text-muted" }[tone];
   return (
-    <Link href={href} className="press group flex items-center gap-3 px-5 py-3 hover:bg-surface-muted">
+    <Link href={href} className="press group flex min-h-12 items-center gap-3 px-4 py-3 hover:bg-surface-muted sm:px-5">
       <span className={`shrink-0 ${ink}`}>{icon}</span>
       <span className="min-w-0 flex-1 text-sm">{label}</span>
       <span className="shrink-0 text-sm font-semibold tabular-nums">{count}</span>
@@ -92,7 +93,7 @@ function ActionRow({ href, icon, label, count, tone }: { href: string; icon: Rea
 /** One line of a figures panel, red or amber when the number is a problem. */
 function StatLine({ label, value, tone }: { label: string; value: React.ReactNode; tone?: "danger" | "warning" }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-5 py-2.5">
+    <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
       <dt className="text-sm text-muted">{label}</dt>
       <dd className={`text-sm font-medium tabular-nums ${tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : ""}`}>
         {value}
@@ -105,10 +106,10 @@ function QuickAction({ href, icon, label }: { href: string; icon: React.ReactNod
   return (
     <Link
       href={href}
-      className="press inline-flex h-9 min-w-0 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:border-foreground/30 hover:bg-surface-muted"
+      className="press inline-flex h-11 shrink-0 items-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-sm font-medium whitespace-nowrap hover:border-foreground/30 hover:bg-surface-muted sm:h-9 sm:px-3"
     >
       <span className="shrink-0 text-muted">{icon}</span>
-      <span className="truncate">{label}</span>
+      <span>{label}</span>
     </Link>
   );
 }
@@ -201,7 +202,7 @@ export function VendorDashboardView() {
           <div className="min-w-0">
             <p className="text-sm text-muted">{greeting()}</p>
             <div className="mt-0.5 flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{d ? d.storeName : "Your store"}</h2>
+              <h2 className="max-w-full min-w-0 truncate text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{d ? d.storeName : "Your store"}</h2>
               {d?.isOnVacation && <Badge tone="warning">Vacation mode on</Badge>}
             </div>
             {sellsProducts && a && (
@@ -222,7 +223,8 @@ export function VendorDashboardView() {
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap gap-2">
+        {/* One row that scrolls sideways on phones rather than three rows of buttons. */}
+        <nav aria-label="Quick actions" className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           {sellsProducts && <QuickAction href="/seller/products/new" icon={<Package className="size-4" aria-hidden />} label="Add product" />}
           {offersServices && <QuickAction href="/seller/services" icon={<Wrench className="size-4" aria-hidden />} label="Add service" />}
           {sellsProducts && <QuickAction href="/seller/orders" icon={<ShoppingBag className="size-4" aria-hidden />} label="Process orders" />}
@@ -231,8 +233,11 @@ export function VendorDashboardView() {
           {storeSlug && (
             <QuickAction href={`/stores/${storeSlug}`} icon={<ExternalLink className="size-4" aria-hidden />} label="View storefront" />
           )}
-        </div>
+        </nav>
       </section>
+
+      {/* New and unfinished stores: what is left before the shop looks complete. */}
+      <VendorOnboardingChecklist />
 
       {/* The only route into services for a shop that sells products.
           The nav deliberately hides the Services group until a vendor offers
@@ -242,8 +247,8 @@ export function VendorDashboardView() {
       {sellsProducts && !offersServices && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line px-4 py-3">
           <Wrench className="size-4 shrink-0 text-muted" aria-hidden />
-          <p className="text-sm text-muted">Do you also offer services? Take bookings alongside your products.</p>
-          <Link href="/seller/services" className="press ml-auto text-sm font-medium text-accent hover:underline">
+          <p className="min-w-0 flex-1 text-sm text-muted">Do you also offer services? Take bookings alongside your products.</p>
+          <Link href="/seller/services" className="press inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline sm:ml-auto sm:min-h-0">
             Switch services on
           </Link>
         </div>
@@ -353,7 +358,7 @@ export function VendorDashboardView() {
       {sellsProducts && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <Panel className="xl:col-span-2">
-            <div className="flex flex-col gap-3 border-b border-line px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:px-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 className="text-sm font-semibold">{metric === "sales" ? "Revenue" : "Orders"} per day</h3>
                 {a && (
@@ -373,7 +378,7 @@ export function VendorDashboardView() {
                 ]}
               />
             </div>
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
               {analytics.isPending ? (
                 <div className="h-56 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />
               ) : analytics.isError ? (
@@ -446,7 +451,7 @@ export function VendorDashboardView() {
               ))}
             </div>
           ) : (
-            <p className="flex items-center gap-2 px-5 py-6 text-sm text-muted">
+            <p className="flex items-center gap-2 px-4 py-6 sm:px-5 text-sm text-muted">
               <BadgeCheck className="size-4 text-success" aria-hidden />
               Nothing needs you right now. Your store is all caught up.
             </p>
@@ -460,7 +465,7 @@ export function VendorDashboardView() {
               meta={`Last ${words}`}
               action={<PanelLink href="/seller/orders">Orders</PanelLink>}
             />
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
               {i ? (
                 <StaleArea stale={insights.isPlaceholderData}>
                   <StatusPipeline breakdown={i.statusBreakdown} emptyLabel="No orders placed in this window." />
@@ -490,13 +495,13 @@ export function VendorDashboardView() {
               }
             />
             {servicesQuery.isPending ? (
-              <div className="space-y-3 p-5" aria-busy="true">
+              <div className="space-y-3 p-4 sm:p-5" aria-busy="true">
                 {[0, 1, 2].map((row) => (
                   <div key={row} className="h-4 animate-pulse rounded bg-surface-muted" />
                 ))}
               </div>
             ) : listings.total === 0 ? (
-              <p className="px-5 py-6 text-sm text-muted">
+              <p className="px-4 py-6 sm:px-5 text-sm text-muted">
                 You haven&apos;t listed any work yet.{" "}
                 <Link href="/seller/services" className="font-medium text-accent hover:underline">
                   Add your first service
@@ -531,7 +536,7 @@ export function VendorDashboardView() {
                   const late = isVendorOrderOverdue(order);
                   return (
                     <li key={order.id}>
-                      <Link href={`/seller/orders/${order.id}`} className="press flex items-center gap-3 px-5 py-3 hover:bg-surface-muted">
+                      <Link href={`/seller/orders/${order.id}`} className="press flex items-center gap-3 px-4 py-3 sm:px-5 hover:bg-surface-muted">
                         <Media src={order.items[0]?.imageUrl ?? null} name={order.items[0]?.name ?? "Item"} sizes="36px" className="size-9 shrink-0 rounded-lg" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium">{order.buyerName}</p>
@@ -550,7 +555,7 @@ export function VendorDashboardView() {
                 })}
               </ul>
             ) : (
-              <p className="px-5 py-6 text-sm text-muted">No new orders waiting. They&apos;ll appear here as customers check out.</p>
+              <p className="px-4 py-6 sm:px-5 text-sm text-muted">No new orders waiting. They&apos;ll appear here as customers check out.</p>
             )}
           </Panel>
 
@@ -566,7 +571,7 @@ export function VendorDashboardView() {
                   {a.topProducts.slice(0, 5).map((product, rank) => {
                     const share = a.periodSales > 0 ? product.revenue / a.periodSales : 0;
                     return (
-                      <li key={product.productId} className="flex items-center gap-3 px-5 py-3">
+                      <li key={product.productId} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                         <span className="w-4 shrink-0 text-center text-xs font-semibold text-muted tabular-nums">{rank + 1}</span>
                         <Media src={product.imageUrl} name={product.name} sizes="36px" className="size-9 shrink-0 rounded-lg" />
                         <div className="min-w-0 flex-1">
@@ -584,7 +589,7 @@ export function VendorDashboardView() {
                   })}
                 </ol>
               ) : (
-                <p className="flex items-center gap-2 px-5 py-6 text-sm text-muted">
+                <p className="flex items-center gap-2 px-4 py-6 sm:px-5 text-sm text-muted">
                   <Star className="size-4" aria-hidden />
                   No delivered sales in this window yet.
                 </p>
@@ -603,7 +608,7 @@ export function VendorDashboardView() {
               <ul className="divide-y divide-line">
                 {restock.map((product) => (
                   <li key={product.id}>
-                    <Link href={`/seller/products/${product.id}`} className="press flex items-center gap-3 px-5 py-3 hover:bg-surface-muted">
+                    <Link href={`/seller/products/${product.id}`} className="press flex items-center gap-3 px-4 py-3 sm:px-5 hover:bg-surface-muted">
                       <Media src={product.imageUrl} name={product.name} sizes="36px" className="size-9 shrink-0 rounded-lg" />
                       <span className="min-w-0 flex-1 truncate text-sm font-medium">{product.name}</span>
                       <Badge tone={isOutOfStock(product.stock) ? "danger" : "warning"}>
@@ -614,15 +619,17 @@ export function VendorDashboardView() {
                 ))}
               </ul>
             ) : d ? (
-              <dl className="divide-y divide-line">
-                <StatLine label="Total products" value={d.totalProducts} />
-                <StatLine label="Live and visible" value={d.activeProducts} />
-                <StatLine label="Active vouchers" value={d.activeVoucherCount} />
-                <p className="flex items-center gap-2 px-5 py-3 text-xs text-muted">
+              <div className="divide-y divide-line">
+                <dl className="divide-y divide-line">
+                  <StatLine label="Total products" value={d.totalProducts} />
+                  <StatLine label="Live and visible" value={d.activeProducts} />
+                  <StatLine label="Active vouchers" value={d.activeVoucherCount} />
+                </dl>
+                <p className="flex items-center gap-2 px-4 py-3 sm:px-5 text-xs text-muted">
                   <BadgeCheck className="size-3.5 text-success" aria-hidden />
                   Everything is well stocked.
                 </p>
-              </dl>
+              </div>
             ) : null}
           </Panel>
         </div>
@@ -640,7 +647,7 @@ export function VendorDashboardView() {
             {diary.length > 0 ? (
               <ul className="divide-y divide-line">
                 {diary.map((booking) => (
-                  <li key={booking.id} className="flex items-center gap-3 px-5 py-3">
+                  <li key={booking.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                     <CalendarPlus className="size-4 shrink-0 text-muted" aria-hidden />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
@@ -656,7 +663,7 @@ export function VendorDashboardView() {
                 ))}
               </ul>
             ) : (
-              <p className="px-5 py-6 text-sm text-muted">
+              <p className="px-4 py-6 sm:px-5 text-sm text-muted">
                 Nothing in the diary. Confirmed bookings with a date show up here, soonest first.
               </p>
             )}
@@ -672,7 +679,7 @@ export function VendorDashboardView() {
             {needsPricing.length > 0 ? (
               <ul className="divide-y divide-line">
                 {needsPricing.map((quote) => (
-                  <li key={quote.id} className="px-5 py-3">
+                  <li key={quote.id} className="px-4 py-3 sm:px-5">
                     <div className="flex items-start gap-3">
                       <MessageSquareQuote className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
                       <div className="min-w-0 flex-1">
@@ -685,7 +692,7 @@ export function VendorDashboardView() {
                 ))}
               </ul>
             ) : (
-              <p className="px-5 py-6 text-sm text-muted">
+              <p className="px-4 py-6 sm:px-5 text-sm text-muted">
                 {quotes.awaitingCustomer > 0
                   ? `No new requests. ${quotes.awaitingCustomer} quote${quotes.awaitingCustomer === 1 ? " is" : "s are"} with customers awaiting a reply.`
                   : "No one is waiting on a price from you."}
@@ -703,7 +710,7 @@ export function VendorDashboardView() {
         </p>
       )}
       {sellsProducts && (
-        <Link href="/seller/analytics" className="press inline-flex items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline">
+        <Link href="/seller/analytics" className="press inline-flex min-h-11 items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline">
           Full analytics for the last {words}
           <ChevronRight className="size-4 text-muted" aria-hidden />
         </Link>

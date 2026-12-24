@@ -19,7 +19,7 @@ export default function SellerChatsPage() {
              with ODOS per person, wherever it is opened from. */
           <Link
             href="/help/chat"
-            className="press inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium hover:border-foreground"
+            className="press inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium hover:border-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:min-h-10"
           >
             <MessageSquare className="size-4" aria-hidden />
             Message ODOS

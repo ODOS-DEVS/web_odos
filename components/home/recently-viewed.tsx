@@ -33,7 +33,7 @@ export function RecentlyViewed({ hidden = false, limit }: { hidden?: boolean; li
   return (
     <Container className="mt-16 sm:mt-20">
       <SectionHeading title="Pick up where you left off" description="Products you looked at on this device." />
-      <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-5 gap-4 overflow-x-auto overscroll-x-contain px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6">
+      <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto overscroll-x-contain px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6">
         {items.slice(0, limit ?? items.length).map((item) => (
           <li key={item.productId} className="w-32 shrink-0 snap-start sm:w-auto sm:shrink">
             <Link
@@ -56,7 +56,7 @@ export function RecentlyViewed({ hidden = false, limit }: { hidden?: boolean; li
       <button
         type="button"
         onClick={clear}
-        className="press mt-4 text-xs text-muted underline underline-offset-2 hover:text-foreground"
+        className="press mt-2 inline-flex min-h-11 items-center text-xs text-muted underline underline-offset-2 hover:text-foreground sm:mt-4 sm:min-h-0"
       >
         Clear this list
       </button>

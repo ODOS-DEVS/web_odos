@@ -22,7 +22,7 @@ export function VoucherRedemptions({ voucherId, count }: { voucherId: string; co
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="press inline-flex items-center gap-1 text-xs font-medium text-accent"
+        className="press -my-2 inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-medium text-accent focus-visible:outline-2 focus-visible:outline-foreground sm:min-h-9 sm:text-xs"
       >
         <Receipt className="size-3.5" aria-hidden />
         {open ? "Hide" : "View"} redemptions
@@ -38,15 +38,15 @@ export function VoucherRedemptions({ voucherId, count }: { voucherId: string; co
           ) : !data?.length ? (
             <p className="text-xs text-muted">No redemptions recorded yet.</p>
           ) : (
-            <ul className="space-y-1.5">
+            <ul className="space-y-0.5">
               {data.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-3 text-xs">
-                  <Link href={`/seller/orders/${r.orderId}`} className="press truncate font-medium hover:underline underline-offset-4">
+                  <Link href={`/seller/orders/${r.orderId}`} className="press flex min-h-9 min-w-0 items-center truncate font-medium underline-offset-4 hover:underline">
                     Order {r.orderId.slice(0, 8)}
                   </Link>
                   <span className="flex shrink-0 items-baseline gap-3 text-muted">
                     <time dateTime={r.createdAt}>{formatDate(r.createdAt)}</time>
-                    <span className="w-20 text-right font-medium text-foreground tabular-nums">{formatMoney(r.discountAmount)}</span>
+                    <span className="w-16 text-right font-medium sm:w-20 text-foreground tabular-nums">{formatMoney(r.discountAmount)}</span>
                   </span>
                 </li>
               ))}

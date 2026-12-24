@@ -76,8 +76,8 @@ export default async function CategoriesPage() {
 
   return (
     <HydrationBoundary state={dehydrated(queryClient)}>
-      <Container className="py-8 sm:py-12">
-        <header className="mb-10 max-w-2xl">
+      <Container className="py-6 sm:py-12">
+        <header className="mb-6 max-w-2xl sm:mb-10">
           <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">All categories</h1>
           <p className="mt-2 text-[15px] leading-7 text-muted">
             {unavailable
@@ -98,7 +98,7 @@ export default async function CategoriesPage() {
                     sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
                   />
                 </div>
-                <p className="mt-2.5 text-[15px] font-semibold underline-offset-4 group-hover:underline">{category.name}</p>
+                <p className="mt-2.5 text-[15px] font-semibold break-words underline-offset-4 group-hover:underline">{category.name}</p>
                 {/* Shown only when the API counted it -- see `CategoryStrip`. */}
                 {category.productCount !== null && (
                   <p className="mt-0.5 text-[13px] text-muted tabular-nums">

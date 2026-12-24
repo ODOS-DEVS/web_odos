@@ -39,12 +39,12 @@ function FlashRail({ hub }: { hub: DealsHub }) {
   return (
     <section>
       <SectionHeading section={section} />
-      <div className="no-scrollbar flex gap-4 overflow-x-auto pb-1">
+      <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 sm:mx-0 sm:snap-none sm:gap-4 sm:px-0">
         {hub.flashEvents.map((event) => (
           <Link
             key={event.id}
             href={`/products?flash_event=${encodeURIComponent(event.slug)}`}
-            className="group relative w-72 shrink-0 overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-foreground/30"
+            className="group relative w-[min(18rem,calc(100vw-4rem))] shrink-0 snap-start overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-foreground/30"
           >
             <Media src={event.imageUrl} name={event.title} className="h-36 w-full" />
             <div className="p-4">
@@ -102,11 +102,11 @@ function UpcomingFlashRail() {
         <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Coming up</h2>
         <p className="mt-1.5 text-sm leading-6 text-muted sm:text-[15px]">Flash sales that haven’t started yet. Ask to be told when they do.</p>
       </div>
-      <div className="no-scrollbar flex gap-4 overflow-x-auto pb-1">
+      <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 sm:mx-0 sm:snap-none sm:gap-4 sm:px-0">
         {upcoming.data.map((event) => {
           const remind = ids.has(event.id);
           return (
-            <div key={event.id} className="w-72 shrink-0 overflow-hidden rounded-xl border border-line bg-surface">
+            <div key={event.id} className="w-[min(18rem,calc(100vw-4rem))] shrink-0 snap-start overflow-hidden rounded-xl border border-line bg-surface">
               <Media src={event.imageUrl} name={event.title} className="h-36 w-full" />
               <div className="p-4">
                 <p className="truncate font-semibold">{event.title}</p>
@@ -123,7 +123,7 @@ function UpcomingFlashRail() {
                   type="button"
                   onClick={() => onToggle(event.id, !remind)}
                   disabled={toggle.isPending}
-                  className={`press mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-lg border text-sm font-medium disabled:opacity-60 ${
+                  className={`press mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-lg border text-sm font-medium disabled:opacity-60 ${
                     remind ? "border-foreground bg-surface-muted" : "border-line hover:border-foreground/40"
                   }`}
                 >
@@ -232,8 +232,8 @@ export function DealsView() {
       data.campaigns.length === 0);
 
   return (
-    <Container className="py-8 sm:py-12">
-      <header className="mb-10">
+    <Container className="py-6 sm:py-12">
+      <header className="mb-8 sm:mb-10">
         <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Deals</h1>
         <p className="mt-2 max-w-xl text-[15px] leading-7 text-muted">
           Flash sales, promo codes and price cuts from stores across Ghana. Every price here is set by the store

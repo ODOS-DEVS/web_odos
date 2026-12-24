@@ -65,14 +65,14 @@ function QuoteRow({ quotation }: { quotation: Quotation }) {
     });
 
   return (
-    <li className="rounded-xl border border-line bg-surface p-5">
+    <li className="min-w-0 rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           {/* A heading, not a bold paragraph. The thread inside this card
               carries an `h3` ("Photos and files"), so without an `h2` here
               the page jumped h1 → h3 — and a screen-reader user had no way
               to move between their quotes by heading. */}
-          <h2 className="font-semibold">{quotation.reference}</h2>
+          <h2 className="font-semibold break-words">{quotation.reference}</h2>
           <p className="mt-0.5 text-xs text-muted">
             Asked {formatDate(quotation.createdAt)}
           </p>
@@ -82,7 +82,7 @@ function QuoteRow({ quotation }: { quotation: Quotation }) {
         </Badge>
       </div>
 
-      <p className="mt-3 text-sm leading-6">{quotation.customerBrief}</p>
+      <p className="mt-3 text-sm leading-6 break-words">{quotation.customerBrief}</p>
 
       <dl className="mt-3 space-y-1 text-xs text-muted">
         {quotation.preferredDate && (
@@ -134,10 +134,10 @@ function QuoteRow({ quotation }: { quotation: Quotation }) {
       </div>
 
       {quotation.expiresAt && !closed && (
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+        <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
           <Clock className="size-3.5 shrink-0" aria-hidden />
           {expiryLabel(quotation.expiresAt)}
-          <span className="ml-2 tabular-nums">{formatDateTime(quotation.expiresAt)}</span>
+          <span className="tabular-nums sm:ml-2">{formatDateTime(quotation.expiresAt)}</span>
         </p>
       )}
 
@@ -149,14 +149,14 @@ function QuoteRow({ quotation }: { quotation: Quotation }) {
           type="button"
           disabled={busy}
           onClick={() => setDeclining(true)}
-          className="press mt-3 text-xs font-medium text-muted hover:text-danger"
+          className="press mt-2 inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-danger"
         >
           Not interested
         </button>
       )}
 
       {quotation.status === "accepted" && quotation.bookingId && (
-        <ButtonLink href="/account?tab=bookings" variant="outline" size="sm" className="mt-4">
+        <ButtonLink href="/account?tab=bookings" variant="outline" size="sm" className="mt-4 max-sm:h-11">
           View the booking
         </ButtonLink>
       )}
@@ -229,7 +229,7 @@ export function QuotesTab() {
         {waiting > 0 ? `, ${waiting} waiting on your answer` : ""}. Accepting one creates a
         booking at that price.{" "}
         <Link href="/account?tab=bookings" className="font-medium text-foreground underline underline-offset-2">
-          see your bookings
+          See your bookings
         </Link>
         .
       </p>

@@ -53,8 +53,8 @@ export function NegotiationsPage({
         <p className="mt-2 text-muted">{description}</p>
       </header>
 
-      <nav aria-label="Filter negotiations" className="-mx-1 mb-5">
-        <ul className="no-scrollbar flex snap-x gap-2 overflow-x-auto px-1 pb-1">
+      <nav aria-label="Filter negotiations" className="-mx-4 mb-5 sm:-mx-1">
+        <ul className="no-scrollbar flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 py-1 sm:scroll-px-1 sm:px-1">
           {NEGOTIATION_FILTERS.map((option) => {
             const active = filter === option.id;
             const badge = badgeFor(option.id);
@@ -65,7 +65,7 @@ export function NegotiationsPage({
                   aria-pressed={active}
                   onClick={() => setFilter(option.id)}
                   className={cn(
-                    "press inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors",
+                    "press inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
                     active
                       ? "border-foreground bg-foreground text-background"
                       : "border-line bg-surface hover:border-foreground/40",
@@ -84,5 +84,5 @@ export function NegotiationsPage({
     </>
   );
 
-  return bare ? <div>{body}</div> : <Container className="py-10">{body}</Container>;
+  return bare ? <div>{body}</div> : <Container className="py-6 sm:py-10">{body}</Container>;
 }

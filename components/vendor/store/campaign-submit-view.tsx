@@ -158,7 +158,7 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
       <CampaignBrief campaign={campaign} />
 
       {closed && (
-        <p className="flex items-start gap-2 rounded-lg border border-line bg-surface-muted px-5 py-4 text-sm text-muted">
+        <p className="flex items-start gap-2 rounded-lg border border-line bg-surface-muted px-4 py-4 text-sm text-muted sm:px-5">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           Submissions for this campaign have closed. Anything you already sent is still being
           reviewed and is listed below.
@@ -170,13 +170,13 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
           <PanelHeader
             title="Your products"
             action={
-              <span className="text-xs text-muted">
+              <span className="shrink-0 text-xs text-muted" aria-live="polite">
                 {pickedIds.length > 0 ? `${pickedIds.length} selected` : "None selected"}
               </span>
             }
           />
 
-          <div className="border-b border-line px-5 py-3">
+          <div className="border-b border-line px-4 py-3 sm:px-5">
             <SearchInput
               value={query}
               onChange={setQuery}
@@ -191,11 +191,11 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
           </div>
 
           {products.isPending ? (
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
               <SkeletonRows count={3} />
             </div>
           ) : matches.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-muted">
+            <p className="px-4 py-6 text-sm text-muted sm:px-5">
               {query.trim() ? "No products match that search." : "You have no active products to submit."}
             </p>
           ) : (
@@ -211,8 +211,9 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
                 const tooHigh = Boolean(price && price >= product.price);
 
                 return (
-                  <li key={product.id} className="px-5 py-3.5">
-                    <div className={cn("flex items-center gap-3", already && "opacity-60")}>
+                  <li key={product.id} className="px-4 py-3 sm:px-5">
+                    <div className={cn("flex items-center gap-2 sm:gap-3", already && "opacity-60")}>
+                      {/* 44px hit area around the 20px box. */}
                       <button
                         type="button"
                         onClick={() => !already && toggle(product)}
@@ -220,12 +221,18 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
                         aria-pressed={Boolean(draft)}
                         aria-label={`Select ${product.name}`}
                         className={cn(
-                          "grid size-5 shrink-0 place-items-center rounded-md border transition-colors",
-                          draft ? "border-accent bg-accent text-white" : "border-line",
+                          "group/pick -ml-3 grid size-11 shrink-0 place-items-center rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground",
                           already && "cursor-not-allowed",
                         )}
                       >
-                        {draft && <Check className="size-3.5" aria-hidden />}
+                        <span
+                          className={cn(
+                            "grid size-5 place-items-center rounded-md border transition-colors",
+                            draft ? "border-accent bg-accent text-white" : "border-line group-hover/pick:border-foreground/40",
+                          )}
+                        >
+                          {draft && <Check className="size-3.5" aria-hidden />}
+                        </span>
                       </button>
 
                       <Media
@@ -236,23 +243,27 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
                       />
 
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{product.name}</p>
+                        <p className="line-clamp-2 text-sm font-medium break-words sm:line-clamp-1">{product.name}</p>
                         <p className="mt-0.5 flex gap-3 truncate text-xs text-muted tabular-nums">
                           <span>{formatMoney(product.price)}</span>
                           <span>{product.availableStock} in stock</span>
                         </p>
                       </div>
 
-                      {already && <Badge tone={TONE[already] ?? "neutral"}>{already}</Badge>}
+                      {already && (
+                        <Badge tone={TONE[already] ?? "neutral"} className="shrink-0 capitalize">
+                          {already}
+                        </Badge>
+                      )}
                     </div>
 
                     {draft && campaign.requiresProposedPrice && (
-                      <div className="mt-3 ml-8 flex flex-wrap items-center gap-3 rounded-lg bg-surface-muted p-3">
-                        <label className="flex items-center gap-2 text-xs font-medium">
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-surface-muted p-3 sm:mt-3 sm:ml-11">
+                        <label className="flex flex-wrap items-center gap-2 text-xs font-medium">
                           <Tag className="size-3.5 text-muted" aria-hidden />
                           Campaign price
                           <CedisInput
-                            className={cn(inputClass, "h-9 w-28 text-sm", (belowFloor || tooHigh) && "border-danger")}
+                            className={cn(inputClass, "h-11 w-32 sm:h-9 sm:w-28", (belowFloor || tooHigh) && "border-danger")}
                             value={draft.price}
                             aria-label={`Campaign price for ${product.name}`}
                             noticeClassName="max-w-56"
@@ -279,10 +290,10 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
                           )}
                         </span>
                         {tooHigh && (
-                          <span className="text-xs text-danger">Must be below your current price.</span>
+                          <span role="alert" className="basis-full text-xs text-danger sm:basis-auto">Must be below your current price.</span>
                         )}
                         {belowFloor && !tooHigh && (
-                          <span className="text-xs text-danger">
+                          <span role="alert" className="basis-full text-xs text-danger sm:basis-auto">
                             This campaign needs at least {campaign.minDiscountPercent}% off.
                           </span>
                         )}
@@ -294,7 +305,12 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
             </ul>
           )}
 
-          <div className="border-t border-line px-5 py-4">
+          {/* Phones: the submit row sticks to the bottom of the screen while the
+              seller scrolls the product list. */}
+          <div className="sticky bottom-0 z-10 rounded-b-xl border-t border-line bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:bg-surface sm:px-5 sm:py-4 sm:backdrop-blur-none">
+            <p className="sr-only" aria-live="polite">
+              {submit.isPending ? "Submitting products…" : ""}
+            </p>
             <Button
               type="button"
               className="w-full"
@@ -316,7 +332,7 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
       <Panel>
         <PanelHeader title={`Already submitted (${submissions.length})`} />
         {submissions.length === 0 ? (
-          <div className="p-5">
+          <div className="p-4 sm:p-5">
             <EmptyState
               icon={<Tag className="size-10 text-muted" aria-hidden />}
               title="Nothing submitted yet"
@@ -326,7 +342,7 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
         ) : (
           <ul className="divide-y divide-line">
             {submissions.map((entry) => (
-              <li key={entry.id} className="flex items-start gap-3 px-5 py-4">
+              <li key={entry.id} className="flex items-start gap-3 px-4 py-4 sm:px-5">
                 <Media
                   src={entry.productImageUrl}
                   name={entry.productTitle}
@@ -334,18 +350,18 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
                   sizes="48px"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{entry.productTitle}</p>
+                  <p className="line-clamp-2 text-sm font-medium break-words sm:line-clamp-1">{entry.productTitle}</p>
                   <p className="mt-0.5 text-xs text-muted">Submitted {formatDate(entry.createdAt)}</p>
                   {entry.proposedPrice !== null && (
-                    <p className="mt-1 text-xs">
+                    <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs">
                       <span className="font-semibold">{formatMoney(entry.proposedPrice)}</span>
                       {entry.proposedOldPrice !== null && (
-                        <span className="ml-1.5 text-muted line-through">
+                        <span className="text-muted line-through">
                           {formatMoney(entry.proposedOldPrice)}
                         </span>
                       )}
                       {entry.discountPercent !== null && (
-                        <span className="ml-2 text-muted">{entry.discountPercent}% off</span>
+                        <span className="text-muted">{entry.discountPercent}% off</span>
                       )}
                     </p>
                   )}
@@ -353,7 +369,7 @@ export function CampaignSubmitView({ slug }: { slug: string }) {
                     <p className="mt-1 text-xs text-muted">ODOS said: {entry.reviewNotes}</p>
                   )}
                 </div>
-                <Badge tone={TONE[entry.status] ?? "neutral"}>{entry.status}</Badge>
+                <Badge tone={TONE[entry.status] ?? "neutral"} className="shrink-0 capitalize">{entry.status}</Badge>
               </li>
             ))}
           </ul>
@@ -367,7 +383,7 @@ function BackLink() {
   return (
     <Link
       href="/seller/campaigns"
-      className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-foreground"
+      className="-my-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted hover:text-foreground"
     >
       <ArrowLeft className="size-4" aria-hidden />
       All campaigns
@@ -382,17 +398,18 @@ function CampaignBrief({ campaign }: { campaign: CampaignBrief }) {
   return (
     <Panel className="overflow-hidden">
       <div
-        className={cn("flex flex-wrap gap-4 p-5", ink === "light" ? "text-white" : "text-neutral-900")}
+        className={cn("flex gap-4 p-4 sm:p-5", ink === "light" ? "text-white" : "text-neutral-900")}
         style={{ backgroundColor: campaign.themeColor ?? "var(--surface-muted)" }}
       >
         <Media
           src={campaign.thumbnailImageUrl ?? campaign.bannerImageUrl}
           name={campaign.title}
-          className="size-24 shrink-0 rounded-xl"
+          className="size-16 shrink-0 rounded-lg sm:size-24"
           sizes="96px"
         />
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-semibold tracking-tight">{campaign.title}</h1>
+          {/* h2: the seller shell already renders the page's h1. */}
+          <h2 className="text-lg font-semibold tracking-tight break-words sm:text-xl">{campaign.title}</h2>
           {campaign.subtitle && <p className="mt-1 text-sm opacity-80">{campaign.subtitle}</p>}
           {campaign.description && (
             <p className="mt-2 line-clamp-2 text-sm opacity-75">{campaign.description}</p>
@@ -400,7 +417,7 @@ function CampaignBrief({ campaign }: { campaign: CampaignBrief }) {
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 divide-x divide-line border-t border-line sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-px border-t border-line bg-line sm:grid-cols-4">
         <Stat label="Submissions close" value={campaign.submissionClosesAt ? formatDate(campaign.submissionClosesAt) : "No deadline"} icon={<CalendarClock className="size-3.5" aria-hidden />} />
         <Stat label="Campaign runs" value={campaign.endsAt ? `Until ${formatDate(campaign.endsAt)}` : "Open-ended"} />
         <Stat
@@ -418,12 +435,12 @@ function CampaignBrief({ campaign }: { campaign: CampaignBrief }) {
 
 function Stat({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {
   return (
-    <div className="px-4 py-3">
+    <div className="min-w-0 bg-surface px-4 py-3">
       <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
         {icon}
         {label}
       </dt>
-      <dd className="mt-0.5 truncate text-sm font-semibold tabular-nums">{value}</dd>
+      <dd className="mt-0.5 text-sm font-semibold break-words tabular-nums">{value}</dd>
     </div>
   );
 }

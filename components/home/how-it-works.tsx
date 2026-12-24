@@ -121,7 +121,7 @@ export function HowItWorks() {
         <div
           ref={diagram}
           data-shown={shown || undefined}
-          className="group/diagram mt-12 grid items-center gap-6 lg:mt-16 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.15fr)] lg:gap-0"
+          className="group/diagram mt-12 grid grid-cols-[minmax(0,1fr)] items-center gap-6 lg:mt-16 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.15fr)] lg:gap-0"
         >
           {/* 1. The cart */}
           <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">

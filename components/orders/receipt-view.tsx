@@ -77,23 +77,24 @@ export function ReceiptView({ id }: { id: string }) {
   return (
     <Container className="max-w-3xl py-8 print:max-w-none print:py-0">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href={`/orders/${order.id}`} className="press inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+        <Link href={`/orders/${order.id}`} className="press -ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm text-muted hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden />
           Back to order
         </Link>
-        <Button type="button" variant="outline" size="sm" onClick={() => window.print()}>
+        <Button type="button" variant="outline" size="sm" className="h-11 sm:h-9" onClick={() => window.print()}>
           <Printer className="size-4" aria-hidden />
           Print or save as PDF
         </Button>
       </div>
 
-      <article className="mt-5 rounded-xl border border-line bg-surface p-6 sm:p-8 print:rounded-none print:border-0 print:p-0">
+      <article className="mt-4 rounded-xl border border-line bg-surface p-4 sm:mt-5 sm:p-8 print:rounded-none print:border-0 print:p-0">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
           <div>
             <p className="text-2xl font-bold tracking-tight">
               odos<span className="text-accent">.</span>
             </p>
-            <p className="mt-1 text-sm text-muted">{CONFIG.SITE_NAME} receipt</p>
+            {/* The page's one heading: the wordmark above is decoration. */}
+            <h1 className="mt-1 text-sm font-normal text-muted">{CONFIG.SITE_NAME} receipt</h1>
           </div>
           <dl className="text-sm sm:text-right">
             <div className="flex gap-2 sm:justify-end">
@@ -166,25 +167,29 @@ export function ReceiptView({ id }: { id: string }) {
             <thead>
               <tr className="border-b border-line text-left text-xs text-muted">
                 <th scope="col" className="pb-2 font-medium">Item</th>
-                <th scope="col" className="pb-2 font-medium">Qty</th>
-                <th scope="col" className="pb-2 text-right font-medium">Unit</th>
+                <th scope="col" className="pr-3 pb-2 font-medium">Qty</th>
+                <th scope="col" className="hidden pb-2 text-right font-medium sm:table-cell print:table-cell">Unit</th>
                 <th scope="col" className="pb-2 text-right font-medium">Total</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {items.map((item) => (
                 <tr key={item.id}>
-                  <td className="py-2.5 pr-3">
+                  <td className="py-2.5 pr-3 break-words">
                     {item.name}
                     {(item.size || item.color) && (
                       <span className="block text-xs text-muted">
                         {[item.color, item.size].filter(Boolean).join(" / ")}
                       </span>
                     )}
+                    {/* Phones drop the Unit column; the unit price rides under the name. */}
+                    <span className="block text-xs text-muted tabular-nums sm:hidden print:hidden">
+                      {formatMoney(item.unitPrice)} each
+                    </span>
                   </td>
-                  <td className="py-2.5 tabular-nums">{item.quantity}</td>
-                  <td className="py-2.5 text-right tabular-nums">{formatMoney(item.unitPrice)}</td>
-                  <td className="py-2.5 text-right tabular-nums">{formatMoney(item.lineTotal)}</td>
+                  <td className="py-2.5 pr-3 align-top tabular-nums">{item.quantity}</td>
+                  <td className="hidden py-2.5 text-right align-top tabular-nums sm:table-cell print:table-cell">{formatMoney(item.unitPrice)}</td>
+                  <td className="py-2.5 text-right align-top whitespace-nowrap tabular-nums">{formatMoney(item.lineTotal)}</td>
                 </tr>
               ))}
             </tbody>
