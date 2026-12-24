@@ -202,7 +202,7 @@ function HubBody({ interest }: { interest: InterestKey }) {
           <p className="mt-1 text-[15px] text-muted">
             {interest === "all" ? "The guides most people read first." : `The guides most people read first, ${label}.`}
           </p>
-          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {loading
               ? Array.from({ length: 3 }, (_, i) => (
                   <li key={i}>
@@ -236,7 +236,7 @@ function HubBody({ interest }: { interest: InterestKey }) {
         )}
       </section>
 
-      <div className="mt-16 grid gap-12 sm:mt-20 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="mt-16 grid grid-cols-1 gap-12 sm:mt-20 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16 xl:grid-cols-[minmax(0,1fr)_20rem]">
         {whatsNew.length > 0 && <WhatsNew items={whatsNew} className="lg:order-2" />}
         <Library interest={interest} kinds={data?.kinds ?? []} />
       </div>
@@ -285,7 +285,7 @@ function RecentStrip({ signedIn }: { signedIn: boolean }) {
 
 function TopicIndex({ topics }: { topics: TopicEntry[] }) {
   return (
-    <ul className="mt-6 grid gap-x-12 gap-y-10 border-t border-line pt-8 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="mt-6 grid grid-cols-1 gap-x-12 gap-y-10 border-t border-line pt-8 sm:grid-cols-2 lg:grid-cols-3">
       {topics.map(({ category, items, total }) => {
         const Icon = categoryIcon(category.icon);
         const href = searchHref({ category: category.slug });
@@ -307,14 +307,14 @@ function TopicIndex({ topics }: { topics: TopicEntry[] }) {
                 {category.description && <p className="mt-1 text-sm leading-6 text-muted">{category.description}</p>}
               </div>
             </div>
-            <ul className="mt-4 space-y-2.5 sm:pl-12">
+            <ul className="mt-2 sm:mt-4 sm:space-y-2.5 sm:pl-12">
               {items.map((r) => {
                 const KindIcon = KIND_ICON[r.kind];
                 return (
                   <li key={r.id}>
                     <Link
                       href={resourceHref(r.slug)}
-                      className="group flex items-start gap-2.5 text-[15px] leading-snug"
+                      className="group flex items-start gap-2.5 py-2.5 text-[15px] leading-snug sm:py-0"
                     >
                       <KindIcon className="mt-[3px] size-3.5 shrink-0 text-muted" aria-hidden />
                       <span className="text-foreground/90 underline-offset-2 group-hover:text-foreground group-hover:underline">
@@ -344,7 +344,7 @@ function TopicIndex({ topics }: { topics: TopicEntry[] }) {
 
 function TopicSkeleton() {
   return (
-    <div className="mt-6 grid gap-x-12 gap-y-10 border-t border-line pt-8 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
+    <div className="mt-6 grid grid-cols-1 gap-x-12 gap-y-10 border-t border-line pt-8 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
       {Array.from({ length: 6 }, (_, i) => (
         <div key={i}>
           <div className="flex gap-3">

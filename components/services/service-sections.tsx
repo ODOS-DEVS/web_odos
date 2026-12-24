@@ -251,7 +251,7 @@ export function HowBookingWorks({ service, providerName }: { service: ServiceDet
           </span>
         )}
       </div>
-      <ol className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4 xl:gap-4">
+      <ol className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4 xl:gap-4">
         {steps.map(([title, text], index) => (
           <li key={title} className="relative">
             <div className="flex items-center gap-3">

@@ -143,7 +143,7 @@ export function ServiceDetailView({ id }: { id: string }) {
       onAction={goToBooking}
     />
     <Container className="pt-6 pb-16 sm:pt-12">
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:gap-14">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:gap-14">
         <div id="overview" className="min-w-0 scroll-mt-20">
           <div className="flex flex-wrap items-center gap-2">
             {service.bookingType === "instant" ? (

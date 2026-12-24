@@ -48,7 +48,7 @@ function SavedStores() {
         href="/account/saved-stores"
         hrefLabel="Manage"
       />
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((row) => (
           <SavedStoreCard
             key={row.store.id}
@@ -101,7 +101,7 @@ export function WishlistView() {
   if (!ready) {
     return (
       <Container className="py-10">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-40 animate-pulse rounded-xl bg-surface-muted" />
           ))}
@@ -155,7 +155,7 @@ export function WishlistView() {
         </Button>
       </div>
 
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map(({ item, product, loading, gone, outOfStock, priceNow, priceChanged }) => (
           <li key={item.productId} className="flex gap-4 rounded-xl border border-line bg-surface p-4">
             <Link href={productHref({ id: item.productId, name: item.name })} className="press shrink-0">

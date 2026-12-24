@@ -126,7 +126,7 @@ export function HelpView() {
         </p>
       </header>
 
-      <div className="mt-6 grid gap-12 sm:mt-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+      <div className="mt-6 grid grid-cols-1 gap-12 sm:mt-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
         <div className="min-w-0">
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Topics">
             <button type="button" onClick={() => setCategory("all")} aria-pressed={category === "all"} className={chip(category === "all")}>

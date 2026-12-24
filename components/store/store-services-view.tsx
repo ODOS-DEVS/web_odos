@@ -288,7 +288,7 @@ export function StoreServicesView({ slug }: { slug: string }) {
       </section>
 
       {(store.providerServiceAreas.length > 0 || (team.data?.length ?? 0) > 0) && (
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {store.providerServiceAreas.length > 0 && (
             <section className="rounded-xl border border-line bg-surface p-5">
               <h2 className="flex items-center gap-2 text-sm font-semibold">

@@ -124,7 +124,7 @@ export function ReceiptView({ id }: { id: string }) {
           </dl>
         </header>
 
-        <section className="grid gap-6 border-b border-line py-6 sm:grid-cols-2">
+        <section className="grid grid-cols-1 gap-6 border-b border-line py-6 sm:grid-cols-2">
           <div>
             <h2 className="text-[13px] font-medium text-muted">Delivered to</h2>
             <address className="mt-2 text-sm leading-6 not-italic">

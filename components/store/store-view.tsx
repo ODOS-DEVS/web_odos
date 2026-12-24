@@ -142,7 +142,7 @@ export function StoreView({ slug }: { slug: string }) {
           )}
 
           {layout.servicesOnly && storeServices.isPending && (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading services">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading services">
               {Array.from({ length: 3 }, (_, i) => (
                 <div key={i} className="h-56 animate-pulse rounded-xl bg-surface-muted" />
               ))}
@@ -173,7 +173,7 @@ export function StoreView({ slug }: { slug: string }) {
                 title="Services"
                 description="Book this business for work, not just goods. ODOS holds the payment until the job is confirmed."
               />
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {services.map((service) => (
                   <ServiceCard key={service.id} service={service} />
                 ))}

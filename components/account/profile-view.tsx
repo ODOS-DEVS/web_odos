@@ -95,7 +95,7 @@ function Switch({ checked, onChange, label, description }: { checked: boolean; o
         aria-describedby={descriptionId}
         onClick={() => onChange(!checked)}
         className={cn(
-          "press relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground motion-reduce:transition-none",
+          "press relative h-6 w-11 shrink-0 rounded-full transition-colors before:absolute before:-inset-y-2.5 before:-inset-x-0.5 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground motion-reduce:transition-none",
           checked ? "bg-accent" : "bg-foreground/25",
         )}
       >
@@ -117,7 +117,7 @@ function Switch({ checked, onChange, label, description }: { checked: boolean; o
  */
 function SettingsSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="grid gap-x-10 gap-y-5 border-t border-line py-8 first:border-t-0 first:pt-0 xl:grid-cols-[14rem_minmax(0,1fr)]">
+    <section className="grid grid-cols-1 gap-x-10 gap-y-5 border-t border-line py-8 first:border-t-0 first:pt-0 xl:grid-cols-[14rem_minmax(0,1fr)]">
       <div>
         <h2 className="text-base font-semibold tracking-tight">{title}</h2>
         {description && <p className="mt-1 text-sm leading-6 text-muted">{description}</p>}
@@ -445,7 +445,7 @@ function ProfileTabs() {
         )}
       </div>
 
-      <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-12">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:mt-8 lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-12">
         {/* Phones and tablets: one horizontal strip of every section, in the
             same grouped order as the desktop sidebar. It bleeds to the screen
             edge so the next pill is visibly cut off (the cue that it scrolls),

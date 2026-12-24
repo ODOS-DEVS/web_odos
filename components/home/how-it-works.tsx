@@ -220,7 +220,7 @@ export function HowItWorks() {
         <p className="mt-4 text-xs text-muted">Example order. Shops and items are for illustration.</p>
 
         {/* The same three moments, in words, under the part of the picture each describes. */}
-        <ol className="mt-12 grid gap-8 border-t border-line pt-10 lg:grid-cols-3 lg:gap-10">
+        <ol className="mt-12 grid grid-cols-1 gap-8 border-t border-line pt-10 lg:grid-cols-3 lg:gap-10">
           {steps.map((step, index) => (
             <li key={step.title} className="flex gap-4">
               <span className="grid size-8 shrink-0 place-items-center rounded-full border border-foreground/25 text-sm font-semibold tabular-nums">
@@ -236,7 +236,7 @@ export function HowItWorks() {
           ))}
         </ol>
 
-        <ul className="mt-12 grid gap-x-10 gap-y-6 border-t border-line pt-10 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-12 grid grid-cols-1 gap-x-10 gap-y-6 border-t border-line pt-10 sm:grid-cols-2 lg:grid-cols-4">
           {assurances.map((item) => (
             <li key={item.title}>
               <Link

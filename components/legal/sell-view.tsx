@@ -84,7 +84,7 @@ export function SellView() {
           You choose which you are when you apply. You can do both, and add the other later
           without applying again.
         </p>
-        <div className="mt-8 grid gap-10 border-t border-line pt-8 md:grid-cols-2 md:gap-0 md:divide-x md:divide-line">
+        <div className="mt-8 grid grid-cols-1 gap-10 border-t border-line pt-8 md:grid-cols-2 md:gap-0 md:divide-x md:divide-line">
           {KINDS.map(({ icon: Icon, title, lead, points }, index) => (
             <div key={title} className={index === 0 ? "md:pr-10" : "md:pl-10"}>
               <h3 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
@@ -110,7 +110,7 @@ export function SellView() {
           How to start
         </h2>
         {/* A real sequence, so it is numbered. */}
-        <ol className="mt-8 grid gap-8 border-t border-line pt-8 md:grid-cols-3 md:gap-10">
+        <ol className="mt-8 grid grid-cols-1 gap-8 border-t border-line pt-8 md:grid-cols-3 md:gap-10">
           {STEPS.map((step, index) => (
             <li key={step.title}>
               <span className="text-sm font-semibold text-muted tabular-nums">Step {index + 1}</span>
@@ -126,14 +126,14 @@ export function SellView() {
           Costs and getting paid
         </h2>
         <dl className="mt-8 divide-y divide-line border-y border-line">
-          <div className="grid gap-2 py-6 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">
+          <div className="grid grid-cols-1 gap-2 py-6 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">
             <dt className="text-[15px] font-semibold">What it costs</dt>
             <dd className="max-w-prose text-[15px] leading-7 text-foreground/80">
               Applying is free and there is no monthly fee. ODOS takes a commission on what you
               complete, and the rate is shown in your Seller Center before you list anything.
             </dd>
           </div>
-          <div className="grid gap-2 py-6 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">
+          <div className="grid grid-cols-1 gap-2 py-6 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">
             <dt className="text-[15px] font-semibold">When you sell products</dt>
             <dd className="max-w-prose text-[15px] leading-7 text-foreground/80">
               Earnings land in your ODOS wallet as orders complete, and you withdraw from there.
@@ -141,7 +141,7 @@ export function SellView() {
               owed come from the same arithmetic.
             </dd>
           </div>
-          <div className="grid gap-2 py-6 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">
+          <div className="grid grid-cols-1 gap-2 py-6 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-10">
             <dt className="text-[15px] font-semibold">When you sell services</dt>
             <dd className="max-w-prose text-[15px] leading-7 text-foreground/80">
               Bookings are paid up front and held by ODOS until the customer confirms the work is

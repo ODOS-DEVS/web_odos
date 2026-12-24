@@ -77,7 +77,7 @@ export function StoreProviderPanel({ store }: { store: Store }) {
         )}
 
         {facts.length > 0 && (
-          <dl className="grid gap-4 sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {facts.map((fact) => (
               <div key={fact.label} className="flex items-start gap-2.5">
                 <span className="mt-0.5 shrink-0 text-muted">{fact.icon}</span>
@@ -112,7 +112,7 @@ export function StoreProviderPanel({ store }: { store: Store }) {
         {members.length > 0 && (
           <div className="border-t border-line pt-5">
             <p className="text-xs text-muted">Who you might meet</p>
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {members.map((member) => (
                 <li key={member.id} className="flex items-center gap-3">
                   <Media

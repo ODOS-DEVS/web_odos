@@ -525,7 +525,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
             one, so picking "Offer services" led to a form that could never be
             submitted and would not say why. The options come back on their own the
             moment a service category exists -- same as the Services nav. */}
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {BUSINESS_TYPES.filter((type) => servicesAvailable || !type.offerings.includes("services")).map((type) => {
             const selected =
               offerings.length === type.offerings.length &&
@@ -758,7 +758,7 @@ function VendorApplicationForm({ onClose, onSubmitted }: { onClose: () => void; 
           <div>
             <p className="mb-1.5 text-sm font-medium">Where does the work happen? *</p>
             <p className="mb-2 text-xs text-muted">Choose every one that applies.</p>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {LOCATION_MODES.map((mode) => {
                 const selected = locationModes.includes(mode.value);
                 return (
@@ -1048,7 +1048,7 @@ export function VendorTab() {
           <p className="mt-1.5 text-sm break-words text-muted">{copy.body}</p>
 
           {application ? (
-            <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-line pt-4 text-sm sm:grid-cols-2">
+            <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-line pt-4 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs text-muted">Business name</dt>
                 <dd className="mt-0.5 font-medium break-words">{application.businessName}</dd>

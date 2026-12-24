@@ -80,7 +80,7 @@ export function SuggestionForm({
 
   return (
     <section className={cn("border-t border-line pt-10", className)} aria-labelledby={`${id}-h`}>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16">
         <div>
           <h2 id={`${id}-h`} className="text-xl font-semibold tracking-tight">
             {heading}

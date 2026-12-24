@@ -291,7 +291,7 @@ export function BookingPanel({
                 if (packageId) onPackageChange(null);
                 document.getElementById("service-packages")?.scrollIntoView({ behavior: "smooth", block: "start" });
               }}
-              className="press mt-2 text-xs font-medium text-accent hover:underline"
+              className="press mt-1 inline-flex min-h-10 items-center text-xs font-medium text-accent hover:underline"
             >
               {packageId ? "Change" : "See the packages"}
             </button>

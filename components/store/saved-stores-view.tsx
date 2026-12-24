@@ -65,7 +65,7 @@ export function SavedStoresView() {
       </header>
 
       {saved.isPending ? (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <li key={i} className="h-52 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />
           ))}
@@ -82,7 +82,7 @@ export function SavedStoresView() {
           }
         />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((row) => (
             <SavedStoreCard
               key={row.store.id}

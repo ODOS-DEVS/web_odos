@@ -119,7 +119,7 @@ export function WorkGallery({ items, providerName }: { items: GalleryItem[]; pro
       </div>
 
       {spotlight && spotlightFrame && spotlightProject && !tag && (
-        <div className="mt-7 grid overflow-hidden rounded-2xl border border-line bg-surface lg:grid-cols-[1.65fr_1fr]">
+        <div className="mt-7 grid grid-cols-1 overflow-hidden rounded-2xl border border-line bg-surface lg:grid-cols-[1.65fr_1fr]">
           <BeforeAfter
             before={spotlightFrame.before}
             after={spotlightFrame.after}

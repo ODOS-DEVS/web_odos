@@ -70,7 +70,7 @@ export function HomeServices({
     <section aria-labelledby="home-services-heading" className="mt-16 sm:mt-20">
       <Container>
         <div className="border-t border-line pt-10 sm:pt-12">
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] lg:gap-14">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] lg:gap-14">
             <div className="flex flex-col">
               <h2
                 id="home-services-heading"
@@ -111,7 +111,7 @@ export function HomeServices({
               </div>
             </div>
 
-            <div className="grid content-start gap-x-5 gap-y-8 sm:grid-cols-2">
+            <div className="grid grid-cols-1 content-start gap-x-5 gap-y-8 sm:grid-cols-2">
               {services.isPending
                 ? Array.from({ length: 4 }, (_, index) => (
                     <div key={index} aria-hidden className="animate-pulse">

@@ -27,7 +27,7 @@ export function BookingExplainer({ className }: { className?: string }) {
       <h2 id="booking-explainer-title" className="text-xl font-semibold tracking-tight sm:text-2xl">
         How booking works
       </h2>
-      <ol className="mt-6 grid gap-8 sm:grid-cols-3 sm:gap-10">
+      <ol className="mt-6 grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-10">
         {STEPS.map((step, index) => (
           <li key={step.title} className="border-t border-line pt-4">
             <p className="text-[13px] font-medium text-muted tabular-nums">Step {index + 1}</p>

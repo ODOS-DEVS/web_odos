@@ -182,7 +182,7 @@ export function TradeDirectory({
       <h2 id="trade-directory-title" className="text-xl font-semibold tracking-tight sm:text-2xl">
         Every trade on ODOS
       </h2>
-      <div className="mt-6 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
         {groups.map((group) => {
           const Icon = tradeIcon(group.slug);
           const groupCount = counts.get(group.id) ?? 0;
@@ -210,7 +210,7 @@ export function TradeDirectory({
                           type="button"
                           onClick={() => onSelect(trade.id)}
                           className={cn(
-                            "flex w-full items-baseline justify-between gap-3 py-1 text-left text-sm hover:underline hover:underline-offset-4",
+                            "flex min-h-11 w-full items-center justify-between gap-3 py-1 text-left text-sm hover:underline hover:underline-offset-4 sm:min-h-0 sm:items-baseline",
                             count > 0 ? "text-foreground" : "text-muted",
                           )}
                         >
