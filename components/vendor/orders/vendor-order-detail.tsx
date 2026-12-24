@@ -38,6 +38,8 @@ import {
   isVendorOrderOverdue,
 } from "@/libs/vendor-orders";
 import { deliveryStepLabel, riderIsComingToShop, vehicleLabel } from "@/libs/vendor-delivery";
+import { attemptsLeftNote } from "@/libs/delivery-status";
+import { HandoverCode } from "@/components/delivery/handover-code";
 import {
   useAdvanceVendorOrder,
   useNotifyDeparture,
@@ -275,9 +277,24 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
                     "rounded-lg px-3 py-2 font-medium",
                     riderIsComingToShop(order.delivery.status) ? "bg-accent-soft text-foreground" : "bg-surface-muted",
                   )}
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
                 >
                   {deliveryStepLabel(order.delivery.status)}
                 </p>
+                {order.delivery.pickupCode && (
+                  <HandoverCode
+                    label="Pickup code"
+                    code={order.delivery.pickupCode}
+                    instruction="Give this code to the rider when you hand over the package."
+                  />
+                )}
+                {order.delivery.pickupCode && attemptsLeftNote(order.delivery.pickupAttemptsLeft) && (
+                  <p className="rounded-lg bg-warning-soft px-3 py-2 text-[13px] text-foreground" role="status">
+                    {attemptsLeftNote(order.delivery.pickupAttemptsLeft)}
+                  </p>
+                )}
                 {order.delivery.riderName ? (
                   <div className="flex min-w-0 items-center gap-2">
                     <Truck className="size-4 shrink-0 text-muted" aria-hidden />

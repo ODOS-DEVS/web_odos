@@ -15,6 +15,7 @@ import { packageTotal, stepEvidence } from "@/libs/orders";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Media } from "@/components/ui/media";
+import { PackageDelivery } from "./package-delivery";
 import { StatusBadge } from "./status-badge";
 import { StatusTimeline } from "./status-timeline";
 
@@ -94,6 +95,8 @@ export function PackageCard({
 
       <div className="space-y-5 p-4 sm:p-5">
         <StatusTimeline status={pkg.status} evidence={stepEvidence(pkg, timeline, { packageCount })} />
+
+        {pkg.delivery && <PackageDelivery delivery={pkg.delivery} storeName={pkg.storeName} />}
 
         {confirmable && (
           <Button
