@@ -150,7 +150,7 @@ export function AtAGlance({ service }: { service: ServiceDetail }) {
     (places.length > 0 || service.serviceAreas.length > 0) && {
       icon: MapPin,
       title: "Where",
-      text: places.length > 0 ? places.slice(0, 2).join(", or ") : `Covers ${service.serviceAreas.slice(0, 2).join(", ")}`,
+      text: places.length > 0 ? places.slice(0, 2).map((p, i) => (i === 0 ? p : p.charAt(0).toLowerCase() + p.slice(1))).join(", or ") : `Covers ${service.serviceAreas.slice(0, 2).join(", ")}`,
       more:
         places.length > 0 && service.serviceAreas.length > 0
           ? `Covers ${service.serviceAreas.slice(0, 3).join(", ")}`

@@ -124,6 +124,15 @@ async function settle(page: Page) {
   await page.waitForLoadState("domcontentloaded");
   await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
   // Let skeletons resolve and lazy images lay out.
+  // Wait for skeletons to give way to content, so the measurements and the
+  // screenshot are of the real page rather than its loading state.
+  await page
+    .waitForFunction(
+      () => ![...document.querySelectorAll(".animate-pulse, [aria-busy='true']")].some((el) => (el as HTMLElement).offsetParent !== null),
+      undefined,
+      { timeout: 10_000 },
+    )
+    .catch(() => {});
   await page.waitForTimeout(800);
 }
 
