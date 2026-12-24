@@ -20,7 +20,8 @@ test.describe("shopper", () => {
       await expect(page.getByRole("heading", { level: 2, name: step })).toBeVisible();
     }
     await expect(page.getByRole("heading", { name: "Order summary" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Pay/ })).toBeVisible();
+    // Phones also have a sticky Pay bar; either visible Pay button will do.
+    await expect(page.getByRole("button", { name: /^Pay/ }).filter({ visible: true }).first()).toBeVisible();
     expect(errors).toEqual([]);
 
     if (!PLACE_ORDER) {
@@ -34,7 +35,7 @@ test.describe("shopper", () => {
     const wallet = page.getByRole("radio", { name: /ODOS Wallet/ });
     test.skip(!(await wallet.isVisible()) || (await wallet.isDisabled()), "ODOS wallet missing or short — not paying");
     await wallet.check();
-    const pay = page.getByRole("button", { name: /^Pay from wallet/ });
+    const pay = page.getByRole("button", { name: /^Pay from wallet/ }).filter({ visible: true }).first();
     await expect(pay).toBeEnabled({ timeout: 20_000 });
     const label = await pay.innerText();
     const amount = Number(label.replace(/[^0-9.]/g, ""));
@@ -99,7 +100,7 @@ base.describe("shopper auth", () => {
     await page.goto("/");
     await page.locator("summary[aria-label^='Account menu']").first().click();
     await page.getByRole("button", { name: "Log out" }).first().click();
-    await page.getByRole("dialog").getByRole("button", { name: "Log out" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Log out" }).click();
     await expect.poll(() => page.evaluate(() => localStorage.getItem("odos-session"))).toBeNull();
   });
 });
