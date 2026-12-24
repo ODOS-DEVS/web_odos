@@ -276,7 +276,7 @@ export function ServicesView() {
           onSubmit={submitSearch}
           className="mt-6 flex flex-col rounded-xl border border-line bg-surface transition-colors focus-within:border-foreground/40 sm:flex-row sm:items-center"
         >
-          <label className="flex h-13 min-w-0 flex-[1.4] items-center gap-3 px-4">
+          <label className="flex h-13 min-w-0 items-center gap-3 px-4 sm:flex-[1.4]">
             <Search className="size-4 shrink-0 text-muted" aria-hidden />
             <span className="sr-only">What work do you need done</span>
             <input
@@ -288,7 +288,7 @@ export function ServicesView() {
             />
           </label>
           <span aria-hidden className="mx-4 h-px bg-line sm:mx-0 sm:h-7 sm:w-px" />
-          <label className="flex h-13 min-w-0 flex-1 items-center gap-3 px-4">
+          <label className="flex h-13 min-w-0 items-center gap-3 px-4 sm:flex-1">
             <MapPin className="size-4 shrink-0 text-muted" aria-hidden />
             <span className="sr-only">Where do you need them</span>
             <input

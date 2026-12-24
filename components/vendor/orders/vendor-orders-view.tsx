@@ -196,7 +196,7 @@ function OrderRow({
           View details
           <ChevronRight className="size-4" aria-hidden />
         </ButtonLink>
-        <div className="ml-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 sm:flex-none">
+        <div className="flex w-full items-center justify-end gap-2 sm:ml-auto sm:w-auto">
           {canCancelVendorOrder(order.status) && (
             <Button type="button" variant="ghost" size="sm" className="h-11 sm:h-9" onClick={onCancel} disabled={pending}>
               Cancel
@@ -206,7 +206,7 @@ function OrderRow({
             <Button
               type="button"
               size="sm"
-              className="h-11 min-w-0 flex-1 sm:h-9 sm:flex-none"
+              className="h-11 flex-1 whitespace-nowrap sm:h-9 sm:flex-none"
               onClick={onAdvance}
               disabled={pending}
               aria-busy={pending || undefined}

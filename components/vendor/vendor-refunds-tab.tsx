@@ -94,7 +94,7 @@ export function VendorRefundsTab() {
                       aria-label={`Open order ${refund.orderNumber}`}
                       className="press -my-2 inline-flex min-h-11 max-w-full min-w-0 items-center gap-1 rounded-md font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:my-0 sm:min-h-0"
                     >
-                      <span className="break-all">{refund.orderNumber}</span>
+                      <span className="whitespace-nowrap">{refund.orderNumber}</span>
                       <ExternalLink className="size-3.5 shrink-0" aria-hidden />
                     </Link>
                     <Badge tone={STATUS_TONE[refund.status] ?? "neutral"}>
@@ -111,7 +111,7 @@ export function VendorRefundsTab() {
                   )}
                 </div>
 
-                <div className="shrink-0 sm:text-right">
+                <div className="flex basis-full items-baseline gap-2 sm:block sm:basis-auto sm:shrink-0 sm:text-right">
                   <p className="text-lg font-semibold tabular-nums">{formatMoney(refund.amount)}</p>
                   <p className="mt-0.5 text-[13px] text-muted">refunded to the customer</p>
                 </div>

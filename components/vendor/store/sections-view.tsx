@@ -75,7 +75,7 @@ export function StoreSectionsView() {
           }}
         >
           <input
-            className={`${inputClass} min-w-0 flex-1`}
+            className={`${inputClass} min-w-0 sm:flex-1`}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="New section name, e.g. New arrivals"

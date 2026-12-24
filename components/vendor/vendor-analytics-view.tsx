@@ -132,7 +132,7 @@ export function VendorAnalyticsView() {
         </>
       ) : (
         <>
-          <h3 className="-mb-3 text-sm font-semibold">Sales</h3>
+          <h3 className="text-sm font-semibold">Sales</h3>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <KpiTile
               label="Revenue"
@@ -170,7 +170,7 @@ export function VendorAnalyticsView() {
           </div>
           {i && (
             <>
-            <h3 className="-mb-3 pt-2 text-sm font-semibold">Fulfilment</h3>
+            <h3 className="pt-2 text-sm font-semibold">Fulfilment</h3>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <KpiTile
                 label="Time to confirm"
