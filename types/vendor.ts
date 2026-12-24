@@ -560,7 +560,49 @@ export type VendorDeliverySettings = {
   maxFreeDeliveryThreshold: number;
   /** True once the shop has overridden at least one platform default. */
   isCustom: boolean;
+  /** Who carries this shop's orders. See `VendorDeliveryMode`. */
+  deliveryMode: VendorDeliveryMode;
+  /** In `hybrid`, how long the shop's own riders get before ODOS riders are offered the job (2–120). */
+  hybridFallbackMinutes: number;
+  /** An ODOS delivery zone covers the shop. When false, `odos` and `hybrid` are refused with a 422. */
+  odosDeliveryAvailable: boolean;
+  activeRiderCount: number;
 };
+
+/**
+ * - `own`: the shop's own riders (or its own dispatch) carry every order. The default.
+ * - `odos`: ODOS riders carry every order.
+ * - `hybrid`: the shop's riders get first refusal; unclaimed jobs go to ODOS riders after
+ *   `hybridFallbackMinutes`.
+ */
+export type VendorDeliveryMode = "own" | "odos" | "hybrid";
+
+/** A rider in the shop's own fleet. They use the ODOS Rider app like any other rider. */
+export type VendorRider = {
+  courierId: string;
+  fullName: string;
+  phoneNumber: string;
+  /** on_foot | bike | motorbike | car | van */
+  vehicleType: string;
+  plateNumber: string | null;
+  /** active | suspended */
+  status: string;
+  isOnline: boolean;
+  totalDeliveries: number;
+  rating: number | null;
+  lastActiveAt: string | null;
+};
+
+export type VendorRiderInvite = {
+  id: string;
+  fullName: string;
+  phoneNumber: string;
+  /** pending | accepted | revoked */
+  status: string;
+  createdAt: string;
+};
+
+export type VendorRiders = { riders: VendorRider[]; invites: VendorRiderInvite[] };
 
 export type VendorStoreSection = {
   id: string;
