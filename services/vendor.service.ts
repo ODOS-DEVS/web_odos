@@ -107,6 +107,17 @@ type VendorOrderRead = {
   delivery_instructions?: string | null;
   reschedule_requested_at?: string | null;
   reschedule_note?: string | null;
+  delivery?: {
+    id: string;
+    status: string;
+    fleet: string;
+    rider_name?: string | null;
+    rider_phone?: string | null;
+    vehicle_type?: string | null;
+    accepted_at?: string | null;
+    picked_up_at?: string | null;
+    delivered_at?: string | null;
+  } | null;
   dispatch_photo_url?: string | null;
   departure_notified_at?: string | null;
   placed_at?: string | null;
@@ -284,6 +295,19 @@ function toVendorOrder(o: VendorOrderRead): VendorOrder {
     departureNotifiedAt: o.departure_notified_at ?? null,
     rescheduleRequestedAt: o.reschedule_requested_at ?? null,
     rescheduleNote: o.reschedule_note ?? null,
+    delivery: o.delivery
+      ? {
+          id: o.delivery.id,
+          status: o.delivery.status,
+          fleet: o.delivery.fleet === "vendor" ? "vendor" : "odos",
+          riderName: o.delivery.rider_name ?? null,
+          riderPhone: o.delivery.rider_phone ?? null,
+          vehicleType: o.delivery.vehicle_type ?? null,
+          acceptedAt: o.delivery.accepted_at ?? null,
+          pickedUpAt: o.delivery.picked_up_at ?? null,
+          deliveredAt: o.delivery.delivered_at ?? null,
+        }
+      : null,
     cancellationStatus: (o.cancellation_status ?? "none") as VendorOrder["cancellationStatus"],
     cancellationRequestedAt: o.cancellation_requested_at ?? null,
     cancellationReasonCode: o.cancellation_reason_code ?? null,

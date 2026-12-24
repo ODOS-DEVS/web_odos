@@ -140,6 +140,21 @@ export type VendorOrderEvent = {
  * shared cart the order-level roll-up reports the slowest shop, which would tell a vendor who
  * dispatched an hour ago that their items are still being packed.
  */
+/** The rider carrying a vendor's package, when ODOS dispatch or one of the shop's riders has it. */
+export type VendorOrderDelivery = {
+  id: string;
+  /** Raw delivery status from the API; `deliveryStepLabel` turns it into words. */
+  status: string;
+  fleet: "odos" | "vendor";
+  riderName: string | null;
+  /** Only while the rider holds the package. */
+  riderPhone: string | null;
+  vehicleType: string | null;
+  acceptedAt: string | null;
+  pickedUpAt: string | null;
+  deliveredAt: string | null;
+};
+
 export type VendorOrder = {
   id: string;
   number: string;
@@ -172,6 +187,7 @@ export type VendorOrder = {
   departureNotifiedAt: string | null;
   rescheduleRequestedAt: string | null;
   rescheduleNote: string | null;
+  delivery: VendorOrderDelivery | null;
   /**
    * A cancellation the shopper has asked for. Order-level, not per-package: the
    * request is made against the whole order, so every vendor on it sees it.

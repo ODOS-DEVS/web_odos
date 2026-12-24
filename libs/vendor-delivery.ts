@@ -113,3 +113,34 @@ export function riderInitials(fullName: string): string {
   const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "";
   return (first + last).toUpperCase();
 }
+
+const DELIVERY_STEPS: Record<string, string> = {
+  pending_assignment: "Looking for a rider",
+  offered: "Looking for a rider",
+  accepted: "Rider is on the way to your shop",
+  en_route_to_pickup: "Rider is on the way to your shop",
+  arrived_at_pickup: "Rider is at your shop",
+  pickup_verification: "Rider is at your shop",
+  picked_up: "On the way to the customer",
+  en_route_to_customer: "On the way to the customer",
+  arrived_at_customer: "Rider is with the customer",
+  delivery_verification: "Rider is with the customer",
+  delivered: "Delivered",
+  customer_unavailable: "The customer couldn't be reached",
+  delivery_failed: "Delivery didn't go through",
+  return_required: "Coming back to your shop",
+  returning_to_vendor: "Coming back to your shop",
+  returned: "Returned to your shop",
+  cancelled: "Delivery cancelled",
+  disputed: "Under review by ODOS",
+};
+
+/** Where a delivery stands, in the seller's words. Unknown statuses read as their raw words. */
+export function deliveryStepLabel(status: string): string {
+  return DELIVERY_STEPS[status] ?? status.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+}
+
+/** Whether the rider still needs a reply from the shop: they're on the way or at the counter. */
+export function riderIsComingToShop(status: string): boolean {
+  return ["accepted", "en_route_to_pickup", "arrived_at_pickup", "pickup_verification"].includes(status);
+}

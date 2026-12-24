@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   deliveryModeNote,
+  deliveryStepLabel,
+  riderIsComingToShop,
   deliveryModeOptions,
   fallbackMinutesProblem,
   riderInitials,
@@ -91,5 +93,21 @@ describe("riderInitials", () => {
     expect(riderInitials("Ama Serwaa Mensah")).toBe("AM");
     expect(riderInitials("kofi")).toBe("K");
     expect(riderInitials("  ")).toBe("?");
+  });
+});
+
+describe("deliveryStepLabel", () => {
+  it("names each stage of a delivery in plain words", () => {
+    expect(deliveryStepLabel("offered")).toBe("Looking for a rider");
+    expect(deliveryStepLabel("arrived_at_pickup")).toBe("Rider is at your shop");
+    expect(deliveryStepLabel("en_route_to_customer")).toBe("On the way to the customer");
+    expect(deliveryStepLabel("delivered")).toBe("Delivered");
+  });
+  it("falls back to readable words for a status it doesn't know", () => {
+    expect(deliveryStepLabel("held_at_hub")).toBe("Held at hub");
+  });
+  it("knows when the rider is heading to or waiting at the shop", () => {
+    expect(riderIsComingToShop("en_route_to_pickup")).toBe(true);
+    expect(riderIsComingToShop("picked_up")).toBe(false);
   });
 });

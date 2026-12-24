@@ -37,6 +37,7 @@ import {
   isVendorOrderOpen,
   isVendorOrderOverdue,
 } from "@/libs/vendor-orders";
+import { deliveryStepLabel, riderIsComingToShop, vehicleLabel } from "@/libs/vendor-delivery";
 import {
   useAdvanceVendorOrder,
   useNotifyDeparture,
@@ -265,6 +266,60 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
         </div>
 
         <div className="space-y-5">
+          {order.delivery && (
+            <Panel>
+              <PanelHeader title={order.delivery.fleet === "vendor" ? "Your rider" : "ODOS rider"} />
+              <div className="space-y-3 px-4 py-4 text-sm sm:px-5">
+                <p
+                  className={cn(
+                    "rounded-lg px-3 py-2 font-medium",
+                    riderIsComingToShop(order.delivery.status) ? "bg-accent-soft text-foreground" : "bg-surface-muted",
+                  )}
+                >
+                  {deliveryStepLabel(order.delivery.status)}
+                </p>
+                {order.delivery.riderName ? (
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Truck className="size-4 shrink-0 text-muted" aria-hidden />
+                    <span className="min-w-0 break-words">
+                      <span className="font-medium">{order.delivery.riderName}</span>
+                      {order.delivery.vehicleType && (
+                        <span className="text-muted">, {vehicleLabel(order.delivery.vehicleType).toLowerCase()}</span>
+                      )}
+                    </span>
+                  </div>
+                ) : (
+                  <p className="text-muted">No rider has taken it yet. We&apos;ll show who&apos;s coming as soon as one does.</p>
+                )}
+                {order.delivery.riderPhone && (
+                  <a
+                    href={`tel:${order.delivery.riderPhone.replace(/[^\d+]/g, "")}`}
+                    className="press -my-2 flex min-h-11 w-fit items-center gap-2 rounded-md text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                    aria-label={`Call ${order.delivery.riderName ?? "the rider"} on ${order.delivery.riderPhone}`}
+                  >
+                    <Phone className="size-4 shrink-0" aria-hidden />
+                    {order.delivery.riderPhone}
+                  </a>
+                )}
+                {(order.delivery.pickedUpAt || order.delivery.deliveredAt) && (
+                  <dl className="grid grid-cols-1 gap-1 text-[13px] text-muted">
+                    {order.delivery.pickedUpAt && (
+                      <div className="flex justify-between gap-3">
+                        <dt>Picked up</dt>
+                        <dd>{formatDateTime(order.delivery.pickedUpAt)}</dd>
+                      </div>
+                    )}
+                    {order.delivery.deliveredAt && (
+                      <div className="flex justify-between gap-3">
+                        <dt>Delivered</dt>
+                        <dd>{formatDateTime(order.delivery.deliveredAt)}</dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+              </div>
+            </Panel>
+          )}
           <Panel>
             <PanelHeader title="Deliver to" />
             <div className="space-y-3 px-4 py-4 text-sm sm:px-5">
