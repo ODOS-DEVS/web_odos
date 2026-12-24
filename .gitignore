@@ -40,3 +40,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# playwright e2e (auth state holds live session tokens — never commit)
+/e2e/.auth/
+/e2e/.cache/
+/e2e/.report/
+/e2e/.results/
+/e2e/.results-sweep/
+/e2e/.sweep/
