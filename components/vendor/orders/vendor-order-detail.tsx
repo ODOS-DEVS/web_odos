@@ -215,7 +215,8 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
                 <dd className="tabular-nums">{formatMoney(itemsSubtotal)}</dd>
               </div>
               <div className="flex justify-between text-muted">
-                <dt>Delivery fee (yours to keep)</dt>
+                {/* An ODOS rider carries it, so ODOS keeps the fee to pay them. */}
+                <dt>{order.delivery?.fleet === "odos" ? "Delivery fee (goes to the ODOS rider)" : "Delivery fee (yours to keep)"}</dt>
                 <dd className="tabular-nums">{formatMoney(order.deliveryFee)}</dd>
               </div>
               {order.commissionAmount !== null && (
