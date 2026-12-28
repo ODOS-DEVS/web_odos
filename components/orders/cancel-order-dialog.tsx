@@ -9,7 +9,7 @@ import { useScrollLockedEscape } from "@/hooks/use-scroll-locked-escape";
 import { useCancelOrder } from "@/hooks/use-orders";
 import { cn } from "@/libs/cn";
 import { formatMoney } from "@/libs/format";
-import { SHOPPER_CANCEL_REASONS } from "@/libs/order-state";
+import { isBackAtShop, SHOPPER_CANCEL_REASONS } from "@/libs/order-state";
 import { ApiError } from "@/services/http";
 import type { Order } from "@/types/order";
 
@@ -42,7 +42,8 @@ export function CancelOrderDialog({
   const isPaid = order.paymentStatus === "paid";
   // Anything past "pending" means the seller has committed work, so the server
   // holds the request for them instead of cancelling on the spot.
-  const sellerAccepted = order.packages.some((p) => p.status !== "pending" && p.status !== "cancelled");
+  const backAtShop = isBackAtShop(order);
+  const sellerAccepted = !backAtShop && order.packages.some((p) => p.status !== "pending" && p.status !== "cancelled");
 
   const submit = () => {
     cancel.mutate(
@@ -93,9 +94,11 @@ export function CancelOrderDialog({
         <p className="mt-2 text-sm leading-6 text-muted">
           {sellerAccepted
             ? "The seller has already started preparing this order, so they need to approve the cancellation. We'll let you know as soon as they respond."
-            : isPaid
-              ? `You paid ${formatMoney(order.total)} for this order. Cancelling starts a refund — we'll confirm here once the money has been sent back.`
-              : "You haven't been charged for this order, so there is nothing to refund. The items go back on sale."}
+            : backAtShop
+              ? "Your package is back at the shop, so cancelling starts your refund. The delivery fee is kept when the rider came and couldn't hand it over to you."
+              : isPaid
+                ? `You paid ${formatMoney(order.total)} for this order. Cancelling starts a refund — we'll confirm here once the money has been sent back.`
+                : "You haven't been charged for this order, so there is nothing to refund. The items go back on sale."}
         </p>
 
         <div className="mt-5 space-y-4">

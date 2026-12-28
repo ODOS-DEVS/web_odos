@@ -1,7 +1,9 @@
 import { ORDERS_ENDPOINTS } from "@/libs/api-endpoint";
-import type { OrderCreate, OrderRead } from "@/types/api";
+import { toOrderTracks } from "@/libs/live-tracking";
+import type { OrderCreate, OrderRead, OrderTrackingRead } from "@/types/api";
 import type { Order } from "@/types/order";
 import type { ReturnRequestType } from "@/types/returns";
+import type { DeliveryTrack } from "@/types/tracking";
 import { apiFetch } from "./http";
 import { toOrder } from "./mappers";
 
@@ -33,6 +35,11 @@ export const ordersService = {
 
   async get(id: string): Promise<Order> {
     return toOrder(await apiFetch<OrderRead>(ORDERS_ENDPOINTS.order(id), { revalidate: false }));
+  },
+
+  /** Where each package's rider is right now. */
+  async tracking(id: string, signal?: AbortSignal): Promise<DeliveryTrack[]> {
+    return toOrderTracks(await apiFetch<OrderTrackingRead>(ORDERS_ENDPOINTS.tracking(id), { revalidate: false, signal }));
   },
 
   /** Creates an order without a payment session (e.g. wallet or pay-later flows). */

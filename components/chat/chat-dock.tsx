@@ -87,7 +87,14 @@ export function ChatDock({
   useEffect(() => {
     if (!open) return;
 
+    // Report and Block open over the dock, outside its element: using them
+    // must not close the conversation underneath.
+    const hasDialogOver = (target: EventTarget | null) =>
+      document.querySelector('[aria-modal="true"]') !== null ||
+      (target instanceof Element && target.closest("[data-radix-popper-content-wrapper]") !== null);
+
     const closeOutside = (event: PointerEvent) => {
+      if (hasDialogOver(event.target)) return;
       if (dockRef.current && event.target instanceof Node && !dockRef.current.contains(event.target)) {
         setOpen(false);
         setOpenThreadId(null);
@@ -96,7 +103,7 @@ export function ChatDock({
 
     // Escape steps back out of a thread first, then closes the dock.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || hasDialogOver(event.target)) return;
       if (threadOpenRef.current) setOpenThreadId(null);
       else setOpen(false);
     };
@@ -151,6 +158,7 @@ export function ChatDock({
           peer={{ name: activeThread.counterpartName, logoUrl: activeThread.counterpartAvatarUrl, slug: null }}
           threadId={activeThread.id}
           about={activeThread.about}
+          thread={activeThread}
           onBack={() => setOpenThreadId(null)}
           // Shorter than the full-page conversation so the dock stays a dock;
           // on a phone it fills the sheet.

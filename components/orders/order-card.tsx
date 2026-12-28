@@ -1,7 +1,10 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, MapPin } from "lucide-react";
 import type { Order } from "@/types/order";
+import { deliveryStep } from "@/libs/delivery-status";
 import { formatDate, formatMoney } from "@/libs/format";
+import { riderCanBeFollowed } from "@/libs/live-tracking";
+import { ButtonLink } from "@/components/ui/button";
 import { Media } from "@/components/ui/media";
 import { OrderStateBadge } from "./order-state-badge";
 
@@ -9,6 +12,7 @@ export function OrderCard({ order }: { order: Order }) {
   const items = order.packages.flatMap((pkg) => pkg.items);
   const shown = items.slice(0, 4);
   const vendors = order.packages.length;
+  const moving = order.packages.find((pkg) => riderCanBeFollowed(pkg.delivery?.status, "shopper"))?.delivery;
 
   return (
     <article className="group relative rounded-xl border border-line bg-surface p-5 transition-colors duration-150 hover:border-foreground/30">
@@ -49,6 +53,17 @@ export function OrderCard({ order }: { order: Order }) {
           <ChevronRight className="size-4 text-muted group-hover:text-foreground" aria-hidden />
         </div>
       </div>
+
+      {moving && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-4">
+          <p className="min-w-0 text-sm font-medium break-words">{deliveryStep(moving.status, "shopper", moving.stepLabel)}</p>
+          {/* Above the card's own stretched link. */}
+          <ButtonLink href={`/orders/${order.id}`} size="sm" className="relative z-10" aria-label={`Track order ${order.number}`}>
+            <MapPin className="size-4" aria-hidden />
+            Track
+          </ButtonLink>
+        </div>
+      )}
     </article>
   );
 }

@@ -68,6 +68,9 @@ export const vouchersService = {
   /** Moves a public offer into the shopper's wallet. */
   claim: (voucherId: string) => apiFetch<void>(VOUCHERS_ENDPOINTS.claim(voucherId), { method: "POST" }),
 
+  /** Saves a typed code, a shop's own included. 404 when it can't be used. */
+  redeem: (code: string) => apiFetch<unknown>(VOUCHERS_ENDPOINTS.redeem, { method: "POST", body: { code } }),
+
   /** Checks a code against a cart before checkout, so the shopper sees the discount first. */
   preview: async (input: VoucherPreviewInput): Promise<VoucherPreview> => {
     const preview = await apiFetch<VoucherPreview>(VOUCHERS_ENDPOINTS.preview, { method: "POST", body: input });

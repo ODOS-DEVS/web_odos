@@ -8,6 +8,7 @@ import { TogglePill } from "@/components/ui/toggle-pill";
 import { formatMoneyCompact } from "@/libs/format";
 import { swatchColor } from "@/libs/color";
 import { cn } from "@/libs/cn";
+import { MakeOfferDialog } from "@/components/negotiation/make-offer-dialog";
 import { AddToCartButton } from "./add-to-cart-button";
 import { initialOption, missingChoice } from "@/libs/variant-choice";
 
@@ -111,7 +112,14 @@ function ColorGroup({
   );
 }
 
-export function PurchasePanel({ product }: { product: Product }) {
+export function PurchasePanel({
+  product,
+  shopClosed = false,
+}: {
+  product: Product;
+  /** The shop is on vacation or otherwise not taking orders, so checkout would refuse it. */
+  shopClosed?: boolean;
+}) {
   const [quantity, setQuantity] = useState(1);
   // UX-016: only a sole option is preselected. Preselecting the first one
   // meant a shopper who never chose a size got an S.
@@ -123,7 +131,7 @@ export function PurchasePanel({ product }: { product: Product }) {
   const max = Math.min(Math.max(product.stock, 1), 20);
   const lowStock = !soldOut && product.stock <= 5;
   const inlineRow = useRef<HTMLDivElement>(null);
-  const showSticky = useScrolledPast(inlineRow) && !soldOut;
+  const showSticky = useScrolledPast(inlineRow) && !soldOut && !shopClosed;
   const variant = [color, size].filter(Boolean).join(" · ");
 
   return (
@@ -138,14 +146,16 @@ export function PurchasePanel({ product }: { product: Product }) {
           quantity={quantity}
           size={size}
           color={color}
-          disabled={soldOut || Boolean(toChoose)}
+          disabled={soldOut || shopClosed || Boolean(toChoose)}
           label={toChoose ?? undefined}
           className="min-w-52 flex-1"
         />
       </div>
 
       <p className="text-sm text-muted" aria-live="polite">
-        {soldOut ? (
+        {shopClosed ? (
+          <span className="font-medium text-warning">This shop isn&apos;t taking orders right now</span>
+        ) : soldOut ? (
           "Currently sold out"
         ) : lowStock ? (
           <span className="font-medium text-warning">Only {product.stock} left in stock</span>
@@ -153,6 +163,24 @@ export function PurchasePanel({ product }: { product: Product }) {
           <>Subtotal {formatMoneyCompact(product.price * quantity)}</>
         )}
       </p>
+
+      {/* After the size and colour, because the seller agrees a price for exactly those. */}
+      {product.isNegotiable && !shopClosed && (
+        <div className="rounded-xl border border-line p-4">
+          <p className="text-sm font-semibold">This seller accepts offers</p>
+          <p className="mt-1 text-sm text-muted">
+            Propose your own price. If the seller agrees you can check out at that price, and only you can use it.
+          </p>
+          {product.negotiationNote && <p className="mt-2 text-xs text-muted">Seller says: {product.negotiationNote}</p>}
+          <MakeOfferDialog
+            product={product}
+            selectedColor={color}
+            selectedSize={size}
+            toChoose={toChoose}
+            className="mt-3 w-full sm:w-auto"
+          />
+        </div>
+      )}
 
       {showSticky && (
         <div className="rise-in fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-background/95 px-4 py-2.5 backdrop-blur-xl sm:hidden no-print">

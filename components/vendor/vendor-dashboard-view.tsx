@@ -547,7 +547,7 @@ export function VendorDashboardView() {
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1">
                           <span className="text-sm font-semibold tabular-nums">{formatMoney(order.total)}</span>
-                          <VendorStatusBadge status={order.status} />
+                          <VendorStatusBadge status={order.status} deliveryStatus={order.deliveryStatus} />
                         </div>
                       </Link>
                     </li>

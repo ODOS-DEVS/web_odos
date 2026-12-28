@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 
+import { useQuery } from "@tanstack/react-query";
 import { SearchX } from "lucide-react";
 import { FilterSheet } from "@/components/product/filter-sheet";
 import { SearchResultsExtras } from "@/components/search/search-results-extras";
@@ -17,6 +18,7 @@ import { filterProducts, type ProductSort } from "@/libs/catalog";
 import { buildHref } from "@/libs/url";
 import { useScrollToListTop } from "@/hooks/use-scroll-to-list-top";
 import { useCategories, useProducts, useProductSearch, useStores } from "@/hooks/use-catalog";
+import { catalogQueries } from "@/services/queries";
 import type { ProductTag } from "@/types/catalog";
 
 export const SORTS: { value: ProductSort; label: string }[] = [
@@ -36,7 +38,9 @@ const TAG_TITLE: Record<ProductTag, string> = { new: "New arrivals", popular: "P
 const PAGE_SIZE = 24;
 
 export function ProductsView({ filters }: { filters: ActiveFilters }) {
-  const products = useProducts();
+  const products = useProducts(filters.flash_event ? { flash_event: filters.flash_event } : {});
+  const deals = useQuery({ ...catalogQueries.dealsHub(), enabled: Boolean(filters.flash_event) });
+  const sale = deals.data?.flashEvents.find((event) => event.slug === filters.flash_event);
   const stores = useStores();
   const categories = useCategories();
   // A query goes to the search endpoint rather than filtering the loaded page: the list is capped
@@ -66,7 +70,7 @@ export function ProductsView({ filters }: { filters: ActiveFilters }) {
     : (filters.subcategory ??
       categories.data?.find((c) => c.slug === filters.category)?.name ??
       (filters.store ? `Products from ${storeList.find((s) => s.slug === filters.store)?.name ?? "this store"}` : undefined) ??
-      (tag ? TAG_TITLE[tag] : "All products"));
+      (filters.flash_event ? (sale?.title ?? "Flash sale") : tag ? TAG_TITLE[tag] : "All products"));
 
   /**
    * How many results are on screen.
@@ -91,7 +95,7 @@ export function ProductsView({ filters }: { filters: ActiveFilters }) {
   // An effect would paint the new results at the old limit first and then
   // correct itself, which is a visible flash of too many cards and an extra
   // render of every one of them.
-  const signature = [filters.category, filters.subcategory, filters.store, filters.q, sort, tag, filters.free]
+  const signature = [filters.category, filters.subcategory, filters.store, filters.q, sort, tag, filters.free, filters.flash_event]
     .map((part) => String(part ?? ""))
     .join("|");
   const [lastSignature, setLastSignature] = useState(signature);

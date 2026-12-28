@@ -140,6 +140,10 @@ export function DeliverySettingsView() {
                   Leave a box empty to use the ODOS default shown inside it. Typing <strong>0</strong> is different — it
                   means you deliver that tier free.
                 </p>
+                <p className="text-[13px] leading-5 text-muted">
+                  Free or cheaper delivery is your offer to the shopper. If an ODOS rider makes the trip, the part of the
+                  usual ODOS fee you didn’t charge comes off what you’re paid for that order.
+                </p>
                 {FEES.map((fee) => (
                   <label key={fee.key} className="block">
                     <span className="mb-1.5 block text-sm font-medium">{fee.label}</span>

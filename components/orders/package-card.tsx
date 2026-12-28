@@ -11,11 +11,12 @@ import { useReturnRequestForItem } from "@/hooks/use-returns";
 import { returnStatusCopy } from "@/libs/return-status";
 import { productHref } from "@/libs/product-url";
 import { formatMoney } from "@/libs/format";
-import { packageTotal, stepEvidence } from "@/libs/orders";
+import { riderCanBeFollowed } from "@/libs/live-tracking";
+import { packageIsGoingBack, packageMayArrive, packageTotal, stepEvidence } from "@/libs/orders";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Media } from "@/components/ui/media";
-import { PackageDelivery } from "./package-delivery";
+import { LivePackageDelivery, PackageDelivery } from "./package-delivery";
 import { StatusBadge } from "./status-badge";
 import { StatusTimeline } from "./status-timeline";
 
@@ -59,11 +60,14 @@ export function PackageCard({
   orderId,
   timeline,
   packageCount,
+  feeOnOrder,
 }: {
   pkg: OrderPackage;
   store?: Store;
   index: number;
   orderId: string;
+  /** Delivery was charged once for the whole order, so the package has no fee of its own to show. */
+  feeOnOrder: boolean;
   /** The order's recorded events — what the progress bar ticks from. */
   timeline: readonly TrackingEvent[];
   /** Events are recorded per order, so they only describe this package when it is the only one. */
@@ -72,7 +76,12 @@ export function PackageCard({
   const confirm = useConfirmDelivery(orderId);
   // Each vendor delivers separately, so a bag that has been dispatched can be confirmed on its own
   // without touching the others.
-  const confirmable = Boolean(pkg.dispatchedAt && !pkg.deliveredAt && pkg.status !== "cancelled");
+  const confirmable = Boolean(pkg.status !== "cancelled" && packageMayArrive(pkg));
+
+  const live = riderCanBeFollowed(pkg.delivery?.status, "shopper");
+  // The rider's job is over but the package isn't: the shop sent it out again, or is sending it another way.
+  const riderIsDone =
+    pkg.delivery?.status === "cancelled" || (pkg.delivery?.status === "returned" && pkg.status === "out_for_delivery");
 
   return (
     <section aria-labelledby={`pkg-${pkg.id}`} className="overflow-hidden rounded-xl border border-line bg-surface">
@@ -93,10 +102,14 @@ export function PackageCard({
         <StatusBadge status={pkg.status} />
       </header>
 
+      {live && pkg.delivery && (
+        <LivePackageDelivery orderId={orderId} packageId={pkg.id} delivery={pkg.delivery} storeName={pkg.storeName} />
+      )}
+
       <div className="space-y-5 p-4 sm:p-5">
         <StatusTimeline status={pkg.status} evidence={stepEvidence(pkg, timeline, { packageCount })} />
 
-        {pkg.delivery && <PackageDelivery delivery={pkg.delivery} storeName={pkg.storeName} />}
+        {!live && pkg.delivery && !riderIsDone && pkg.status !== "cancelled" && <PackageDelivery delivery={pkg.delivery} />}
 
         {confirmable && (
           <Button
@@ -128,7 +141,7 @@ export function PackageCard({
           </p>
         )}
 
-        {pkg.eta && (
+        {pkg.eta && !packageIsGoingBack(pkg) && (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
             <Truck className="size-4 text-muted" aria-hidden />
             <span className="font-medium">{pkg.eta}</span>
@@ -181,10 +194,12 @@ export function PackageCard({
               <dd className="tabular-nums">−{formatMoney(pkg.discountShare)}</dd>
             </div>
           )}
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted">Delivery</dt>
-            <dd className="tabular-nums">{pkg.deliveryFee === 0 ? (pkg.deliveryFeeWaived ? "Free (waived)" : "Free") : formatMoney(pkg.deliveryFee)}</dd>
-          </div>
+          {!feeOnOrder && (
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted">Delivery</dt>
+              <dd className="tabular-nums">{pkg.deliveryFee === 0 ? (pkg.deliveryFeeWaived ? "Free (waived)" : "Free") : formatMoney(pkg.deliveryFee)}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-4 pt-1 font-semibold">
             <dt>Package total</dt>
             <dd className="tabular-nums">{formatMoney(packageTotal(pkg))}</dd>

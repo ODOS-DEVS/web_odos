@@ -141,6 +141,20 @@ export type VendorOrderEvent = {
  * dispatched an hour ago that their items are still being packed.
  */
 /** The rider carrying a vendor's package, when ODOS dispatch or one of the shop's riders has it. */
+/** A rider the shop could give an order to. */
+export type RiderOption = {
+  id: string;
+  name: string;
+  vehicleType: string;
+  /** To reach the shop. Null when we don't know where they are. */
+  minutesAway: number | null;
+  rating: number | null;
+  totalDeliveries: number;
+  state: "online" | "busy" | "offline";
+};
+
+export type RiderOptions = { canChoose: boolean; own: RiderOption[]; odos: RiderOption[] };
+
 export type VendorOrderDelivery = {
   id: string;
   /** Raw delivery status from the API; `deliveryStepLabel` turns it into words. */
@@ -184,6 +198,8 @@ export type VendorOrder = {
   grossAmount: number | null;
   commissionAmount: number | null;
   netAmount: number | null;
+  /** What the shop pays towards the trip when an ODOS rider carries it: the part of the fee it chose not to charge. */
+  shopDeliveryShare: number;
   currency: string;
   isSettled: boolean;
   deliveryProblem: string | null;
@@ -368,6 +384,8 @@ export type VendorVoucher = {
   /** "approved" | "pending" | "rejected" — ODOS reviews vendor promotions. */
   approvalStatus: string;
   reviewNotes: string | null;
+  productIds: string[] | null;
+  excludedProductIds: string[] | null;
   createdAt: string;
 };
 
@@ -386,6 +404,10 @@ export type VendorVoucherInput = {
   isActive: boolean;
   startsAt: string | null;
   endsAt: string | null;
+  issuerName: string | null;
+  /** Only these products, or every product when null. */
+  productIds: string[] | null;
+  excludedProductIds: string[] | null;
 };
 
 export type VendorWalletTransaction = {

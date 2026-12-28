@@ -36,7 +36,7 @@ export function PaymentMethodPicker({
   onChange: (method: PaymentMethod) => void;
 }) {
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="sr-only">Payment method</legend>
       <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
         {options.map((method) => (

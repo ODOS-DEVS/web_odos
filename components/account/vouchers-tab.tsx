@@ -62,7 +62,10 @@ function RedeemForm() {
   );
 }
 
-function SavedVoucherCard({ voucher }: { voucher: SavedVoucher }) {
+function SavedVoucherCard({ voucher }: { voucher: SavedVoucher & { status: string } }) {
+  const usable = voucher.status === "active";
+  // The wallet also calls a voucher its shop has paused "expired"; only a past date is.
+  const expired = Boolean(voucher.expiresAt && new Date(voucher.expiresAt) < new Date());
   const [copied, setCopied] = useState(false);
 
   const onCopy = async () => {
@@ -79,32 +82,36 @@ function SavedVoucherCard({ voucher }: { voucher: SavedVoucher }) {
   return (
     <div className="flex min-w-0 flex-col justify-between rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 text-xl font-semibold tracking-tight break-words">{voucher.rewardText}</p>
-        <Badge tone="accent" className="shrink-0">{voucher.label}</Badge>
+        <p className={cn("min-w-0 text-xl font-semibold tracking-tight break-words", !usable && "text-muted")}>{voucher.rewardText}</p>
+        <Badge tone={usable ? "accent" : "neutral"} className="shrink-0">{usable ? voucher.label : voucher.status === "used" ? "Used" : expired ? "Expired" : "Not available"}</Badge>
       </div>
       <p className="mt-1 text-sm text-muted">
         {voucher.minSpend > 0 ? `Min spend ${formatMoneyCompact(voucher.minSpend)}` : "No minimum spend"}
       </p>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
         <p className="text-[13px] text-muted tabular-nums">
-          {voucher.expiresAt ? `Expires ${formatVoucherDate(voucher.expiresAt)}` : "No end date"}
+          {voucher.expiresAt ? `${expired ? "Expired" : "Expires"} ${formatVoucherDate(voucher.expiresAt)}` : "No end date"}
         </p>
-        <button
-          type="button"
-          onClick={onCopy}
-          aria-label={`Copy code ${voucher.code}`}
-          className="press inline-flex h-9 max-w-full items-center gap-1.5 rounded-lg border border-dashed border-line px-3 text-xs font-semibold hover:border-foreground pointer-coarse:h-11"
-        >
-          {copied ? <Check className="size-3.5 shrink-0" aria-hidden /> : <Copy className="size-3.5 shrink-0" aria-hidden />}
-          <span className="truncate">{voucher.code}</span>
-        </button>
+        {usable && (
+          <button
+            type="button"
+            onClick={onCopy}
+            aria-label={`Copy code ${voucher.code}`}
+            className="press inline-flex h-9 max-w-full items-center gap-1.5 rounded-lg border border-dashed border-line px-3 text-xs font-semibold hover:border-foreground pointer-coarse:h-11"
+          >
+            {copied ? <Check className="size-3.5 shrink-0" aria-hidden /> : <Copy className="size-3.5 shrink-0" aria-hidden />}
+            <span className="truncate">{voucher.code}</span>
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
 export function VouchersTab() {
-  const { vouchers } = useSavedVouchers();
+  const saved = useSavedVouchers().vouchers;
+  // The ones that still work come first.
+  const vouchers = [...saved].sort((a, b) => Number(b.status === "active") - Number(a.status === "active"));
 
   return (
     <div>

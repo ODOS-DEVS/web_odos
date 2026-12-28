@@ -2,7 +2,7 @@
  * Copy and checks for the seller "Who delivers your orders" and "Your riders" sections.
  * Pure, so the wording and the validation rules are tested without rendering.
  */
-import type { VendorDeliveryMode } from "@/types/vendor";
+import type { RiderOption, VendorDeliveryMode } from "@/types/vendor";
 import { deliveryStep, riderIsComingToShop } from "./delivery-status";
 import { extractPhoneDigits, normalizeGhanaPhone, validateGhanaPhone } from "./phone";
 
@@ -106,6 +106,23 @@ export function vehicleLabel(type: string | null | undefined): string {
   if (!type) return "Vehicle not set";
   return VEHICLES[type] ?? type.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }
+
+/** How soon a rider could be at the shop, or why not. */
+export function riderAvailability(rider: Pick<RiderOption, "state" | "minutesAway">): string {
+  if (rider.state === "busy") return "On a delivery";
+  if (rider.state === "offline") return "Offline";
+  return rider.minutesAway === null ? "Online" : `${minutesLabel(Math.max(rider.minutesAway, 1))} away`;
+}
+
+/** Why a shop asks for another rider. Sent as written, and kept on the delivery's record. */
+const CHANGE_RIDER_REASONS = [
+  "They are taking too long",
+  "I can't reach them",
+  "They told me they can't come",
+];
+
+export const changeRiderReasons = (fleet: string | undefined): readonly string[] =>
+  fleet === "vendor" ? CHANGE_RIDER_REASONS : [...CHANGE_RIDER_REASONS, "I want my own rider to take it"];
 
 export function riderInitials(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);

@@ -27,6 +27,7 @@ export function FooterAccountLinks({ className }: { className?: string }) {
     ? [
         { href: "/account", label: "My account" },
         { href: "/orders", label: "My orders" },
+        { href: "/account?tab=bookings", label: "My bookings" },
       ]
     : [
         { href: "/login", label: "Log in" },

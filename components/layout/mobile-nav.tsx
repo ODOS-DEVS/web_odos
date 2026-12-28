@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Heart, Menu, Package, Store, User } from "lucide-react";
+import { CalendarCheck, Heart, Menu, Package, Store, User } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { Media } from "@/components/ui/media";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -126,6 +126,12 @@ export function MobileNav() {
               <Link href="/orders" className={rowClass}>
                 <Package className="size-5 shrink-0 text-muted" aria-hidden />
                 <span className="text-sm font-medium">Your orders</span>
+              </Link>
+            </li>
+            <li>
+              <Link href="/account?tab=bookings" className={rowClass}>
+                <CalendarCheck className="size-5 shrink-0 text-muted" aria-hidden />
+                <span className="text-sm font-medium">Your bookings</span>
               </Link>
             </li>
             <li>

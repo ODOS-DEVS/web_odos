@@ -75,6 +75,8 @@ export const queryKeys = {
   vendorProducts: ["vendor", "products"] as const,
   vendorOrders: ["vendor", "orders"] as const,
   vendorOrder: (orderId: string) => ["vendor", "orders", orderId] as const,
+  vendorOrderRiders: (orderId: string) => ["vendor", "orders", orderId, "riders"] as const,
+  vendorOrderTracking: (orderId: string) => ["vendor", "orders", orderId, "tracking"] as const,
   vendorCustomers: ["vendor", "customers"] as const,
   vendorAnalytics: (period: string) => ["vendor", "analytics", period] as const,
   vendorDashboard: ["vendor", "dashboard"] as const,
@@ -116,6 +118,7 @@ export const queryKeys = {
   paymentVerification: (reference: string) => ["payments", "verify", reference] as const,
   walletTopUpVerification: (reference: string) => ["wallet", "topup-verify", reference] as const,
   order: (id: string) => ["orders", id] as const,
+  orderTracking: (id: string) => ["orders", id, "tracking"] as const,
   /**
    * Resources. `viewer` is "guest" or the user id: the API personalises the
    * home's "for you" row and the detail's bookmark/feedback state, so a
@@ -311,9 +314,10 @@ export const reviewQueries = {
       queryFn: () => reviewsService.mine(),
       staleTime: 30_000,
     }),
-  forProduct: (productId: string) =>
+  /** `viewer` keeps a signed-in list, without the people they blocked, apart from everyone's. */
+  forProduct: (productId: string, viewer?: string) =>
     queryOptions({
-      queryKey: queryKeys.reviews(productId),
+      queryKey: [...queryKeys.reviews(productId), ...(viewer ? [viewer] : [])],
       queryFn: () => reviewsService.forProduct(productId),
       staleTime: 2 * MINUTE,
     }),

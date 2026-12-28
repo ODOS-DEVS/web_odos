@@ -25,6 +25,8 @@ type ChatThreadRead = {
   support_status?: string | null;
   assigned_admin_name?: string | null;
   resolved_at?: string | null;
+  can_message?: boolean;
+  my_block_id?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -32,6 +34,7 @@ type ChatThreadRead = {
 type ChatMessageRead = {
   id: string;
   thread_id: string;
+  sender_user_id: string;
   sender_role: string;
   body: string;
   attachment_url?: string | null;
@@ -63,15 +66,16 @@ function toThread(t: ChatThreadRead): ChatThread {
     // Null until someone picks the conversation up. Worth showing: "nobody has
     // looked at this yet" and "Ama is on it" are different things to be told.
     assignedAdminName: t.assigned_admin_name ?? null,
+    canMessage: t.can_message ?? true,
+    myBlockId: t.my_block_id ?? null,
     updatedAt: t.updated_at,
   };
 }
 
-/** This app is always the customer side, so anything the customer sent is "mine". */
 function toMessage(m: ChatMessageRead): ChatMessage {
   return {
     id: m.id,
-    from: m.sender_role === "customer" ? "me" : "store",
+    senderId: m.sender_user_id,
     text: m.body,
     attachmentUrl: m.attachment_url ?? null,
     attachmentType: m.attachment_type ?? null,

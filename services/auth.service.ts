@@ -16,9 +16,17 @@ export const authService = {
       body: { id_token: idToken, picture_url: pictureUrl ?? null },
     }),
 
-  logout: () => apiFetch<unknown>(AUTH_ENDPOINTS.logout, { method: "POST" }),
+  /** Every phone and browser, this one too. Leaving just this one is `libs/ended-sessions`. */
+  logoutEverywhere: () => apiFetch<MessageResponse>(AUTH_ENDPOINTS.logoutEverywhere, { method: "POST" }),
 
   me: () => apiFetch<UserRead>(IDENTITY_ENDPOINTS.me, { revalidate: false }),
+
+  /** The API stores the file and answers with the account. `updateMe` with a null `avatar_url` takes it off. */
+  uploadPhoto: (photo: File) => {
+    const form = new FormData();
+    form.append("photo", photo);
+    return apiFetch<UserRead>(IDENTITY_ENDPOINTS.photo, { method: "PUT", body: form });
+  },
 
   updateMe: (input: UserUpdate) => apiFetch<UserRead>(IDENTITY_ENDPOINTS.me, { method: "PATCH", body: input }),
 

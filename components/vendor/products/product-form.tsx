@@ -157,7 +157,7 @@ function VisibilityControl({ product }: { product: VendorProduct }) {
             ? "ODOS is reviewing this product. It goes live once approved — every edit sends it back for review."
             : product.status === "suspended"
               ? "Suspended by ODOS. Contact support to resolve it."
-              : "Add stock before you can republish this product."}
+              : "Add stock and this product goes back on sale."}
         </p>
       )}
     </div>

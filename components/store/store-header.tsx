@@ -6,6 +6,7 @@ import { formatMoneyCompact } from "@/libs/format";
 import { ButtonLink } from "@/components/ui/button";
 import { SaveStoreButton } from "@/components/store/save-store-button";
 import { ShareStoreButton } from "@/components/store/share-store-button";
+import { ReportButton } from "@/components/safety/report-button";
 import { VerifiedBadge, VerifiedNote } from "@/components/store/verified-badge";
 import { Media } from "@/components/ui/media";
 
@@ -98,6 +99,7 @@ export function StoreHeader({ store }: { store: Store }) {
               </ButtonLink>
             )}
         </div>
+        <ReportButton target="store" targetId={store.id} className="mt-1" />
       </header>
     </>
   );

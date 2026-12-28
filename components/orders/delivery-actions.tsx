@@ -12,6 +12,7 @@ import {
   useRescheduleDelivery,
 } from "@/hooks/use-orders";
 import { cn } from "@/libs/cn";
+import { mayReschedule, packageIsBack, packageMayArrive } from "@/libs/orders";
 import { DELIVERY_PROBLEM_REASONS, type DeliveryProblemReason } from "@/services/orders.service";
 import type { Order } from "@/types/order";
 
@@ -207,10 +208,16 @@ export function DeliveryActions({ order }: { order: Order }) {
   const [panel, setPanel] = useState<"problem" | "reschedule" | null>(null);
 
   const anyDispatched = order.packages.some((p) => p.dispatchedAt && !p.deliveredAt);
+  const canStillArrive = order.packages.some(packageMayArrive);
+  // Also on its way back: asking for another try is the point then.
+  const onTheRoad = order.packages.some((p) => p.dispatchedAt && !p.deliveredAt && p.status === "out_for_delivery" && !packageIsBack(p));
+  const canReport = onTheRoad || order.status === "delayed";
   const anyDelivered = order.status === "delivered" || order.packages.some((p) => p.deliveredAt);
   const inFlight = order.status === "out_for_delivery" || order.status === "delayed" || anyDispatched;
 
-  if (!inFlight && !anyDelivered) return null;
+  // Back at the shop, with nothing for the shopper to do or read here.
+  const nothingToDo = !canReport && !canStillArrive && !order.rescheduleRequestedAt && !order.deliveryProblem;
+  if (!anyDelivered && (!inFlight || nothingToDo)) return null;
 
   return (
     <section aria-labelledby="delivery-actions" className="rounded-xl border border-line bg-surface p-4 sm:p-6">
@@ -236,35 +243,39 @@ export function DeliveryActions({ order }: { order: Order }) {
 
       {inFlight && (
         <div className="mt-4 flex flex-wrap gap-2.5">
-          <Button
-            type="button"
-            size="sm"
-            variant="accent"
-            className="h-11 w-full sm:h-9 sm:w-auto"
-            disabled={confirm.isPending}
-            onClick={() =>
-              confirm.mutate(undefined, {
-                onSuccess: () => toast.success("Thanks — marked as delivered"),
-                onError: (error) => toast.error(errorText(error, "We couldn't confirm that.")),
-              })
-            }
-          >
-            <PackageCheck className="size-4" aria-hidden />
-            {confirm.isPending ? "Confirming…" : "I’ve received everything"}
-          </Button>
+          {canStillArrive && (
+            <Button
+              type="button"
+              size="sm"
+              variant="accent"
+              className="h-11 w-full sm:h-9 sm:w-auto"
+              disabled={confirm.isPending}
+              onClick={() =>
+                confirm.mutate(undefined, {
+                  onSuccess: () => toast.success("Thanks — marked as delivered"),
+                  onError: (error) => toast.error(errorText(error, "We couldn't confirm that.")),
+                })
+              }
+            >
+              <PackageCheck className="size-4" aria-hidden />
+              {confirm.isPending ? "Confirming…" : "I’ve received everything"}
+            </Button>
+          )}
 
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-11 flex-1 sm:h-9 sm:flex-none"
-            aria-expanded={panel === "problem"}
-            onClick={() => setPanel(panel === "problem" ? null : "problem")}
-          >
-            Report a problem
-          </Button>
+          {canReport && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-11 flex-1 sm:h-9 sm:flex-none"
+              aria-expanded={panel === "problem"}
+              onClick={() => setPanel(panel === "problem" ? null : "problem")}
+            >
+              Report a problem
+            </Button>
+          )}
 
-          {!order.rescheduleRequestedAt && (
+          {mayReschedule(order.packages) && !order.rescheduleRequestedAt && (
             <Button
               type="button"
               size="sm"

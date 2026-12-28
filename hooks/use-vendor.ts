@@ -5,7 +5,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { vendorService, type VendorProductCreate, type VendorProductUpdate } from "@/services/vendor.service";
 import { queryKeys, vendorQueries } from "@/services/queries";
 import type { VendorStatus } from "@/types/api";
-import type { VendorOrderQueue } from "@/libs/vendor-orders";
+import { isVendorOrderOpen, type VendorOrderQueue } from "@/libs/vendor-orders";
 import { normaliseVendorStatus, vendorStatusCopy, type VendorStatusContext } from "@/libs/vendor-status";
 import type {
   VendorAnalyticsPeriod,
@@ -14,7 +14,7 @@ import type {
   VendorProduct,
   VendorProductSelfServiceStatus,
 } from "@/types/vendor";
-import { DELIVERY_POLL_MS, deliveryIsActive } from "@/libs/delivery-status";
+import { orderPollMs } from "@/libs/delivery-status";
 import { useSession } from "./use-auth";
 
 /**
@@ -73,7 +73,7 @@ export function useVendorOrder(orderId: string) {
   return useQuery({
     ...vendorQueries.order(orderId),
     enabled: useVendorGate() && Boolean(orderId),
-    refetchInterval: (query) => (deliveryIsActive(query.state.data?.delivery?.status) ? DELIVERY_POLL_MS : false),
+    refetchInterval: ({ state: { data } }) => (data ? orderPollMs([data.delivery?.status], isVendorOrderOpen(data.status)) : false),
   });
 }
 
@@ -240,6 +240,46 @@ export function useRequestCourier() {
   return useMutation({
     mutationFn: (orderId: string) => vendorService.requestCourier(orderId),
     onSuccess: invalidate,
+  });
+}
+
+/** Riders who could carry this order. Fresh each time it's opened, and while it stays open: they move. */
+export function useRiderOptions(orderId: string, open: boolean) {
+  return useQuery({
+    queryKey: queryKeys.vendorOrderRiders(orderId),
+    queryFn: () => vendorService.riderOptions(orderId),
+    enabled: open,
+    staleTime: 0,
+    refetchInterval: 20_000,
+  });
+}
+
+export function useChooseRider() {
+  const invalidate = useVendorOrderInvalidation();
+  return useMutation({
+    mutationFn: ({ orderId, courierId }: { orderId: string; courierId: string }) => vendorService.chooseRider(orderId, courierId),
+    onSuccess: invalidate,
+  });
+}
+
+export function useChangeRider() {
+  const invalidate = useVendorOrderInvalidation();
+  return useMutation({
+    mutationFn: ({ orderId, reason }: { orderId: string; reason: string }) => vendorService.changeRider(orderId, reason),
+    onSuccess: invalidate,
+  });
+}
+
+/** The shop has an undelivered package back. The answer is the updated order, shown straight away. */
+export function useConfirmPackageReturn() {
+  const queryClient = useQueryClient();
+  const invalidate = useVendorOrderInvalidation();
+  return useMutation({
+    mutationFn: (orderId: string) => vendorService.confirmReturn(orderId),
+    onSuccess: (order) => {
+      queryClient.setQueryData(queryKeys.vendorOrder(order.id), order);
+      invalidate();
+    },
   });
 }
 

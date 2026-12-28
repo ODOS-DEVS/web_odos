@@ -83,6 +83,11 @@ export function canCancelVendorOrder(status: VendorOrderStatus) {
   return status === "pending" || status === "confirmed";
 }
 
+/** The "on the way" message. The server refuses it before the items are packed. */
+export function canNotifyDeparture(status: VendorOrderStatus) {
+  return status === "ready" || status === "out_for_delivery";
+}
+
 export function canAcknowledgeVendorOrder(status: VendorOrderStatus) {
   return NEW_STATUSES.has(status);
 }

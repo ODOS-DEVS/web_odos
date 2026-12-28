@@ -66,7 +66,11 @@ export function VendorCancelOrderDialog({
             ? `Only your ${order.productCount} item${order.productCount === 1 ? "" : "s"} come out of this order — the other shops on it are unaffected. `
             : ""}
           The stock goes back on your shelf
-          {paid ? `, and we refund the customer ${formatMoney(order.total)}.` : "."}
+          {!paid
+            ? "."
+            : order.delivery?.status === "returned"
+              ? ", and we refund the customer. The delivery fee is kept if they weren't there to take it."
+              : `, and we refund the customer ${formatMoney(order.total)}.`}
         </>
       }
       footer={

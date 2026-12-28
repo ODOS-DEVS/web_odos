@@ -48,9 +48,12 @@ Axios.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
     if (axios.isAxiosError(error) && error.response?.status === 401) {
-      const sentToken = error.config?.headers?.has("Authorization") ?? false;
+      const sent = error.config?.headers?.get("Authorization");
       const url = error.config?.url ?? "";
-      if (sentToken && !ALL_AUTH_ENDPOINTS.includes(url)) clearSession();
+      // Only when it was this sign-in that was refused: a late answer to the one before must not sign
+      // out whoever has signed in since.
+      const current = sent === `Bearer ${getAccessToken()}`;
+      if (current && !ALL_AUTH_ENDPOINTS.includes(url)) clearSession();
     }
     return Promise.reject(error);
   },

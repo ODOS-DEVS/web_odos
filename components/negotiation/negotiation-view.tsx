@@ -149,7 +149,7 @@ export function NegotiationView({
               <p className="mt-3 text-sm">
                 Expires in <Countdown seconds={agreement.secondsRemaining} />. Only you can use this price.
               </p>
-              <BuyAtAgreedPrice productId={n.productId} agreement={agreement} />
+              <BuyAtAgreedPrice productId={n.productId} agreement={agreement} color={n.selectedColor} size={n.selectedSize} />
             </>
           )}
           {live && viewerRole === "vendor" && (

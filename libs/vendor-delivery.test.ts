@@ -5,6 +5,7 @@ import {
   riderIsComingToShop,
   deliveryModeOptions,
   fallbackMinutesProblem,
+  riderAvailability,
   riderInitials,
   riderInviteProblems,
   vehicleLabel,
@@ -93,6 +94,16 @@ describe("riderInitials", () => {
     expect(riderInitials("Ama Serwaa Mensah")).toBe("AM");
     expect(riderInitials("kofi")).toBe("K");
     expect(riderInitials("  ")).toBe("?");
+  });
+});
+
+describe("riderAvailability", () => {
+  it("says how soon a rider could come, or why they can't", () => {
+    expect(riderAvailability({ state: "online", minutesAway: 0 })).toBe("1 minute away");
+    expect(riderAvailability({ state: "online", minutesAway: 7 })).toBe("7 minutes away");
+    expect(riderAvailability({ state: "online", minutesAway: null })).toBe("Online");
+    expect(riderAvailability({ state: "busy", minutesAway: 3 })).toBe("On a delivery");
+    expect(riderAvailability({ state: "offline", minutesAway: null })).toBe("Offline");
   });
 });
 

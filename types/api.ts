@@ -280,6 +280,45 @@ export type OrderPackageDeliveryRead = {
   eta_minutes?: number | null;
 };
 
+export type TrackRouteRead = {
+  /** [longitude, latitude] pairs. */
+  coordinates?: number[][] | null;
+  distance_m?: number | null;
+  duration_s?: number | null;
+  source?: string | null;
+};
+
+/** One package's live delivery (`GET /orders/{id}/tracking`, `GET /vendor/orders/{id}/tracking`). */
+export type TrackRead = {
+  package_id: string | null;
+  delivery_id?: string | null;
+  status: string;
+  step_label?: string | null;
+  is_live?: boolean;
+  is_stale?: boolean;
+  rider?: {
+    first_name?: string | null;
+    vehicle_type?: string | null;
+    rating?: number | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    heading?: number | null;
+    updated_at?: string | null;
+  } | null;
+  pickup?: { name?: string | null; latitude?: number | null; longitude?: number | null } | null;
+  dropoff?: { latitude?: number | null; longitude?: number | null } | null;
+  route?: TrackRouteRead | null;
+  eta_minutes?: number | null;
+  eta_at?: string | null;
+  timeline?: { status: string; label: string; at: string }[] | null;
+};
+
+export type OrderTrackingRead = {
+  order_id: string;
+  server_time?: string | null;
+  packages?: TrackRead[] | null;
+};
+
 export type OrderPackageRead = {
   id: string;
   order_id: string;

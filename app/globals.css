@@ -347,3 +347,14 @@ h3 {
 .sr-only {
   left: 0;
 }
+
+/* The live delivery map: the map library's own overlays in the site's colours. */
+.live-map .maplibregl-canvas:focus-visible {
+  outline-offset: -3px;
+}
+.live-map .maplibregl-cooperative-gesture-screen {
+  background: color-mix(in srgb, var(--foreground) 55%, transparent);
+  color: var(--background);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+}

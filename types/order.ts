@@ -14,6 +14,8 @@ export type FulfilmentStatus =
   | "out_for_delivery"
   | "delivered"
   | "delayed"
+  /** Waiting to go out again: the shopper asked for a new time, or the package is back at the shop. */
+  | "rescheduled"
   | "cancelled";
 
 export type TrackingEvent = {

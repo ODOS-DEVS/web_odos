@@ -5,6 +5,8 @@ import { toVendorOrderStatus, toVendorProductStatus } from "@/libs/vendor-orders
 const humaniseStatus = (status: string) =>
   status.replace(/[_-]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 import type {
+  RiderOption,
+  RiderOptions,
   SellerProfile,
   VendorAnalytics,
   VendorAnalyticsPeriod,
@@ -20,6 +22,9 @@ import type {
 import { apiFetch } from "./http";
 import { fetchAllVendorPages } from "./vendor-paging";
 import { attemptsLeftFor } from "@/libs/delivery-status";
+import { toDeliveryTrack } from "@/libs/live-tracking";
+import type { TrackRead } from "@/types/api";
+import type { DeliveryTrack } from "@/types/tracking";
 
 /** The endpoint's maximum. Asking for more is clamped, not honoured. */
 const VENDOR_PAGE_SIZE = 100;
@@ -60,6 +65,18 @@ type VendorProductRead = {
   updated_at: string;
 };
 
+type RiderOptionRead = {
+  courier_id: string;
+  name: string;
+  vehicle_type: string;
+  minutes_away: number | null;
+  rating: number | null;
+  total_deliveries: number;
+  state: "online" | "busy" | "offline";
+};
+
+type RiderOptionsRead = { can_choose: boolean; own: RiderOptionRead[]; odos: RiderOptionRead[] };
+
 type VendorOrderItemRead = {
   id: string;
   product_id: string;
@@ -99,6 +116,7 @@ type VendorOrderRead = {
   gross_amount?: number | null;
   commission_amount?: number | null;
   net_amount?: number | null;
+  shop_delivery_share?: number;
   currency?: string;
   is_settled?: boolean;
   /** This vendor's package status: one of the seven canonical vendor statuses. */
@@ -292,6 +310,7 @@ function toVendorOrder(o: VendorOrderRead): VendorOrder {
     grossAmount: o.gross_amount ?? null,
     commissionAmount: o.commission_amount ?? null,
     netAmount: o.net_amount ?? null,
+    shopDeliveryShare: o.shop_delivery_share ?? 0,
     currency: o.currency ?? "GHS",
     isSettled: Boolean(o.is_settled),
     deliveryProblem: o.delivery_problem_reason ?? null,
@@ -715,6 +734,18 @@ export const vendorService = {
     return toVendorOrder(await apiFetch<VendorOrderRead>(VENDOR_ENDPOINTS.order(orderId), { revalidate: false }));
   },
 
+  /** Where the rider carrying this shop's package is; null when there is nothing to follow. */
+  async orderTracking(orderId: string, signal?: AbortSignal): Promise<DeliveryTrack | null> {
+    return toDeliveryTrack(
+      await apiFetch<TrackRead | null>(VENDOR_ENDPOINTS.orderTracking(orderId), { revalidate: false, signal }),
+    );
+  },
+
+  /** Says a package that couldn't be delivered is back in the shop. */
+  async confirmReturn(orderId: string): Promise<VendorOrder> {
+    return toVendorOrder(await apiFetch<VendorOrderRead>(VENDOR_ENDPOINTS.orderConfirmReturn(orderId), { method: "POST" }));
+  },
+
   async customers(): Promise<VendorCustomer[]> {
     const rows = await fetchAllVendorPages<VendorCustomerRead>(VENDOR_ENDPOINTS.customers);
     return rows.map((c) => ({
@@ -950,6 +981,26 @@ export const vendorService = {
   /** Opt-in, per order: an order the vendor never asks about keeps their own rider. */
   requestCourier: (orderId: string) =>
     apiFetch<unknown>(VENDOR_ENDPOINTS.orderRequestCourier(orderId), { method: "POST" }),
+
+  async riderOptions(orderId: string): Promise<RiderOptions> {
+    const read = await apiFetch<RiderOptionsRead>(VENDOR_ENDPOINTS.orderRiders(orderId));
+    const toOption = (r: RiderOptionRead): RiderOption => ({
+      id: r.courier_id,
+      name: r.name,
+      vehicleType: r.vehicle_type,
+      minutesAway: r.minutes_away,
+      rating: r.rating,
+      totalDeliveries: r.total_deliveries,
+      state: r.state,
+    });
+    return { canChoose: read.can_choose, own: read.own.map(toOption), odos: read.odos.map(toOption) };
+  },
+
+  chooseRider: (orderId: string, courierId: string) =>
+    apiFetch<unknown>(VENDOR_ENDPOINTS.orderRider(orderId), { method: "POST", body: { courier_id: courierId } }),
+
+  changeRider: (orderId: string, reason: string) =>
+    apiFetch<unknown>(VENDOR_ENDPOINTS.orderChangeRider(orderId), { method: "POST", body: { reason } }),
 
   /** Stock or status across many products at once. JSON, and narrow — no gallery risk. */
   bulkUpdateProducts: (input: { productIds: string[]; stock?: number; status?: VendorProductSelfServiceStatus }) =>

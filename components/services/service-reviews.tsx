@@ -5,6 +5,7 @@ import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { SafetyMenu } from "@/components/safety/safety-menu";
 import { cn } from "@/libs/cn";
 import { formatDate } from "@/libs/format";
 import { useServiceReviews } from "@/hooks/use-services";
@@ -139,6 +140,13 @@ export function ServiceReviews({
                   </div>
                 )}
               </div>
+              <SafetyMenu
+                target="service_review"
+                targetId={review.id}
+                name={review.reviewerName}
+                knownAs="reviewer"
+                className="-mt-2 -mr-3"
+              />
             </li>
           ))}
         </ul>

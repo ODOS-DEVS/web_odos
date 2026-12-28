@@ -267,8 +267,10 @@ function toPackage(p: OrderPackageRead, items: OrderItem[]): OrderPackage {
   if (p.cancelled_at) status = "cancelled";
   else if (p.delivered_at) status = "delivered";
   else if (p.delivery_problem_reason) status = "delayed";
+  // One exact value: a package that left once and is waiting to go out again keeps `dispatched_at`.
+  else if (p.delivery_status === "rescheduled") status = "rescheduled";
   else if (p.dispatched_at) status = "out_for_delivery";
-  // Matched exactly, and `delivery_status` is deliberately not consulted. Its default is
+  // Matched exactly, and `delivery_status` is not consulted for any stage here. Its default is
   // "not_dispatched", which contains the substring "dispatch" — so the stem matcher read
   // every undispatched package as "Out for delivery". A brand-new order showed as already
   // on its way, and the progress bar drew Confirmed and Preparing behind it. The vendor

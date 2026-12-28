@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Award, Heart, LogOut, ShoppingBag, Store, User } from "lucide-react";
+import { Award, CalendarCheck, Heart, LogOut, ShoppingBag, Store, User } from "lucide-react";
 import { toast } from "sonner";
 import { ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -102,6 +102,14 @@ export function AccountMenu() {
               Your Orders
             </Link>
             <Link
+              href="/account?tab=bookings"
+              onClick={close}
+              className="press flex items-center gap-3.5 rounded-xl px-4 py-3 text-sm hover:bg-surface-muted sm:text-base"
+            >
+              <CalendarCheck className="size-5 shrink-0 text-muted" aria-hidden />
+              Your Bookings
+            </Link>
+            <Link
               href="/wishlist"
               onClick={close}
               className="press flex items-center gap-3.5 rounded-xl px-4 py-3 text-sm hover:bg-surface-muted sm:text-base"
@@ -138,17 +146,13 @@ export function AccountMenu() {
         description={`You’re signed in as ${email}. You can always log back in.`}
         confirmLabel="Log out"
         cancelLabel="Cancel"
-        pending={logout.isPending}
         onCancel={() => setConfirmOpen(false)}
-        onConfirm={() =>
-          logout.mutate(undefined, {
-            onSuccess: () => {
-              setConfirmOpen(false);
-              toast.success("You’re logged out");
-              router.refresh();
-            },
-          })
-        }
+        onConfirm={() => {
+          setConfirmOpen(false);
+          logout();
+          toast.success("You’re logged out");
+          router.refresh();
+        }}
       />
     </>
   );

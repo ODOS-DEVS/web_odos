@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
+import { EndedSessions } from "@/components/providers/ended-sessions";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemedToaster } from "@/components/layout/themed-toaster";
 import CONFIG from "@/utils/config";
@@ -99,6 +100,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col">
         <QueryProvider>{children}</QueryProvider>
+        <EndedSessions />
         <ThemedToaster />
       </body>
     </html>

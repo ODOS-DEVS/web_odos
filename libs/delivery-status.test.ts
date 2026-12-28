@@ -4,6 +4,7 @@ import {
   attemptsLeftNote,
   codeDigits,
   deliveryIsActive,
+  orderPollMs,
   deliveryStep,
   etaLabel,
   riderIsComingToShop,
@@ -99,5 +100,16 @@ describe("etaLabel", () => {
     expect(etaLabel(75)).toBe("About 1 h 15 min away");
     expect(etaLabel(null)).toBeNull();
     expect(etaLabel(-3)).toBeNull();
+  });
+});
+
+describe("orderPollMs", () => {
+  it("keeps asking while an order is open, so a rider found later shows up", () => {
+    expect(orderPollMs([null], true)).toBe(30_000);
+    expect(orderPollMs(["cancelled"], true)).toBe(30_000);
+  });
+  it("asks more often while a rider is moving, and stops at the end", () => {
+    expect(orderPollMs([null, "accepted"], true)).toBe(20_000);
+    expect(orderPollMs(["delivered"], false)).toBe(false);
   });
 });

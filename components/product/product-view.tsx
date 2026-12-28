@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { Check, ChevronDown, ChevronRight, Star } from "lucide-react";
 import { ProductGallery } from "@/components/product/product-gallery";
-import { MakeOfferDialog } from "@/components/negotiation/make-offer-dialog";
 import { VerifiedBadge } from "@/components/store/verified-badge";
 import { ProductGrid } from "@/components/product/product-grid";
 import { ProductInfoGrid } from "@/components/product/product-info-grid";
 import { PurchasePanel } from "@/components/product/purchase-panel";
 import { PriceAlertToggle } from "@/components/alerts/price-alert-toggle";
 import { ReviewsList } from "@/components/product/reviews-list";
+import { ReportButton } from "@/components/safety/report-button";
 import { Badge } from "@/components/ui/badge";
 import { Container } from "@/components/ui/container";
 import { Media } from "@/components/ui/media";
@@ -91,7 +91,7 @@ export function ProductView({ id }: { id: string }) {
   // shopper gets -- the call above returns early for them, because the API
   // attributes events to a user.
   useRememberViewedProduct(product.data);
-  const { map: stores } = useStoreMap();
+  const { map: stores, isSuccess: storesLoaded } = useStoreMap();
   // Above the early returns, because hooks must run in the same order every
   // render. Keyed on the route's id rather than the loaded product, so it
   // does not wait for the product query to resolve first.
@@ -115,6 +115,8 @@ export function ProductView({ id }: { id: string }) {
 
   const p = product.data;
   const store = p.storeId ? stores.get(p.storeId) : undefined;
+  // The list only holds shops that are taking orders; the cart uses the same rule.
+  const shopClosed = storesLoaded && Boolean(p.storeId) && !store && p.stock > 0;
   const off = discountPercent(p.price, p.compareAtPrice);
   // The API ranks these on real co-purchase and view signals. The local
   // filter below is the fallback, not the plan: it only matches "same store
@@ -169,22 +171,6 @@ export function ProductView({ id }: { id: string }) {
 
           <Price value={p.price} compareAt={p.compareAtPrice ?? undefined} size="lg" className="mt-5" />
 
-          {/* Negotiation sits beside the price, not in place of the normal buy controls: a
-              shopper happy to pay the listed price should never have to think about it. */}
-          {p.isNegotiable && (
-            <div className="mt-5 rounded-xl border border-line p-4">
-              <p className="text-sm font-semibold">This seller accepts offers</p>
-              <p className="mt-1 text-sm text-muted">
-                Propose your own price. If the seller agrees you can check out at that price —
-                and only you can use it.
-              </p>
-              {p.negotiationNote && (
-                <p className="mt-2 text-xs text-muted">Seller says: {p.negotiationNote}</p>
-              )}
-              <MakeOfferDialog product={p} className="mt-3 w-full sm:w-auto" />
-            </div>
-          )}
-
           {p.description && <ProductDescription description={p.description} />}
 
           {p.specifications.length > 0 && (
@@ -210,8 +196,9 @@ export function ProductView({ id }: { id: string }) {
           )}
 
           <div className="mt-8">
-            <PurchasePanel product={p} />
+            <PurchasePanel product={p} shopClosed={shopClosed} />
             <PriceAlertToggle productId={p.id} className="mt-4" />
+            <ReportButton target="product" targetId={p.id} className="mt-3" />
           </div>
         </div>
       </div>

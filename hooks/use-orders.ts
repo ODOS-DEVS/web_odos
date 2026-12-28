@@ -7,7 +7,7 @@ import { orderQueries, queryKeys } from "@/services/queries";
 import { walletService } from "@/services/wallet.service";
 import type { OrderCreate } from "@/types/api";
 import type { Order } from "@/types/order";
-import { DELIVERY_POLL_MS, deliveryIsActive } from "@/libs/delivery-status";
+import { orderPollMs } from "@/libs/delivery-status";
 import { useSession } from "./use-auth";
 
 /** Orders are private: the queries stay disabled until there is a session. */
@@ -16,22 +16,19 @@ export function useOrders() {
   return useQuery({ ...orderQueries.list(), enabled: Boolean(session) });
 }
 
-/** Whether any package on the order has a rider delivery that can still move. */
-export function orderHasActiveDelivery(order: Order | undefined): boolean {
-  return Boolean(order?.packages.some((pkg) => deliveryIsActive(pkg.delivery?.status)));
-}
-
-/**
- * While a rider is moving one of the packages, the page re-asks every 20 seconds so the step and
- * the drop-off code stay current; it stops once every delivery has finished. The web has no
- * realtime channel, so this is the only way the page hears about a change.
- */
+/** Keeps itself current while the order is open; see `orderPollMs`. */
 export function useOrder(id: string) {
   const session = useSession();
   return useQuery({
     ...orderQueries.detail(id),
     enabled: Boolean(session),
-    refetchInterval: (query) => (orderHasActiveDelivery(query.state.data) ? DELIVERY_POLL_MS : false),
+    refetchInterval: ({ state: { data } }) =>
+      data
+        ? orderPollMs(
+            data.packages.map((pkg) => pkg.delivery?.status),
+            data.packages.some((pkg) => pkg.status !== "delivered" && pkg.status !== "cancelled"),
+          )
+        : false,
   });
 }
 

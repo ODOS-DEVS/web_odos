@@ -15,6 +15,7 @@ export const AUTH_ENDPOINTS = {
   signup: "/auth/signup",
   google: "/auth/google",
   logout: "/auth/logout",
+  logoutEverywhere: "/auth/logout-all",
   forgotPassword: "/auth/forgot-password",
   verifyResetCode: "/auth/verify-reset-code",
   resetPassword: "/auth/reset-password",
@@ -39,6 +40,7 @@ export const ALL_AUTH_ENDPOINTS: string[] = Object.values(AUTH_ENDPOINTS);
  */
 export const IDENTITY_ENDPOINTS = {
   me: "/auth/me",
+  photo: "/auth/me/photo",
   verifyEmail: "/auth/verify-email",
   resendVerificationCode: "/auth/resend-verification-code",
   /**
@@ -184,6 +186,8 @@ export const SERVICE_ENDPOINTS = {
   vendorServiceAddon: (serviceId: string, addonId: string) =>
     `/vendor/services/${enc(serviceId)}/addons/${enc(addonId)}`,
   vendorAvailabilityExceptions: "/vendor/services/availability/exceptions",
+  vendorAvailabilityException: (id: string) => `/vendor/services/availability/exceptions/${enc(id)}`,
+  vendorServiceExceptions: (serviceId: string) => `/vendor/services/${enc(serviceId)}/availability/exceptions`,
   vendorServiceBookings: "/vendor/services/bookings/all",
   vendorQuotations: "/vendor/services/quotations/all",
   vendorQuotationSend: (quotationId: string) => `/vendor/services/quotations/${enc(quotationId)}/send`,
@@ -234,6 +238,7 @@ export const CART_ENDPOINTS = {
 export const ORDERS_ENDPOINTS = {
   orders: "/orders",
   order: (orderId: string) => `/orders/${enc(orderId)}`,
+  tracking: (orderId: string) => `/orders/${enc(orderId)}/tracking`,
   cancel: (orderId: string) => `/orders/${enc(orderId)}/cancel`,
   /** Structured cancellation: carries a reason, and may be held for review. */
   cancellationRequest: (orderId: string) => `/orders/${enc(orderId)}/cancellation-request`,
@@ -301,6 +306,7 @@ export const VOUCHERS_ENDPOINTS = {
   promotions: "/vouchers/promotions",
   forStore: (storeId: string) => `/vouchers/stores/${enc(storeId)}`,
   mine: "/vouchers/me",
+  redeem: "/vouchers/redeem",
   claim: (voucherId: string) => `/vouchers/${enc(voucherId)}/claim`,
   preview: "/vouchers/preview",
   calculate: "/vouchers/calculate",
@@ -309,6 +315,13 @@ export const VOUCHERS_ENDPOINTS = {
 export const NOTIFICATIONS_ENDPOINTS = {
   notifications: "/notifications",
   readState: "/notifications/read-state",
+} as const;
+
+/** Reporting content and blocking people. */
+export const SAFETY_ENDPOINTS = {
+  reports: "/safety/reports",
+  blocks: "/safety/blocks",
+  block: (blockId: string) => `/safety/blocks/${enc(blockId)}`,
 } as const;
 
 /** Shopper ↔ vendor chat threads. */
@@ -374,6 +387,9 @@ export const VENDOR_ENDPOINTS = {
   orders: "/vendor/orders",
   /** One order by id. The list is filtered and paginated; this is not. */
   order: (orderId: string) => `/vendor/orders/${enc(orderId)}`,
+  orderTracking: (orderId: string) => `/vendor/orders/${enc(orderId)}/tracking`,
+  /** The shop has the package back after a delivery that couldn't be completed. */
+  orderConfirmReturn: (orderId: string) => `/vendor/orders/${enc(orderId)}/confirm-return`,
   orderStatus: (orderId: string) => `/vendor/orders/${enc(orderId)}/status`,
   orderAcknowledge: (orderId: string) => `/vendor/orders/${enc(orderId)}/acknowledge`,
   /**
@@ -386,6 +402,9 @@ export const VENDOR_ENDPOINTS = {
   orderNotifyDeparture: (orderId: string) => `/vendor/orders/${enc(orderId)}/notify-departure`,
   /** Opt-in per order: asks ODOS to deliver with one of its own riders. */
   orderRequestCourier: (orderId: string) => `/vendor/orders/${enc(orderId)}/request-courier`,
+  orderRiders: (orderId: string) => `/vendor/orders/${enc(orderId)}/riders`,
+  orderRider: (orderId: string) => `/vendor/orders/${enc(orderId)}/rider`,
+  orderChangeRider: (orderId: string) => `/vendor/orders/${enc(orderId)}/change-rider`,
   // Stock lives under /vendor/products/*, never /vendor/inventory/* — that
   // second API anchors ownership on Store.vendor_id, breaks with multiple
   // stores, and reports failure as {"success": false} under HTTP 200.

@@ -76,8 +76,15 @@ export function deliveryIsActive(status: string | null | undefined): boolean {
   return Boolean(status) && !FINISHED.has(status as string);
 }
 
-/** How often an order page re-asks while a delivery is moving. */
-export const DELIVERY_POLL_MS = 20_000;
+/**
+ * How often an open order's page re-asks, or false once nothing more can happen to it. The web has
+ * no realtime channel, and a rider can be found long after the page was opened, so an order without
+ * a delivery yet is asked about too.
+ */
+export function orderPollMs(deliveries: (string | null | undefined)[], open: boolean): number | false {
+  if (deliveries.some(deliveryIsActive)) return 20_000;
+  return open ? 30_000 : false;
+}
 
 /** The rider is on the way to, or at, the shop: the seller's pickup code is in play. */
 export function riderIsComingToShop(status: string): boolean {

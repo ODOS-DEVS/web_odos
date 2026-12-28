@@ -15,6 +15,7 @@ export const STATUS_LABEL: Record<FulfilmentStatus, string> = {
   out_for_delivery: "Out for delivery",
   delivered: "Delivered",
   delayed: "Delayed",
+  rescheduled: "Rescheduled",
   cancelled: "Cancelled",
 };
 
@@ -22,6 +23,8 @@ const RANK: Record<FulfilmentStatus, number> = {
   pending: 0,
   confirmed: 1,
   preparing: 2,
+  // Left the shop once, but not on its way now.
+  rescheduled: 2.5,
   out_for_delivery: 3,
   delivered: 4,
   // Not on the happy path; handled explicitly in `rollupStatus`.
@@ -119,3 +122,39 @@ export function deliveredAtFrom(events: readonly TrackingEvent[]): string | null
 export const packageTotal = (pkg: OrderPackage) => pkg.itemsSubtotal - pkg.discountShare + pkg.deliveryFee;
 
 export const isActive = (status: FulfilmentStatus) => status !== "delivered" && status !== "cancelled";
+
+const COMING_BACK = ["return_required", "returning_to_vendor"];
+
+/**
+ * The rider couldn't hand it over and is taking it back to the shop, or already has. Once the
+ * shop sends a returned package out again itself, the old delivery no longer describes it.
+ */
+export const packageIsGoingBack = (pkg: Pick<OrderPackage, "delivery" | "status">): boolean =>
+  COMING_BACK.includes(pkg.delivery?.status ?? "") || packageIsBack(pkg);
+
+export const packageIsBack = (pkg: Pick<OrderPackage, "delivery" | "status">): boolean =>
+  pkg.delivery?.status === "returned" && pkg.status !== "out_for_delivery";
+
+/**
+ * Whether the shop can be asked for another time. While an ODOS rider holds a package the server
+ * refuses, because the rider is the one to talk to; one sent out again by the shop itself is fine.
+ */
+export function mayReschedule(packages: Pick<OrderPackage, "delivery" | "status">[]): boolean {
+  const out = packages.filter((p) => p.status === "out_for_delivery");
+  return out.length > 0 && out.every((p) => !p.delivery || p.delivery.status === "returned");
+}
+
+/** One of several shops has sent its part, so the order can't be cancelled as a whole. */
+export function partIsSent(packages: Pick<OrderPackage, "delivery" | "status" | "dispatchedAt" | "deliveredAt">[]): boolean {
+  const live = packages.filter((p) => p.status !== "cancelled");
+  return live.length > 1 && live.some((p) => (p.dispatchedAt || p.deliveredAt) && !packageIsBack(p));
+}
+
+/**
+ * Whether a package has left the shop and could still be handed over, so there is something to
+ * confirm. One the rider is taking back to the shop, or already has, can't be, whatever
+ * `dispatchedAt` says.
+ */
+export function packageMayArrive(pkg: Pick<OrderPackage, "dispatchedAt" | "deliveredAt" | "delivery" | "status">): boolean {
+  return Boolean(pkg.dispatchedAt && !pkg.deliveredAt && !packageIsGoingBack(pkg));
+}

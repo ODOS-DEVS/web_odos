@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ChatSubjectInput } from "@/types/chat";
 import { chatService } from "@/services/chat.service";
 import type { ChatScope } from "@/services/chat.service";
+import { ApiError } from "@/services/http";
 import { chatQueries, queryKeys } from "@/services/queries";
 import { useSession } from "./use-auth";
 
@@ -86,6 +87,10 @@ export function useSendMessage(threadId: string | undefined) {
       // a reply moves it for whichever side is looking. Prefix-matched so one
       // call covers every scope.
       queryClient.invalidateQueries({ queryKey: ["chat", "threads"] });
+    },
+    // Refused: the other side may have just blocked this chat, so read it again.
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 403) queryClient.invalidateQueries({ queryKey: ["chat"] });
     },
   });
 }

@@ -25,11 +25,13 @@ import { QueryError } from "@/components/ui/query-error";
 import { VendorStatusBadge } from "@/components/vendor/vendor-status-badge";
 import { Panel, PanelHeader, MetaList } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
+import { deliveryOnPayout, odosRiderEarnsIt, shopReceives } from "@/libs/shop-payout";
 import { formatDate, formatDateTime, formatMoney } from "@/libs/format";
 import {
   VENDOR_ORDER_STATUS_LABELS,
   VENDOR_ORDER_TIMELINE,
   canCancelVendorOrder,
+  canNotifyDeparture,
   formatVendorDeliveryMethod,
   formatVendorOrderWaitLabel,
   getVendorOrderNextActionLabel,
@@ -37,9 +39,10 @@ import {
   isVendorOrderOpen,
   isVendorOrderOverdue,
 } from "@/libs/vendor-orders";
-import { deliveryStepLabel, riderIsComingToShop, vehicleLabel } from "@/libs/vendor-delivery";
-import { attemptsLeftNote } from "@/libs/delivery-status";
-import { HandoverCode } from "@/components/delivery/handover-code";
+import { deliveryIsActive } from "@/libs/delivery-status";
+import { riderCanBeFollowed } from "@/libs/live-tracking";
+import { ChooseRiderDialog } from "./choose-rider";
+import { VendorDeliveryPanel, VendorLiveDelivery } from "./vendor-delivery";
 import {
   useAdvanceVendorOrder,
   useNotifyDeparture,
@@ -111,6 +114,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
 
   const [cancelling, setCancelling] = useState(false);
   const [courierPrompt, setCourierPrompt] = useState(false);
+  const [choosingRider, setChoosingRider] = useState(false);
 
   if (query.isError) {
     return <QueryError title="We couldn't load this order" error={query.error} onRetry={() => query.refetch()} />;
@@ -131,9 +135,30 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
     );
   }
 
+  const receives = shopReceives(order);
   const itemsSubtotal = order.items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
-  const nextLabel = getVendorOrderNextActionLabel(order.status);
+  const live = riderCanBeFollowed(order.delivery?.status, "seller");
+  // Once a rider has it, the shop only hands it over: the pickup code moves the order on.
+  const nextLabel = live ? null : getVendorOrderNextActionLabel(order.status);
   const busy = advance.isPending || dispatchPhoto.isPending || notifyDeparture.isPending || requestCourier.isPending;
+
+  // Back on the shelf after a failed delivery: the shop can take it out itself.
+  const waitingToGoAgain = !live && order.status === "out_for_delivery" && order.deliveryStatus === "rescheduled" && !deliveryIsActive(order.delivery?.status);
+
+  // The shop took it out itself, which ended the search for a rider.
+  const sentWithoutRider = order.delivery?.status === "cancelled" && (order.status === "out_for_delivery" || order.status === "delivered");
+
+  // Packed, on the shelf and nobody has it. One rider collects from one shop only.
+  const canChooseRider = courierEnabled && !live && order.packageCount === 1 && (order.status === "ready" || waitingToGoAgain);
+
+  const sendAgain = () =>
+    advance.mutate(
+      { orderId: order.id, status: "out_for_delivery" },
+      {
+        onSuccess: () => toast.success(`Order ${order.number} is out for delivery again`),
+        onError: (e) => toast.error(e instanceof Error ? e.message : "We couldn't update this order."),
+      },
+    );
 
   const onAdvance = () => {
     const next = getVendorOrderNextStatus(order.status);
@@ -169,7 +194,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <VendorStatusBadge status={order.status} />
+          <VendorStatusBadge status={order.status} deliveryStatus={order.deliveryStatus} />
           {isVendorOrderOverdue(order) && <Badge tone="danger">{formatVendorOrderWaitLabel(order)}</Badge>}
           <Button type="button" variant="outline" size="sm" className="h-11 sm:h-9 print:hidden" onClick={() => window.print()}>
             <Printer className="size-4" aria-hidden />
@@ -187,6 +212,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
+          {order.delivery && live && <VendorLiveDelivery order={order} delivery={order.delivery} />}
           <Panel>
             <PanelHeader title={`Items (${order.productCount})`} />
             <ul className="divide-y divide-line">
@@ -216,13 +242,19 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
               </div>
               <div className="flex justify-between text-muted">
                 {/* An ODOS rider carries it, so ODOS keeps the fee to pay them. */}
-                <dt>{order.delivery?.fleet === "odos" ? "Delivery fee (goes to the ODOS rider)" : "Delivery fee (yours to keep)"}</dt>
+                <dt>{odosRiderEarnsIt(order) ? "Delivery fee (goes to the ODOS rider)" : "Delivery fee (yours to keep)"}</dt>
                 <dd className="tabular-nums">{formatMoney(order.deliveryFee)}</dd>
               </div>
               {order.commissionAmount !== null && (
                 <div className="flex justify-between text-muted">
                   <dt>Platform commission</dt>
                   <dd className="tabular-nums">−{formatMoney(order.commissionAmount)}</dd>
+                </div>
+              )}
+              {odosRiderEarnsIt(order) && order.shopDeliveryShare > 0 && (
+                <div className="flex justify-between gap-4 text-muted">
+                  <dt>Delivery you offered, paid to the ODOS rider</dt>
+                  <dd className="tabular-nums">−{formatMoney(-deliveryOnPayout(order))}</dd>
                 </div>
               )}
               <div className="flex justify-between border-t border-line pt-2 font-semibold">
@@ -236,10 +268,10 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
                   <dd className="tabular-nums">{formatMoney(0)} (cancelled)</dd>
                 </div>
               ) : (
-                order.netAmount !== null && (
+                receives !== null && (
                   <div className="flex justify-between font-semibold text-success">
                     <dt>You receive</dt>
-                    <dd className="tabular-nums">{formatMoney(order.netAmount)}</dd>
+                    <dd className="tabular-nums">{formatMoney(receives)}</dd>
                   </div>
                 )
               )}
@@ -269,75 +301,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
         </div>
 
         <div className="space-y-5">
-          {order.delivery && (
-            <Panel>
-              <PanelHeader title={order.delivery.fleet === "vendor" ? "Your rider" : "ODOS rider"} />
-              <div className="space-y-3 px-4 py-4 text-sm sm:px-5">
-                <p
-                  className={cn(
-                    "rounded-lg px-3 py-2 font-medium",
-                    riderIsComingToShop(order.delivery.status) ? "bg-accent-soft text-foreground" : "bg-surface-muted",
-                  )}
-                  role="status"
-                  aria-live="polite"
-                  aria-atomic="true"
-                >
-                  {deliveryStepLabel(order.delivery.status)}
-                </p>
-                {order.delivery.pickupCode && (
-                  <HandoverCode
-                    label="Pickup code"
-                    code={order.delivery.pickupCode}
-                    instruction="Give this code to the rider when you hand over the package."
-                  />
-                )}
-                {order.delivery.pickupCode && attemptsLeftNote(order.delivery.pickupAttemptsLeft) && (
-                  <p className="rounded-lg bg-warning-soft px-3 py-2 text-[13px] text-foreground" role="status">
-                    {attemptsLeftNote(order.delivery.pickupAttemptsLeft)}
-                  </p>
-                )}
-                {order.delivery.riderName ? (
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Truck className="size-4 shrink-0 text-muted" aria-hidden />
-                    <span className="min-w-0 break-words">
-                      <span className="font-medium">{order.delivery.riderName}</span>
-                      {order.delivery.vehicleType && (
-                        <span className="text-muted">, {vehicleLabel(order.delivery.vehicleType).toLowerCase()}</span>
-                      )}
-                    </span>
-                  </div>
-                ) : (
-                  <p className="text-muted">No rider has taken it yet. We&apos;ll show who&apos;s coming as soon as one does.</p>
-                )}
-                {order.delivery.riderPhone && (
-                  <a
-                    href={`tel:${order.delivery.riderPhone.replace(/[^\d+]/g, "")}`}
-                    className="press -my-2 flex min-h-11 w-fit items-center gap-2 rounded-md text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-                    aria-label={`Call ${order.delivery.riderName ?? "the rider"} on ${order.delivery.riderPhone}`}
-                  >
-                    <Phone className="size-4 shrink-0" aria-hidden />
-                    {order.delivery.riderPhone}
-                  </a>
-                )}
-                {(order.delivery.pickedUpAt || order.delivery.deliveredAt) && (
-                  <dl className="grid grid-cols-1 gap-1 text-[13px] text-muted">
-                    {order.delivery.pickedUpAt && (
-                      <div className="flex justify-between gap-3">
-                        <dt>Picked up</dt>
-                        <dd>{formatDateTime(order.delivery.pickedUpAt)}</dd>
-                      </div>
-                    )}
-                    {order.delivery.deliveredAt && (
-                      <div className="flex justify-between gap-3">
-                        <dt>Delivered</dt>
-                        <dd>{formatDateTime(order.delivery.deliveredAt)}</dd>
-                      </div>
-                    )}
-                  </dl>
-                )}
-              </div>
-            </Panel>
-          )}
+          {order.delivery && !live && !sentWithoutRider && <VendorDeliveryPanel order={order} delivery={order.delivery} />}
           <Panel>
             <PanelHeader title="Deliver to" />
             <div className="space-y-3 px-4 py-4 text-sm sm:px-5">
@@ -407,13 +371,32 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
                 </Button>
               ) : (
                 <p className="text-sm text-muted">
-                  {order.status === "out_for_delivery"
-                    ? "The customer confirms delivery in their own app — a vendor can't mark this delivered."
-                    : "No further action needed on this order."}
+                  {live
+                    ? order.status === "ready"
+                      ? "Give the rider the pickup code when you hand over the package. The order moves on by itself."
+                      : "The rider has this package. You can follow it on this page."
+                    : order.status === "out_for_delivery" && order.deliveryStatus === "rescheduled"
+                    ? "This package is waiting to go out again. Agree a new time with the customer."
+                    : order.status === "out_for_delivery"
+                      ? "The customer confirms delivery in their own app — a vendor can't mark this delivered."
+                      : "No further action needed on this order."}
                 </p>
               )}
 
-              {isVendorOrderOpen(order.status) && (
+              {waitingToGoAgain && (
+                <Button type="button" size="lg" className="w-full" onClick={sendAgain} disabled={busy}>
+                  {advance.isPending ? "Updating…" : "Send it out myself"}
+                </Button>
+              )}
+
+              {canChooseRider && (
+                <Button type="button" variant="outline" size="lg" className="w-full" disabled={busy} onClick={() => setChoosingRider(true)}>
+                  <Truck className="size-4" aria-hidden />
+                  Choose a rider
+                </Button>
+              )}
+
+              {!live && isVendorOrderOpen(order.status) && (
                 <>
                   <label
                     className={cn(
@@ -449,25 +432,28 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
                     />
                   </label>
 
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="lg"
-                    className="w-full"
-                    disabled={busy}
-                    onClick={() =>
-                      notifyDeparture.mutate(order.id, {
-                        onSuccess: () => toast.success("The customer has been told you're on the way"),
-                        onError: (err) => toast.error(err instanceof Error ? err.message : "We couldn't send that notification."),
-                      })
-                    }
-                  >
-                    <BellRing className="size-4" aria-hidden />
-                    {order.departureNotifiedAt ? "Notify again" : "Notify departure"}
-                  </Button>
+                  {canNotifyDeparture(order.status) && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      className="w-full"
+                      disabled={busy}
+                      onClick={() =>
+                        notifyDeparture.mutate(order.id, {
+                          onSuccess: () => toast.success("The customer has been told you're on the way"),
+                          onError: (err) => toast.error(err instanceof Error ? err.message : "We couldn't send that notification."),
+                        })
+                      }
+                    >
+                      <BellRing className="size-4" aria-hidden />
+                      {order.departureNotifiedAt ? "Notify again" : "Notify departure"}
+                    </Button>
+                  )}
 
-                  {/* D16: hidden while ODOS courier dispatch is switched off; vendors deliver themselves. */}
-                  {courierEnabled && (
+                  {/* D16: hidden while ODOS courier dispatch is switched off; vendors deliver themselves.
+                      Also once a rider has been asked for, until that delivery ends. */}
+                  {courierEnabled && order.status !== "out_for_delivery" && !canChooseRider && order.packageCount === 1 && !deliveryIsActive(order.delivery?.status) && (
                     <Button type="button" variant="outline" size="lg" className="w-full" disabled={busy} onClick={() => setCourierPrompt(true)}>
                       <Truck className="size-4" aria-hidden />
                       Request an ODOS rider
@@ -476,7 +462,7 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
                 </>
               )}
 
-              {canCancelVendorOrder(order.status) && (
+              {(canCancelVendorOrder(order.status) || (waitingToGoAgain && order.delivery?.status === "returned")) && (
                 <Button type="button" variant="ghost" size="lg" className="w-full text-danger" disabled={busy} onClick={() => setCancelling(true)}>
                   Cancel order
                 </Button>
@@ -520,6 +506,8 @@ export function VendorOrderDetail({ orderId }: { orderId: string }) {
         open={cancelling}
         onClose={() => setCancelling(false)}
       />
+
+      <ChooseRiderDialog order={order} open={canChooseRider && choosingRider} onClose={() => setChoosingRider(false)} />
 
       <ConfirmDialog
         open={courierEnabled && courierPrompt}

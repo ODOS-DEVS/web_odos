@@ -5,13 +5,19 @@ import { useMemo, useState, type FormEvent, useRef } from "react";
 import { toast } from "sonner";
 import { ChevronLeft, Loader2, Paperclip, Send, X } from "lucide-react";
 import type { Store } from "@/types/catalog";
-import type { ChatMessage, ChatSubject } from "@/types/chat";
+import type { ChatMessage, ChatSubject, ChatThread as Thread } from "@/types/chat";
 import { RequireLogin } from "@/components/auth/require-login";
+import { ReportButton } from "@/components/safety/report-button";
+import { SafetyMenu } from "@/components/safety/safety-menu";
+import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Media } from "@/components/ui/media";
+import { useSession } from "@/hooks/use-auth";
 import { useChatMessages, useSendMessage, useStoreThread } from "@/hooks/use-chats";
+import { useUnblock } from "@/hooks/use-safety";
 import { cn } from "@/libs/cn";
 import { formatChatDayDivider, formatChatTime } from "@/libs/format";
+import { blockedLine } from "@/libs/safety";
 
 /** Flattens messages into render items, inserting a "Today" / "Yesterday" / date pill before each new day. */
 function withDayDividers(messages: ChatMessage[]) {
@@ -53,7 +59,9 @@ export function ChatConversation({
   peer,
   threadId,
   about,
+  thread,
   isOpening = false,
+  openError,
   peerIsStore = true,
   onBack,
   className,
@@ -69,13 +77,19 @@ export function ChatConversation({
   threadId: string | undefined;
   /** What this conversation is about, shown above the messages. */
   about?: ChatSubject | null;
+  /** The shop conversation this is, for Report and Block. Left out for ODOS support, which has neither. */
+  thread?: Pick<Thread, "id" | "canMessage" | "myBlockId"> | null;
   /** True while the thread id is still being resolved. */
   isOpening?: boolean;
+  /** Why the conversation couldn't be opened at all. */
+  openError?: string;
   onBack?: () => void;
   className?: string;
 }) {
   const messages = useChatMessages(threadId);
   const send = useSendMessage(threadId);
+  const unblock = useUnblock();
+  const session = useSession();
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -104,7 +118,8 @@ export function ChatConversation({
     );
   };
 
-  const loading = isOpening || messages.isPending;
+  const loading = isOpening || (messages.isPending && !openError);
+  const blocked = thread ? blockedLine(thread, peerName) : null;
 
   return (
     <div className={cn("flex h-[calc(100dvh-10rem)] flex-col overflow-hidden rounded-xl border border-line bg-surface", className)}>
@@ -121,15 +136,18 @@ export function ChatConversation({
           )
         )}
         <Media src={peer.logoUrl} name={peerName} sizes="40px" className="size-10 shrink-0 rounded-full" />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-semibold">{peerName}</h2>
-          {/* A promise about how fast a *shop* answers. Shown to the vendor it
-              described the customer instead, telling a provider that the
-              person waiting on them usually replies within a few hours. */}
-          {peerIsStore && (
-            <p className="text-xs text-muted">Usually replies within a few hours</p>
-          )}
         </div>
+        {thread && (
+          <SafetyMenu
+            target="chat_thread"
+            targetId={thread.id}
+            name={peerName}
+            knownAs={peerIsStore ? "shop" : "shopper"}
+            myBlockId={thread.myBlockId}
+          />
+        )}
       </div>
 
       {/* Both sides see what the conversation is about. The customer gets
@@ -159,6 +177,8 @@ export function ChatConversation({
               <div key={i} className={cn("h-12 animate-pulse rounded-2xl bg-surface-muted", i % 2 ? "ml-auto w-1/2" : "w-2/3")} />
             ))}
           </li>
+        ) : openError ? (
+          <li className="py-10 text-center text-sm text-muted">{openError}</li>
         ) : messages.isError ? (
           <li className="py-10 text-center text-sm text-muted">
             We couldn’t load this conversation.{" "}
@@ -179,89 +199,111 @@ export function ChatConversation({
             );
           }
           const { message } = item;
-          const mine = message.from === "me";
+          // By account, not by role: the seller reads this same view.
+          const mine = message.senderId === session?.user.id;
           return (
-            <li key={message.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
+            <li key={message.id} className={cn("flex items-center", mine ? "justify-end" : "justify-start")}>
               <div className={cn("max-w-[85%] rounded-2xl px-4 py-2.5 text-[15px] leading-6 break-words sm:max-w-[75%] sm:text-sm", mine ? "rounded-br-sm bg-accent text-accent-foreground" : "rounded-bl-sm bg-surface-muted")}>
                 <p>{message.text}</p>
                 <p className={cn("mt-1 text-[11px]", mine ? "text-accent-foreground/70" : "text-muted")}>{formatChatTime(message.createdAt)}</p>
               </div>
+              {!mine && thread && <ReportButton target="chat_message" targetId={message.id} iconOnly className="shrink-0" />}
             </li>
           );
         })}
       </ul>
 
-      {attachment && (
-        <div className="flex items-center gap-2 border-t border-line px-4 pt-3">
-          <span className="flex min-w-0 items-center gap-2 rounded-full bg-surface-muted px-3 py-1.5 text-xs">
-            <Paperclip className="size-3.5 shrink-0 text-muted" aria-hidden />
-            <span className="truncate">{attachment.name}</span>
+      {blocked ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-5">
+          <p className="min-w-0 flex-1 basis-48 text-sm text-muted">{blocked}</p>
+          {thread?.myBlockId && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={unblock.isPending}
+              onClick={() =>
+                unblock.mutate(thread.myBlockId!, { onError: (error) => toast.error(error.message) })
+              }
+            >
+              Unblock
+            </Button>
+          )}
+        </div>
+      ) : (
+        <>
+          {attachment && (
+            <div className="flex items-center gap-2 border-t border-line px-4 pt-3">
+              <span className="flex min-w-0 items-center gap-2 rounded-full bg-surface-muted px-3 py-1.5 text-xs">
+                <Paperclip className="size-3.5 shrink-0 text-muted" aria-hidden />
+                <span className="truncate">{attachment.name}</span>
+                <button
+                  type="button"
+                  onClick={() => setAttachment(null)}
+                  aria-label={`Remove ${attachment.name}`}
+                  className="press -my-1 -mr-2 grid size-8 shrink-0 place-items-center rounded-full text-muted hover:text-foreground"
+                >
+                  <X className="size-3.5" aria-hidden />
+                </button>
+              </span>
+            </div>
+          )}
+
+          <form onSubmit={onSubmit} className={cn("flex min-w-0 items-center gap-2 p-2.5 sm:p-4", !attachment && "border-t border-line")}>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/*,application/pdf"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                setAttachment(file);
+                // Reset so picking the same file twice in a row still fires onChange.
+                e.target.value = "";
+              }}
+            />
             <button
               type="button"
-              onClick={() => setAttachment(null)}
-              aria-label={`Remove ${attachment.name}`}
-              className="press -my-1 -mr-2 grid size-8 shrink-0 place-items-center rounded-full text-muted hover:text-foreground"
+              onClick={() => fileInput.current?.click()}
+              aria-label="Attach a file"
+              className={cn(
+                "press grid size-11 shrink-0 place-items-center rounded-full hover:bg-surface-muted",
+                attachment ? "text-accent" : "text-muted",
+              )}
             >
-              <X className="size-3.5" aria-hidden />
+              <Paperclip className="size-4.5" aria-hidden />
             </button>
-          </span>
-        </div>
+            <input
+              type="text"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={`Message ${peerName}…`}
+              aria-label={`Message ${peerName}`}
+              autoComplete="off"
+              enterKeyHint="send"
+              className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-base outline-none focus-visible:outline-none focus:border-foreground sm:text-sm"
+            />
+            {/* Always a Send button.
+                This showed a disabled microphone until something was typed, so
+                the composer read as a voice-only chat the website cannot do
+                anyway -- shoppers did not realise a typed message would go
+                anywhere, and the vendor's Messages stayed empty. The microphone
+                is gone rather than disabled: it did nothing here, and a control
+                that never works is worse than no control. */}
+            <button
+              type="submit"
+              aria-label="Send message"
+              disabled={send.isPending || !threadId || !(draft.trim() || attachment)}
+              className="press grid size-11 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground disabled:opacity-40"
+            >
+              {send.isPending ? (
+                <Loader2 className="size-4.5 animate-spin" aria-hidden />
+              ) : (
+                <Send className="size-4.5" aria-hidden />
+              )}
+            </button>
+          </form>
+        </>
       )}
-
-      <form onSubmit={onSubmit} className={cn("flex min-w-0 items-center gap-2 p-2.5 sm:p-4", !attachment && "border-t border-line")}>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="image/*,application/pdf"
-          className="sr-only"
-          onChange={(e) => {
-            const file = e.target.files?.[0] ?? null;
-            setAttachment(file);
-            // Reset so picking the same file twice in a row still fires onChange.
-            e.target.value = "";
-          }}
-        />
-        <button
-          type="button"
-          onClick={() => fileInput.current?.click()}
-          aria-label="Attach a file"
-          className={cn(
-            "press grid size-11 shrink-0 place-items-center rounded-full hover:bg-surface-muted",
-            attachment ? "text-accent" : "text-muted",
-          )}
-        >
-          <Paperclip className="size-4.5" aria-hidden />
-        </button>
-        <input
-          type="text"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={`Message ${peerName}…`}
-          aria-label={`Message ${peerName}`}
-          autoComplete="off"
-          enterKeyHint="send"
-          className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-base outline-none focus-visible:outline-none focus:border-foreground sm:text-sm"
-        />
-        {/* Always a Send button.
-            This showed a disabled microphone until something was typed, so
-            the composer read as a voice-only chat the website cannot do
-            anyway -- shoppers did not realise a typed message would go
-            anywhere, and the vendor's Messages stayed empty. The microphone
-            is gone rather than disabled: it did nothing here, and a control
-            that never works is worse than no control. */}
-        <button
-          type="submit"
-          aria-label="Send message"
-          disabled={send.isPending || !threadId || !(draft.trim() || attachment)}
-          className="press grid size-11 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground disabled:opacity-40"
-        >
-          {send.isPending ? (
-            <Loader2 className="size-4.5 animate-spin" aria-hidden />
-          ) : (
-            <Send className="size-4.5" aria-hidden />
-          )}
-        </button>
-      </form>
     </div>
   );
 }
@@ -286,7 +328,9 @@ export function ChatThread({
       peer={{ name: store.name, logoUrl: store.logoUrl, slug: store.slug }}
       threadId={thread.data?.id}
       about={thread.data?.about ?? null}
+      thread={thread.data}
       isOpening={thread.isPending}
+      openError={thread.error?.message}
       onBack={onBack}
       className={className}
     />

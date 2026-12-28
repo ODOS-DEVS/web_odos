@@ -1,4 +1,5 @@
 import { CornerDownRight, Star } from "lucide-react";
+import { SafetyMenu } from "@/components/safety/safety-menu";
 import type { Review } from "@/types/catalog";
 import { formatDate } from "@/libs/format";
 
@@ -19,9 +20,12 @@ export function ReviewsList({ reviews }: { reviews: Review[] }) {
         <li key={review.id} className="py-5">
           <div className="flex items-center justify-between gap-3">
             <p className="font-medium">{review.author}</p>
-            <time dateTime={review.date} className="text-xs text-muted">
-              {formatDate(review.date)}
-            </time>
+            <span className="flex items-center gap-1">
+              <time dateTime={review.date} className="text-xs text-muted">
+                {formatDate(review.date)}
+              </time>
+              <SafetyMenu target="review" targetId={review.id} name={review.author} knownAs="reviewer" className="-my-3 -mr-3" />
+            </span>
           </div>
           <div className="mt-1">
             <Stars value={review.rating} label={`${review.rating} out of 5 stars`} />

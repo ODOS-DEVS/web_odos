@@ -28,9 +28,12 @@ export function MakeOfferDialog({
   product,
   selectedColor,
   selectedSize,
+  toChoose,
   className,
 }: {
   product: Product;
+  /** What still has to be picked, such as "Select a size". */
+  toChoose?: string | null;
   selectedColor?: string | null;
   selectedSize?: string | null;
   className?: string;
@@ -84,9 +87,9 @@ export function MakeOfferDialog({
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={onOpen} className={cn(className)}>
+      <Button type="button" variant="outline" onClick={onOpen} disabled={Boolean(toChoose)} className={cn(className)}>
         <Handshake className="size-4" aria-hidden />
-        Make an offer
+        {toChoose ? `${toChoose} to make an offer` : "Make an offer"}
       </Button>
 
       {open && (

@@ -7,12 +7,58 @@ import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/field";
 import { Panel, PanelHeader } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
+import { formatDate } from "@/libs/format";
 import {
   useAddAvailabilityException,
+  useAvailabilityExceptions,
+  useRemoveAvailabilityException,
   useSaveAvailability,
   useServiceAvailability,
 } from "@/hooks/use-services";
 import { WEEKDAY_LABELS, type AvailabilityRule } from "@/types/services";
+
+/** The dates already closed, each with a way to open it again. */
+function ClosedDates({ serviceId }: { serviceId: string }) {
+  const dates = useAvailabilityExceptions(serviceId);
+  const remove = useRemoveAvailabilityException();
+  const closed = dates.data?.filter((d) => !d.isAvailable) ?? [];
+
+  if (dates.isError) return <p className="mt-4 text-xs text-muted">We couldn&apos;t load the dates you&apos;ve closed.</p>;
+  if (!closed.length) return null;
+  return (
+    <ul className="mt-4 divide-y divide-line border-t border-line" aria-label="Closed dates">
+      {closed.map((d) => {
+        const day = formatDate(d.exceptionDate);
+        return (
+          <li key={d.id} className="flex items-center gap-3 py-2.5 text-sm">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{day}</p>
+              {(d.note || d.everyService) && (
+                <p className="text-xs break-words text-muted">{[d.note, d.everyService && "All your services"].filter(Boolean).join(". ")}</p>
+              )}
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-11 sm:h-9"
+              aria-label={`Open ${day} again`}
+              disabled={remove.isPending && remove.variables === d.id}
+              onClick={() =>
+                remove.mutate(d.id, {
+                  onSuccess: () => toast.success("Date open again"),
+                  onError: (e) => toast.error(e instanceof Error ? e.message : "We couldn't open that date."),
+                })
+              }
+            >
+              Open again
+            </Button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /** A sensible starting window for a day a provider has just switched on. */
 const DEFAULT_WINDOW = { startTime: "09:00", endTime: "17:00" };
@@ -292,6 +338,7 @@ export function AvailabilityEditor({
                 {addException.isPending ? "Saving…" : "Close it"}
               </Button>
             </form>
+            <ClosedDates serviceId={serviceId} />
           </div>
         </>
       )}

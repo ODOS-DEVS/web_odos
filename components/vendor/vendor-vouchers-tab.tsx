@@ -34,7 +34,8 @@ type FormState = {
   title: string;
   description: string;
   availability: string;
-  discountType: "percent" | "fixed";
+  /** Free delivery can only be set in the app or by ODOS, but survives an edit here. */
+  discountType: "percent" | "fixed" | "free_shipping";
   discountValue: string;
   minSubtotal: string;
   maxDiscount: string;
@@ -63,7 +64,7 @@ function formFrom(v: VendorVoucher): FormState {
     title: v.title,
     description: v.description ?? "",
     availability: v.availability,
-    discountType: v.discountType === "fixed" ? "fixed" : "percent",
+    discountType: v.discountType === "fixed" || v.discountType === "free_shipping" ? v.discountType : "percent",
     discountValue: String(v.discountValue),
     minSubtotal: v.minSubtotal ? String(v.minSubtotal) : "",
     maxDiscount: v.maxDiscount ? String(v.maxDiscount) : "",
@@ -78,11 +79,20 @@ const num = (raw: string): number | null => {
   return raw.trim() && Number.isFinite(n) && n > 0 ? n : null;
 };
 
+/** The chosen day runs to its last second. An untouched date goes back exactly as saved: any change to it means a new ODOS review. */
+function endOfVoucher(day: string, saved: VendorVoucher | null): string | null {
+  if (!day) return null;
+  if (saved?.endsAt?.slice(0, 10) === day) return saved.endsAt;
+  return new Date(`${day}T23:59:59`).toISOString();
+}
+
 /**
  * The PATCH is a whole-record write (same trap as products), so an edit —
- * including a mere activate/deactivate — sends the complete payload.
+ * including a mere activate/deactivate — sends the complete payload. What this
+ * form doesn't show comes from the saved voucher: left out, a discount meant for
+ * one product would apply to the whole shop.
  */
-function toInput(form: FormState, isActive: boolean): VendorVoucherInput {
+function toInput(form: FormState, isActive: boolean, saved: VendorVoucher | null): VendorVoucherInput {
   return {
     code: form.code,
     title: form.title,
@@ -95,12 +105,16 @@ function toInput(form: FormState, isActive: boolean): VendorVoucherInput {
     usageLimit: num(form.usageLimit) ? Math.floor(num(form.usageLimit)!) : null,
     perUserLimit: num(form.perUserLimit) ? Math.floor(num(form.perUserLimit)!) : null,
     isActive,
-    startsAt: null,
-    endsAt: form.endsAt ? new Date(`${form.endsAt}T23:59:59`).toISOString() : null,
+    startsAt: saved?.startsAt ?? null,
+    endsAt: endOfVoucher(form.endsAt, saved),
+    issuerName: saved?.issuerName ?? null,
+    productIds: saved?.productIds ?? null,
+    excludedProductIds: saved?.excludedProductIds ?? null,
   };
 }
 
 function rewardPreview(form: FormState): string {
+  if (form.discountType === "free_shipping") return "Free delivery";
   const value = Number(form.discountValue);
   if (!Number.isFinite(value) || value <= 0) return "";
   const reward = form.discountType === "percent" ? `${value}% off` : `${formatMoney(value)} off`;
@@ -122,7 +136,7 @@ function VoucherForm({ editing, onClose }: { editing: VendorVoucher | null; onCl
     const next: FormErrors = {};
     if (form.code.trim().length < 2) next.code = "Give the voucher a code of at least 2 characters.";
     if (form.title.trim().length < 2) next.title = "Give the voucher a title of at least 2 characters.";
-    if (!(Number(form.discountValue) > 0)) next.discountValue = "Enter the discount value.";
+    if (form.discountType !== "free_shipping" && !(Number(form.discountValue) > 0)) next.discountValue = "Enter the discount value.";
     else if (form.discountType === "percent" && Number(form.discountValue) > 100)
       next.discountValue = "A percentage discount can’t be over 100.";
     setErrors(next);
@@ -133,7 +147,7 @@ function VoucherForm({ editing, onClose }: { editing: VendorVoucher | null; onCl
       return;
     }
     save.mutate(
-      { id: editing?.id ?? null, input: toInput(form, editing?.isActive ?? true) },
+      { id: editing?.id ?? null, input: toInput(form, editing?.isActive ?? true, editing) },
       {
         onSuccess: (saved) => {
           toast.success(
@@ -232,11 +246,16 @@ function VoucherForm({ editing, onClose }: { editing: VendorVoucher | null; onCl
           <TogglePill selected={form.discountType === "fixed"} onClick={() => set({ discountType: "fixed" })}>
             Fixed amount
           </TogglePill>
+          {editing?.discountType === "free_shipping" && (
+            <TogglePill selected={form.discountType === "free_shipping"} onClick={() => set({ discountType: "free_shipping" })}>
+              Free delivery
+            </TogglePill>
+          )}
         </div>
       </fieldset>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field
+        {form.discountType !== "free_shipping" && <Field
           id="voucher-value"
           label={form.discountType === "percent" ? "Percent off" : "Amount off (GHS)"}
           error={errors.discountValue}
@@ -248,7 +267,7 @@ function VoucherForm({ editing, onClose }: { editing: VendorVoucher | null; onCl
           value={form.discountValue}
           onChange={(e) => set({ discountValue: e.target.value })}
           required
-        />
+        />}
         <Field
           id="voucher-min"
           label="Minimum order (GHS)"
@@ -480,7 +499,7 @@ export function VendorVouchersTab() {
     setTogglingId(voucher.id);
     save.mutate(
       // Whole-record write: the full form rebuilt from the row, with only isActive flipped.
-      { id: voucher.id, input: toInput(formFrom(voucher), !voucher.isActive) },
+      { id: voucher.id, input: toInput(formFrom(voucher), !voucher.isActive, voucher) },
       {
         onSuccess: (updated) => toast.success(updated.isActive ? `${updated.code} resumed` : `${updated.code} paused`),
         onError: (e) => toast.error(e instanceof Error ? e.message : "We couldn’t update this voucher."),

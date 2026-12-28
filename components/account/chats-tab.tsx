@@ -131,6 +131,7 @@ export function ChatsTab({ scope = "customer" }: { scope?: ChatScope } = {}) {
             peerIsStore={scope !== "vendor"}
             threadId={activeThread.id}
             about={activeThread.about}
+            thread={activeThread}
             onBack={() => setActiveId(null)}
             // The visible height on a phone: dvh, not vh (which counts the
             // space behind the browser's toolbars), less the site header
@@ -204,7 +205,7 @@ export function ChatsTab({ scope = "customer" }: { scope?: ChatScope } = {}) {
 
         <div className="flex-1">
           {activeThread ? (
-            <ChatConversation peer={peerOf(activeThread)} peerIsStore={scope !== "vendor"} threadId={activeThread.id} about={activeThread.about} className="h-full rounded-none border-0" />
+            <ChatConversation peer={peerOf(activeThread)} peerIsStore={scope !== "vendor"} threadId={activeThread.id} about={activeThread.about} thread={activeThread} className="h-full rounded-none border-0" />
           ) : (
             <div className="grid h-full place-items-center p-6 text-center">
               <div>

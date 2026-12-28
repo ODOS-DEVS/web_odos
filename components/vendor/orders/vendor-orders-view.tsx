@@ -26,6 +26,7 @@ import { QueryError } from "@/components/ui/query-error";
 import { VendorStatusBadge } from "@/components/vendor/vendor-status-badge";
 import { CountCell, CountStrip, MetaList, PageHeader, SearchInput, SegmentedControl, SkeletonRows } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
+import { shopReceives } from "@/libs/shop-payout";
 import { formatDateTime, formatMoney, formatMoneyCompact } from "@/libs/format";
 import {
   VENDOR_ORDER_QUEUES,
@@ -39,6 +40,7 @@ import {
   isVendorOrderOverdue,
   type VendorOrderQueue,
 } from "@/libs/vendor-orders";
+import { riderCanBeFollowed } from "@/libs/live-tracking";
 import { formatElapsedSince } from "@/libs/vendor-elapsed";
 import { useAdvanceVendorOrder, useVendorOrderSummary, useVendorOrders, useVendorOrdersFeed } from "@/hooks/use-vendor";
 import { VendorCancelOrderDialog } from "./vendor-cancel-order-dialog";
@@ -80,7 +82,9 @@ function OrderRow({
   onCancel: () => void;
   pending: boolean;
 }) {
-  const nextLabel = getVendorOrderNextActionLabel(order.status);
+  // Not while a rider has it: the pickup code moves the order on.
+  const nextLabel = riderCanBeFollowed(order.delivery?.status, "seller") ? null : getVendorOrderNextActionLabel(order.status);
+  const receives = shopReceives(order);
   const [primary, ...rest] = order.items;
   const extraQty = rest.reduce((sum, item) => sum + item.quantity, 0);
   const overdue = isVendorOrderOverdue(order);
@@ -123,7 +127,7 @@ function OrderRow({
                   {formatElapsedSince(order.paidAt ?? order.placedAt)} ago
                 </span>
               )}
-              <VendorStatusBadge status={order.status} />
+              <VendorStatusBadge status={order.status} deliveryStatus={order.deliveryStatus} />
             </div>
           </div>
 
@@ -175,8 +179,8 @@ function OrderRow({
             )}
             <span className="ml-auto text-right">
               <span className="block font-semibold tabular-nums">{formatMoney(order.total)}</span>
-              {order.netAmount !== null && order.netAmount !== order.total && (
-                <span className="block text-xs text-muted tabular-nums">{formatMoney(order.netAmount)} to you</span>
+              {receives !== null && receives !== order.total && (
+                <span className="block text-xs text-muted tabular-nums">{formatMoney(receives)} to you</span>
               )}
             </span>
           </div>

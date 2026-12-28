@@ -431,7 +431,7 @@ export function StoreProfileView() {
                 <span>
                   <span className="font-medium">Vacation mode</span>
                   <span className="mt-0.5 block text-xs text-muted">
-                    Your storefront stays visible but stops taking new orders.
+                    Shoppers can still open your store and products, but can&apos;t order until you turn this off.
                   </span>
                 </span>
               </label>

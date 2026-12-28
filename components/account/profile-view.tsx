@@ -21,16 +21,17 @@ import { VendorTab } from "@/components/account/vendor-tab";
 import { VouchersTab } from "@/components/account/vouchers-tab";
 import { WalletTab } from "@/components/account/wallet-tab";
 import { RequireLogin } from "@/components/auth/require-login";
+import { BlockedList } from "@/components/safety/blocked-list";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Container } from "@/components/ui/container";
 import { Field, inputClass } from "@/components/ui/field";
 import { Media } from "@/components/ui/media";
-import { useSession } from "@/hooks/use-auth";
 import { PhoneVerification } from "@/components/account/phone-verification";
 import { RegionCitySelect } from "@/components/ui/region-city-select";
 import { cn } from "@/libs/cn";
 import { formatDate } from "@/libs/format";
-import { useUpdateProfile } from "@/hooks/use-auth";
+import { useLogoutEverywhere, useProfilePhoto, useSession, useUpdateProfile } from "@/hooks/use-auth";
 import { useVendorStatus } from "@/hooks/use-vendor";
 import { UserAvatar } from "@/components/ui/user-avatar";
 
@@ -127,9 +128,48 @@ function SettingsSection({ title, description, children }: { title: string; desc
   );
 }
 
+const PHOTO_MAX_BYTES = 18 * 1024 * 1024;
+
+/** Saved as soon as it is chosen, apart from the form below it. */
+function ProfilePhoto({ user }: { user: UserRead }) {
+  const input = useRef<HTMLInputElement>(null);
+  const photo = useProfilePhoto();
+
+  const save = (file: File | null) =>
+    photo.mutate(file, {
+      onSuccess: () => toast.success(file ? "Photo updated" : "Photo removed"),
+      onError: (error) => toast.error(error instanceof Error ? error.message : "We couldn't save your photo"),
+    });
+
+  const onChoose = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > PHOTO_MAX_BYTES) toast.error("That photo is over 18 MB. Choose a smaller one.");
+    else save(file);
+  };
+
+  return (
+    <div className="mb-6 flex items-center gap-4" aria-busy={photo.isPending}>
+      <UserAvatar name={user.full_name} avatarUrl={user.avatar_url} sizes="80px" className="size-20 shrink-0" />
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" variant="outline" className="h-11 sm:h-9" disabled={photo.isPending} onClick={() => input.current?.click()}>
+          <Camera className="size-4" aria-hidden />
+          {photo.isPending ? "Saving…" : user.avatar_url ? "Change photo" : "Add a photo"}
+        </Button>
+        {user.avatar_url && (
+          <Button type="button" size="sm" variant="ghost" className="h-11 sm:h-9" disabled={photo.isPending} onClick={() => save(null)}>
+            Remove
+          </Button>
+        )}
+      </div>
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" onChange={onChoose} className="sr-only" tabIndex={-1} aria-hidden />
+    </div>
+  );
+}
+
 function ProfileDetailsForm({ user }: { user: UserRead }) {
   const update = useUpdateProfile();
-  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   // Three fields, one `full_name`. There is no `other_names` on the account --
   // this form used to send one anyway, which the API dropped, while rebuilding
@@ -139,7 +179,6 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
   const [firstName, setFirstName] = useState(stored.firstName);
   const [otherNames, setOtherNames] = useState(stored.otherNames);
   const [lastName, setLastName] = useState(stored.lastName);
-  const [avatarUrl, setAvatarUrl] = useState(user.avatar_url);
   const [dateOfBirth, setDateOfBirth] = useState(user.date_of_birth ?? "");
   const [gender, setGender] = useState(user.gender ?? "");
   const [phone, setPhone] = useState(user.phone_number ?? "");
@@ -156,19 +195,10 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
   const [analyticsEnabled, setAnalyticsEnabled] = useState(user.analytics_enabled);
   const [socialSharingEnabled, setSocialSharingEnabled] = useState(user.social_sharing_enabled ?? true);
 
-  const onAvatarChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setAvatarUrl(reader.result as string);
-    reader.readAsDataURL(file);
-  };
-
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const input: UserUpdate = {
       full_name: buildFullName({ firstName, otherNames, lastName }),
-      avatar_url: avatarUrl,
       date_of_birth: dateOfBirth || null,
       gender: gender || null,
       city: city.trim() || null,
@@ -193,18 +223,7 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
   return (
     <form onSubmit={onSubmit}>
       <SettingsSection title="Personal details" description="Your name and contact details, as sellers and delivery riders see them.">
-        <div className="relative mb-6 size-20">
-          <Media src={avatarUrl} name={user.full_name} className="size-20 rounded-full" imgClassName="object-cover" sizes="80px" />
-          <button
-            type="button"
-            onClick={() => avatarInputRef.current?.click()}
-            aria-label="Change profile photo"
-            className="press absolute -right-2 -bottom-2 grid size-10 place-items-center rounded-full bg-surface text-foreground ring-1 ring-line hover:ring-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-          >
-            <Camera className="size-4" aria-hidden />
-          </button>
-          <input ref={avatarInputRef} type="file" accept="image/*" onChange={onAvatarChange} className="sr-only" tabIndex={-1} aria-hidden />
-        </div>
+        <ProfilePhoto user={user} />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field id="firstName" label="First name" autoComplete="given-name" required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
@@ -491,7 +510,15 @@ function ProfileTabs() {
         </nav>
 
       <div className="min-w-0">
-        {activeTab === "profile" && <ProfileDetailsForm user={user} />}
+        {activeTab === "profile" && (
+          <>
+            <ProfileDetailsForm user={user} />
+            <SecuritySection />
+            <SettingsSection title="Blocked" description="Shops, shoppers and reviewers you don’t want to hear from.">
+              <BlockedList />
+            </SettingsSection>
+          </>
+        )}
         {activeTab === "saved-stores" && <SavedStoresPanel />}
         {activeTab === "payment" && <PaymentMethodsTab />}
         {activeTab === "wallet" && <WalletTab />}
@@ -507,6 +534,35 @@ function ProfileTabs() {
         {activeTab === "loyalty" && <LoyaltyTab />}
       </div>
       </div>
+    </div>
+  );
+}
+
+/** For a lost phone or a shared password: ends every sign-in, not just this browser's. */
+function SecuritySection() {
+  const [asking, setAsking] = useState(false);
+  const logout = useLogoutEverywhere();
+  return (
+    <div className="border-t border-line">
+      <SettingsSection title="Security" description="If you lost a phone, or someone else knows your password.">
+        <Button type="button" variant="outline" onClick={() => setAsking(true)}>
+          Log out on all devices
+        </Button>
+      </SettingsSection>
+      <ConfirmDialog
+        open={asking}
+        title="Log out on all devices?"
+        description="Every phone and browser signed in to your account is logged out at once, including this one. Change your password too if someone else knows it."
+        confirmLabel="Log out everywhere"
+        pending={logout.isPending}
+        onCancel={() => setAsking(false)}
+        onConfirm={() =>
+          logout.mutate(undefined, {
+            onSuccess: () => toast.success("You’re logged out on all devices"),
+            onError: (error) => toast.error(error.message),
+          })
+        }
+      />
     </div>
   );
 }

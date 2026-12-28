@@ -59,6 +59,16 @@ describe("productHref", () => {
     );
   });
 
+  it("reads the id back for products ODOS added itself", () => {
+    const odos = { id: "admin-product-1d8dd282d2e0", name: "Kente tote" };
+    expect(productHref(odos)).toBe("/products/kente-tote-admin-product-1d8dd282d2e0");
+    expect(productIdFromParam("kente-tote-admin-product-1d8dd282d2e0")).toBe(odos.id);
+  });
+
+  it("leaves the name off when the id couldn't be found again", () => {
+    expect(productHref({ id: "kente-tote", name: "Kente tote" })).toBe("/products/kente-tote");
+  });
+
   it("closes up apostrophes rather than making them separators", () => {
     expect(productSlug("Men's Leather Sandals")).toBe("mens-leather-sandals");
   });

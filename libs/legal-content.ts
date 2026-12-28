@@ -71,6 +71,36 @@ export const PRIVACY_POLICY: LegalDocument = {
       ],
     },
     {
+      heading: "If you ride with the ODOS Rider app",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            {
+              term: "Your application",
+              body: "your name, phone number, Ghana Card, driving licence, selfie and vehicle details, so we can check who carries our customers’ orders. Only ODOS staff who approve riders can open your documents. A shop you agree to ride for sees your name, phone number and vehicle.",
+            },
+            {
+              term: "Your location while you’re online",
+              body: "about once a minute with the app open, to offer you deliveries near you. A shop sees how many minutes away you are, not where. We forget it when you go offline.",
+            },
+            {
+              term: "Your location during a delivery",
+              body: "shown to the shop and the customer waiting for it until the delivery is done, also when your phone is locked. To draw your route, your position is sent to a routing service without your name.",
+            },
+            {
+              term: "Your pay",
+              body: "what you earned, your mobile money number and your withdrawals, so we can pay you.",
+            },
+            {
+              term: "Deleting your account",
+              body: "you can do it in the app. Your application, documents, position and mobile money details are erased. Records of deliveries and payments stay, without your name on your account.",
+            },
+          ],
+        },
+      ],
+    },
+    {
       heading: "What we don’t do",
       blocks: [
         {
