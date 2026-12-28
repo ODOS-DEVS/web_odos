@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test as base, expect, type Page } from "@playwright/test";
+import { ADMIN_URL } from "./support/env";
 import { as } from "./support/fixtures";
 import { discoverAdmin, discoverPublic, discoverShopper, discoverVendor, type Ids } from "./support/discover";
 import { AREA_ROLE, ROUTES, resolvePath, routeSlug, type Area } from "./support/routes";
@@ -142,7 +143,7 @@ for (const area of AREAS) {
 
   test.describe(area, () => {
     for (const route of ROUTES.filter((r) => r.area === area)) {
-      test(`${area} ${route.origin.includes("admin") ? "[admin] " : ""}${route.path}`, async ({ page }, testInfo) => {
+      test(`${area} ${route.origin === ADMIN_URL ? "[admin] " : ""}${route.path}`, async ({ page }, testInfo) => {
         const width = (testInfo.project.metadata as { width: number }).width;
         const slug = routeSlug(route);
         const resolved = resolvePath(route.path, await ids());
