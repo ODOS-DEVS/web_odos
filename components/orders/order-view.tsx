@@ -11,11 +11,13 @@ import { QueryError } from "@/components/ui/query-error";
 import { cn } from "@/libs/cn";
 import { formatDate, formatDateTime } from "@/libs/format";
 import { riderCanBeFollowed } from "@/libs/live-tracking";
+import { canAddPin } from "@/libs/map-pin";
 import { STATUS_LABEL } from "@/libs/orders";
 import { useStoreMap } from "@/hooks/use-catalog";
 import { useOrder } from "@/hooks/use-orders";
 import { ApiError } from "@/services/http";
 import { cancellability, isOrderPaid, paymentStateLabel } from "@/libs/order-state";
+import { AddLocation, AddLocationNotice } from "./add-location";
 import { CancelOrderDialog } from "./cancel-order-dialog";
 import { DeliveryActions } from "./delivery-actions";
 import { OrderStateBadge } from "./order-state-badge";
@@ -45,6 +47,8 @@ function OrderDetail({ id }: { id: string }) {
 
   const riderMoving = o.packages.some((p) => riderCanBeFollowed(p.delivery?.status, "shopper"));
 
+  const needsPin = canAddPin(o);
+
   // Once a rider is on the way, what can't be done and the order's general state come after them.
   const cancelNote = !ability.can && ability.reason && (
     <p className="flex gap-3 rounded-lg bg-surface-muted p-4 text-sm" role="note">
@@ -62,6 +66,7 @@ function OrderDetail({ id }: { id: string }) {
   const packages = (
     <div key="packages" className="min-w-0 space-y-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
       {!riderMoving && <OrderStateNotice order={o} />}
+      {!riderMoving && needsPin && <AddLocationNotice orderId={o.id} region={o.address.region} />}
 
       {o.packages.map((pkg, index) => (
         <PackageCard
@@ -70,6 +75,7 @@ function OrderDetail({ id }: { id: string }) {
           store={pkg.storeId ? stores.get(pkg.storeId) : undefined}
           index={index}
           orderId={o.id}
+          addPin={needsPin && <AddLocation orderId={o.id} region={o.address.region} />}
           timeline={o.timeline}
           packageCount={o.packages.length}
           feeOnOrder={o.shipping > 0 && o.packages.every((p) => !p.deliveryFee && !p.deliveryFeeWaived)}

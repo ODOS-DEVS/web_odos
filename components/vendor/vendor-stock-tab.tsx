@@ -10,6 +10,7 @@ import { QueryError } from "@/components/ui/query-error";
 import { TogglePill } from "@/components/ui/toggle-pill";
 import { useVendorProducts, useSetVendorProductStock } from "@/hooks/use-vendor";
 import { useVendorMovements, useVendorPerformance } from "@/hooks/use-vendor-ops";
+import { LOW_STOCK_THRESHOLD } from "@/hooks/use-vendor-portal";
 import { useVendorReveal } from "@/hooks/use-vendor-reveal";
 import { formatDate, formatMoney } from "@/libs/format";
 import { VENDOR_PRODUCT_STATUS_LABELS } from "@/libs/vendor-orders";
@@ -17,7 +18,6 @@ import type { VendorProduct } from "@/types/vendor";
 import { MetaList, CountCell, CountStrip, SearchInput } from "@/components/vendor/vendor-ui";
 
 const STEP = 15;
-const LOW_STOCK_AT = 5;
 const PERFORMANCE_WINDOW_DAYS = 30;
 
 type StockFilter = "all" | "low" | "out";
@@ -51,7 +51,7 @@ function StockRow({
   };
 
   const out = product.stock <= 0;
-  const low = !out && product.stock <= LOW_STOCK_AT;
+  const low = !out && product.stock <= LOW_STOCK_THRESHOLD;
 
   return (
     <li className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 sm:p-4">
@@ -154,7 +154,7 @@ export function VendorStockTab() {
     const all = products.data ?? [];
     const q = query.trim().toLowerCase();
     return all.filter((p) => {
-      if (filter === "low" && (p.stock <= 0 || p.stock > LOW_STOCK_AT)) return false;
+      if (filter === "low" && (p.stock <= 0 || p.stock > LOW_STOCK_THRESHOLD)) return false;
       if (filter === "out" && p.stock > 0) return false;
       return !q || p.name.toLowerCase().includes(q);
     });
@@ -166,7 +166,7 @@ export function VendorStockTab() {
   if (products.isError) return <QueryError error={products.error} onRetry={() => products.refetch()} />;
 
   const all = products.data ?? [];
-  const lowCount = all.filter((p) => p.stock > 0 && p.stock <= LOW_STOCK_AT).length;
+  const lowCount = all.filter((p) => p.stock > 0 && p.stock <= LOW_STOCK_THRESHOLD).length;
   const outCount = all.filter((p) => p.stock <= 0).length;
   const unitCount = all.reduce((sum, p) => sum + Math.max(0, p.stock), 0);
   const stockValue = all.reduce((sum, p) => sum + Math.max(0, p.stock) * p.price, 0);

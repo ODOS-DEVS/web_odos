@@ -10,6 +10,7 @@ import { cn } from "@/libs/cn";
 import { alongPath, bearing, boundsOf, distanceMetres, pathBetween, shortestTurn } from "@/libs/map-motion";
 import { ROUTE_SOURCE, odosMapStyle } from "@/libs/map-style";
 import type { LngLat, TrackedRoute } from "@/types/tracking";
+import { MapCredit } from "./map-credit";
 
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
 
@@ -272,9 +273,11 @@ export function LiveMapCanvas(props: LiveMapProps) {
     setFollowing(true);
   }
 
+  // The shopper can add the pin while the rider is already on the way.
+  const hasDestination = destination !== null;
   useEffect(() => {
     if (following) frameTrip(ready, true);
-  }, [following, target, ready]);
+  }, [following, target, hasDestination, ready]);
 
   useEffect(() => {
     if (following && ready) frameTrip(true, false);
@@ -361,11 +364,7 @@ export function LiveMapCanvas(props: LiveMapProps) {
           Direction only, not the road
         </p>
       )}
-      <p className="absolute right-0 bottom-0 rounded-tl-md bg-surface/85 px-2 py-1 text-[11px] leading-tight text-muted [&_a]:underline-offset-2 [&_a:hover]:underline">
-        <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a>{" "}
-        <a href="https://openmaptiles.org" target="_blank" rel="noreferrer">© OpenMapTiles</a>,{" "}
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>
-      </p>
+      <MapCredit />
     </div>
   );
 }

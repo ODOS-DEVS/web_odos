@@ -153,7 +153,7 @@ export type LiveView = {
   distance: string | null;
   /** Something the reader needs to know or do. */
   note: string | null;
-  /** The shopper's own address is what's missing a pin, which they can fix for next time. */
+  /** The shopper's own address has no pin, which they can still add. */
   suggestPin: boolean;
   showMap: boolean;
   stale: boolean;
@@ -230,7 +230,7 @@ export function describeTrack({
     detail,
     distance,
     note: noteFor(),
-    suggestPin: !seller && moving && !stale && target === "home" && Boolean(position) && !targetPin,
+    suggestPin: !seller && moving && !riderIsReturning(status) && track !== null && !track.home,
     showMap,
     stale,
     target,
@@ -256,7 +256,7 @@ export function describeTrack({
       }
       return seller
         ? "The customer's address has no map pin, so we can't work out an arrival time."
-        : `Your address has no map pin, so we can't work out an arrival time. ${riderName ?? "The rider"} has your written address and may call for directions, so keep your phone on.`;
+        : `Your address has no map pin, so we can't work out an arrival time. ${riderName ?? "The rider"} has your written address and may call for directions. Add your location and it goes on their map.`;
     }
     return null;
   }

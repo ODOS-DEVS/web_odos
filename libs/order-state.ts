@@ -183,7 +183,7 @@ function isGoingBack(order: Order): boolean {
 
 /** What each live fulfilment stage means for the shopper, in their terms. */
 const LIVE_DETAIL: Record<Order["status"], string> = {
-  pending: "Your payment is confirmed. The seller has seen the order and hasn't accepted it yet.",
+  pending: "Your payment is confirmed. The shop has been told and hasn't accepted the order yet.",
   confirmed: "The seller has accepted your order and will start preparing it.",
   preparing: "The seller is packing your order now.",
   out_for_delivery: "Your order has left the seller and is on its way to you.",

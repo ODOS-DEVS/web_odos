@@ -188,6 +188,9 @@ describe("describeTrack", () => {
     const track = { dropoff: { latitude: null, longitude: null }, route: null, eta_minutes: null, eta_at: null };
     expect(view(track)).toMatchObject({ showMap: true, detail: null, suggestPin: true });
     expect(view(track, "seller").suggestPin).toBe(false);
+    expect(view({ ...track, status: "accepted" }).suggestPin).toBe(true);
+    expect(view({ ...track, status: "returning_to_vendor" }).suggestPin).toBe(false);
+    expect(view({ ...track, status: "arrived_at_customer" }).suggestPin).toBe(false);
     expect(view(track).note).toMatch(/^Your address has no map pin/);
     expect(view(track, "seller").note).toMatch(/^The customer's address has no map pin/);
   });

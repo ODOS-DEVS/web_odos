@@ -9,6 +9,7 @@ import type { DeliverySpeed } from "@/types/delivery";
 import { RequireLogin } from "@/components/auth/require-login";
 import { OrderSummary } from "@/components/cart/order-summary";
 import { useBelowViewport } from "@/components/cart/use-below-viewport";
+import { PinPicker } from "@/components/delivery/pin-picker";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
@@ -22,6 +23,7 @@ import { toOrderItems } from "@/libs/checkout";
 import { paymentUnavailableReason, preselectPaymentMethod } from "@/libs/payment-choice";
 import { describeCheckoutProblem, type CheckoutProblem } from "@/libs/checkout-errors";
 import { cn } from "@/libs/cn";
+import type { MapPin } from "@/libs/map-pin";
 import { formatMoney, titleFromSlugLike } from "@/libs/format";
 import { useDeliveryQuote } from "@/hooks/use-delivery-quote";
 import { useAddresses } from "@/hooks/use-addresses";
@@ -101,6 +103,16 @@ function CheckoutForm() {
   const streetLine = usingSaved ? selectedAddress!.street : street;
   const cityName = usingSaved ? selectedAddress!.city : city;
   const regionName = usingSaved ? selectedAddress!.region : region;
+
+  // Kept per address, so a pin dropped for one is never sent with another.
+  const [pins, setPins] = useState<Record<string, MapPin | null>>({});
+  const pinKey = selectedAddress?.id ?? "new";
+  const savedPin: MapPin | null =
+    selectedAddress?.latitude != null && selectedAddress.longitude != null
+      ? { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude }
+      : null;
+  const pin = pins[pinKey] ?? savedPin;
+
   const [method, setMethod] = useState<DeliverySpeed>("economy");
   const [appliedVoucher, setAppliedVoucher] = useState<VoucherPreview | null>(null);
   const paymentOptions = usePaymentOptions();
@@ -184,6 +196,8 @@ function CheckoutForm() {
           street: streetLine.trim(),
           city: cityName.trim(),
           region: regionName,
+          latitude: pin?.latitude ?? null,
+          longitude: pin?.longitude ?? null,
           isDefault: addresses.length === 0,
         }, {
           onError: () => toast.error("Your order went through, but we couldn't save that address. Add it from Account, then Addresses."),
@@ -205,6 +219,8 @@ function CheckoutForm() {
       address_street: streetLine.trim(),
       address_city: cityName.trim(),
       address_region: regionName,
+      address_latitude: pin?.latitude ?? null,
+      address_longitude: pin?.longitude ?? null,
       delivery_instructions: notes.trim() || null,
       // `payment_type` is free text on the API (≤30 chars).
       payment_type: paymentMethod.kind,
@@ -377,6 +393,16 @@ function CheckoutForm() {
             </div>
           )}
 
+          <div className={cn("border-line pb-6", usingSaved ? "mb-6 border-b" : "my-6 border-y pt-6")}>
+            <PinPicker
+              key={pinKey}
+              value={pin}
+              onChange={(next) => setPins((all) => ({ ...all, [pinKey]: next }))}
+              region={regionName}
+              removable={!savedPin}
+            />
+          </div>
+
           {/* Always available: delivery notes belong to this order, not to the saved address. */}
           <Field
             id="notes"
@@ -387,7 +413,6 @@ function CheckoutForm() {
             enterKeyHint="done"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className={cn(!usingSaved && "mt-4")}
           />
         </Step>
 

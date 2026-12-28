@@ -386,5 +386,7 @@ export function toOrder(o: OrderRead): Order {
       city: o.address_city,
       region: o.address_region,
     },
+    // An API that doesn't say can't take one either.
+    hasMapPin: o.has_map_pin ?? true,
   };
 }

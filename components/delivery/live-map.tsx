@@ -2,17 +2,8 @@
 
 import { useEffect, useState, type ComponentType } from "react";
 import { MapPinOff } from "lucide-react";
+import { webglWorks } from "@/libs/webgl";
 import type { LiveMapProps } from "./live-map-canvas";
-
-function webglWorks(): boolean {
-  try {
-    const context = document.createElement("canvas").getContext("webgl2");
-    context?.getExtension("WEBGL_lose_context")?.loseContext();
-    return Boolean(context);
-  } catch {
-    return false;
-  }
-}
 
 /**
  * The live map, fetched only when a rider is there to be shown: nothing else on the site loads the

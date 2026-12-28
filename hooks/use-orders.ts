@@ -8,6 +8,7 @@ import { walletService } from "@/services/wallet.service";
 import type { OrderCreate } from "@/types/api";
 import type { Order } from "@/types/order";
 import { orderPollMs } from "@/libs/delivery-status";
+import type { MapPin } from "@/libs/map-pin";
 import { useSession } from "./use-auth";
 
 /** Orders are private: the queries stay disabled until there is a session. */
@@ -61,6 +62,16 @@ function useOrderAction<TInput>(mutationFn: (input: TInput) => Promise<Order>) {
       queryClient.setQueryData(queryKeys.order(order.id), order);
       queryClient.invalidateQueries({ queryKey: queryKeys.orders });
     },
+  });
+}
+
+/** Adds the map pin an order went out without, and shows it on the live map at once. */
+export function useAddOrderLocation(orderId: string) {
+  const queryClient = useQueryClient();
+  return useOrderAction(async (pin: MapPin) => {
+    const order = await ordersService.addLocation(orderId, pin);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.orderTracking(orderId) });
+    return order;
   });
 }
 

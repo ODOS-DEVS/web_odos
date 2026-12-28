@@ -40,7 +40,7 @@ export function StoreOffers({ store, products }: { store: Store; products: Produ
   if (store.deliveryBadge) {
     offers.push(
       <Offer key="delivery" icon={<Truck className="size-5" aria-hidden />} title={store.deliveryBadge}>
-        Delivered by this store’s own riders.
+        On orders from this shop.
       </Offer>,
     );
   }
