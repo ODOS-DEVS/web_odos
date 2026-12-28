@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Clock, PackageCheck, Truck, XCircle } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, Clock, PackageCheck, Truck, XCircle } from "lucide-react";
 import type { FulfilmentStatus } from "@/types/order";
 import { STATUS_LABEL } from "@/libs/orders";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -10,6 +10,7 @@ const TONE: Record<FulfilmentStatus, BadgeTone> = {
   out_for_delivery: "accent",
   delivered: "success",
   delayed: "danger",
+  rescheduled: "warning",
   cancelled: "neutral",
 };
 
@@ -20,6 +21,7 @@ const ICON = {
   out_for_delivery: Truck,
   delivered: CheckCircle2,
   delayed: AlertTriangle,
+  rescheduled: CalendarClock,
   cancelled: XCircle,
 } as const satisfies Record<FulfilmentStatus, unknown>;
 

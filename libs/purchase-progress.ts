@@ -52,7 +52,7 @@ export const PURCHASE_STEP_LABELS: Record<PurchaseStep, string> = {
 export const PURCHASE_STEP_WAITING: Record<PurchaseStep, string> = {
   placed: "Setting your order up",
   paid: "Waiting for your payment to clear",
-  accepted: "The shop has been told. They usually accept within a few minutes.",
+  accepted: "The shop has been told. We'll let you know when they accept.",
 };
 
 export type PurchaseStepState = {

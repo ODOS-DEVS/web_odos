@@ -59,7 +59,7 @@ export function AuthForm({ mode, next = "/" }: { mode: "login" | "signup"; next?
 
   return (
     <div className="w-full max-w-sm">
-      <h1 className="text-3xl font-semibold">{isLogin ? "Welcome back" : "Create your account"}</h1>
+      <h1 className="text-3xl font-bold tracking-[-0.03em]">{isLogin ? "Welcome back" : "Create your account"}</h1>
       <p className="mt-2 text-sm text-muted">
         {isLogin ? "Log in to track orders and check out faster." : "Shop many vendors and check out once."}
       </p>
@@ -80,7 +80,7 @@ export function AuthForm({ mode, next = "/" }: { mode: "login" | "signup"; next?
 
       <form onSubmit={onSubmit} className="space-y-4">
         {!isLogin && <Field id="name" label="Full name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />}
-        <Field id="email" label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field id="email" label="Email" type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} />
         {!isLogin && (
           <Field id="phone" label="Phone number" hint="Optional" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
         )}
@@ -92,7 +92,7 @@ export function AuthForm({ mode, next = "/" }: { mode: "login" | "signup"; next?
             {isLogin && (
               <Link
                 href="/forgot-password"
-                className="press text-xs font-medium text-accent hover:underline"
+                className="-my-3 inline-flex py-3 text-[13px] text-muted underline-offset-2 hover:text-foreground hover:underline"
               >
                 Forgot password?
               </Link>
@@ -114,7 +114,7 @@ export function AuthForm({ mode, next = "/" }: { mode: "login" | "signup"; next?
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="press absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted hover:text-foreground"
+              className="press absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground"
             >
               {showPassword ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
             </button>
@@ -123,7 +123,7 @@ export function AuthForm({ mode, next = "/" }: { mode: "login" | "signup"; next?
         </div>
 
         {message && (
-          <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
             {message}
           </p>
         )}

@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ChatView } from "@/components/chat/chat-view";
-import { getServerQueryClient } from "@/libs/query-client.server";
-import { catalogQueries } from "@/services/queries";
-import type { Store } from "@/types/catalog";
+import { loadStoreBySlug as loadStore } from "@/libs/store-by-slug.server";
+import { isCanonicalStoreSlug } from "@/libs/store-lookup";
 
-/** Chat is addressed by store id, but the URL carries the slug — resolved against the store list. */
-async function loadStore(slug: string): Promise<Store | undefined> {
-  const stores = await getServerQueryClient().fetchQuery(catalogQueries.stores());
-  return stores.find((s) => s.slug === slug);
-}
+// Chat is addressed by store id, but the URL carries the slug. Resolved with the
+// single-store endpoint: the store list omits services-only providers, whose
+// "Message" button is exactly what leads here.
 
 export async function generateMetadata({ params }: PageProps<"/stores/[slug]/chat">): Promise<Metadata> {
   const { slug } = await params;
@@ -28,6 +25,10 @@ export default async function StoreChatPage({ params, searchParams }: PageProps<
   // — the API reads the title and picture off the listing itself.
   const { service } = await searchParams;
   const serviceId = typeof service === "string" && service.trim() ? service.trim() : undefined;
+  // The negotiation screen links here by store id; keep one address per store.
+  if (!isCanonicalStoreSlug(store, slug)) {
+    redirect(`/stores/${store.slug}/chat${serviceId ? `?service=${encodeURIComponent(serviceId)}` : ""}`);
+  }
 
   // The thread and its messages are private, so they are fetched client-side after login.
   return <ChatView store={store} serviceId={serviceId} />;

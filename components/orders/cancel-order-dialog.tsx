@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/field";
@@ -9,7 +9,7 @@ import { useScrollLockedEscape } from "@/hooks/use-scroll-locked-escape";
 import { useCancelOrder } from "@/hooks/use-orders";
 import { cn } from "@/libs/cn";
 import { formatMoney } from "@/libs/format";
-import { SHOPPER_CANCEL_REASONS } from "@/libs/order-state";
+import { isBackAtShop, SHOPPER_CANCEL_REASONS } from "@/libs/order-state";
 import { ApiError } from "@/services/http";
 import type { Order } from "@/types/order";
 
@@ -36,12 +36,14 @@ export function CancelOrderDialog({
   const [reasonCode, setReasonCode] = useState<string>(SHOPPER_CANCEL_REASONS[0].value);
   const [note, setNote] = useState("");
 
-  useScrollLockedEscape(open, onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useScrollLockedEscape(open, onClose, dialogRef);
 
   const isPaid = order.paymentStatus === "paid";
   // Anything past "pending" means the seller has committed work, so the server
   // holds the request for them instead of cancelling on the spot.
-  const sellerAccepted = order.packages.some((p) => p.status !== "pending" && p.status !== "cancelled");
+  const backAtShop = isBackAtShop(order);
+  const sellerAccepted = !backAtShop && order.packages.some((p) => p.status !== "pending" && p.status !== "cancelled");
 
   const submit = () => {
     cancel.mutate(
@@ -68,7 +70,9 @@ export function CancelOrderDialog({
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+    // A bottom sheet on phones (scrolls inside itself, clear of the home
+    // indicator), a centred dialog from sm up.
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <button
         type="button"
         aria-label="Close"
@@ -76,10 +80,12 @@ export function CancelOrderDialog({
         className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]"
       />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cancel-order-heading"
-        className="rise-in relative w-full max-w-md rounded-3xl bg-surface p-6 shadow-2xl"
+        className="rise-in relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-6"
       >
         <h2 id="cancel-order-heading" className="text-lg font-semibold">
           {sellerAccepted ? `Ask to cancel order ${order.number}?` : `Cancel order ${order.number}?`}
@@ -88,9 +94,11 @@ export function CancelOrderDialog({
         <p className="mt-2 text-sm leading-6 text-muted">
           {sellerAccepted
             ? "The seller has already started preparing this order, so they need to approve the cancellation. We'll let you know as soon as they respond."
-            : isPaid
-              ? `You paid ${formatMoney(order.total)} for this order. Cancelling starts a refund — we'll confirm here once the money has been sent back.`
-              : "You haven't been charged for this order, so there is nothing to refund. The items go back on sale."}
+            : backAtShop
+              ? "Your package is back at the shop, so cancelling starts your refund. The delivery fee is kept when the rider came and couldn't hand it over to you."
+              : isPaid
+                ? `You paid ${formatMoney(order.total)} for this order. Cancelling starts a refund — we'll confirm here once the money has been sent back.`
+                : "You haven't been charged for this order, so there is nothing to refund. The items go back on sale."}
         </p>
 
         <div className="mt-5 space-y-4">

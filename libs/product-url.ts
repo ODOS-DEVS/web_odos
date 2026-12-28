@@ -24,8 +24,8 @@ import type { Product } from "@/types/catalog";
  * the benefit and cannot drift.
  */
 
-/** Ids are `vendor-product-<hex>` or similar; the hex tail is what identifies. */
-const ID_PATTERN = /(?:^|-)((?:vendor-)?product-[a-z0-9]+)$/i;
+/** Shops' ids start `vendor-product-`, ODOS's own `admin-product-`, and the oldest just `product-`. */
+const ID_PATTERN = /(?:^|-)((?:vendor-|admin-)?product-[a-z0-9]+)$/i;
 
 export function productSlug(name: string): string {
   return (name ?? "")
@@ -40,10 +40,10 @@ export function productSlug(name: string): string {
     .join("-");
 }
 
-/** The address a product should be linked at. */
+/** The address a product should be linked at. An id that couldn't be read back out of a slug goes without one. */
 export function productHref(product: Pick<Product, "id" | "name">): string {
   const slug = productSlug(product.name);
-  return slug ? `/products/${slug}-${product.id}` : `/products/${product.id}`;
+  return slug && ID_PATTERN.test(product.id) ? `/products/${slug}-${product.id}` : `/products/${product.id}`;
 }
 
 /**

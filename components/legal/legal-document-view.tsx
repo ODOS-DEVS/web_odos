@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail } from "lucide-react";
+import { ChevronDown, Mail } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import {
   LEGAL_EMAIL,
@@ -25,8 +25,7 @@ function Block({ block }: { block: LegalBlock }) {
           <span>
             {item.term ? (
               <>
-                <strong className="font-medium text-foreground">{item.term}</strong>
-                {" — "}
+                <strong className="font-medium text-foreground">{item.term}:</strong>{" "}
               </>
             ) : null}
             {item.body}
@@ -60,15 +59,13 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
           aria-label="On this page"
           className="hidden lg:block lg:sticky lg:top-24 lg:self-start"
         >
-          <p className="text-xs font-semibold tracking-wide text-muted uppercase">
-            On this page
-          </p>
-          <ul className="mt-3 space-y-1.5">
+          <p className="text-[13px] font-medium text-muted">On this page</p>
+          <ul className="mt-3">
             {document.sections.map((section) => (
               <li key={section.heading}>
                 <a
                   href={`#${slug(section.heading)}`}
-                  className="press block text-sm text-muted transition-colors hover:text-foreground"
+                  className="block border-l border-line py-1 pl-3 text-sm text-muted transition-colors hover:border-foreground hover:text-foreground"
                 >
                   {section.heading}
                 </a>
@@ -77,17 +74,39 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
           </ul>
         </nav>
 
-        <article className="max-w-[65ch]">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+        <article className="min-w-0 max-w-[65ch]">
+          <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">
             {document.title}
           </h1>
           <p className="mt-3 text-base leading-7 text-muted">{document.lede}</p>
+
+          {/* Phones and tablets: the side contents list folds into the top of
+              the page, so a single section is one tap away instead of a long
+              scroll. Native <details>, so it works without script. */}
+          <details className="group mt-6 rounded-xl border border-line lg:hidden">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
+              On this page
+              <ChevronDown className="size-4 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+            </summary>
+            <ul className="border-t border-line py-1">
+              {document.sections.map((section) => (
+                <li key={section.heading}>
+                  <a
+                    href={`#${slug(section.heading)}`}
+                    className="flex min-h-11 items-center px-4 text-[15px] text-muted hover:text-foreground"
+                  >
+                    {section.heading}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
 
           <div className="mt-10 space-y-10">
             {document.sections.map((section) => (
               <section key={section.heading} id={slug(section.heading)} className="scroll-mt-24">
                 <h2 className="text-lg font-semibold tracking-tight">{section.heading}</h2>
-                <div className="mt-2 text-sm leading-7 text-muted sm:text-base">
+                <div className="mt-2 text-[15px] leading-7 text-foreground/85 sm:text-base">
                   {section.blocks.map((block, index) => (
                     <Block key={index} block={block} />
                   ))}
@@ -96,7 +115,7 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
             ))}
           </div>
 
-          <section className="mt-12 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <section className="mt-14 border-t border-line pt-8">
             <h2 className="text-base font-semibold">Questions about this?</h2>
             <p className="mt-1 text-sm text-muted">
               A real person reads this inbox. For anything about a specific order, use{" "}
@@ -107,9 +126,9 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
             </p>
             <a
               href={`mailto:${LEGAL_EMAIL}`}
-              className="press mt-4 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-foreground"
+              className="press mt-4 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-medium break-all hover:border-foreground/40 hover:bg-surface-muted/60"
             >
-              <Mail className="size-4" aria-hidden />
+              <Mail className="size-4 shrink-0" aria-hidden />
               {LEGAL_EMAIL}
             </a>
           </section>

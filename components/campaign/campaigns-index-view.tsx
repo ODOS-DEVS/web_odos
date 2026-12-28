@@ -29,10 +29,10 @@ export function CampaignsIndexView() {
   const rows = campaigns.data ?? [];
 
   return (
-    <Container className="py-10">
-      <header className="mb-8">
-        <h1 className="text-3xl font-semibold sm:text-4xl">Campaigns</h1>
-        <p className="mt-2 max-w-xl text-muted">Shopping events running on ODOS right now.</p>
+    <Container className="py-8 sm:py-12">
+      <header className="mb-10">
+        <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Campaigns</h1>
+        <p className="mt-2 max-w-xl text-[15px] leading-7 text-muted">Shopping events running on ODOS right now.</p>
       </header>
 
       {rows.length === 0 ? (

@@ -3,8 +3,10 @@ import type { BusinessOffering, Campaign, Category, Market, Product, ProductTag,
 import type { OrderItemRead, OrderPackageRead, OrderRead, ReturnRequestRead } from "@/types/api";
 import type { FulfilmentStatus, Order, OrderItem, OrderPackage } from "@/types/order";
 import type { ReturnRequest, ReturnRequestType } from "@/types/returns";
+import { toOrderDelivery } from "@/libs/delivery-status";
 import { rollupStatus } from "@/libs/orders";
-import { titleFromSlugLike } from "@/libs/format";
+import { formatMoney, titleFromSlugLike } from "@/libs/format";
+import { rewriteMoneyText } from "@/libs/money-text";
 
 const NEW_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -23,6 +25,9 @@ export function toCategory(c: CategoryRead): Category {
     subtitle: c.subtitle ?? "",
     imageUrl: c.image_url ?? null,
     subcategories: c.subcategories ?? [],
+    // `?? null` rather than `?? 0`: an API without the field has not told us
+    // the category is empty, it has told us nothing.
+    productCount: c.product_count ?? null,
   };
 }
 
@@ -190,7 +195,7 @@ export function toVoucher(v: StoreVoucherRead): Voucher {
     storeName: v.store_name ?? null,
     title: v.title,
     description: v.description ?? null,
-    rewardText: v.reward_text,
+    rewardText: rewriteMoneyText(v.reward_text, formatMoney),
     minSpend: v.min_subtotal,
     expiresAt: v.expires_at ?? null,
     claimed: Boolean(v.claimed),
@@ -252,6 +257,8 @@ function toOrderItem(i: OrderItemRead): OrderItem {
     size: i.selected_size ?? null,
     color: i.selected_color ?? null,
     available: i.product_available ?? null,
+    // Missing means an older response: offer the return and let the API decide.
+    returnable: i.is_returnable ?? true,
   };
 }
 
@@ -260,8 +267,10 @@ function toPackage(p: OrderPackageRead, items: OrderItem[]): OrderPackage {
   if (p.cancelled_at) status = "cancelled";
   else if (p.delivered_at) status = "delivered";
   else if (p.delivery_problem_reason) status = "delayed";
+  // One exact value: a package that left once and is waiting to go out again keeps `dispatched_at`.
+  else if (p.delivery_status === "rescheduled") status = "rescheduled";
   else if (p.dispatched_at) status = "out_for_delivery";
-  // Matched exactly, and `delivery_status` is deliberately not consulted. Its default is
+  // Matched exactly, and `delivery_status` is not consulted for any stage here. Its default is
   // "not_dispatched", which contains the substring "dispatch" — so the stem matcher read
   // every undispatched package as "Out for delivery". A brand-new order showed as already
   // on its way, and the progress bar drew Confirmed and Preparing behind it. The vendor
@@ -285,8 +294,10 @@ function toPackage(p: OrderPackageRead, items: OrderItem[]): OrderPackage {
     deliveredAt: p.delivered_at ?? null,
     rescheduleRequestedAt: p.reschedule_requested_at ?? null,
     rescheduleNote: p.reschedule_note ?? null,
+    delivery: toOrderDelivery(p.delivery),
   };
 }
+
 
 const RETURN_TYPES = new Set<ReturnRequestType>(["refund", "exchange", "return"]);
 

@@ -24,7 +24,7 @@ export function ChoiceCard({
   return (
     <label
       className={cn(
-        "press flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface p-4 hover:border-foreground/50 has-checked:border-foreground has-checked:ring-1 has-checked:ring-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
+        "flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3.5 transition-colors hover:border-foreground/40 has-checked:border-foreground has-checked:bg-surface-muted/50 has-checked:ring-1 has-checked:ring-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground",
         className,
       )}
     >
@@ -38,7 +38,7 @@ export function ChoiceCard({
       />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium">{title}</span>
-        {description && <span className="mt-0.5 block text-xs text-muted">{description}</span>}
+        {description && <span className="mt-0.5 block text-[13px] leading-5 text-muted">{description}</span>}
       </span>
       {trailing && <span className="shrink-0 text-sm font-medium tabular-nums">{trailing}</span>}
     </label>

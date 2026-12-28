@@ -31,8 +31,13 @@ import type { NegotiationAgreement } from "@/types/negotiation";
 export function BuyAtAgreedPrice({
   productId,
   agreement,
+  color,
+  size,
 }: {
   productId: string;
+  /** What the price was agreed for. Any other colour or size costs the list price. */
+  color: string | null;
+  size: string | null;
   agreement: NegotiationAgreement;
 }) {
   const router = useRouter();
@@ -48,6 +53,8 @@ export function BuyAtAgreedPrice({
     add({
       product,
       quantity: agreement.quantity,
+      color,
+      size,
       negotiatedUnitPrice: agreement.agreedUnitPrice,
       agreementReference: agreement.reference,
     });
@@ -89,7 +96,7 @@ export function BuyAtAgreedPrice({
           ) : (
             <ShoppingCart className="size-4" aria-hidden />
           )}
-          Buy now · {formatMoney(total)}
+          Buy now for {formatMoney(total)}
         </Button>
         <Button
           type="button"

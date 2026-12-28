@@ -21,5 +21,18 @@ export default async function PaymentReturnPage({ searchParams }: PageProps<"/pa
   // Stated by the backend when it built the redirect, so this works even on a
   // device that has no local record of the payment starting.
   const kind = first(raw.kind);
-  return <PaymentReturn reference={reference} cancelled={cancelled} kind={kind} />;
+  // Both named by the backend when it built the redirect: which booking, and
+  // how the payment went. Carried through so the booking page can say "paid"
+  // or "didn't go through" immediately instead of showing a spinner first.
+  const bookingId = first(raw.bookingId);
+  const payment = first(raw.payment);
+  return (
+    <PaymentReturn
+      reference={reference}
+      cancelled={cancelled}
+      kind={kind}
+      bookingId={bookingId}
+      payment={payment}
+    />
+  );
 }

@@ -30,19 +30,19 @@ export function VoucherCard({ voucher }: { voucher: Voucher }) {
     });
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5">
+    <div className="flex flex-col justify-between rounded-xl border border-line bg-surface p-5">
       <div className="flex items-start justify-between gap-3">
         <span className="text-xs font-medium text-muted">{voucher.issuerName ?? "Offer"}</span>
         <Badge>{voucher.title}</Badge>
       </div>
-      <p className="mt-3 text-2xl font-semibold">{voucher.rewardText}</p>
+      <p className="mt-3 text-2xl font-semibold tracking-[-0.02em]">{voucher.rewardText}</p>
       <p className="mt-1 text-sm text-muted">
         {voucher.minSpend > 0 ? `Min spend ${formatMoneyCompact(voucher.minSpend)}` : "No minimum spend"}
       </p>
       <div className="mt-5 flex items-end justify-between gap-3">
-        <div className="flex flex-col uppercase">
-          <span className="text-[10px] font-medium leading-tight text-muted">{voucher.expiresAt ? "Valid" : "Offer"}</span>
-          <span className="text-[11px] font-semibold leading-tight tabular-nums">
+        <div className="flex flex-col">
+          <span className="text-xs leading-tight text-muted">{voucher.expiresAt ? "Valid until" : "Offer"}</span>
+          <span className="mt-0.5 text-[13px] font-medium leading-tight tabular-nums">
             {voucher.expiresAt ? formatVoucherDate(voucher.expiresAt) : "No end date"}
           </span>
         </div>

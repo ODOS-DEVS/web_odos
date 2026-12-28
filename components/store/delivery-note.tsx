@@ -8,9 +8,9 @@ import { formatMoneyCompact } from "@/libs/format";
  */
 export function DeliveryNote({ store }: { store: Store }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5" aria-label="Delivery">
+    <section className="rounded-xl border border-line bg-surface p-5" aria-label="Delivery">
       <div className="flex items-center gap-2 text-sm font-semibold">
-        <Truck className="size-4 text-accent" aria-hidden />
+        <Truck className="size-4 text-muted" aria-hidden />
         Delivered by {store.name}
       </div>
       <p className="mt-2 text-sm leading-6 text-muted">

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { notificationsService } from "@/services/notifications.service";
 import { notificationQueries, queryKeys } from "@/services/queries";
 import { useSession } from "./use-auth";
@@ -11,22 +11,39 @@ const PAGE = 20;
 
 export function useNotifications() {
   const session = useSession();
-  // The backend has always paginated and always reported `has_more`, and the
-  // service has always read it -- but nothing ever asked for a second page, so
-  // anybody with more than twenty notifications simply could not reach the rest.
-  const [limit, setLimit] = useState(PAGE);
-  const query = useQuery({ ...notificationQueries.list(limit), enabled: Boolean(session) });
+  // The backend pages by limit/offset and reports `has_more`. Pages are appended
+  // as the reader scrolls (see the sentinel in the view); already-loaded pages
+  // are kept rather than refetched with a wider limit.
+  const query = useInfiniteQuery({ ...notificationQueries.pages(PAGE), enabled: Boolean(session) });
+  const { fetchNextPage } = query;
+
+  const notifications = useMemo(() => {
+    const seen = new Set<string>();
+    // A notification created between two page loads shifts the offsets by one,
+    // so the next page can repeat the previous page's last row.
+    return (query.data?.pages ?? []).flatMap((page) => page.items).filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+  }, [query.data]);
+  const first = query.data?.pages[0];
+  const loadOlder = useCallback(() => {
+    void fetchNextPage();
+  }, [fetchNextPage]);
 
   return {
-    notifications: query.data?.items ?? [],
-    unreadCount: query.data?.unreadCount ?? 0,
-    totalCount: query.data?.totalCount ?? 0,
-    hasMore: Boolean(query.data?.hasMore),
-    /** Widens the page rather than appending one: see the note in the view. */
-    loadOlder: () => setLimit((current) => current + PAGE),
-    isLoadingMore: query.isFetching && limit > PAGE,
+    notifications,
+    unreadCount: first?.unreadCount ?? 0,
+    totalCount: first?.totalCount ?? 0,
+    hasMore: Boolean(query.hasNextPage),
+    /** Appends the next page. */
+    loadOlder,
+    isLoadingMore: query.isFetchingNextPage,
+    /** The next page failed; the loaded ones are still shown. */
+    isLoadMoreError: query.isFetchNextPageError,
     isPending: query.isPending,
-    isError: query.isError,
+    isError: query.isError && !query.data,
     error: query.error,
     refetch: query.refetch,
   };

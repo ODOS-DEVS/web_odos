@@ -102,6 +102,15 @@ export type CategoryRead = {
   image_url?: string | null;
   subcategories?: string[] | null;
   sort_order: number;
+  /**
+   * How many products this category holds, counted by the API with the same
+   * filters the listing uses.
+   *
+   * Absent or null means "not counted", which is not the same as zero — an
+   * API that predates the field must not read as an empty catalogue. See
+   * `useStockedCategories`.
+   */
+  product_count?: number | null;
 };
 
 export type MarketRead = {
@@ -260,6 +269,56 @@ export type OrderItemRead = {
   created_at: string;
 };
 
+/** Stage-2 delivery block on a shopper's package (`GET /orders/{id}`). */
+export type OrderPackageDeliveryRead = {
+  status: string;
+  step_label?: string | null;
+  rider_first_name?: string | null;
+  vehicle_type?: string | null;
+  rider_phone?: string | null;
+  dropoff_code?: string | null;
+  eta_minutes?: number | null;
+};
+
+export type TrackRouteRead = {
+  /** [longitude, latitude] pairs. */
+  coordinates?: number[][] | null;
+  distance_m?: number | null;
+  duration_s?: number | null;
+  source?: string | null;
+};
+
+/** One package's live delivery (`GET /orders/{id}/tracking`, `GET /vendor/orders/{id}/tracking`). */
+export type TrackRead = {
+  package_id: string | null;
+  delivery_id?: string | null;
+  status: string;
+  step_label?: string | null;
+  is_live?: boolean;
+  is_stale?: boolean;
+  rider?: {
+    first_name?: string | null;
+    vehicle_type?: string | null;
+    rating?: number | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    heading?: number | null;
+    updated_at?: string | null;
+  } | null;
+  pickup?: { name?: string | null; latitude?: number | null; longitude?: number | null } | null;
+  dropoff?: { latitude?: number | null; longitude?: number | null } | null;
+  route?: TrackRouteRead | null;
+  eta_minutes?: number | null;
+  eta_at?: string | null;
+  timeline?: { status: string; label: string; at: string }[] | null;
+};
+
+export type OrderTrackingRead = {
+  order_id: string;
+  server_time?: string | null;
+  packages?: TrackRead[] | null;
+};
+
 export type OrderPackageRead = {
   id: string;
   order_id: string;
@@ -287,6 +346,8 @@ export type OrderPackageRead = {
   dispatch_photo_url: string | null;
   departure_notified_at: string | null;
   tracking_eta: string | null;
+  /** Missing on older responses; null when no rider delivery exists. */
+  delivery?: OrderPackageDeliveryRead | null;
   created_at: string;
   updated_at: string;
   item_ids: string[];

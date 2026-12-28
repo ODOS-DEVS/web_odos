@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type { ChatSubjectInput } from "@/types/chat";
 import { accountService } from "./account.service";
 import { authService } from "./auth.service";
@@ -7,20 +7,30 @@ import {
   type ProductListParams,
   type StoreListParams,
 } from "./catalog.service";
-import { chatService } from "./chat.service";
+import { chatService, type ChatScope } from "./chat.service";
 import { deliveryService, type DeliveryQuoteInput } from "./delivery.service";
 import { feedService } from "./feed.service";
-import { servicesService, type ServiceListParams } from "./services.service";
+import { homepageService } from "./homepage.service";
+import {
+  servicesService,
+  type ServiceListParams,
+  type ServiceSearchParams,
+} from "./services.service";
 import { loyaltyService } from "./loyalty.service";
 import { notificationsService } from "./notifications.service";
 import { ordersService } from "./orders.service";
 import { paymentsService } from "./payments.service";
 import { reviewsService } from "./reviews.service";
+import { resourcesService } from "./resources.service";
+import type { ResourceListParams } from "@/types/resources";
 import { vendorService } from "./vendor.service";
+import { vendorInsightsService } from "./vendor-insights.service";
 import { vouchersService } from "./vouchers.service";
 import { walletService } from "./wallet.service";
 import { wishlistService } from "./wishlist.service";
 import type { VendorAnalyticsPeriod } from "@/types/vendor";
+import { HERO_PHOTO_SAMPLE, pickHeroPhoto, type HeroPhoto } from "@/libs/hero-photos";
+import { isOwnedImage } from "@/libs/image-host";
 
 const MINUTE = 60_000;
 
@@ -35,8 +45,11 @@ export const queryKeys = {
   myFlashReminders: ["catalog", "flash", "reminders"] as const,
   campaign: (slug: string, pages = 1) =>
     (pages === 1 ? (["catalog", "campaign", slug] as const) : (["catalog", "campaign", slug, pages] as const)),
+  /** The campaign page's scroll-loaded product pages. Under the campaign's key, so invalidating it reaches these. */
+  campaignPages: (slug: string) => ["catalog", "campaign", slug, "pages"] as const,
   stores: (params: StoreListParams = {}) =>
     ["catalog", "stores", params] as const,
+  store: (idOrSlug: string) => ["catalog", "store", idOrSlug] as const,
   storeSections: (storeId: string) =>
     ["catalog", "store-sections", storeId] as const,
   storeSection: (storeId: string, sectionSlug: string) =>
@@ -46,6 +59,7 @@ export const queryKeys = {
   product: (id: string) => ["catalog", "product", id] as const,
   productSearch: (query: string) => ["catalog", "search", query] as const,
   deals: ["catalog", "deals"] as const,
+  homepageLayout: ["catalog", "homepage-layout"] as const,
   reviews: (productId: string) => ["reviews", productId] as const,
   myReviews: ["reviews", "me"] as const,
   deliveryQuote: (input: DeliveryQuoteInput) =>
@@ -61,9 +75,16 @@ export const queryKeys = {
   vendorProducts: ["vendor", "products"] as const,
   vendorOrders: ["vendor", "orders"] as const,
   vendorOrder: (orderId: string) => ["vendor", "orders", orderId] as const,
+  vendorOrderRiders: (orderId: string) => ["vendor", "orders", orderId, "riders"] as const,
+  vendorOrderTracking: (orderId: string) => ["vendor", "orders", orderId, "tracking"] as const,
   vendorCustomers: ["vendor", "customers"] as const,
   vendorAnalytics: (period: string) => ["vendor", "analytics", period] as const,
   vendorDashboard: ["vendor", "dashboard"] as const,
+  // Under the analytics and orders branches on purpose: every write that already
+  // invalidates those branches refreshes these too.
+  vendorInsights: (period: string) => ["vendor", "analytics", "insights", period] as const,
+  vendorOrderSummary: ["vendor", "orders", "summary"] as const,
+  vendorOrdersFeed: (queue: string, q: string) => ["vendor", "orders", "feed", queue, q] as const,
   vendorReturns: ["vendor", "returns"] as const,
   vendorRefunds: ["vendor", "refunds"] as const,
   vendorReviews: ["vendor", "reviews"] as const,
@@ -75,14 +96,19 @@ export const queryKeys = {
   homeFeed: ["feed", "home"] as const,
   serviceCategories: ["services", "categories"] as const,
   serviceList: (params: ServiceListParams) => ["services", "list", params] as const,
+  serviceSearch: (params: ServiceSearchParams) => ["services", "search", params] as const,
   serviceDetail: (id: string) => ["services", "detail", id] as const,
+  serviceReviews: (id: string, pageSize: number) => ["services", "reviews", id, pageSize] as const,
   feedSection: (key: string) => ["feed", "section", key] as const,
   notifications: ["notifications"] as const,
   wallet: ["wallet"] as const,
   loyalty: ["loyalty", "account"] as const,
   loyaltyHistory: ["loyalty", "history"] as const,
   wishlist: ["wishlist"] as const,
-  chatThreads: ["chat", "threads"] as const,
+  // Keyed by scope: a vendor's shopper inbox and their Seller Center inbox
+  // are different lists, and sharing one key meant whichever loaded first
+  // answered for both.
+  chatThreads: (scope: string) => ["chat", "threads", scope] as const,
   chatSupportThread: ["chat", "thread", "support"] as const,
   chatStoreThread: (storeId: string) => ["chat", "store-thread", storeId] as const,
   chatMessages: (threadId: string) => ["chat", "messages", threadId] as const,
@@ -92,6 +118,20 @@ export const queryKeys = {
   paymentVerification: (reference: string) => ["payments", "verify", reference] as const,
   walletTopUpVerification: (reference: string) => ["wallet", "topup-verify", reference] as const,
   order: (id: string) => ["orders", id] as const,
+  orderTracking: (id: string) => ["orders", id, "tracking"] as const,
+  /**
+   * Resources. `viewer` is "guest" or the user id: the API personalises the
+   * home's "for you" row and the detail's bookmark/feedback state, so a
+   * signed-in answer must never be served from the anonymous one the server
+   * rendered (or the other way round).
+   */
+  resources: ["resources"] as const,
+  resourceHome: (viewer: string) => ["resources", "home", viewer] as const,
+  resourceList: (params: ResourceListParams) => ["resources", "list", params] as const,
+  resourceCategories: ["resources", "categories"] as const,
+  resourceDetail: (slug: string, viewer: string) => ["resources", "detail", slug, viewer] as const,
+  resourceBookmarks: ["resources", "me", "bookmarks"] as const,
+  resourceHistory: ["resources", "me", "history"] as const,
 };
 
 /**
@@ -156,6 +196,22 @@ export const catalogQueries = {
       queryFn: () => catalogService.campaign(slug, pages),
       staleTime: 5 * MINUTE,
     }),
+  /**
+   * A campaign's products a page at a time, for infinite scroll. Already-loaded
+   * pages are kept as they are when the next one arrives, rather than the whole
+   * list being refetched with a bigger limit.
+   */
+  campaignPages: (slug: string) =>
+    infiniteQueryOptions({
+      queryKey: queryKeys.campaignPages(slug),
+      queryFn: ({ pageParam }) => catalogService.campaignPage(slug, pageParam),
+      initialPageParam: 0,
+      getNextPageParam: (last, pages) =>
+        last.hasMore && last.products.length > 0
+          ? pages.reduce((total, page) => total + page.products.length, 0)
+          : undefined,
+      staleTime: 5 * MINUTE,
+    }),
   promoBanners: () =>
     queryOptions({
       queryKey: queryKeys.promoBanners,
@@ -167,6 +223,12 @@ export const catalogQueries = {
       queryKey: queryKeys.markets,
       queryFn: () => catalogService.markets(),
       staleTime: 10 * MINUTE,
+    }),
+  store: (idOrSlug: string) =>
+    queryOptions({
+      queryKey: queryKeys.store(idOrSlug),
+      queryFn: () => catalogService.store(idOrSlug),
+      staleTime: 5 * MINUTE,
     }),
   stores: (params: StoreListParams = {}) =>
     queryOptions({
@@ -192,6 +254,22 @@ export const catalogQueries = {
       queryFn: () => catalogService.products(params),
       staleTime: MINUTE,
     }),
+  /** One hosted photograph per hero category (UX-003), keyed by the three slugs. */
+  heroPhotos: (slugs: readonly string[]) =>
+    queryOptions({
+      queryKey: ["catalog", "hero-photos", ...slugs] as const,
+      queryFn: async (): Promise<Record<string, HeroPhoto | null>> => {
+        const picks = await Promise.all(
+          slugs.map(async (slug) => {
+            const listings = await catalogService.products({ category: slug, limit: HERO_PHOTO_SAMPLE }).catch(() => []);
+            return [slug, pickHeroPhoto(listings, isOwnedImage)] as const;
+          }),
+        );
+        return Object.fromEntries(picks);
+      },
+      enabled: slugs.length > 0,
+      staleTime: 10 * MINUTE,
+    }),
   search: (query: string) =>
     queryOptions({
       queryKey: queryKeys.productSearch(query),
@@ -202,7 +280,24 @@ export const catalogQueries = {
     queryOptions({
       queryKey: queryKeys.product(id),
       queryFn: () => catalogService.product(id),
-      staleTime: MINUTE,
+      // Short, because this carries the stock count a shopper decides on. A
+      // minute let the page say "Only 3 left" after a cancellation had already
+      // put one back (STG-2). Long enough that hydration doesn't refetch at once.
+      staleTime: 10_000,
+    }),
+  /**
+   * The home page's arrangement. Held longer than the catalogue it orders:
+   * an admin publishes a layout occasionally, and the data inside the
+   * sections has its own, shorter, staleness.
+   */
+  homepageLayout: () =>
+    queryOptions({
+      queryKey: queryKeys.homepageLayout,
+      queryFn: () => homepageService.layout(),
+      staleTime: 10 * MINUTE,
+      // The service already falls back to the built-in order, so a retry
+      // storm buys nothing a shopper can see.
+      retry: 1,
     }),
   deals: () =>
     queryOptions({
@@ -219,15 +314,22 @@ export const reviewQueries = {
       queryFn: () => reviewsService.mine(),
       staleTime: 30_000,
     }),
-  forProduct: (productId: string) =>
+  /** `viewer` keeps a signed-in list, without the people they blocked, apart from everyone's. */
+  forProduct: (productId: string, viewer?: string) =>
     queryOptions({
-      queryKey: queryKeys.reviews(productId),
+      queryKey: [...queryKeys.reviews(productId), ...(viewer ? [viewer] : [])],
       queryFn: () => reviewsService.forProduct(productId),
       staleTime: 2 * MINUTE,
     }),
 };
 
 export const deliveryQueries = {
+  features: () =>
+    queryOptions({
+      queryKey: ["delivery", "features"] as const,
+      queryFn: () => deliveryService.features(),
+      staleTime: 5 * MINUTE,
+    }),
   quote: (input: DeliveryQuoteInput) =>
     queryOptions({
       queryKey: queryKeys.deliveryQuote(input),
@@ -273,10 +375,10 @@ export const accountQueries = {
 };
 
 export const chatQueries = {
-  threads: () =>
+  threads: (scope: ChatScope = "customer") =>
     queryOptions({
-      queryKey: queryKeys.chatThreads,
-      queryFn: () => chatService.threads(),
+      queryKey: queryKeys.chatThreads(scope),
+      queryFn: () => chatService.threads(scope),
       staleTime: 15_000,
     }),
   supportThread: (subject?: string) =>
@@ -361,6 +463,18 @@ export const vendorQueries = {
       queryFn: () => vendorService.dashboard(),
       staleTime: 30_000,
     }),
+  insights: (period: VendorAnalyticsPeriod = "30d") =>
+    queryOptions({
+      queryKey: queryKeys.vendorInsights(period),
+      queryFn: () => vendorInsightsService.insights(period),
+      staleTime: 30_000,
+    }),
+  orderSummary: () =>
+    queryOptions({
+      queryKey: queryKeys.vendorOrderSummary,
+      queryFn: () => vendorInsightsService.orderSummary(),
+      staleTime: 15_000,
+    }),
   applicationCategories: () =>
     queryOptions({
       queryKey: queryKeys.vendorApplicationCategories,
@@ -395,11 +509,54 @@ export const serviceQueries = {
       staleTime: MINUTE,
       retry: false,
     }),
+  search: (params: ServiceSearchParams = {}) =>
+    queryOptions({
+      queryKey: queryKeys.serviceSearch(params),
+      queryFn: () => servicesService.search(params),
+      staleTime: MINUTE,
+      retry: false,
+      // Results stay on screen while the next filter combination loads, so
+      // adjusting a price slider does not blank the grid on every keystroke.
+      placeholderData: (previous) => previous,
+    }),
+  /**
+   * The browse grid: one filter combination's results, a page at a time as the
+   * visitor scrolls. `limit`/`offset` are owned here, so they are not part of
+   * the key and a new filter always starts again from the first page.
+   */
+  browse: (params: Omit<ServiceSearchParams, "limit" | "offset"> = {}, pageSize = 24) =>
+    infiniteQueryOptions({
+      queryKey: [...queryKeys.serviceSearch(params), "pages", pageSize],
+      queryFn: ({ pageParam }) => servicesService.search({ ...params, limit: pageSize, offset: pageParam }),
+      initialPageParam: 0,
+      getNextPageParam: (last, pages) =>
+        last.hasMore && last.items.length > 0
+          ? pages.reduce((total, page) => total + page.items.length, 0)
+          : undefined,
+      staleTime: MINUTE,
+      retry: false,
+      // The last results stay on screen while a new filter combination loads,
+      // so adjusting a price slider does not blank the grid on every keystroke.
+      placeholderData: (previous) => previous,
+    }),
   detail: (serviceId: string) =>
     queryOptions({
       queryKey: queryKeys.serviceDetail(serviceId),
       queryFn: () => servicesService.detail(serviceId),
       staleTime: MINUTE,
+      retry: false,
+    }),
+  /** Published reviews a page at a time, appended as the reader scrolls. */
+  reviews: (serviceId: string, pageSize = 6) =>
+    infiniteQueryOptions({
+      queryKey: queryKeys.serviceReviews(serviceId, pageSize),
+      queryFn: ({ pageParam }) => servicesService.reviews(serviceId, { limit: pageSize, offset: pageParam }),
+      initialPageParam: 0,
+      getNextPageParam: (last, pages) =>
+        last.hasMore && last.items.length > 0
+          ? pages.reduce((total, page) => total + page.items.length, 0)
+          : undefined,
+      staleTime: 5 * MINUTE,
       retry: false,
     }),
 };
@@ -442,6 +599,22 @@ export const notificationQueries = {
       // narrower one in whichever order they happened to settle.
       queryKey: limit === undefined ? queryKeys.notifications : [...queryKeys.notifications, limit],
       queryFn: () => notificationsService.list(limit),
+      staleTime: 30_000,
+    }),
+  /**
+   * The notifications a page at a time, appended as the reader scrolls. Under
+   * the list's key, so marking read (which invalidates it) refreshes every
+   * loaded page's read flags too.
+   */
+  pages: (pageSize = 20) =>
+    infiniteQueryOptions({
+      queryKey: [...queryKeys.notifications, "pages", pageSize],
+      queryFn: ({ pageParam }) => notificationsService.list(pageSize, pageParam),
+      initialPageParam: 0,
+      getNextPageParam: (last, pages) =>
+        last.hasMore && last.items.length > 0
+          ? pages.reduce((total, page) => total + page.items.length, 0)
+          : undefined,
       staleTime: 30_000,
     }),
 };
@@ -514,5 +687,61 @@ export const orderQueries = {
       queryKey: queryKeys.order(id),
       queryFn: () => ordersService.get(id),
       staleTime: 15_000,
+    }),
+};
+
+export const RESOURCE_PAGE_SIZE = 24;
+
+export const resourceQueries = {
+  home: (viewer = "guest") =>
+    queryOptions({
+      queryKey: queryKeys.resourceHome(viewer),
+      queryFn: () => resourcesService.home(),
+      staleTime: 2 * MINUTE,
+      // New API: a 404 means "not here yet", which the hub says plainly.
+      retry: false,
+    }),
+  categories: () =>
+    queryOptions({
+      queryKey: queryKeys.resourceCategories,
+      queryFn: () => resourcesService.categories(),
+      staleTime: 5 * MINUTE,
+      retry: false,
+    }),
+  /** One filter combination, a page at a time as the reader scrolls. */
+  browse: (params: ResourceListParams = {}, pageSize = RESOURCE_PAGE_SIZE) =>
+    infiniteQueryOptions({
+      queryKey: [...queryKeys.resourceList(params), "pages", pageSize],
+      queryFn: ({ pageParam }) => resourcesService.list({ ...params, limit: pageSize, offset: pageParam }),
+      initialPageParam: 0,
+      getNextPageParam: (last, pages) => {
+        const loaded = pages.reduce((total, page) => total + page.items.length, 0);
+        return last.items.length > 0 && loaded < last.total ? loaded : undefined;
+      },
+      staleTime: MINUTE,
+      retry: false,
+      // The last results stay on screen while a new filter loads.
+      placeholderData: (previous) => previous,
+    }),
+  detail: (slug: string, viewer = "guest") =>
+    queryOptions({
+      queryKey: queryKeys.resourceDetail(slug, viewer),
+      queryFn: () => resourcesService.detail(slug),
+      staleTime: MINUTE,
+      retry: false,
+    }),
+  bookmarks: () =>
+    queryOptions({
+      queryKey: queryKeys.resourceBookmarks,
+      queryFn: () => resourcesService.bookmarks(),
+      staleTime: MINUTE,
+      retry: false,
+    }),
+  history: () =>
+    queryOptions({
+      queryKey: queryKeys.resourceHistory,
+      queryFn: () => resourcesService.history(),
+      staleTime: MINUTE,
+      retry: false,
     }),
 };

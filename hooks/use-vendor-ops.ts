@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchVoucherRedemptions, vendorOpsService } from "@/services/vendor-ops.service";
 import { queryKeys } from "@/services/queries";
 import type { VendorPayoutDetailsInput, VendorReturn, VendorReview, VendorVoucher, VendorVoucherInput } from "@/types/vendor";
@@ -133,6 +133,8 @@ export function useVendorPerformance(days = 30) {
     queryKey: queryKeys.vendorPerformance(days),
     queryFn: () => vendorOpsService.productPerformance(days),
     staleTime: 60 * 1000,
+    // Switching the analytics window keeps the table up while the next one loads.
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -17,8 +17,10 @@ import { useServices } from "@/hooks/use-services";
 import { ServiceCard } from "@/components/services/services-view";
 import { StoreProviderPanel } from "@/components/store/store-provider-panel";
 import { SegmentedControl } from "@/components/vendor/vendor-ui";
+import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/libs/cn";
 import { StoreSectionNav } from "@/components/store/store-section-nav";
+import { storefrontLayout } from "@/libs/storefront-layout";
 import { useStoreVouchers } from "@/hooks/use-vouchers";
 import type { Product } from "@/types/catalog";
 
@@ -33,7 +35,7 @@ export function StoreView({ slug }: { slug: string }) {
   const storeVouchers = useStoreVouchers(store?.id);
 
   if (isError) return <Container className="py-12"><QueryError error={error} onRetry={() => refetch()} title="We couldn’t load this store" /></Container>;
-  if (isPending || !store) return <Container className="py-12"><div className="h-96 animate-pulse rounded-3xl bg-surface-muted" aria-busy="true" /></Container>;
+  if (isPending || !store) return <Container className="py-12"><div className="h-64 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" /></Container>;
 
   const list = products.data ?? [];
   const storeMap = new Map([[store.id, store]]);
@@ -41,8 +43,14 @@ export function StoreView({ slug }: { slug: string }) {
   const hasEndDate = flash.some((p) => p.flashSale?.endsAt);
   const vouchers = storeVouchers.data ?? [];
   const services = (storeServices.data ?? []).filter((service) => service.storeId === store.id);
+  const layout = storefrontLayout({
+    offerings: store.offerings,
+    productCount: list.length,
+    serviceCount: services.length,
+    productsPending: products.isPending,
+  });
   // Only worth a tab bar when there is genuinely something on both sides.
-  const hasBoth = list.length > 0 && services.length > 0;
+  const hasBoth = layout.showTabs;
 
   // Vendors group their products into their own sections ("Shoes", "Bags"…); anything left over follows.
   const grouped: { id: string; title: string; slug: string | null; items: Product[] }[] = [];
@@ -64,12 +72,13 @@ export function StoreView({ slug }: { slug: string }) {
       <StoreHeader store={store} />
 
       <div className="mt-6">
-        <StoreInfoBar store={store} />
+        <StoreInfoBar store={store} servicesOnly={layout.servicesOnly} />
       </div>
 
       <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
         <div className="min-w-0 space-y-14">
-          <StoreOffers store={store} products={list} />
+          {/* Delivery offers are about goods; a services-only provider has none. */}
+          {layout.showDelivery && <StoreOffers store={store} products={list} />}
 
           {/* A service business is judged on who they are, not on a shelf, so
               this sits above the listings rather than under them. Renders
@@ -79,7 +88,7 @@ export function StoreView({ slug }: { slug: string }) {
           {flash.length > 0 && (
             <section>
               <SectionHeading
-                title="Flash Sales"
+                title="Flash sales"
                 href="#products"
                 hrefLabel="Browse all products"
                 eyebrow={
@@ -108,6 +117,46 @@ export function StoreView({ slug }: { slug: string }) {
             </div>
           )}
 
+          {/* The services face has its own address, so the tab points at it
+              rather than duplicating the listings here. A provider shares
+              that link directly; this is how someone on the shop finds it. */}
+          {store.offerings.includes("services") && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-y border-line py-4">
+              <p className="min-w-0 text-sm text-muted">
+                {layout.servicesOnly ? (
+                  <>
+                    <span className="font-medium text-foreground">{store.name}</span>’s services
+                    page has every listing on one link you can share.
+                  </>
+                ) : (
+                  <>
+                    <span className="font-medium text-foreground">{store.name}</span> also takes
+                    bookings for work.
+                  </>
+                )}
+              </p>
+              <ButtonLink href={`/stores/${store.slug}/services`} variant="outline">
+                See their services
+              </ButtonLink>
+            </div>
+          )}
+
+          {layout.servicesOnly && storeServices.isPending && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading services">
+              {Array.from({ length: 3 }, (_, i) => (
+                <div key={i} className="h-56 animate-pulse rounded-xl bg-surface-muted" />
+              ))}
+            </div>
+          )}
+
+          {layout.servicesOnly && !storeServices.isPending && services.length === 0 && (
+            <p className="rounded-xl border border-line px-6 py-14 text-center text-sm text-muted">
+              {storeServices.isError
+                ? "We couldn’t load this business’s services. Try again in a moment."
+                : "This business hasn’t listed any services yet."}
+            </p>
+          )}
+
           {services.length > 0 && (
             <section
               id="services"
@@ -124,7 +173,7 @@ export function StoreView({ slug }: { slug: string }) {
                 title="Services"
                 description="Book this business for work, not just goods. ODOS holds the payment until the job is confirmed."
               />
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {services.map((service) => (
                   <ServiceCard key={service.id} service={service} />
                 ))}
@@ -132,6 +181,7 @@ export function StoreView({ slug }: { slug: string }) {
             </section>
           )}
 
+          {layout.showProducts && (
           <section
             id="products"
             aria-labelledby="products-heading"
@@ -145,7 +195,7 @@ export function StoreView({ slug }: { slug: string }) {
             ) : products.isError ? (
               <QueryError error={products.error} onRetry={() => products.refetch()} title="We couldn’t load this store’s products" />
             ) : list.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-line px-6 py-14 text-center text-muted">This store hasn’t listed any products yet.</p>
+              <p className="rounded-xl border border-line px-6 py-14 text-center text-sm text-muted">This store hasn’t listed any products yet.</p>
             ) : (
               <div className="space-y-12">
                 <StoreSectionNav store={store} sections={sections.data ?? []} total={list.length} />
@@ -164,10 +214,11 @@ export function StoreView({ slug }: { slug: string }) {
               </div>
             )}
           </section>
+          )}
 
           {vouchers.length > 0 && (
             <section aria-labelledby="vouchers-heading">
-              <SectionHeading title="Voucher" />
+              <SectionHeading title="Vouchers" />
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {vouchers.map((voucher) => (
                   <VoucherCard key={voucher.id} voucher={voucher} />
@@ -178,7 +229,7 @@ export function StoreView({ slug }: { slug: string }) {
         </div>
 
         <aside aria-label="Store details" className="space-y-5 lg:tall:sticky lg:tall:top-40">
-          <DeliveryNote store={store} />
+          {layout.showDelivery && <DeliveryNote store={store} />}
           <StoreContact store={store} />
         </aside>
       </div>

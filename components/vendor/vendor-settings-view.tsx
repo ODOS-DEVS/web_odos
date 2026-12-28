@@ -30,13 +30,13 @@ function Toggle({
   description: string;
 }) {
   return (
-    <label className="flex items-start gap-3 px-5 py-4">
+    <label className="flex min-h-14 cursor-pointer items-start gap-3 px-4 py-4 sm:px-5">
       <input
         type="checkbox"
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]"
+        className="mt-0.5 size-5 shrink-0 accent-[var(--accent)] sm:size-4"
       />
       <span className="min-w-0">
         <span className="block text-sm font-medium">{title}</span>
@@ -85,20 +85,23 @@ export function VendorSettingsView() {
         <div className="space-y-5">
           <Panel>
             <PanelHeader title="Account" />
-            <div className="space-y-3 px-5 py-4 text-sm">
-              <p className="flex items-center gap-2">
-                <User className="size-4 shrink-0 text-muted" aria-hidden />
-                {user.full_name} · {user.email}
-              </p>
+            <div className="space-y-3 px-4 py-4 text-sm sm:px-5">
+              <div className="flex min-w-0 items-start gap-2">
+                <User className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+                <p className="flex min-w-0 flex-wrap gap-x-2">
+                  <span className="font-medium break-words">{user.full_name}</span>
+                  <span className="min-w-0 break-all text-muted">{user.email}</span>
+                </p>
+              </div>
               <p className="text-xs text-muted">
                 Your name, password and personal details live on your shopper account — they are the same login.
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
-                <ButtonLink href="/account" variant="outline" size="sm">
+                <ButtonLink href="/account" variant="outline" size="sm" className="h-11 sm:h-9">
                   <User className="size-4" aria-hidden />
                   Account settings
                 </ButtonLink>
-                <ButtonLink href="/seller/store" variant="outline" size="sm">
+                <ButtonLink href="/seller/store" variant="outline" size="sm" className="h-11 sm:h-9">
                   <Store className="size-4" aria-hidden />
                   Store profile
                 </ButtonLink>
@@ -108,9 +111,9 @@ export function VendorSettingsView() {
 
           <Panel>
             <PanelHeader title="Leaving the Seller Center" />
-            <div className="px-5 py-4 text-sm">
+            <div className="px-4 py-4 text-sm sm:px-5">
               <p className="text-muted">Switch back to shopping any time — it is the same account.</p>
-              <ButtonLink href="/" variant="outline" size="sm" className="mt-3">
+              <ButtonLink href="/" variant="outline" size="sm" className="mt-3 h-11 sm:h-9">
                 <LogOut className="size-4" aria-hidden />
                 Back to storefront
               </ButtonLink>

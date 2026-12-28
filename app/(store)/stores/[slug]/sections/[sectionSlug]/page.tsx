@@ -1,17 +1,13 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { HydrationBoundary } from "@tanstack/react-query";
 import { StoreSectionView } from "@/components/store/store-section-view";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
+import { loadStoreBySlug as loadStore } from "@/libs/store-by-slug.server";
+import { isCanonicalStoreSlug } from "@/libs/store-lookup";
 import { ApiError } from "@/services/http";
 import { catalogQueries } from "@/services/queries";
-import type { Store, StoreSectionDetail } from "@/types/catalog";
-
-/** The API addresses stores by id, so the slug is resolved against the cached store list. */
-async function loadStore(slug: string): Promise<Store | undefined> {
-  const stores = await getServerQueryClient().fetchQuery(catalogQueries.stores());
-  return stores.find((s) => s.slug === slug);
-}
+import type { StoreSectionDetail } from "@/types/catalog";
 
 async function loadSection(storeId: string, sectionSlug: string): Promise<StoreSectionDetail | null> {
   try {
@@ -58,6 +54,7 @@ export default async function StoreSectionPage({
   const { slug, sectionSlug } = await params;
   const store = await loadStore(slug);
   if (!store) notFound();
+  if (!isCanonicalStoreSlug(store, slug)) redirect(`/stores/${store.slug}/sections/${sectionSlug}`);
 
   const section = await loadSection(store.id, sectionSlug);
   if (!section) notFound();

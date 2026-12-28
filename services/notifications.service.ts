@@ -1,5 +1,7 @@
 import { NOTIFICATIONS_ENDPOINTS } from "@/libs/api-endpoint";
 import type { AppNotification, NotificationPage } from "@/types/notification";
+import { formatMoney } from "@/libs/format";
+import { rewriteMoneyText } from "@/libs/money-text";
 import { apiFetch } from "./http";
 
 type NotificationEventRead = {
@@ -33,8 +35,8 @@ function toNotification(n: NotificationEventRead, readKeys: Set<string>): AppNot
   return {
     id: n.id,
     kind: n.kind,
-    title: n.title,
-    body: n.body,
+    title: rewriteMoneyText(n.title, formatMoney),
+    body: rewriteMoneyText(n.body, formatMoney),
     imageUrl: n.image_url ?? null,
     actionLabel: n.action_label ?? null,
     routeType: n.route_type ?? null,
@@ -51,9 +53,12 @@ export const notificationsService = {
    * Whether an event has been read lives in a separate read-state list keyed by notification id,
    * so both are fetched together — the list alone cannot say what is unread.
    */
-  async list(limit = 20): Promise<NotificationPage> {
+  async list(limit = 20, offset = 0): Promise<NotificationPage> {
     const [page, state] = await Promise.all([
-      apiFetch<NotificationPageRead>(NOTIFICATIONS_ENDPOINTS.notifications, { query: { limit }, revalidate: false }),
+      apiFetch<NotificationPageRead>(NOTIFICATIONS_ENDPOINTS.notifications, {
+        query: offset > 0 ? { limit, offset } : { limit },
+        revalidate: false,
+      }),
       apiFetch<NotificationReadState>(NOTIFICATIONS_ENDPOINTS.readState, { revalidate: false }),
     ]);
 

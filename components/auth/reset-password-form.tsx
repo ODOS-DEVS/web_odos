@@ -84,7 +84,7 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail: string }) {
         <span className="grid size-12 place-items-center rounded-full bg-success-soft text-success">
           <CheckCircle2 className="size-6" aria-hidden />
         </span>
-        <h1 className="mt-4 text-3xl font-semibold">Password changed</h1>
+        <h1 className="mt-4 text-3xl font-bold tracking-[-0.03em]">Password changed</h1>
         <p className="mt-2 text-sm leading-6 text-muted">
           You can log in with your new password now. For your security, anyone signed in to this account on another
           device has been signed out.
@@ -106,12 +106,12 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail: string }) {
 
   return (
     <div className="w-full max-w-sm">
-      <Link href="/login" className="press inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+      <Link href="/login" className="press -ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm text-muted hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden />
         Back to log in
       </Link>
 
-      <h1 className="mt-5 text-3xl font-semibold">Set a new password</h1>
+      <h1 className="mt-5 text-3xl font-bold tracking-[-0.03em]">Set a new password</h1>
       <p className="mt-2 text-sm leading-6 text-muted">
         {stage === "code"
           ? "Enter the six-digit code we emailed you."
@@ -124,7 +124,7 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail: string }) {
             id="email"
             label="Email"
             type="email"
-            autoComplete="email"
+            autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
@@ -133,7 +133,7 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail: string }) {
             id="code"
             label="Six-digit code"
             inputMode="numeric"
-            autoComplete="one-time-code"
+            autoComplete="one-time-code" pattern="[0-9]*" enterKeyHint="go"
             placeholder="123456"
             required
             autoFocus={Boolean(initialEmail)}
@@ -144,7 +144,7 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail: string }) {
           />
 
           {message && (
-            <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+            <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
               {message}
             </p>
           )}
@@ -161,7 +161,7 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail: string }) {
                 onSuccess: () => toast.success("If that address has an account, a new code is on its way."),
               })
             }
-            className="press w-full text-center text-sm text-muted hover:text-foreground disabled:opacity-50"
+            className="press min-h-11 w-full text-center text-sm text-muted hover:text-foreground disabled:opacity-50"
           >
             {resend.isPending ? "Sending…" : "Send me a new code"}
           </button>
@@ -185,7 +185,7 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail: string }) {
           />
 
           {message && (
-            <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+            <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
               {message}
             </p>
           )}

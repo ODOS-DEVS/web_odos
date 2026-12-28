@@ -13,18 +13,41 @@ export type FaqItem = {
   answer: string[];
 };
 
-export const FAQ_CATEGORIES = ["Get Started", "Orders", "Delivery", "Payment", "Vouchers", "Returns", "Markets"] as const;
+/**
+ * The handful worth asking on the home page, by id.
+ *
+ * The home page used to keep its own eight-question list, written separately
+ * from this one, and the two had drifted into contradicting each other: it
+ * told shoppers they must sign in "before checkout", which this file does not
+ * say, and described delivery as "standard and sometimes express" where this
+ * file gives the actual windows the app quotes. One of them had to go, and it
+ * was never going to be the one the mobile app shares.
+ *
+ * Six, in the order a shopper meets the questions: can I buy, how does it
+ * arrive, what does that cost, where is it, what if it is wrong, and how do I
+ * reach the seller. Everything else is a tap away in the Help Centre.
+ */
+export const HOME_FAQ_IDS = [
+  "faq-account-2",
+  "faq-delivery-1",
+  "faq-delivery-2",
+  "faq-orders-1",
+  "faq-returns-1",
+  "faq-markets-2",
+] as const;
+
+export const FAQ_CATEGORIES = ["Get started", "Orders", "Delivery", "Payment", "Vouchers", "Returns", "Markets"] as const;
 
 export const FAQ_ITEMS: FaqItem[] = [
   {
     id: "faq-account-1",
-    category: "Get Started",
+    category: "Get started",
     question: "How do I update my profile details?",
     answer: ["Go to Account, then the Profile tab.", "Edit your name, phone or photo and choose Save changes."],
   },
   {
     id: "faq-account-2",
-    category: "Get Started",
+    category: "Get started",
     question: "Do I need an account to shop on ODOS?",
     answer: ["You can browse stores and products as a guest.", "Sign in to save addresses, track orders, use vouchers, and chat with stores."],
   },

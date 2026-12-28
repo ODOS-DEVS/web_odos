@@ -1,21 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { HydrationBoundary } from "@tanstack/react-query";
 import { StoreView } from "@/components/store/store-view";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
+import { loadStoreBySlug as loadStore } from "@/libs/store-by-slug.server";
+import { isCanonicalStoreSlug } from "@/libs/store-lookup";
 import { catalogQueries, serviceQueries, voucherQueries } from "@/services/queries";
-import type { Store } from "@/types/catalog";
-
-/**
- * The backend fetches a store by id, never by slug, so the slug is resolved against the (cached)
- * store list — the same trick `useStoreBySlug` uses on the client. One request per server render,
- * shared with `generateMetadata` through the per-request query client.
- */
-async function loadStore(slug: string): Promise<Store | undefined> {
-  const queryClient = getServerQueryClient();
-  const stores = await queryClient.fetchQuery(catalogQueries.stores());
-  return stores.find((s) => s.slug === slug);
-}
 
 export async function generateMetadata({ params }: PageProps<"/stores/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -48,6 +38,8 @@ export default async function StorePage({ params }: PageProps<"/stores/[slug]">)
   const { slug } = await params;
   const store = await loadStore(slug);
   if (!store) notFound();
+  // Some screens link a store by id; the slug URL is the one address it has.
+  if (!isCanonicalStoreSlug(store, slug)) redirect(`/stores/${store.slug}`);
 
   const queryClient = getServerQueryClient();
   await prefetchAll(

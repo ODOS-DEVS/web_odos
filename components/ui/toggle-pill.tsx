@@ -30,7 +30,7 @@ export function LogoPill({ selected, logo, label, className, ...props }: ToggleP
       type="button"
       aria-pressed={selected}
       className={cn(
-        "press flex items-center gap-2 rounded-full border py-1.5 pr-4 pl-1.5 text-sm",
+        "press flex min-h-11 items-center gap-2 rounded-full border py-1.5 pr-4 pl-1.5 text-sm sm:min-h-0 pointer-coarse:min-h-11",
         selected ? "border-foreground" : "border-line hover:border-foreground",
         className,
       )}

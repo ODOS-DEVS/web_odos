@@ -64,7 +64,7 @@ export function OrderStateNotice({ order }: { order: Order }) {
 
   return (
     <section
-      className={cn("rounded-2xl border p-5 sm:p-6", TONE_PANEL[copy.tone])}
+      className={cn("rounded-xl border p-5 sm:p-6", TONE_PANEL[copy.tone])}
       aria-labelledby="order-state-heading"
     >
       <div className="flex items-start gap-3">

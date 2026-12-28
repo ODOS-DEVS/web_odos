@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Star } from "lucide-react";
 import { toast } from "sonner";
@@ -47,7 +47,8 @@ export function LeaveReviewDialog({
   const [hovered, setHovered] = useState(0);
   const [comment, setComment] = useState("");
 
-  useScrollLockedEscape(open, onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useScrollLockedEscape(open, onClose, dialogRef);
 
   const submit = () => {
     if (rating < 1) return;
@@ -75,18 +76,21 @@ export function LeaveReviewDialog({
   const shown = hovered || rating;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <button
         type="button"
         aria-label="Close"
+        tabIndex={-1}
         onClick={onClose}
         className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]"
       />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="leave-review-heading"
-        className="rise-in relative w-full max-w-md rounded-3xl bg-surface p-6 shadow-2xl"
+        className="rise-in relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6"
       >
         <h2 id="leave-review-heading" className="text-lg font-semibold">
           How did it go?
@@ -115,7 +119,7 @@ export function LeaveReviewDialog({
                 onBlur={() => setHovered(0)}
                 aria-label={`${value} star${value === 1 ? "" : "s"} — ${RATING_WORDS[value]}`}
                 aria-pressed={rating === value}
-                className="press rounded-full p-1"
+                className="press grid size-11 place-items-center rounded-full"
               >
                 <Star
                   className={cn(

@@ -30,7 +30,7 @@ export function VendorCancellationRequests({ orders }: { orders: VendorOrder[] }
 
   return (
     <section
-      className="rounded-2xl border border-warning/40 bg-warning-soft/30 p-5"
+      className="rounded-xl border border-warning/40 bg-warning-soft/30 p-4 sm:p-5"
       aria-labelledby="cancellation-requests-heading"
     >
       <div className="flex items-start gap-3">
@@ -41,7 +41,7 @@ export function VendorCancellationRequests({ orders }: { orders: VendorOrder[] }
               ? "A customer wants to cancel an order"
               : `${requests.length} customers want to cancel their orders`}
           </h2>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm text-foreground/80">
             You&apos;ve already accepted {requests.length === 1 ? "this one" : "these"}, so it&apos;s
             your call. Hold off on packing until you decide.
           </p>
@@ -91,15 +91,15 @@ function RequestRow({ order }: { order: VendorOrder }) {
   };
 
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
+    <div className="rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
         <div className="min-w-0">
-          <p className="font-semibold">Order {order.number}</p>
-          <p className="mt-0.5 text-sm text-muted">
+          <p className="font-semibold break-words">Order {order.number}</p>
+          <p className="mt-0.5 text-sm break-words text-muted">
             {order.buyerName}
             {order.cancellationRequestedAt && (
               <>
-                {" · asked "}
+                {" asked "}
                 <time dateTime={order.cancellationRequestedAt}>
                   {formatDateTime(order.cancellationRequestedAt)}
                 </time>
@@ -111,21 +111,21 @@ function RequestRow({ order }: { order: VendorOrder }) {
       </div>
 
       {reason && (
-        <p className="mt-2 text-sm">
+        <p className="mt-2 text-sm break-words">
           <span className="text-muted">Reason: </span>
           {reason}
         </p>
       )}
       {order.cancellationReason && (
-        <p className="mt-1 text-sm text-muted">&ldquo;{order.cancellationReason}&rdquo;</p>
+        <p className="mt-1 text-sm break-words text-muted">&ldquo;{order.cancellationReason}&rdquo;</p>
       )}
 
       {mode === null ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button type="button" size="sm" onClick={() => setMode("approve")}>
+        <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
+          <Button type="button" size="sm" className="h-11 sm:h-9" onClick={() => setMode("approve")}>
             Allow the cancellation
           </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => setMode("decline")}>
+          <Button type="button" variant="outline" size="sm" className="h-11 sm:h-9" onClick={() => setMode("decline")}>
             Decline it
           </Button>
         </div>
@@ -147,9 +147,10 @@ function RequestRow({ order }: { order: VendorOrder }) {
                 : "Why can't this be cancelled? (required)"
             }
             aria-label={mode === "approve" ? "Note for the customer" : "Why you're declining"}
+            aria-required={noteRequired || undefined}
           />
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" onClick={submit} disabled={!canSubmit}>
+          <div className="grid gap-2 sm:flex sm:flex-wrap">
+            <Button type="button" size="sm" className="h-11 sm:h-9" onClick={submit} disabled={!canSubmit} aria-busy={decide.isPending || undefined}>
               {decide.isPending
                 ? "Saving…"
                 : mode === "approve"
@@ -160,6 +161,7 @@ function RequestRow({ order }: { order: VendorOrder }) {
               type="button"
               variant="ghost"
               size="sm"
+              className="h-11 sm:h-9"
               onClick={() => {
                 setMode(null);
                 setNote("");

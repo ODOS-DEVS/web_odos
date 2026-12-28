@@ -1,4 +1,5 @@
 import type { VendorOrder, VendorOrderStatus, VendorProductStatus } from "@/types/vendor";
+import { formatElapsed } from "./vendor-elapsed";
 
 /**
  * The vendor fulfilment ladder, mirroring the mobile app's `utils/vendorOrderFulfillment.ts`
@@ -82,6 +83,11 @@ export function canCancelVendorOrder(status: VendorOrderStatus) {
   return status === "pending" || status === "confirmed";
 }
 
+/** The "on the way" message. The server refuses it before the items are packed. */
+export function canNotifyDeparture(status: VendorOrderStatus) {
+  return status === "ready" || status === "out_for_delivery";
+}
+
 export function canAcknowledgeVendorOrder(status: VendorOrderStatus) {
   return NEW_STATUSES.has(status);
 }
@@ -130,31 +136,24 @@ export function isVendorOrderOverdue(order: VendorOrder, now = Date.now()) {
   return isVendorOrderOpen(order.status) && getVendorOrderWaitMinutes(order, now) >= VENDOR_ORDER_OVERDUE_MINUTES;
 }
 
+/** "Just placed", "40 minutes waiting", "2 days 3 hours waiting", "16 days waiting". See `formatElapsed`. */
 export function formatVendorOrderWaitLabel(order: VendorOrder, now = Date.now()) {
   const minutes = getVendorOrderWaitMinutes(order, now);
   if (minutes < 1) return "Just placed";
-  if (minutes < 60) return `${minutes}m waiting`;
-
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) {
-    const remainder = minutes % 60;
-    return remainder > 0 ? `${hours}h ${remainder}m waiting` : `${hours}h waiting`;
-  }
-
-  // Past a day, hours stop being readable: "758h waiting" is a number nobody converts.
-  const days = Math.floor(hours / 24);
-  if (days < 14) {
-    const remainderHours = hours % 24;
-    return remainderHours > 0 ? `${days}d ${remainderHours}h waiting` : `${days}d waiting`;
-  }
-  return `${Math.floor(days / 7)}w waiting`;
+  return `${formatElapsed(minutes)} waiting`;
 }
 
+/**
+ * The same names the shopper picked from at checkout. The vendor used to see
+ * "Economy delivery" for what the shopper chose as "Standard delivery" (STG-4);
+ * `economy` is only the API's name for the standard rate.
+ */
 export function formatVendorDeliveryMethod(method?: string | null) {
-  if (!method) return "Standard delivery";
+  if (!method || method === "economy" || method === "standard") return "Standard delivery";
   if (method === "express") return "Express delivery";
-  if (method === "economy") return "Economy delivery";
-  return method.replace(/_/g, " ");
+  if (method === "same_day") return "Same-day delivery";
+  const words = method.replace(/_/g, " ");
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)} delivery`;
 }
 
 /* ---------- Product status ---------- */

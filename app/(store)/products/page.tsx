@@ -14,6 +14,7 @@ function parseFilters(raw: Record<string, string | string[] | undefined>): Activ
     store: first(raw.store),
     tag: first(raw.tag),
     free: first(raw.free),
+    flash_event: first(raw.flash_event),
     sort: first(raw.sort),
   };
 }
@@ -36,6 +37,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/products">)
   // which is the better home for that content. Pointing these at it would be an
   // improvement on simply folding them here.
   const canonical = { alternates: { canonical: "/products" } } as const;
+  if (filters.flash_event) return { title: "Flash sale", ...canonical };
   if (filters.tag && TAG_TITLE[filters.tag]) return { title: TAG_TITLE[filters.tag], ...canonical };
   if (filters.subcategory) return { title: filters.subcategory, ...canonical };
   if (filters.category) {
@@ -53,7 +55,8 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
   const queryClient = getServerQueryClient();
   await prefetchAll(
     queryClient,
-    catalogQueries.products(),
+    catalogQueries.products(filters.flash_event ? { flash_event: filters.flash_event } : {}),
+    ...(filters.flash_event ? [catalogQueries.dealsHub()] : []),
     catalogQueries.stores(),
     catalogQueries.categories(),
     // A search lands in the first paint too, rather than flashing a skeleton after hydration.

@@ -75,7 +75,7 @@ export function Carousel({
       <ul
         ref={trackRef}
         aria-label={label}
-        className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-1 pb-1 sm:gap-4"
+        className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain scroll-smooth px-4 pb-1 sm:-mx-1 sm:scroll-px-1 sm:gap-4 sm:px-1"
       >
         {items.map((child, index) => (
           <li key={index} className={cn("shrink-0 snap-start", itemClassName)}>

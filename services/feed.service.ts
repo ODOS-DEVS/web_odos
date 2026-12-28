@@ -25,6 +25,13 @@ export type FeedSection = {
   key: string;
   title: string;
   subtitle: string | null;
+  /**
+   * The category this section is about, by **name** rather than slug — which
+   * is what the API sends. Only `category_spotlight` carries one, and it is
+   * what lets that section link somewhere instead of being the one row on the
+   * home page with no way further in.
+   */
+  category: string | null;
   products: Product[];
 };
 
@@ -52,11 +59,15 @@ export const feedService = {
    * Personalised home sections. Public — a signed-out shopper gets best-sellers rather than a
    * 401, which is why this is safe to prefetch on the server for everyone.
    */
-  async home(limitPerSection = 12): Promise<HomeFeed> {
+  async home(limitPerSection = 8): Promise<HomeFeed> {
     const feed = await apiFetch<HomeFeedRead>(FEED_ENDPOINTS.homeFeed, {
       query: { full_products: true, limit_per_section: limitPerSection },
-      // Personalised per shopper, so never cached at the edge.
-      revalidate: false,
+      // Cache settings only apply on the server, and the server never has a
+      // shopper's token (sessions live in the browser), so what it fetches is
+      // the same anonymous feed for everyone. `false` here made "/" render on
+      // every request: 2-6 s to first byte on staging. Personalisation still
+      // comes from the browser's own fetch.
+      revalidate: 60,
     });
 
     const raw = feed.sections ?? {};
@@ -74,6 +85,7 @@ export const feedService = {
             key,
             title: section.title,
             subtitle: section.subtitle ?? null,
+            category: section.category ?? null,
             products: (section.products ?? []).map(toProduct),
           };
         })

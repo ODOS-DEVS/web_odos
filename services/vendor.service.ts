@@ -1,9 +1,12 @@
 import { ORDERS_ENDPOINTS, VENDOR_ENDPOINTS } from "@/libs/api-endpoint";
+import { cedisWire } from "@/libs/price-input";
 import { toVendorOrderStatus, toVendorProductStatus } from "@/libs/vendor-orders";
 
 const humaniseStatus = (status: string) =>
   status.replace(/[_-]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 import type {
+  RiderOption,
+  RiderOptions,
   SellerProfile,
   VendorAnalytics,
   VendorAnalyticsPeriod,
@@ -17,6 +20,11 @@ import type {
   VendorProductStatus,
 } from "@/types/vendor";
 import { apiFetch } from "./http";
+import { fetchAllVendorPages } from "./vendor-paging";
+import { attemptsLeftFor } from "@/libs/delivery-status";
+import { toDeliveryTrack } from "@/libs/live-tracking";
+import type { TrackRead } from "@/types/api";
+import type { DeliveryTrack } from "@/types/tracking";
 
 /** The endpoint's maximum. Asking for more is clamped, not honoured. */
 const VENDOR_PAGE_SIZE = 100;
@@ -57,6 +65,18 @@ type VendorProductRead = {
   updated_at: string;
 };
 
+type RiderOptionRead = {
+  courier_id: string;
+  name: string;
+  vehicle_type: string;
+  minutes_away: number | null;
+  rating: number | null;
+  total_deliveries: number;
+  state: "online" | "busy" | "offline";
+};
+
+type RiderOptionsRead = { can_choose: boolean; own: RiderOptionRead[]; odos: RiderOptionRead[] };
+
 type VendorOrderItemRead = {
   id: string;
   product_id: string;
@@ -96,6 +116,7 @@ type VendorOrderRead = {
   gross_amount?: number | null;
   commission_amount?: number | null;
   net_amount?: number | null;
+  shop_delivery_share?: number;
   currency?: string;
   is_settled?: boolean;
   /** This vendor's package status: one of the seven canonical vendor statuses. */
@@ -105,6 +126,20 @@ type VendorOrderRead = {
   delivery_instructions?: string | null;
   reschedule_requested_at?: string | null;
   reschedule_note?: string | null;
+  delivery?: {
+    id: string;
+    status: string;
+    fleet: string;
+    rider_name?: string | null;
+    rider_phone?: string | null;
+    vehicle_type?: string | null;
+    accepted_at?: string | null;
+    picked_up_at?: string | null;
+    delivered_at?: string | null;
+    pickup_code?: string | null;
+    /** A number (the pickup code's tries) or `{pickup, dropoff}`. */
+    code_attempts_left?: number | { pickup?: number | null; dropoff?: number | null } | null;
+  } | null;
   dispatch_photo_url?: string | null;
   departure_notified_at?: string | null;
   placed_at?: string | null;
@@ -275,6 +310,7 @@ function toVendorOrder(o: VendorOrderRead): VendorOrder {
     grossAmount: o.gross_amount ?? null,
     commissionAmount: o.commission_amount ?? null,
     netAmount: o.net_amount ?? null,
+    shopDeliveryShare: o.shop_delivery_share ?? 0,
     currency: o.currency ?? "GHS",
     isSettled: Boolean(o.is_settled),
     deliveryProblem: o.delivery_problem_reason ?? null,
@@ -282,6 +318,21 @@ function toVendorOrder(o: VendorOrderRead): VendorOrder {
     departureNotifiedAt: o.departure_notified_at ?? null,
     rescheduleRequestedAt: o.reschedule_requested_at ?? null,
     rescheduleNote: o.reschedule_note ?? null,
+    delivery: o.delivery
+      ? {
+          id: o.delivery.id,
+          status: o.delivery.status,
+          fleet: o.delivery.fleet === "vendor" ? "vendor" : "odos",
+          riderName: o.delivery.rider_name ?? null,
+          riderPhone: o.delivery.rider_phone ?? null,
+          vehicleType: o.delivery.vehicle_type ?? null,
+          acceptedAt: o.delivery.accepted_at ?? null,
+          pickedUpAt: o.delivery.picked_up_at ?? null,
+          deliveredAt: o.delivery.delivered_at ?? null,
+          pickupCode: o.delivery.pickup_code?.trim() || null,
+          pickupAttemptsLeft: attemptsLeftFor(o.delivery.code_attempts_left, "pickup"),
+        }
+      : null,
     cancellationStatus: (o.cancellation_status ?? "none") as VendorOrder["cancellationStatus"],
     cancellationRequestedAt: o.cancellation_requested_at ?? null,
     cancellationReasonCode: o.cancellation_reason_code ?? null,
@@ -653,9 +704,22 @@ export const vendorService = {
     return collected.map(toVendorProduct).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   },
 
+  /** Every order, all pages — the dashboard and customer screens count off this. */
   async orders(): Promise<VendorOrder[]> {
-    const rows = await apiFetch<VendorOrderRead[]>(VENDOR_ENDPOINTS.orders, { revalidate: false });
+    const rows = await fetchAllVendorPages<VendorOrderRead>(VENDOR_ENDPOINTS.orders);
     return rows.map(toVendorOrder).sort((a, b) => Date.parse(b.placedAt) - Date.parse(a.placedAt));
+  },
+
+  /**
+   * One page of a queue, already filtered and ordered by the server (oldest first
+   * while work is owed, newest first once done), so the next page follows on.
+   */
+  async ordersPage(params: { queue: "new" | "active" | "done"; q?: string; offset: number; limit: number }) {
+    const rows = await apiFetch<VendorOrderRead[]>(VENDOR_ENDPOINTS.orders, {
+      query: { queue: params.queue, q: params.q?.trim() || undefined, offset: params.offset, limit: params.limit },
+      revalidate: false,
+    });
+    return rows.map(toVendorOrder);
   },
 
   /**
@@ -670,8 +734,20 @@ export const vendorService = {
     return toVendorOrder(await apiFetch<VendorOrderRead>(VENDOR_ENDPOINTS.order(orderId), { revalidate: false }));
   },
 
+  /** Where the rider carrying this shop's package is; null when there is nothing to follow. */
+  async orderTracking(orderId: string, signal?: AbortSignal): Promise<DeliveryTrack | null> {
+    return toDeliveryTrack(
+      await apiFetch<TrackRead | null>(VENDOR_ENDPOINTS.orderTracking(orderId), { revalidate: false, signal }),
+    );
+  },
+
+  /** Says a package that couldn't be delivered is back in the shop. */
+  async confirmReturn(orderId: string): Promise<VendorOrder> {
+    return toVendorOrder(await apiFetch<VendorOrderRead>(VENDOR_ENDPOINTS.orderConfirmReturn(orderId), { method: "POST" }));
+  },
+
   async customers(): Promise<VendorCustomer[]> {
-    const rows = await apiFetch<VendorCustomerRead[]>(VENDOR_ENDPOINTS.customers, { revalidate: false });
+    const rows = await fetchAllVendorPages<VendorCustomerRead>(VENDOR_ENDPOINTS.customers);
     return rows.map((c) => ({
       key: c.customer_key,
       name: c.customer_name,
@@ -749,15 +825,15 @@ export const vendorService = {
    * Adds a product. `description` is required by the API even though it is easy to forget, and the
    * price is an integer — the backend parses it with a bare `int()`, which raises on "85.50".
    */
-  createProduct(input: VendorProductCreate) {
+  createProduct(input: VendorProductCreate, idempotencyKey?: string) {
     const form = new FormData();
     form.append("name", input.name.trim());
     form.append("description", input.description.trim());
     form.append("category", input.category.trim());
-    form.append("price", String(Math.round(input.price)));
+    form.append("price", cedisWire(input.price));
     form.append("stock", String(input.stock));
     if (typeof input.compareAtPrice === "number" && Number.isFinite(input.compareAtPrice)) {
-      form.append("old_price", String(Math.round(input.compareAtPrice)));
+      form.append("old_price", cedisWire(input.compareAtPrice));
     }
     if (input.categorySlug?.trim()) form.append("category_slug", input.categorySlug.trim());
     if (input.subcategory?.trim()) form.append("subcategory", input.subcategory.trim());
@@ -770,14 +846,20 @@ export const vendorService = {
     // Only sent when negotiation is on: the API treats an absent value as "leave alone", and
     // turning negotiation off retires the floor there rather than here.
     if (input.isNegotiable) {
-      if (input.minAcceptablePrice != null) form.append("min_acceptable_price", String(input.minAcceptablePrice));
+      if (input.minAcceptablePrice != null) form.append("min_acceptable_price", cedisWire(input.minAcceptablePrice));
       if (input.negotiationMaxQuantity != null) {
         form.append("negotiation_max_quantity", String(input.negotiationMaxQuantity));
       }
       if (input.negotiationNote != null) form.append("negotiation_note", input.negotiationNote);
     }
     for (const file of input.images ?? []) form.append("images", file);
-    return apiFetch<unknown>(VENDOR_ENDPOINTS.products, { method: "POST", body: form, revalidate: false });
+    return apiFetch<unknown>(VENDOR_ENDPOINTS.products, {
+      method: "POST",
+      body: form,
+      revalidate: false,
+      // UX-015 / A5-R6: a repeat with this key returns the first product, never a second.
+      headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+    });
   },
 
   /**
@@ -797,11 +879,11 @@ export const vendorService = {
     form.append("category", next.category);
     if (next.categorySlug?.trim()) form.append("category_slug", next.categorySlug.trim());
     form.append("subcategory", next.subcategory ?? "");
-    form.append("price", String(Math.round(next.price)));
+    form.append("price", cedisWire(next.price));
     form.append(
       "old_price",
       typeof next.compareAtPrice === "number" && Number.isFinite(next.compareAtPrice)
-        ? String(Math.round(next.compareAtPrice))
+        ? cedisWire(next.compareAtPrice)
         : "",
     );
     form.append("stock", String(next.stock));
@@ -899,6 +981,26 @@ export const vendorService = {
   /** Opt-in, per order: an order the vendor never asks about keeps their own rider. */
   requestCourier: (orderId: string) =>
     apiFetch<unknown>(VENDOR_ENDPOINTS.orderRequestCourier(orderId), { method: "POST" }),
+
+  async riderOptions(orderId: string): Promise<RiderOptions> {
+    const read = await apiFetch<RiderOptionsRead>(VENDOR_ENDPOINTS.orderRiders(orderId));
+    const toOption = (r: RiderOptionRead): RiderOption => ({
+      id: r.courier_id,
+      name: r.name,
+      vehicleType: r.vehicle_type,
+      minutesAway: r.minutes_away,
+      rating: r.rating,
+      totalDeliveries: r.total_deliveries,
+      state: r.state,
+    });
+    return { canChoose: read.can_choose, own: read.own.map(toOption), odos: read.odos.map(toOption) };
+  },
+
+  chooseRider: (orderId: string, courierId: string) =>
+    apiFetch<unknown>(VENDOR_ENDPOINTS.orderRider(orderId), { method: "POST", body: { courier_id: courierId } }),
+
+  changeRider: (orderId: string, reason: string) =>
+    apiFetch<unknown>(VENDOR_ENDPOINTS.orderChangeRider(orderId), { method: "POST", body: { reason } }),
 
   /** Stock or status across many products at once. JSON, and narrow — no gallery risk. */
   bulkUpdateProducts: (input: { productIds: string[]; stock?: number; status?: VendorProductSelfServiceStatus }) =>

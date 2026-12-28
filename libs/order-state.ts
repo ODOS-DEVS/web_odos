@@ -1,4 +1,4 @@
-import { STATUS_LABEL } from "@/libs/orders";
+import { packageIsBack, packageIsGoingBack, partIsSent, STATUS_LABEL } from "./orders";
 import type { Order } from "@/types/order";
 
 /**
@@ -76,7 +76,9 @@ export function orderStateCopy(order: Order): OrderStateCopy {
   }
 
   if (lifecycle === "cancelled") {
-    if (refundStatus === "successful") {
+    // Less than the total when a delivery fee is kept, which the API calls partial. Every refund paid is still done.
+    const allPaid = refundStatus === "partially_refunded" && order.refunds.every((r) => r.status === "successful");
+    if (refundStatus === "successful" || allPaid) {
       return {
         label: "Cancelled and refunded",
         detail: "This order was cancelled and your refund has been paid out.",
@@ -148,14 +150,35 @@ export function orderStateCopy(order: Order): OrderStateCopy {
     };
   }
 
+  if (isGoingBack(order)) {
+    return {
+      label: "Going back to the shop",
+      detail: "The rider couldn't hand your order over, so it's on its way back to the shop.",
+      tone: "warning",
+    };
+  }
+
   // Alive and paid for. Here the fulfilment rollup is the most useful thing to
   // say, so it supplies the label -- which is why this is the single place any
   // surface needs to ask about an order's state.
   return {
     label: STATUS_LABEL[order.status],
     detail: LIVE_DETAIL[order.status],
-    tone: order.status === "delayed" ? "warning" : "active",
+    tone: order.status === "delayed" || order.status === "rescheduled" ? "warning" : "active",
   };
+}
+
+/** Every package still in the order came back undelivered, so the goods are on the shelf again. */
+export function isBackAtShop(order: Order): boolean {
+  const live = (order.packages ?? []).filter((pkg) => pkg.status !== "cancelled");
+  return live.length > 0 && live.every(packageIsBack);
+}
+
+/** Everything still out is on its way back to its shop. */
+function isGoingBack(order: Order): boolean {
+  if (order.status !== "out_for_delivery") return false;
+  const out = order.packages.filter((p) => p.dispatchedAt && !p.deliveredAt);
+  return out.length > 0 && out.every(packageIsGoingBack);
 }
 
 /** What each live fulfilment stage means for the shopper, in their terms. */
@@ -164,6 +187,7 @@ const LIVE_DETAIL: Record<Order["status"], string> = {
   confirmed: "The seller has accepted your order and will start preparing it.",
   preparing: "The seller is packing your order now.",
   out_for_delivery: "Your order has left the seller and is on its way to you.",
+  rescheduled: "This delivery is waiting to go out again. The shop will be in touch about a new time.",
   delivered: "This order has been delivered.",
   delayed: "Something has held this order up. We're on it — check the packages below for detail.",
   cancelled: "This order was cancelled.",
@@ -214,18 +238,43 @@ export function cancellability(order: Order): Cancellability {
     return { can: false, reason: null, requiresReview: false };
   }
 
+  if (partIsSent(order.packages ?? []) && !["delivered", "completed"].includes(lifecycle)) {
+    return {
+      can: false,
+      reason:
+        "Part of this order has already been sent, so it can't be cancelled as a whole. Ask the shop that hasn't sent its part to cancel it, or contact support.",
+      requiresReview: false,
+    };
+  }
+
   if (AFTER_DISPATCH.has(stage) || ["delivered", "completed"].includes(lifecycle)) {
     if (["delivered", "completed"].includes(lifecycle)) {
+      // Only point at "Return or refund" if at least one line has it (STG-14).
+      const anyReturnable = (order.packages ?? []).some((pkg) => pkg.items.some((item) => item.returnable));
       return {
         can: false,
-        reason: "This order has been delivered. Start a return instead and we'll refund you once it's back.",
+        reason: anyReturnable
+          ? "This order has been delivered. To send something back, use \"Return or refund\" next to the item below."
+          : "This order has been delivered. The seller doesn't accept returns for these items; contact support if something is wrong.",
+        requiresReview: false,
+      };
+    }
+    if (isBackAtShop(order)) {
+      return {
+        can: true,
+        reason:
+          "Your package is back at the shop. If you cancel, you're refunded. The delivery fee is kept when the rider came and couldn't hand it over to you.",
         requiresReview: false,
       };
     }
     return {
       can: false,
       reason:
-        "This order is already on its way. Contact support to try to intercept it, or refuse the delivery and we'll refund you.",
+        isGoingBack(order)
+          ? "This order is on its way back to the shop. Once it's there you can cancel it for a refund."
+          : order.status === "rescheduled"
+            ? "This order is being sent out again, so it can't be cancelled here. Contact support if you'd rather have a refund."
+            : "This order is already on its way. Contact support to try to intercept it, or refuse the delivery and we'll refund you.",
       requiresReview: false,
     };
   }

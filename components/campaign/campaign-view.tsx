@@ -1,17 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { CalendarRange, Clock, Package, SearchX, Store as StoreIcon } from "lucide-react";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-grid";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
+import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { Media } from "@/components/ui/media";
 import { QueryError } from "@/components/ui/query-error";
 import { SearchInput } from "@/components/vendor/vendor-ui";
 import { campaignTiming } from "@/libs/campaign-timing";
-import { cn } from "@/libs/cn";
 import { inkFor } from "@/libs/contrast";
-import { useCampaign, useStoreMap } from "@/hooks/use-catalog";
+import { useCampaignPages, useStoreMap } from "@/hooks/use-catalog";
+import { useScrollToListTop } from "@/hooks/use-scroll-to-list-top";
+import { CAMPAIGN_PAGE_SIZE } from "@/services/catalog.service";
 import type { Product } from "@/types/catalog";
 
 const DATE = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long" });
@@ -42,16 +44,27 @@ const discountOf = (product: Product) =>
  */
 export function CampaignView({ slug }: { slug: string }) {
   // The card advertised 193 products while this page showed the first 30 and
-  // offered no way to the rest. `has_more` was fetched and dropped.
-  const [pages, setPages] = useState(1);
-  const campaign = useCampaign(slug, pages);
+  // offered no way to the rest. Now each page of products loads on its own as
+  // the shopper nears the end of the grid; loaded pages are never refetched.
+  const campaign = useCampaignPages(slug);
   const { map: stores } = useStoreMap();
 
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("featured");
   const [storeId, setStoreId] = useState<string | null>(null);
 
-  const products = campaign.data?.products;
+  const first = campaign.data?.pages[0];
+  // De-duplicated by id: a product pinned or re-sorted between two page loads
+  // could otherwise arrive twice and collide on its key.
+  const products = useMemo(() => {
+    if (!campaign.data) return undefined;
+    const seen = new Set<string>();
+    return campaign.data.pages.flatMap((page) => page.products).filter((product) => {
+      if (seen.has(product.id)) return false;
+      seen.add(product.id);
+      return true;
+    });
+  }, [campaign.data]);
 
   const vendors = useMemo(() => {
     if (!products) return [];
@@ -78,7 +91,16 @@ export function CampaignView({ slug }: { slug: string }) {
     return sorted;
   }, [products, query, sort, storeId]);
 
-  if (campaign.isError) {
+  // A new vendor or sort starts the shopper at the top of the grid, not the footer.
+  const gridRef = useRef<HTMLDivElement>(null);
+  useScrollToListTop(gridRef, `${storeId ?? ""}|${sort}`);
+
+  const { fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = campaign;
+  const loadMore = useCallback(() => {
+    void fetchNextPage();
+  }, [fetchNextPage]);
+
+  if (campaign.isError && !campaign.data) {
     return (
       <Container className="py-12">
         <QueryError error={campaign.error} onRetry={() => campaign.refetch()} title="We couldn’t load this campaign" />
@@ -86,16 +108,16 @@ export function CampaignView({ slug }: { slug: string }) {
     );
   }
 
-  if (!campaign.data) {
+  if (!first || !products) {
     return (
       <Container className="py-8 sm:py-12">
-        <div className="h-72 animate-pulse rounded-[1.75rem] bg-surface-muted" aria-busy="true" />
+        <div className="h-72 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />
         <ProductGridSkeleton className="mt-8 lg:grid-cols-4" count={8} />
       </Container>
     );
   }
 
-  const detail = campaign.data;
+  const detail = { ...first, products };
   const timing = campaignTiming(detail);
   const accent = detail.themeColor ?? "var(--accent)";
   const ink = inkFor(detail.themeColor);
@@ -109,7 +131,7 @@ export function CampaignView({ slug }: { slug: string }) {
     <Container className="py-8 sm:py-12">
       {/* The same composition as the card the shopper clicked, so the page they land on is
           recognisably the thing they chose. */}
-      <header className="overflow-hidden rounded-[1.75rem] border border-line bg-surface shadow-sm">
+      <header className="overflow-hidden rounded-2xl border border-line bg-surface">
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,0.92fr)_minmax(0,1fr)]">
           <div className="relative">
             <Media
@@ -121,26 +143,26 @@ export function CampaignView({ slug }: { slug: string }) {
               imgClassName="object-cover"
             />
             <span
-              className="absolute top-4 left-4 inline-flex items-center rounded-full px-3 py-1.5 text-[10px] font-bold tracking-[0.1em] uppercase shadow-sm"
+              className="absolute top-4 left-4 inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold"
               style={{ backgroundColor: accent, color: onAccent }}
             >
-              {ended ? "Ended" : detail.isFeatured ? "Featured event" : "Campaign"}
+              {ended ? "Ended" : detail.isFeatured ? "Featured" : "Campaign"}
             </span>
           </div>
 
-          <div className="flex min-w-0 flex-col gap-4 p-6 sm:p-8 lg:p-10">
+          <div className="flex min-w-0 flex-col gap-4 p-5 sm:p-8 lg:p-10">
             <div>
-              <h1 className="text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl">
+              <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.03em] text-balance break-words sm:text-4xl">
                 {detail.title}
               </h1>
               {detail.subtitle && <p className="mt-2 text-sm text-muted">{detail.subtitle}</p>}
             </div>
 
             {detail.description && (
-              <p className="text-sm leading-6 text-muted">{detail.description}</p>
+              <p className="max-w-[65ch] text-[15px] leading-7 text-muted">{detail.description}</p>
             )}
 
-            <div className="mt-auto flex flex-wrap gap-2">
+            <div className="mt-auto flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4">
               <Fact icon={<Package className="size-3.5 text-muted" aria-hidden />}>
                 {detail.productCount} {detail.productCount === 1 ? "product" : "products"}
               </Fact>
@@ -163,13 +185,13 @@ export function CampaignView({ slug }: { slug: string }) {
       </header>
 
       {ended && (
-        <p className="mt-6 rounded-2xl border border-line bg-surface-muted px-5 py-4 text-sm text-muted">
+        <p className="mt-6 rounded-xl border border-line px-5 py-4 text-sm text-muted">
           This event has finished. Products below are back at their usual prices.
         </p>
       )}
 
       {detail.products.length > 0 && (
-        <div className="mt-8 flex flex-wrap items-center gap-3">
+        <div className="mt-8 grid grid-cols-2 items-center gap-3 sm:flex sm:flex-wrap [&>*:first-child]:col-span-2 [&>label]:col-span-2 [&>select]:w-full sm:[&>select]:w-auto">
           <SearchInput
             value={query}
             onChange={setQuery}
@@ -181,7 +203,7 @@ export function CampaignView({ slug }: { slug: string }) {
             value={storeId ?? ""}
             onChange={(event) => setStoreId(event.target.value || null)}
             aria-label="Filter by vendor"
-            className="h-11 rounded-full border border-line bg-surface px-4 text-sm"
+            className="h-11 min-w-0 max-w-full rounded-lg border border-line bg-surface px-3.5 text-base sm:text-sm"
           >
             <option value="">All vendors</option>
             {vendors.map((vendor) => (
@@ -194,7 +216,7 @@ export function CampaignView({ slug }: { slug: string }) {
             value={sort}
             onChange={(event) => setSort(event.target.value as SortKey)}
             aria-label="Sort products"
-            className="h-11 rounded-full border border-line bg-surface px-4 text-sm"
+            className="h-11 min-w-0 max-w-full rounded-lg border border-line bg-surface px-3.5 text-base sm:text-sm"
           >
             {Object.entries(SORTS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -205,23 +227,22 @@ export function CampaignView({ slug }: { slug: string }) {
         </div>
       )}
 
-      <div className="mt-8">
+      <div ref={gridRef} className="mt-8 scroll-mt-40">
         {visible.length > 0 ? (
           <>
-            <ProductGrid products={visible} stores={stores} columns={4} scrollOnMobile={false} />
-            {detail.hasMore && !query && (
-              <div className="mt-8 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setPages((current) => current + 1)}
-                  disabled={campaign.isFetching}
-                  className="press rounded-full border border-line bg-surface px-6 py-3 text-sm font-semibold hover:border-foreground disabled:opacity-60"
-                >
-                  {campaign.isFetching
-                    ? "Loading…"
-                    : `Show more (${Math.max(detail.productCount - detail.products.length, 0)} left)`}
-                </button>
+            <ProductGrid products={visible} stores={stores} columns={4} scrollOnMobile={false} priority />
+            {isFetchNextPageError ? (
+              <div className="mt-8">
+                <QueryError error={campaign.error} onRetry={loadMore} title="We couldn’t load more of this campaign" />
               </div>
+            ) : (
+              <InfiniteSentinel
+                className="mt-6"
+                hasMore={Boolean(hasNextPage)}
+                loading={isFetchingNextPage}
+                onLoadMore={loadMore}
+                endLabel={products.length > CAMPAIGN_PAGE_SIZE ? "You’ve seen everything in this campaign" : undefined}
+              />
             )}
           </>
         ) : detail.products.length > 0 ? (
@@ -244,7 +265,7 @@ export function CampaignView({ slug }: { slug: string }) {
 
 function Fact({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-semibold")}>
+    <span className="inline-flex items-center gap-1.5 text-sm font-medium tabular-nums">
       {icon}
       {children}
     </span>

@@ -1,9 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createIdempotently } from "@/libs/confirm-create";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { vendorService, type VendorProductCreate, type VendorProductUpdate } from "@/services/vendor.service";
 import { queryKeys, vendorQueries } from "@/services/queries";
 import type { VendorStatus } from "@/types/api";
+import { isVendorOrderOpen, type VendorOrderQueue } from "@/libs/vendor-orders";
 import { normaliseVendorStatus, vendorStatusCopy, type VendorStatusContext } from "@/libs/vendor-status";
 import type {
   VendorAnalyticsPeriod,
@@ -12,6 +14,7 @@ import type {
   VendorProduct,
   VendorProductSelfServiceStatus,
 } from "@/types/vendor";
+import { orderPollMs } from "@/libs/delivery-status";
 import { useSession } from "./use-auth";
 
 /**
@@ -65,8 +68,13 @@ export function useVendorOrders() {
  * that has been delivered, cancelled or taken into a return is simply not in it. A
  * notification pointing at one of those landed on "order not found".
  */
+/** Re-asks every 20 seconds while a rider delivery is moving, so the pickup code and step stay current. */
 export function useVendorOrder(orderId: string) {
-  return useQuery({ ...vendorQueries.order(orderId), enabled: useVendorGate() && Boolean(orderId) });
+  return useQuery({
+    ...vendorQueries.order(orderId),
+    enabled: useVendorGate() && Boolean(orderId),
+    refetchInterval: ({ state: { data } }) => (data ? orderPollMs([data.delivery?.status], isVendorOrderOpen(data.status)) : false),
+  });
 }
 
 export function useVendorCustomers() {
@@ -78,8 +86,45 @@ export function useVendorDashboard() {
   return useQuery({ ...vendorQueries.dashboard(), enabled: useVendorGate() });
 }
 
+/**
+ * Keeps the last window on screen while the next one loads, so switching
+ * 7 / 30 / 90 days dims the figures in place instead of dropping every card back
+ * to a skeleton — `isPlaceholderData` says when what is shown is the old window.
+ */
 export function useVendorAnalytics(period: VendorAnalyticsPeriod = "30d") {
-  return useQuery({ ...vendorQueries.analytics(period), enabled: useVendorGate() });
+  return useQuery({ ...vendorQueries.analytics(period), enabled: useVendorGate(), placeholderData: keepPreviousData });
+}
+
+/** Window-on-window comparison, customer mix and fulfilment speed. Same switching rule as above. */
+export function useVendorInsights(period: VendorAnalyticsPeriod = "30d") {
+  return useQuery({ ...vendorQueries.insights(period), enabled: useVendorGate(), placeholderData: keepPreviousData });
+}
+
+/** Whole-history order counters, for queue tabs that page their rows. */
+export function useVendorOrderSummary() {
+  return useQuery({ ...vendorQueries.orderSummary(), enabled: useVendorGate() });
+}
+
+const ORDERS_FEED_PAGE = 20;
+
+/**
+ * One order queue, a page at a time, for the Orders screen's infinite scroll.
+ * The server filters and orders the queue before paging, so page two carries on
+ * from page one. Changing queue or search keeps the old rows up until the new
+ * ones arrive.
+ */
+export function useVendorOrdersFeed(queue: VendorOrderQueue, search: string) {
+  const q = search.trim();
+  return useInfiniteQuery({
+    queryKey: queryKeys.vendorOrdersFeed(queue, q),
+    queryFn: ({ pageParam }) => vendorService.ordersPage({ queue, q, offset: pageParam, limit: ORDERS_FEED_PAGE }),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) =>
+      last.length < ORDERS_FEED_PAGE ? undefined : pages.reduce((sum, page) => sum + page.length, 0),
+    enabled: useVendorGate(),
+    staleTime: 15_000,
+    placeholderData: keepPreviousData,
+  });
 }
 
 /** Invalidates everything a product write can affect, including the shopper-facing catalogue. */
@@ -108,7 +153,11 @@ export function useSaveVendorProduct() {
 export function useCreateVendorProduct() {
   const invalidate = useVendorProductInvalidation();
   return useMutation({
-    mutationFn: (input: VendorProductCreate) => vendorService.createProduct(input),
+    // UX-015: one Idempotency-Key per form, reused on every retry, so a
+    // create whose response was lost is retried safely instead of guessed at
+    // by name (A5-R6 replaced that heuristic).
+    mutationFn: ({ idempotencyKey, ...input }: VendorProductCreate & { idempotencyKey: string }) =>
+      createIdempotently((key) => vendorService.createProduct(input, key), idempotencyKey),
     onSuccess: invalidate,
   });
 }
@@ -191,6 +240,46 @@ export function useRequestCourier() {
   return useMutation({
     mutationFn: (orderId: string) => vendorService.requestCourier(orderId),
     onSuccess: invalidate,
+  });
+}
+
+/** Riders who could carry this order. Fresh each time it's opened, and while it stays open: they move. */
+export function useRiderOptions(orderId: string, open: boolean) {
+  return useQuery({
+    queryKey: queryKeys.vendorOrderRiders(orderId),
+    queryFn: () => vendorService.riderOptions(orderId),
+    enabled: open,
+    staleTime: 0,
+    refetchInterval: 20_000,
+  });
+}
+
+export function useChooseRider() {
+  const invalidate = useVendorOrderInvalidation();
+  return useMutation({
+    mutationFn: ({ orderId, courierId }: { orderId: string; courierId: string }) => vendorService.chooseRider(orderId, courierId),
+    onSuccess: invalidate,
+  });
+}
+
+export function useChangeRider() {
+  const invalidate = useVendorOrderInvalidation();
+  return useMutation({
+    mutationFn: ({ orderId, reason }: { orderId: string; reason: string }) => vendorService.changeRider(orderId, reason),
+    onSuccess: invalidate,
+  });
+}
+
+/** The shop has an undelivered package back. The answer is the updated order, shown straight away. */
+export function useConfirmPackageReturn() {
+  const queryClient = useQueryClient();
+  const invalidate = useVendorOrderInvalidation();
+  return useMutation({
+    mutationFn: (orderId: string) => vendorService.confirmReturn(orderId),
+    onSuccess: (order) => {
+      queryClient.setQueryData(queryKeys.vendorOrder(order.id), order);
+      invalidate();
+    },
   });
 }
 

@@ -18,7 +18,12 @@ export const metadata: Metadata = {
  */
 export default async function ServicesPage() {
   const queryClient = getServerQueryClient();
-  await prefetchAll(queryClient, serviceQueries.categories(), serviceQueries.list());
+  await Promise.all([
+    prefetchAll(queryClient, serviceQueries.categories(), serviceQueries.list()),
+    // The first page of the unfiltered browse grid, under the same key the view asks for, so
+    // the grid is in the markup and later pages are appended by scrolling.
+    queryClient.prefetchInfiniteQuery(serviceQueries.browse({ sort: "relevance" })),
+  ]);
 
   return (
     <HydrationBoundary state={dehydrated(queryClient)}>

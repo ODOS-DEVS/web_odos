@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { ProductListParams, StoreListParams } from "@/services/catalog.service";
 import { catalogQueries, reviewQueries } from "@/services/queries";
 import type { Store } from "@/types/catalog";
+import { useSession } from "./use-auth";
 
 export const useCategories = () => useQuery(catalogQueries.categories());
 
@@ -24,6 +25,9 @@ export const useUpcomingFlashEvents = () => useQuery(catalogQueries.upcomingFlas
  * a campaign of 193 products be more than the first 30.
  */
 export const useCampaign = (slug: string, pages = 1) => useQuery(catalogQueries.campaign(slug, pages));
+
+/** A campaign with its products loaded a page at a time as the shopper scrolls. */
+export const useCampaignPages = (slug: string) => useInfiniteQuery(catalogQueries.campaignPages(slug));
 
 export const usePromoBanners = () => useQuery(catalogQueries.promoBanners());
 
@@ -61,16 +65,32 @@ export const useProductSearch = (query: string | undefined) =>
 
 export const useDealProducts = () => useQuery(catalogQueries.deals());
 
-export const useProductReviews = (productId: string) => useQuery(reviewQueries.forProduct(productId));
+/** How the home page should be arranged. Never errors — see `homepageService.layout`. */
+export const useHomepageLayout = () => useQuery(catalogQueries.homepageLayout());
 
 /**
- * The backend fetches a store by id, but URLs use the slug. Stores are a short list that is already
- * cached everywhere, so resolve the slug from it instead of adding a request.
+ * The list that arrives with the page was fetched for nobody in particular, so
+ * a signed-in shopper reads it again to leave out people they blocked.
+ */
+export function useProductReviews(productId: string) {
+  const viewer = useSession()?.user.id;
+  return useQuery(reviewQueries.forProduct(productId, viewer));
+}
+
+/**
+ * One storefront, fetched by slug.
+ *
+ * This used to pull the whole store list and search it. That list is the
+ * shopper's "shops on ODOS" and drops stores with nothing to sell, so a
+ * provider who only does services was never in it: their profile — the page
+ * their own service listings link to — rendered as not-found. The detail
+ * endpoint takes a slug now, so the page asks for the one store it needs.
+ *
+ * Cheaper as well as correct: three screens were each fetching every store on
+ * ODOS to read one of them.
  */
 export function useStoreBySlug(slug: string) {
-  const query = useStores();
-  const store = useMemo(() => query.data?.find((s) => s.slug === slug), [query.data, slug]);
-  return { ...query, data: store };
+  return useQuery({ ...catalogQueries.store(slug), enabled: Boolean(slug) });
 }
 
 /** id → Store lookup for rendering a product's or cart line's vendor. */

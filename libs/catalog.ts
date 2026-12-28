@@ -1,39 +1,25 @@
 /**
  * What the home page asks the catalogue for.
  *
- * It used to ask for everything. All 190 products were fetched, dehydrated into
- * the HTML and shipped on every visit -- 433KB of a 753KB document -- so that
- * the page could render 25 cards and client-side filter the rest.
+ * It used to ask for everything: all 190 products fetched, dehydrated into the
+ * HTML and shipped on every visit -- 433KB of a 753KB document -- so the page
+ * could render 25 cards and filter the rest in the browser. That became a
+ * 90-day, 48-product window.
  *
- * `max_age_days` is not a filter here so much as a sort: the default listing is
- * ordered by `sort_order, title`, so a plain `limit` would have made "New
- * arrivals" the newest of the alphabetically-first few. With an age window the
- * API orders by `created_at desc`, which is the order this page actually wants.
- * 90 is the endpoint's own ceiling.
+ * Eight now, because this query feeds exactly one section. The 48 existed so
+ * the page could filter the window for `popular` and `flash` placements
+ * client-side; both of those sections are gone -- `popular` matched a tag one
+ * product in a hundred carries and had never once rendered, and the deals
+ * section asks `/catalog/deals-hub` for the real thing. What is left is "New
+ * arrivals", which renders four. Fetching 48 to show 4 put another forty
+ * products of JSON into every visitor's HTML.
  *
- * One consequence worth naming: the client-side `popular` and `flash` fallbacks
- * now look within this window rather than the whole catalogue. Both are empty
- * today -- one product in the entire catalogue carries a placement tag -- and
- * the `popular` section is already guarded against rendering empty. If ODOS
- * starts tagging products, those sections should ask the API for
- * `?section=popular` rather than filtering a list client-side.
+ * `max_age_days` is a sort as much as a filter: the default listing is ordered
+ * by `sort_order, title`, so a plain `limit` would make "New arrivals" the
+ * newest of the alphabetically-first few. With an age window the API orders by
+ * `created_at desc`, which is the order this section wants.
  */
-/**
- * The flash products, asked for by name.
- *
- * The home page used to find these by filtering the whole product list for a
- * tag. That worked only while the list was the whole catalogue: bounding the
- * home query to the newest 48 dropped the one flash-tagged product -- it is
- * well within the age window, just not among the 48 most recent -- and the
- * "Best deals" section vanished.
- *
- * Asking the API for the placement is both cheaper and correct. A section that
- * depends on its subject happening to fall inside an unrelated page's slice is
- * a section that will disappear again the next time that slice changes.
- */
-export const HOME_FLASH_QUERY = { placement: "flash-sale", limit: 8 } as const;
-
-export const HOME_PRODUCT_QUERY = { max_age_days: 90, limit: 48 } as const;
+export const HOME_PRODUCT_QUERY = { max_age_days: 90, limit: 8 } as const;
 
 /**
  * Pure helpers over catalogue data already fetched through TanStack Query. No data access lives here:

@@ -43,6 +43,24 @@
   --danger: #b3261e;
   --danger-soft: #fbe6e4;
 
+  /*
+   * Accent for content on a surface that is dark in BOTH themes -- the promo collage tiles,
+   * which sit on photography behind a dark scrim whatever the page theme is.
+   *
+   * It cannot be --accent, because --accent flips with the theme and the light value is far
+   * too dark against that scrim. Measured on the tile ground:
+   *
+   *   --accent-on-dark  #ea6734   5.38:1   passes AA
+   *   light  --accent   #c23d0e   3.29:1   FAILS AA for the 9-12px eyebrow text it is used on
+   *   dark   --accent   #ff7a45   6.73:1   passes, but only in one of the two themes
+   *
+   * Defined once outside the theme blocks on purpose: the surface does not change, so neither
+   * should the colour. Five hardcoded copies of this value in promo-collage.tsx are what
+   * prompted naming it -- the system had no token for "on an always-dark surface", so the
+   * component invented one and no longer inherited the contrast work above.
+   */
+  --accent-on-dark: #ea6734;
+
   /* Chart series. Separate from --accent because a mark on a chart surface has to sit inside
      the OKLCH lightness band for its mode; the light accent already does, the dark one does not
      (L 0.727 vs a 0.48–0.67 band), so dark mode gets its own validated step of the same hue. */
@@ -86,6 +104,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-on-dark: var(--accent-on-dark);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
@@ -215,6 +234,13 @@ h3 {
   .press:active:not(:disabled) {
     transform: none;
   }
+  /* Skeletons stop breathing. A static block still reads as "loading"; the
+     pulse is decoration, and a page of them is a lot of movement for someone
+     who asked for none. The spinner keeps turning on purpose — it is the
+     only thing saying a request is still in flight. */
+  .animate-pulse {
+    animation: none;
+  }
 }
 
 /* Applied for ~250ms by the theme toggle so light↔dark eases instead of jumping. */
@@ -274,4 +300,61 @@ h3 {
   a[href]::after {
     content: "";
   }
+}
+
+/*
+ * The Help launcher on phones sits above the bottom tab bar, and above the
+ * product page's sticky Add to cart bar while that bar is showing (UX-010).
+ * The page sets --sticky-cta-h; the tab bar is 3.5rem plus the safe area.
+ */
+.support-dock {
+  bottom: calc(3.5rem + env(safe-area-inset-bottom) + var(--sticky-cta-h, 0px) + 0.75rem);
+}
+@media (min-width: 40rem) {
+  .support-dock {
+    /* --sticky-cta-h-md: a sticky bar that still shows on tablets (the
+       service page's Book bar, hidden from lg). */
+    bottom: calc(1.5rem + var(--sticky-cta-h-md, 0px));
+  }
+}
+@media (min-width: 64rem) {
+  .support-dock {
+    bottom: 1.5rem;
+  }
+}
+
+/*
+ * While a page's sticky phone bar is showing (it sets --sticky-cta-h), the end
+ * of the page needs that much more room, or the bar sits on the footer's last
+ * links. The tab bar already renders its own spacer.
+ */
+@media (max-width: 39.99rem) {
+  body {
+    padding-bottom: var(--sticky-cta-h, 0px);
+  }
+}
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  body {
+    padding-bottom: var(--sticky-cta-h-md, 0px);
+  }
+}
+
+/*
+ * Screen-reader-only text is absolutely positioned. Inside a sideways-scrolling
+ * table with no positioned ancestor it would be placed against the page and
+ * widen it, so pin it to the left edge of whatever contains it.
+ */
+.sr-only {
+  left: 0;
+}
+
+/* The live delivery map: the map library's own overlays in the site's colours. */
+.live-map .maplibregl-canvas:focus-visible {
+  outline-offset: -3px;
+}
+.live-map .maplibregl-cooperative-gesture-screen {
+  background: color-mix(in srgb, var(--foreground) 55%, transparent);
+  color: var(--background);
+  font-family: var(--font-sans);
+  font-size: 1rem;
 }

@@ -15,6 +15,7 @@ export const AUTH_ENDPOINTS = {
   signup: "/auth/signup",
   google: "/auth/google",
   logout: "/auth/logout",
+  logoutEverywhere: "/auth/logout-all",
   forgotPassword: "/auth/forgot-password",
   verifyResetCode: "/auth/verify-reset-code",
   resetPassword: "/auth/reset-password",
@@ -39,6 +40,7 @@ export const ALL_AUTH_ENDPOINTS: string[] = Object.values(AUTH_ENDPOINTS);
  */
 export const IDENTITY_ENDPOINTS = {
   me: "/auth/me",
+  photo: "/auth/me/photo",
   verifyEmail: "/auth/verify-email",
   resendVerificationCode: "/auth/resend-verification-code",
   /**
@@ -70,7 +72,9 @@ export const ACCOUNT_ENDPOINTS = {
  * - a store is fetched by its **id**, never its slug (`/catalog/stores/{slug}` is a 404), so slug routes
  *   resolve the id from the cached store list first;
  * - a product has no slug at all — product pages are addressed by id.
- * `products` accepts `limit` up to 100. `dealsHub` requires a login; `search` does not.
+ * `products` accepts `limit` up to 100. Neither `dealsHub` nor `search` needs a login --
+ * `dealsHub` takes an *optional* user and uses one only to mark which offers you have
+ * already claimed, which is why the home page can prefetch it for everybody.
  */
 export const CATALOG_ENDPOINTS = {
   categories: "/catalog/categories",
@@ -92,6 +96,9 @@ export const CATALOG_ENDPOINTS = {
   promoBanners: "/catalog/promo-banners",
   campaigns: "/catalog/campaigns",
   campaign: (campaignSlug: string) => `/catalog/campaigns/${enc(campaignSlug)}`,
+  /** How an admin has arranged the home page. Public, and answers with the
+   *  storefront's own default order when nothing has been published. */
+  homepageLayout: "/catalog/homepage-layout",
   flashSaleEventsActive: "/catalog/flash-sale-events/active",
   flashSaleProducts: (eventSlug: string) => `/catalog/flash-sale-events/${enc(eventSlug)}/products`,
 } as const;
@@ -121,7 +128,18 @@ export const FEED_ENDPOINTS = {
 export const SERVICE_ENDPOINTS = {
   categories: "/services/categories",
   services: "/services",
+  /**
+   * Discovery: a page of listings plus how many matched in total.
+   *
+   * Separate from `services`, which returns a bare array. The array shape has
+   * callers in the app as well, so the total that result counts and paging
+   * need is served from its own route rather than bolted onto that one.
+   */
+  servicesSearch: "/services/search",
   service: (serviceId: string) => `/services/${enc(serviceId)}`,
+  /** Published reviews for one listing. The aggregate on the card came from
+   *  these rows; this is how a visitor reads what is behind the number. */
+  serviceReviews: (serviceId: string) => `/services/${enc(serviceId)}/reviews`,
   serviceSlots: (serviceId: string) => `/services/${enc(serviceId)}/slots`,
   serviceQuote: (serviceId: string) => `/services/${enc(serviceId)}/quote`,
   bookings: "/bookings",
@@ -130,6 +148,17 @@ export const SERVICE_ENDPOINTS = {
   /** A customer describing a job and asking what it would cost. */
   serviceQuotationRequest: (serviceId: string) => `/services/${enc(serviceId)}/quotations`,
   /** Accepting turns the quote into a real booking and returns it. */
+  quotation: (quotationId: string) => `/quotations/${enc(quotationId)}`,
+  quotationOffers: (quotationId: string) => `/quotations/${enc(quotationId)}/offers`,
+  /** Photographs and documents on a quotation thread. Either side may post. */
+  /** The case around a disputed booking. Both parties use these. */
+  bookingDispute: (bookingId: string) => `/bookings/${enc(bookingId)}/dispute`,
+  bookingDisputeRespond: (bookingId: string) => `/bookings/${enc(bookingId)}/dispute/respond`,
+  bookingDisputeEvidence: (bookingId: string) => `/bookings/${enc(bookingId)}/dispute/evidence`,
+  bookingDisputeWithdraw: (bookingId: string) => `/bookings/${enc(bookingId)}/dispute/withdraw`,
+  quotationAttachments: (quotationId: string) => `/quotations/${enc(quotationId)}/attachments`,
+  quotationAttachment: (quotationId: string, attachmentId: string) =>
+    `/quotations/${enc(quotationId)}/attachments/${enc(attachmentId)}`,
   quotationAccept: (quotationId: string) => `/quotations/${enc(quotationId)}/accept`,
   quotationDecline: (quotationId: string) => `/quotations/${enc(quotationId)}/decline`,
   vendorServices: "/vendor/services",
@@ -138,10 +167,27 @@ export const SERVICE_ENDPOINTS = {
   vendorServicesEligibility: "/vendor/services/eligibility",
   /** The vendor switching services on for their own store. */
   vendorServicesEnable: "/vendor/services/enable",
+  vendorServicesApply: "/vendor/services/apply",
   vendorService: (serviceId: string) => `/vendor/services/${enc(serviceId)}`,
   vendorServiceStatus: (serviceId: string) => `/vendor/services/${enc(serviceId)}/status`,
   vendorServiceAvailability: (serviceId: string) => `/vendor/services/${enc(serviceId)}/availability`,
+  vendorProjects: "/vendor/projects",
+  vendorProject: (projectId: string) => `/vendor/projects/${enc(projectId)}`,
+  vendorProjectImages: (projectId: string) => `/vendor/projects/${enc(projectId)}/images`,
+  vendorProjectImage: (projectId: string, imageId: string) =>
+    `/vendor/projects/${enc(projectId)}/images/${enc(imageId)}`,
+  vendorServiceImages: (serviceId: string) => `/vendor/services/${enc(serviceId)}/images`,
+  vendorServiceImage: (serviceId: string, imageId: string) =>
+    `/vendor/services/${enc(serviceId)}/images/${enc(imageId)}`,
+  vendorServicePackages: (serviceId: string) => `/vendor/services/${enc(serviceId)}/packages`,
+  vendorServicePackage: (serviceId: string, packageId: string) =>
+    `/vendor/services/${enc(serviceId)}/packages/${enc(packageId)}`,
+  vendorServiceAddons: (serviceId: string) => `/vendor/services/${enc(serviceId)}/addons`,
+  vendorServiceAddon: (serviceId: string, addonId: string) =>
+    `/vendor/services/${enc(serviceId)}/addons/${enc(addonId)}`,
   vendorAvailabilityExceptions: "/vendor/services/availability/exceptions",
+  vendorAvailabilityException: (id: string) => `/vendor/services/availability/exceptions/${enc(id)}`,
+  vendorServiceExceptions: (serviceId: string) => `/vendor/services/${enc(serviceId)}/availability/exceptions`,
   vendorServiceBookings: "/vendor/services/bookings/all",
   vendorQuotations: "/vendor/services/quotations/all",
   vendorQuotationSend: (quotationId: string) => `/vendor/services/quotations/${enc(quotationId)}/send`,
@@ -176,6 +222,8 @@ export const BEHAVIOR_ENDPOINTS = {
 
 export const DELIVERY_ENDPOINTS = {
   quote: "/delivery/quote",
+  /** Public: which delivery features this deployment has switched on (D16). */
+  features: "/delivery/features",
 } as const;
 
 export const CART_ENDPOINTS = {
@@ -190,6 +238,7 @@ export const CART_ENDPOINTS = {
 export const ORDERS_ENDPOINTS = {
   orders: "/orders",
   order: (orderId: string) => `/orders/${enc(orderId)}`,
+  tracking: (orderId: string) => `/orders/${enc(orderId)}/tracking`,
   cancel: (orderId: string) => `/orders/${enc(orderId)}/cancel`,
   /** Structured cancellation: carries a reason, and may be held for review. */
   cancellationRequest: (orderId: string) => `/orders/${enc(orderId)}/cancellation-request`,
@@ -257,6 +306,7 @@ export const VOUCHERS_ENDPOINTS = {
   promotions: "/vouchers/promotions",
   forStore: (storeId: string) => `/vouchers/stores/${enc(storeId)}`,
   mine: "/vouchers/me",
+  redeem: "/vouchers/redeem",
   claim: (voucherId: string) => `/vouchers/${enc(voucherId)}/claim`,
   preview: "/vouchers/preview",
   calculate: "/vouchers/calculate",
@@ -265,6 +315,13 @@ export const VOUCHERS_ENDPOINTS = {
 export const NOTIFICATIONS_ENDPOINTS = {
   notifications: "/notifications",
   readState: "/notifications/read-state",
+} as const;
+
+/** Reporting content and blocking people. */
+export const SAFETY_ENDPOINTS = {
+  reports: "/safety/reports",
+  blocks: "/safety/blocks",
+  block: (blockId: string) => `/safety/blocks/${enc(blockId)}`,
 } as const;
 
 /** Shopper ↔ vendor chat threads. */
@@ -330,6 +387,9 @@ export const VENDOR_ENDPOINTS = {
   orders: "/vendor/orders",
   /** One order by id. The list is filtered and paginated; this is not. */
   order: (orderId: string) => `/vendor/orders/${enc(orderId)}`,
+  orderTracking: (orderId: string) => `/vendor/orders/${enc(orderId)}/tracking`,
+  /** The shop has the package back after a delivery that couldn't be completed. */
+  orderConfirmReturn: (orderId: string) => `/vendor/orders/${enc(orderId)}/confirm-return`,
   orderStatus: (orderId: string) => `/vendor/orders/${enc(orderId)}/status`,
   orderAcknowledge: (orderId: string) => `/vendor/orders/${enc(orderId)}/acknowledge`,
   /**
@@ -342,6 +402,9 @@ export const VENDOR_ENDPOINTS = {
   orderNotifyDeparture: (orderId: string) => `/vendor/orders/${enc(orderId)}/notify-departure`,
   /** Opt-in per order: asks ODOS to deliver with one of its own riders. */
   orderRequestCourier: (orderId: string) => `/vendor/orders/${enc(orderId)}/request-courier`,
+  orderRiders: (orderId: string) => `/vendor/orders/${enc(orderId)}/riders`,
+  orderRider: (orderId: string) => `/vendor/orders/${enc(orderId)}/rider`,
+  orderChangeRider: (orderId: string) => `/vendor/orders/${enc(orderId)}/change-rider`,
   // Stock lives under /vendor/products/*, never /vendor/inventory/* — that
   // second API anchors ownership on Store.vendor_id, breaks with multiple
   // stores, and reports failure as {"success": false} under HTTP 200.
@@ -366,6 +429,11 @@ export const VENDOR_ENDPOINTS = {
     `/vendor/products/${enc(productId)}/inventory-movements?limit=${limit}`,
   voucherRedemptions: (voucherId: string) => `/vendor/vouchers/${enc(voucherId)}/redemptions`,
   deliverySettings: "/vendor/delivery-settings",
+  /** The shop's own riders and pending invites. */
+  riders: "/vendor/riders",
+  riderInvites: "/vendor/riders/invites",
+  riderInvite: (inviteId: string) => `/vendor/riders/invites/${enc(inviteId)}`,
+  riderRemove: (courierId: string) => `/vendor/riders/${enc(courierId)}/remove`,
   storeSections: "/vendor/store/sections",
   storeSection: (sectionId: string) => `/vendor/store/sections/${enc(sectionId)}`,
   storeSectionSuggestions: "/vendor/store/sections/starter-suggestions",
@@ -385,4 +453,23 @@ export const VENDOR_ENDPOINTS = {
   promoLeaderboard: "/vendor/analytics/promotions/leaderboard",
   voucherAnalytics: "/vendor/analytics/vouchers",
   campaignAnalytics: "/vendor/analytics/campaigns",
+} as const;
+
+/**
+ * The Resources hub (explore, learn, get more out of ODOS). Everything public is readable
+ * signed out; bookmarks and history need a session. `visitor_id` in view/play/feedback bodies
+ * is an anonymous random id, so signed-out counts can be de-duplicated.
+ */
+export const RESOURCE_ENDPOINTS = {
+  home: "/resources/home",
+  list: "/resources",
+  categories: "/resources/categories",
+  detail: (slug: string) => `/resources/${enc(slug)}`,
+  view: (slug: string) => `/resources/${enc(slug)}/view`,
+  play: (slug: string) => `/resources/${enc(slug)}/play`,
+  feedback: (slug: string) => `/resources/${enc(slug)}/feedback`,
+  bookmark: (slug: string) => `/resources/${enc(slug)}/bookmark`,
+  bookmarks: "/resources/me/bookmarks",
+  history: "/resources/me/history",
+  suggestions: "/resources/suggestions",
 } as const;

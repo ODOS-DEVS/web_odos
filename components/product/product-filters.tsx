@@ -10,6 +10,8 @@ export type ActiveFilters = {
   store?: string;
   tag?: string;
   free?: string;
+  /** One flash sale, by its slug. Named as the link names it. */
+  flash_event?: string;
   sort?: string;
 };
 

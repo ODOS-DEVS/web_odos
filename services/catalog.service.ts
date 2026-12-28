@@ -1,6 +1,7 @@
 import { CATALOG_ENDPOINTS, FEED_ENDPOINTS } from "@/libs/api-endpoint";
 import type { CategoryRead, MarketRead, MerchandisingCampaignRead, ProductRead, PromoBannerRead, StoreRead, StoreSectionDetailRead, StoreSectionRead, DealsHubRead } from "@/types/api";
 import type { Campaign, CampaignDetail, Category, Market, Product, PromoBanner, Store, StoreSection, StoreSectionDetail, DealsHub, FlashEvent } from "@/types/catalog";
+import { STOREFRONTS_TAG, storefrontTag } from "@/libs/storefront-tags";
 import { apiFetch } from "./http";
 import { toCampaign, toCategory, toMarket, toProduct, toPromoBanner, toStore, toStoreSection, toVoucher } from "./mappers";
 
@@ -15,6 +16,9 @@ const PRODUCT_PAGE_SIZE = 100;
  * The catalogue was 199 when this was written.
  */
 const PRODUCT_PAGE_BUDGET = 20;
+
+/** Campaign products per scroll-loaded page: whole rows of both the 3- and 4-column grids. */
+export const CAMPAIGN_PAGE_SIZE = 48;
 
 /** Query params accepted by GET /catalog/products (the API caps `limit` at 100). */
 export type ProductListParams = {
@@ -92,12 +96,12 @@ export const catalogService = {
   },
 
   async stores(params: StoreListParams = {}): Promise<Store[]> {
-    const rows = await apiFetch<StoreRead[]>(CATALOG_ENDPOINTS.stores, { query: params });
+    const rows = await apiFetch<StoreRead[]>(CATALOG_ENDPOINTS.stores, { query: params, tags: [STOREFRONTS_TAG] });
     return rows.map(toStore);
   },
 
   async store(id: string): Promise<Store> {
-    return toStore(await apiFetch<StoreRead>(CATALOG_ENDPOINTS.store(id)));
+    return toStore(await apiFetch<StoreRead>(CATALOG_ENDPOINTS.store(id), { tags: [storefrontTag(id)] }));
   },
 
   async storeSections(storeId: string): Promise<StoreSection[]> {
@@ -266,6 +270,23 @@ export const catalogService = {
       ...toCampaign(row as Row),
       products: products.map(toProduct),
       hasMore,
+    };
+  },
+
+  /**
+   * One page of a campaign's products, for infinite scroll. Every page carries
+   * the campaign record too, so the first page alone is enough to render the
+   * hero, and later pages only append products.
+   */
+  async campaignPage(slug: string, offset = 0, limit = CAMPAIGN_PAGE_SIZE): Promise<CampaignDetail> {
+    type Row = MerchandisingCampaignRead & { products?: ProductRead[]; has_more?: boolean };
+    const row = await apiFetch<Row>(CATALOG_ENDPOINTS.campaign(slug), { query: { limit, offset } });
+    const products = row.products ?? [];
+    return {
+      ...toCampaign(row),
+      products: products.map(toProduct),
+      // A short page is the end, whatever `has_more` says.
+      hasMore: Boolean(row.has_more) && products.length >= limit,
     };
   },
 

@@ -12,6 +12,7 @@ import type {
   VendorWallet,
 } from "@/types/vendor";
 import { apiFetch } from "./http";
+import { fetchAllVendorPages } from "./vendor-paging";
 
 /* ---------- Wire shapes (snake_case, straight from the API) ---------- */
 
@@ -73,6 +74,8 @@ type VendorVoucherRead = {
   approval_status?: string;
   review_notes?: string | null;
   created_at: string;
+  product_ids?: string[] | null;
+  excluded_product_ids?: string[] | null;
 };
 
 type VendorWalletTransactionRead = {
@@ -103,6 +106,10 @@ type VendorWithdrawalRead = {
 type VendorWalletRead = {
   currency: string;
   available_balance: number;
+  /** BIZ-007: the part of available that can leave now; the rest is held for the return window. */
+  withdrawable_balance?: number;
+  held_balance?: number;
+  earnings_hold_days?: number;
   pending_withdrawal_balance: number;
   lifetime_earnings: number;
   total_withdrawn: number;
@@ -206,6 +213,8 @@ function toVoucher(v: VendorVoucherRead): VendorVoucher {
     endsAt: v.ends_at ?? null,
     approvalStatus: v.approval_status ?? "approved",
     reviewNotes: v.review_notes ?? null,
+    productIds: v.product_ids ?? null,
+    excludedProductIds: v.excluded_product_ids ?? null,
     createdAt: v.created_at,
   };
 }
@@ -214,6 +223,10 @@ function toWallet(w: VendorWalletRead): VendorWallet {
   return {
     currency: w.currency,
     availableBalance: w.available_balance,
+    // Older APIs had no hold: everything available was withdrawable.
+    withdrawableBalance: w.withdrawable_balance ?? w.available_balance,
+    heldBalance: w.held_balance ?? 0,
+    earningsHoldDays: w.earnings_hold_days ?? null,
     pendingWithdrawalBalance: w.pending_withdrawal_balance,
     lifetimeEarnings: w.lifetime_earnings,
     totalWithdrawn: w.total_withdrawn,
@@ -264,6 +277,9 @@ function voucherToWire(input: VendorVoucherInput) {
     is_active: input.isActive,
     starts_at: input.startsAt,
     ends_at: input.endsAt,
+    issuer_name: input.issuerName,
+    product_ids: input.productIds,
+    excluded_product_ids: input.excludedProductIds,
   };
 }
 
@@ -329,7 +345,7 @@ export const vendorOpsService = {
   /* -- Reviews -- */
 
   async reviews(): Promise<VendorReview[]> {
-    const rows = await apiFetch<VendorReviewRead[]>(VENDOR_ENDPOINTS.reviews, { revalidate: false });
+    const rows = await fetchAllVendorPages<VendorReviewRead>(VENDOR_ENDPOINTS.reviews);
     return rows.map(toReview).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   },
 

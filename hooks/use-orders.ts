@@ -7,6 +7,7 @@ import { orderQueries, queryKeys } from "@/services/queries";
 import { walletService } from "@/services/wallet.service";
 import type { OrderCreate } from "@/types/api";
 import type { Order } from "@/types/order";
+import { orderPollMs } from "@/libs/delivery-status";
 import { useSession } from "./use-auth";
 
 /** Orders are private: the queries stay disabled until there is a session. */
@@ -15,9 +16,20 @@ export function useOrders() {
   return useQuery({ ...orderQueries.list(), enabled: Boolean(session) });
 }
 
+/** Keeps itself current while the order is open; see `orderPollMs`. */
 export function useOrder(id: string) {
   const session = useSession();
-  return useQuery({ ...orderQueries.detail(id), enabled: Boolean(session) });
+  return useQuery({
+    ...orderQueries.detail(id),
+    enabled: Boolean(session),
+    refetchInterval: ({ state: { data } }) =>
+      data
+        ? orderPollMs(
+            data.packages.map((pkg) => pkg.delivery?.status),
+            data.packages.some((pkg) => pkg.status !== "delivered" && pkg.status !== "cancelled"),
+          )
+        : false,
+  });
 }
 
 /**

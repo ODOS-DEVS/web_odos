@@ -1,4 +1,5 @@
 import type { VendorOrder } from "@/types/vendor";
+import { formatElapsed } from "./vendor-elapsed";
 
 /**
  * Orders a vendor has not acted on yet, and how long they have been waiting.
@@ -48,10 +49,10 @@ export function delayedOrders(orders: readonly VendorOrder[], now = Date.now()):
     .sort((a, b) => b.waitingMinutes - a.waitingMinutes);
 }
 
-/** "45 minutes", "1h 10m" — short enough for a banner. */
+/**
+ * "45 minutes", "5 hours", "16 days". This used to print hours and minutes at
+ * any length, so a fortnight-old order read "387h 39m"; see `formatElapsed`.
+ */
 export function describeWait(minutes: number): string {
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"}`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
+  return formatElapsed(minutes);
 }

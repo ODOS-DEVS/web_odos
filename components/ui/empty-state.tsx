@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/libs/cn";
 
-/** Dashed-border "nothing here" block — no results, empty cart, gated content, etc. */
+/** Quiet bordered "nothing here" block — no results, empty cart, gated content, etc. */
 export function EmptyState({
   icon,
   iconBadge,
@@ -33,10 +33,10 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div role={role} className={cn("grid place-items-center rounded-3xl border border-dashed border-line px-6 py-20 text-center", className)}>
+    <div role={role} className={cn("grid place-items-center rounded-xl border border-line px-6 py-16 text-center sm:py-20", className)}>
       {iconBadge ? <span className="grid size-14 place-items-center rounded-full bg-surface-muted">{icon}</span> : icon}
-      <Heading className="mt-4 text-xl font-semibold">{title}</Heading>
-      {description && <p className="mt-2 max-w-sm text-sm text-muted">{description}</p>}
+      <Heading className="mt-4 text-lg font-semibold tracking-tight">{title}</Heading>
+      {description && <p className="mt-1.5 max-w-sm text-sm leading-6 text-muted">{description}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>
   );

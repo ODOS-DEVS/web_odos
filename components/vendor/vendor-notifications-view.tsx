@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { notificationHref } from "@/libs/notification-routes";
 import { Bell, CheckCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,36 +25,57 @@ const SELLER_KINDS = new Set(["order_placed", "order_cancelled", "customer_payme
 const isSellerNotification = (n: AppNotification) =>
   SELLER_KINDS.has(n.kind) || SELLER_KIND_PREFIXES.some((prefix) => n.kind.startsWith(prefix));
 
-/** Where a notification should take the vendor, by the route the API names. */
+/**
+ * Where a notification should take the vendor.
+ *
+ * Defers to the shared map, which is the one the API's `route_type` values
+ * are written against. This used to be a second, shorter copy with no case
+ * for `vendor_chat` at all — so "Message from Test User 26" was rendered as
+ * plain text and opened nothing, while the same notification in the shopper's
+ * list opened the thread. Two maps for one vocabulary is one too many.
+ *
+ * The handful of seller-specific fallbacks the shared map does not carry stay
+ * here, after it.
+ */
 function hrefFor(n: AppNotification): string | null {
-  if (n.routeType === "order" && n.routeTargetId) return `/seller/orders/${n.routeTargetId}`;
+  const shared = notificationHref(n);
+  if (shared) return shared;
+
   if (n.routeType === "product" && n.routeTargetId) return `/seller/products/${n.routeTargetId}`;
-  if (n.kind.startsWith("withdrawal_") || n.kind.startsWith("payout_")) return "/seller/wallet";
   if (n.kind.startsWith("review_")) return "/seller/reviews";
-  if (n.kind.startsWith("voucher_")) return "/seller/vouchers";
   if (n.kind.startsWith("stock_") || n.kind.startsWith("inventory_")) return "/seller/inventory";
-  if (n.kind.startsWith("vendor_order") || n.kind.startsWith("order_")) return "/seller/orders";
   return null;
 }
 
 function Row({ notification }: { notification: AppNotification }) {
   const href = hrefFor(notification);
   const body = (
-    <div className={cn("flex gap-3 px-5 py-4", !notification.read && "bg-accent-soft/40")}>
+    <div className={cn("flex gap-3 px-4 py-4 sm:px-5", !notification.read && "bg-accent-soft/40")}>
       <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", notification.read ? "bg-transparent" : "bg-accent")} aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">{notification.title}</p>
-        <p className="mt-0.5 text-sm text-muted">{notification.body}</p>
-        <p className="mt-1 text-xs text-muted">
+        <p className="text-sm font-medium break-words">
+          {!notification.read && <span className="sr-only">Unread: </span>}
+          {notification.title}
+        </p>
+        {/* Muted grey on the tinted unread row falls short of AA; softened foreground holds it. */}
+        <p className={cn("mt-0.5 text-sm break-words", notification.read ? "text-muted" : "text-foreground/80")}>{notification.body}</p>
+        <p className="mt-1 text-[13px] text-muted">
           <time dateTime={notification.createdAt}>{formatDate(notification.createdAt)}</time>
-          {!notification.read && <span className="ml-2 text-accent">New</span>}
+          {!notification.read && (
+            <span className="ml-2 font-medium text-accent" aria-hidden>
+              New
+            </span>
+          )}
         </p>
       </div>
     </div>
   );
 
   return href ? (
-    <Link href={href} className="press block hover:bg-surface-muted">
+    <Link
+      href={href}
+      className="press block hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+    >
       {body}
     </Link>
   ) : (
@@ -85,7 +107,9 @@ export function VendorNotificationsView() {
               type="button"
               variant="outline"
               size="sm"
+              className="h-11 sm:h-9"
               disabled={markRead.isPending}
+              aria-busy={markRead.isPending || undefined}
               onClick={() => markRead.mutate({ keys: unread.map((n) => n.id) })}
             >
               <CheckCheck className="size-4" aria-hidden />
@@ -106,7 +130,7 @@ export function VendorNotificationsView() {
           ]}
         />
         {notifications.length > sellerRows.length && (
-          <Badge tone="neutral">
+          <Badge tone="neutral" className="leading-snug">
             {notifications.length - sellerRows.length} shopper notification
             {notifications.length - sellerRows.length === 1 ? "" : "s"} on your account
           </Badge>
@@ -127,7 +151,7 @@ export function VendorNotificationsView() {
         />
       ) : (
         <Panel>
-          <div className="divide-y divide-line">
+          <div className="divide-y divide-line overflow-hidden rounded-xl">
             {rows.map((notification) => (
               <Row key={notification.id} notification={notification} />
             ))}

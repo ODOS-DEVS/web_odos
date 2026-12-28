@@ -73,12 +73,12 @@ export function PhoneVerification({
       />
 
       {isVerified ? (
-        <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-success">
+        <p role="status" className="mt-2 flex items-center gap-1.5 text-xs font-medium text-success">
           <BadgeCheck className="size-3.5" aria-hidden />
           Verified — saved to your profile
         </p>
       ) : (
-        <div className="mt-3 rounded-2xl border border-line bg-surface-muted p-4">
+        <div className="mt-3 rounded-xl border border-line bg-surface-muted p-4">
           <p className="flex items-start gap-2 text-xs text-muted">
             <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>A phone number has to be verified before it can be saved to your profile.</span>
@@ -89,7 +89,7 @@ export function PhoneVerification({
               type="button"
               size="sm"
               variant="outline"
-              className="mt-3"
+              className="mt-3 pointer-coarse:h-11"
               onClick={onSend}
               disabled={!phone.trim() || Boolean(validationError) || sendCode.isPending}
             >
@@ -126,7 +126,7 @@ export function PhoneVerification({
                 type="button"
                 onClick={onSend}
                 disabled={canResendIn > 0 || sendCode.isPending}
-                className="press mt-2 text-xs font-medium text-accent hover:opacity-80 disabled:text-muted disabled:hover:opacity-100"
+                className="press mt-1 inline-flex min-h-11 items-center text-sm font-medium text-accent hover:opacity-80 disabled:text-muted disabled:hover:opacity-100"
               >
                 {canResendIn > 0 ? `Resend in ${canResendIn}s` : "Resend code"}
               </button>

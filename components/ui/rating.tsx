@@ -12,7 +12,11 @@ export function Rating({
   className?: string;
 }) {
   return (
+    // `role="img"` so the label is allowed to exist. On a bare span ARIA
+    // prohibits `aria-label`, and the whole rating -- number included -- is
+    // then announced as plain text with a decorative icon in front of it.
     <span
+      role="img"
       className={cn("inline-flex items-center gap-1 text-sm", className)}
       aria-label={`Rated ${value.toFixed(1)} out of 5${count ? ` from ${count} reviews` : ""}`}
     >

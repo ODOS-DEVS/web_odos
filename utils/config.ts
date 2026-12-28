@@ -58,6 +58,13 @@ export const CONFIG = {
   CURRENCY: "GHS",
   LOCALE: "en-GH",
 
+  /**
+   * ODOS couriers (D16). Only the fallback: the live answer is the API's
+   * `GET /delivery/features` (`useDeliveryFeatures`). Used when that read
+   * fails or the API predates it, so it stays off.
+   */
+  COURIER_DISPATCH_ENABLED: false,
+
   IS_PROD: !process.env.NODE_ENV || process.env.NODE_ENV === "production",
 } as const;
 

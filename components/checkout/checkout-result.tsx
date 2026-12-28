@@ -1,5 +1,6 @@
 "use client";
 
+import CONFIG from "@/utils/config";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -10,6 +11,7 @@ import { Container } from "@/components/ui/container";
 import { useQuery } from "@tanstack/react-query";
 import { useCart } from "@/hooks/use-cart";
 import { useCancelOrder } from "@/hooks/use-orders";
+import { useBookingPaymentByReference } from "@/hooks/use-services";
 import {
   forgetPendingPayment,
   pendingPaymentServerSnapshot,
@@ -18,9 +20,14 @@ import {
 } from "@/libs/pending-payment";
 import { closePaymentWindow } from "@/libs/payment-window";
 import { formatMoney } from "@/libs/format";
+import { isExpiredPayment, isLatePaymentOnClosedOrder } from "@/libs/payment-outcome";
 import { orderQueries, paymentQueries } from "@/services/queries";
 import { PurchaseProgress } from "@/components/checkout/purchase-progress";
 import { purchaseStepsForOrder } from "@/libs/purchase-progress";
+
+/** Development builds pointed at a local API: the only place a simulated gateway can exist. */
+const SIMULATED_GATEWAY_AVAILABLE =
+  process.env.NODE_ENV !== "production" && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(CONFIG.API_BASE_URL);
 
 /**
  * Where the hosted payment page sends the shopper back. It asks the API whether the payment really
@@ -72,6 +79,12 @@ export function CheckoutResult({
 
   const verification = useQuery({ ...paymentQueries.verify(reference ?? ""), enabled: Boolean(reference) });
 
+  // Only consulted once the order lookup has failed: a reference that is not
+  // an order payment may still be a service booking one, and telling somebody
+  // who just paid for a service that their session was not found — then
+  // offering them their cart — is the outcome this avoids.
+  const bookingPayment = useBookingPaymentByReference(reference, verification.isError);
+
   // Only one of the two ever runs: a reference means a provider payment to
   // verify, an order id means one already settled from the wallet.
   const settledOrder = useQuery({
@@ -83,10 +96,13 @@ export function CheckoutResult({
   });
 
   const paid = verification.data?.paid;
+  // Paid, but for an order that had already been cancelled or had expired: the
+  // API refunds it in full (BIZ-003). Nothing ships, so the cart is kept.
+  const closedAndRefunding = isLatePaymentOnClosedOrder(Boolean(paid), verification.data?.order);
   useEffect(() => {
-    if (!paid) return;
+    if (!paid || closedAndRefunding) return;
     clear();
-  }, [paid, clear]);
+  }, [paid, closedAndRefunding, clear]);
 
   const settled = verification.data ? !verification.data.pending : false;
 
@@ -126,13 +142,13 @@ export function CheckoutResult({
     const order = settledOrder.data;
     body = order ? (
       <>
-        <span className="rise-in grid size-20 place-items-center rounded-full bg-success-soft">
-          <CheckCircle2 className="size-10 text-success" aria-hidden />
+        <span className="rise-in grid size-14 place-items-center rounded-full bg-success-soft">
+          <CheckCircle2 className="size-7 text-success" aria-hidden />
         </span>
-        <h1 className="rise-in mt-6 text-3xl font-semibold sm:text-4xl">Thank you, your order is in</h1>
+        <h1 className="rise-in mt-5 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Thank you, your order is in</h1>
         <p className="rise-in mt-3 max-w-md text-muted">
-          Order <span className="font-medium text-foreground">{order.number}</span> ·{" "}
-          {formatMoney(order.total)}, paid from your ODOS wallet. Each vendor will confirm and
+          Order <span className="font-medium text-foreground">{order.number}</span> for{" "}
+          <span className="tabular-nums">{formatMoney(order.total)}</span>, paid from your ODOS wallet. Each vendor will confirm and
           pack their part, and you can follow every package separately.
         </p>
         <div className="rise-in mt-8 flex w-full justify-center">
@@ -142,7 +158,7 @@ export function CheckoutResult({
     ) : settledOrder.isError ? (
       <>
         <AlertTriangle className="size-10 text-warning" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">We couldn’t load your order</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">We couldn’t load your order</h1>
         <p className="mt-3 max-w-md text-muted">
           Your payment went through. The order is in your orders list — this page just couldn’t
           fetch it.
@@ -151,7 +167,7 @@ export function CheckoutResult({
     ) : (
       <>
         <Loader2 className="size-10 animate-spin text-muted" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Finishing your order…</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Finishing your order…</h1>
         <p className="mt-3 max-w-md text-muted">One moment.</p>
       </>
     );
@@ -159,7 +175,7 @@ export function CheckoutResult({
     body = (
       <>
         <Loader2 className="size-10 animate-spin text-muted" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Checking your payment…</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Checking your payment…</h1>
         <p className="mt-3 max-w-md text-muted">One moment.</p>
       </>
     );
@@ -167,7 +183,7 @@ export function CheckoutResult({
     body = (
       <>
         <AlertTriangle className="size-10 text-warning" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">No payment to confirm</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">No payment to confirm</h1>
         <p className="mt-3 max-w-md text-muted">We couldn’t find a payment reference. If you were charged, check your orders.</p>
       </>
     );
@@ -175,15 +191,44 @@ export function CheckoutResult({
     body = (
       <>
         <Loader2 className="size-10 animate-spin text-muted" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Confirming your payment…</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Confirming your payment…</h1>
         <p className="mt-3 max-w-md text-muted">This only takes a moment. Please don’t close this page.</p>
+      </>
+    );
+  } else if (verification.isError && bookingPayment.data?.bookingId) {
+    // A service booking reference reached the order result page.
+    //
+    // It looks a reference up as an order, does not find a booking one, and
+    // told somebody who had just paid for a service that the session was not
+    // found -- then offered them their orders and their cart. The booking
+    // verify endpoint recognises the reference, so this says what actually
+    // happened and sends them to the booking.
+    const { bookingId: paidBookingId, paid } = bookingPayment.data;
+    body = (
+      <>
+        <span className="rise-in grid size-14 place-items-center rounded-full bg-success-soft">
+          <CheckCircle2 className="size-7 text-success" aria-hidden />
+        </span>
+        <h1 className="rise-in mt-5 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">
+          {paid ? "Payment received" : "That payment didn’t go through"}
+        </h1>
+        <p className="rise-in mt-3 max-w-md text-muted">
+          {paid
+            ? "This was a service booking. ODOS is holding the payment until you confirm the work is done."
+            : "This was a service booking, and nothing has been charged. You can try paying again from the booking."}
+        </p>
+        <div className="mt-8">
+          <ButtonLink href={`/account/bookings/${paidBookingId}`} size="lg">
+            Go to your booking
+          </ButtonLink>
+        </div>
       </>
     );
   } else if (verification.isError) {
     body = (
       <>
         <AlertTriangle className="size-10 text-warning" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">We couldn’t confirm your payment</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">We couldn’t confirm your payment</h1>
         <p className="mt-3 max-w-md text-muted">
           {verification.error instanceof Error ? verification.error.message : "Something went wrong."} If you were charged, your order will still appear in
           your orders.
@@ -193,16 +238,36 @@ export function CheckoutResult({
         </Button>
       </>
     );
+  } else if (closedAndRefunding) {
+    const { order } = verification.data;
+    body = (
+      <>
+        <span className="rise-in grid size-14 place-items-center rounded-full bg-warning-soft">
+          <AlertTriangle className="size-7 text-warning" aria-hidden />
+        </span>
+        <h1 className="rise-in mt-5 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">This order was closed</h1>
+        <p className="rise-in mt-3 max-w-md text-muted">
+          Order <span className="font-medium text-foreground">{order.number}</span> was{" "}
+          {/expired/i.test(order.lifecycle) ? "closed because the payment didn’t arrive in time" : "cancelled"}, so
+          nothing will be sent.{" "}
+          {order.refundStatus === "successful"
+            ? `Your payment of ${formatMoney(order.total)} has been refunded.`
+            : `Your payment of ${formatMoney(order.total)} is being refunded in full — you don’t need to do anything.`}{" "}
+          You can follow the refund on the order.
+        </p>
+      </>
+    );
   } else if (verification.data.paid) {
     const { order } = verification.data;
     body = (
       <>
-        <span className="rise-in grid size-20 place-items-center rounded-full bg-success-soft">
-          <CheckCircle2 className="size-10 text-success" aria-hidden />
+        <span className="rise-in grid size-14 place-items-center rounded-full bg-success-soft">
+          <CheckCircle2 className="size-7 text-success" aria-hidden />
         </span>
-        <h1 className="rise-in mt-6 text-3xl font-semibold sm:text-4xl">Thank you, your order is in</h1>
+        <h1 className="rise-in mt-5 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Thank you, your order is in</h1>
         <p className="rise-in mt-3 max-w-md text-muted">
-          Order <span className="font-medium text-foreground">{order.number}</span> · {formatMoney(order.total)}. Each vendor will confirm and pack
+          Order <span className="font-medium text-foreground">{order.number}</span> for{" "}
+          <span className="tabular-nums">{formatMoney(order.total)}</span>. Each vendor will confirm and pack
           their part, and you can follow every package separately.
         </p>
         {/* Kept on screen after success rather than swapped for a tick. The
@@ -217,7 +282,7 @@ export function CheckoutResult({
     body = (
       <>
         <Loader2 className="size-10 animate-spin text-muted" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Waiting for your payment</h1>
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Waiting for your payment</h1>
         <p className="mt-3 max-w-md text-muted">
           Approve the prompt on your phone to finish paying. This page updates itself the moment it
           comes through — you don’t need to do anything else here.
@@ -225,14 +290,36 @@ export function CheckoutResult({
         <div className="mt-8 flex w-full justify-center">
           <PurchaseProgress steps={purchaseStepsForOrder(verification.data.order)} />
         </div>
+        {/* UX-022: on a local stack with simulated payments, no phone prompt
+            ever arrives, so the simulated gateway page is offered here.
+            Development builds against a local API only. The API's route 404s
+            unless payments are simulated. */}
+        {SIMULATED_GATEWAY_AVAILABLE && reference && (
+          <a
+            href={`${CONFIG.API_PREFIX}/payments/simulated/${encodeURIComponent(reference)}`}
+            className="mt-6 rounded-lg border border-dashed border-line px-4 py-2 text-sm font-medium text-muted hover:text-foreground"
+          >
+            Local only: open the simulated payment page
+          </a>
+        )}
       </>
     );
   } else {
     body = (
       <>
         <AlertTriangle className="size-10 text-warning" aria-hidden />
-        <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">Payment not completed</h1>
-        <p className="mt-3 max-w-md text-muted">{verification.data.message || "Your payment didn’t go through, and you haven’t been charged."}</p>
+        {/* D13: an attempt the API closed because the order's payment
+            window ran out ends like a failure, but says why. */}
+        <h1 className="mt-6 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">
+          {isExpiredPayment(verification.data.status) || isExpiredPayment(verification.data.order.lifecycle)
+            ? "Payment window closed"
+            : "Payment not completed"}
+        </h1>
+        <p className="mt-3 max-w-md text-muted">
+          {isExpiredPayment(verification.data.status) || isExpiredPayment(verification.data.order.lifecycle)
+            ? "The time to pay for this order ran out, so it was closed and nothing was charged. If money does leave your account, we refund it in full automatically."
+            : verification.data.message || "Your payment didn’t go through, and you haven’t been charged."}
+        </p>
         {/* `failed` so the open steps read as stopped rather than spinning. A
             step that still looks in progress on a dead payment is the one
             thing here that would actively mislead. */}
@@ -243,20 +330,24 @@ export function CheckoutResult({
     );
   }
 
-  const ok = paid === true;
+  const ok = paid === true && !closedAndRefunding;
   const waiting = verification.data?.pending === true;
   const orderId = verification.data?.order.id;
 
   return (
-    <Container className="grid place-items-center py-24 text-center">
-      {body}
+    <Container className="grid place-items-center py-12 text-center sm:py-24">
+      {/* The status changes in place (confirming, waiting, paid), so it is
+          announced rather than left for a screen reader user to discover. */}
+      <div aria-live="polite" className="flex w-full flex-col items-center text-balance">
+        {body}
+      </div>
 
       {/* Always a way out of here. Waiting on a charge is not a reason to strand
           someone on a page -- the payment settles server-side whether or not
           this tab is open, and the result is in their orders either way. */}
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <ButtonLink href={ok && orderId ? `/orders/${orderId}` : "/orders"} size="lg">
-          {ok ? "Track your order" : "View your orders"}
+      <div className="mt-8 flex w-full max-w-sm flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center">
+        <ButtonLink href={(ok || closedAndRefunding) && orderId ? `/orders/${orderId}` : "/orders"} size="lg">
+          {ok ? "Track your order" : closedAndRefunding ? "View the order and refund" : "View your orders"}
         </ButtonLink>
         <ButtonLink href={ok ? "/products" : "/cart"} size="lg" variant="outline">
           {ok ? "Keep shopping" : "Back to cart"}
@@ -268,14 +359,14 @@ export function CheckoutResult({
           <button
             type="button"
             onClick={() => setAbandoning(true)}
-            className="press mt-6 text-sm text-muted underline underline-offset-4 hover:text-foreground"
+            className="press mt-4 inline-flex min-h-11 items-center px-2 text-sm text-muted underline underline-offset-4 hover:text-foreground"
           >
             I’m not paying for this
           </button>
           <ConfirmDialog
             open={abandoning}
             title="Give up on this payment?"
-            description="We’ll cancel the order so nothing is held for it. If your payment has already gone through, it will still be honoured and the order will reappear in your orders."
+            description="We’ll cancel the order so nothing is held for it. If your payment has already gone through, we’ll refund it in full automatically — you don’t need to do anything."
             confirmLabel={cancelOrder.isPending ? "Cancelling…" : "Cancel the order"}
             cancelLabel="Keep waiting"
             pending={cancelOrder.isPending}

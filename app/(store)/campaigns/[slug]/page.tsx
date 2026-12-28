@@ -11,7 +11,10 @@ import type { CampaignDetail } from "@/types/catalog";
 /** Shared with `generateMetadata` through the per-request query client, so this costs one fetch. */
 async function loadCampaign(slug: string): Promise<CampaignDetail | null> {
   try {
-    return await getServerQueryClient().fetchQuery(catalogQueries.campaign(slug));
+    // The first page of the scroll-loaded list: it carries the campaign record, and
+    // hydrates straight into the view's infinite query.
+    const pages = await getServerQueryClient().fetchInfiniteQuery(catalogQueries.campaignPages(slug));
+    return pages.pages[0] ?? null;
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;

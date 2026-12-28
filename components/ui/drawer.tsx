@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
@@ -22,7 +23,8 @@ export function Drawer({
   labelId: string;
   children: ReactNode;
 }) {
-  useScrollLockedEscape(open, onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useScrollLockedEscape(open, onClose, dialogRef);
 
   if (!open || typeof document === "undefined") return null;
 
@@ -31,15 +33,18 @@ export function Drawer({
       <button
         type="button"
         aria-label="Close"
+        tabIndex={-1}
         onClick={onClose}
         className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]"
       />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelId}
         className={cn(
-          "absolute inset-y-0 flex w-full max-w-sm flex-col bg-surface shadow-2xl",
+          "absolute inset-y-0 flex w-[min(24rem,calc(100%-3rem))] flex-col bg-surface pb-[env(safe-area-inset-bottom)] shadow-xl",
           side === "left" ? "slide-in-left left-0" : "slide-in-right right-0",
         )}
       >
@@ -51,7 +56,7 @@ export function Drawer({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="press grid size-9 place-items-center rounded-full hover:bg-surface-muted"
+            className="press -mr-1 grid size-11 place-items-center rounded-full hover:bg-surface-muted"
           >
             <X className="size-5" aria-hidden />
           </button>

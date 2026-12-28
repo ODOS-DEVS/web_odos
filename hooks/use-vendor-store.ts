@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { vendorAnalyticsService, vendorStoreService } from "@/services/vendor-store.service";
 import { queryKeys } from "@/services/queries";
 import { useSession } from "./use-auth";
@@ -8,6 +8,7 @@ import { useSession } from "./use-auth";
 const keys = {
   profile: ["vendor", "store", "profile"] as const,
   delivery: ["vendor", "delivery-settings"] as const,
+  riders: ["vendor", "riders"] as const,
   sections: ["vendor", "store", "sections"] as const,
   nominations: ["vendor", "flash-nominations"] as const,
   campaigns: ["vendor", "open-campaigns"] as const,
@@ -47,6 +48,36 @@ export function useSaveVendorDeliverySettings() {
     mutationFn: vendorStoreService.updateDeliverySettings,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.delivery }),
   });
+}
+
+/* ---------- The shop's own riders ---------- */
+
+export function useVendorRiders() {
+  return useQuery({ queryKey: keys.riders, queryFn: () => vendorStoreService.riders(), enabled: useGate() });
+}
+
+/** Every rider change moves `active_rider_count` on the settings read too. */
+function useRiderInvalidation() {
+  const queryClient = useQueryClient();
+  return () => {
+    queryClient.invalidateQueries({ queryKey: keys.riders });
+    queryClient.invalidateQueries({ queryKey: keys.delivery });
+  };
+}
+
+export function useInviteRider() {
+  const invalidate = useRiderInvalidation();
+  return useMutation({ mutationFn: vendorStoreService.inviteRider, onSuccess: invalidate });
+}
+
+export function useRevokeRiderInvite() {
+  const invalidate = useRiderInvalidation();
+  return useMutation({ mutationFn: (inviteId: string) => vendorStoreService.revokeRiderInvite(inviteId), onSuccess: invalidate });
+}
+
+export function useRemoveRider() {
+  const invalidate = useRiderInvalidation();
+  return useMutation({ mutationFn: (courierId: string) => vendorStoreService.removeRider(courierId), onSuccess: invalidate });
 }
 
 /* ---------- Storefront sections ---------- */
@@ -180,5 +211,6 @@ export function useVendorPromoOverview(days = 30) {
     queryKey: ["vendor", "promo-overview", days] as const,
     queryFn: () => vendorAnalyticsService.promoOverview(days),
     enabled: useGate(),
+    placeholderData: keepPreviousData,
   });
 }
