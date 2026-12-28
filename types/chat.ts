@@ -60,5 +60,6 @@ export type ChatMessage = {
   text: string;
   attachmentUrl: string | null;
   attachmentType: string | null;
+  attachmentName: string | null;
   createdAt: string;
 };
