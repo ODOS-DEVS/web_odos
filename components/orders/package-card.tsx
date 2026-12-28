@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { AlertTriangle, PackageCheck, Truck } from "lucide-react";
@@ -61,6 +62,7 @@ export function PackageCard({
   timeline,
   packageCount,
   feeOnOrder,
+  addPin,
 }: {
   pkg: OrderPackage;
   store?: Store;
@@ -72,6 +74,8 @@ export function PackageCard({
   timeline: readonly TrackingEvent[];
   /** Events are recorded per order, so they only describe this package when it is the only one. */
   packageCount: number;
+  /** The way to put this order on the rider's map, when it isn't on it. */
+  addPin?: ReactNode;
 }) {
   const confirm = useConfirmDelivery(orderId);
   // Each vendor delivers separately, so a bag that has been dispatched can be confirmed on its own
@@ -103,7 +107,13 @@ export function PackageCard({
       </header>
 
       {live && pkg.delivery && (
-        <LivePackageDelivery orderId={orderId} packageId={pkg.id} delivery={pkg.delivery} storeName={pkg.storeName} />
+        <LivePackageDelivery
+          orderId={orderId}
+          packageId={pkg.id}
+          delivery={pkg.delivery}
+          storeName={pkg.storeName}
+          addPin={addPin}
+        />
       )}
 
       <div className="space-y-5 p-4 sm:p-5">

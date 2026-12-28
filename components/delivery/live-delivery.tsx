@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
 import { Maximize2, Phone, Star, X } from "lucide-react";
 import { useScrollLockedEscape } from "@/hooks/use-scroll-locked-escape";
 import type { TrackingState } from "@/hooks/use-delivery-tracking";
@@ -55,6 +54,7 @@ export function LiveDelivery({
   rider,
   storeName,
   code,
+  addPin,
   children,
 }: {
   audience: DeliveryAudience;
@@ -65,6 +65,8 @@ export function LiveDelivery({
   rider: { name: string | null; phone: string | null; vehicleType: string | null };
   storeName: string;
   code?: ReactNode;
+  /** The way to add the map pin this order went out without. */
+  addPin?: ReactNode;
   children?: ReactNode;
 }) {
   const root = useRef<HTMLElement>(null);
@@ -152,14 +154,7 @@ export function LiveDelivery({
             )}
             {view.distance && <p className="mt-0.5 text-sm text-muted">{view.distance}</p>}
             {view.note && <p className="mt-1.5 max-w-[60ch] text-sm leading-6 text-foreground">{view.note}</p>}
-            {view.suggestPin && (
-              <Link
-                href="/account?tab=address"
-                className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline-offset-4 hover:underline"
-              >
-                Add a map pin to your address for next time
-              </Link>
-            )}
+            {view.suggestPin && addPin && <div className="mt-3">{addPin}</div>}
           </div>
 
           {(name || rider.phone) && (

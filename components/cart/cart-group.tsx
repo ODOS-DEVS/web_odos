@@ -60,7 +60,7 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
           ) : (
             <p className="flex items-center gap-1.5 text-xs text-muted">
               <Truck className="size-3.5" aria-hidden />
-              Delivered by this vendor
+              Delivered separately
             </p>
           )}
         </div>

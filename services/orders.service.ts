@@ -1,5 +1,6 @@
 import { ORDERS_ENDPOINTS } from "@/libs/api-endpoint";
 import { toOrderTracks } from "@/libs/live-tracking";
+import type { MapPin } from "@/libs/map-pin";
 import type { OrderCreate, OrderRead, OrderTrackingRead } from "@/types/api";
 import type { Order } from "@/types/order";
 import type { ReturnRequestType } from "@/types/returns";
@@ -40,6 +41,13 @@ export const ordersService = {
   /** Where each package's rider is right now. */
   async tracking(id: string, signal?: AbortSignal): Promise<DeliveryTrack[]> {
     return toOrderTracks(await apiFetch<OrderTrackingRead>(ORDERS_ENDPOINTS.tracking(id), { revalidate: false, signal }));
+  },
+
+  /** Puts an order that has only a written address on the rider's map. */
+  async addLocation(id: string, { latitude, longitude }: MapPin): Promise<Order> {
+    return toOrder(
+      await apiFetch<OrderRead>(ORDERS_ENDPOINTS.location(id), { method: "PUT", body: { latitude, longitude } }),
+    );
   },
 
   /** Creates an order without a payment session (e.g. wallet or pay-later flows). */

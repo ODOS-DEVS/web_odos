@@ -239,6 +239,7 @@ export const ORDERS_ENDPOINTS = {
   orders: "/orders",
   order: (orderId: string) => `/orders/${enc(orderId)}`,
   tracking: (orderId: string) => `/orders/${enc(orderId)}/tracking`,
+  location: (orderId: string) => `/orders/${enc(orderId)}/location`,
   cancel: (orderId: string) => `/orders/${enc(orderId)}/cancel`,
   /** Structured cancellation: carries a reason, and may be held for review. */
   cancellationRequest: (orderId: string) => `/orders/${enc(orderId)}/cancellation-request`,

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { HandoverCode } from "@/components/delivery/handover-code";
 import { LiveDelivery } from "@/components/delivery/live-delivery";
 import { useOrderTracking } from "@/hooks/use-delivery-tracking";
@@ -16,11 +17,13 @@ export function LivePackageDelivery({
   packageId,
   delivery,
   storeName,
+  addPin,
 }: {
   orderId: string;
   packageId: string;
   delivery: OrderDelivery;
   storeName: string;
+  addPin?: ReactNode;
 }) {
   const tracking = useOrderTracking(orderId, packageId, delivery.status, riderCanBeFollowed(delivery.status, "shopper"));
 
@@ -32,6 +35,7 @@ export function LivePackageDelivery({
       tracking={tracking}
       rider={{ name: delivery.riderFirstName, phone: delivery.riderPhone, vehicleType: delivery.vehicleType }}
       storeName={storeName}
+      addPin={addPin}
       code={
         // Tracking hears of the handover first; the code is spent from then on.
         tracking.track?.status !== "delivered" &&

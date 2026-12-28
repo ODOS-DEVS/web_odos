@@ -175,4 +175,6 @@ export type Order = {
     city: string;
     region: string;
   };
+  /** The address is on the rider's map, not only written down. */
+  hasMapPin: boolean;
 };

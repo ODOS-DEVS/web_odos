@@ -11,10 +11,10 @@ export function DeliveryNote({ store }: { store: Store }) {
     <section className="rounded-xl border border-line bg-surface p-5" aria-label="Delivery">
       <div className="flex items-center gap-2 text-sm font-semibold">
         <Truck className="size-4 text-muted" aria-hidden />
-        Delivered by {store.name}
+        Delivery from {store.name}
       </div>
       <p className="mt-2 text-sm leading-6 text-muted">
-        This vendor packs your items and delivers them with their own riders, separately from other stores in your cart.
+        This shop packs your items, and they are delivered separately from other shops in your cart.
       </p>
       <dl className="mt-4 divide-y divide-line text-sm">
         {store.deliveryBadge && (

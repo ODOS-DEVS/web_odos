@@ -66,7 +66,7 @@ const steps = [
   },
   {
     title: "Each vendor delivers",
-    body: "Vendors pack and send their own part with their own riders, so you can follow every package on its own.",
+    body: "Each vendor packs their own part and it is delivered separately, so you can follow every package on its own.",
   },
 ];
 

@@ -377,6 +377,8 @@ export type OrderCreate = {
   address_street: string;
   address_city: string;
   address_region: string;
+  address_latitude?: number | null;
+  address_longitude?: number | null;
   delivery_instructions?: string | null;
   payment_type: string;
   payment_label: string;
@@ -404,6 +406,7 @@ export type OrderRefundRead = {
 };
 
 export type OrderRead = {
+  has_map_pin?: boolean;
   cancellation_status?: string;
   cancellation_requested_at?: string | null;
   cancellation_requested_role?: string | null;
