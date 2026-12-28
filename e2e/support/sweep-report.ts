@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { ADMIN_URL } from "./env";
 import { RESULTS_DIR, SWEEP_OUT } from "./sweep-paths";
 
 type Rec = {
@@ -78,7 +79,7 @@ export default function writeReport() {
       if (r.smallTapTargets) flags.push(`tap:${r.smallTapTargets}`);
       return flags.length ? flags.join(" ") : "ok";
     });
-    lines.push(`| ${area} | ${origin.includes("admin") ? "[admin] " : ""}${esc(route)} | ${cells.join(" | ")} |`);
+    lines.push(`| ${area} | ${origin === ADMIN_URL ? "[admin] " : ""}${esc(route)} | ${cells.join(" | ")} |`);
   }
   lines.push("", "Legend: OVF+n = page scrolls sideways by n px; CON×n = console errors; tap:n = tap targets under 32px (report only).", "");
 

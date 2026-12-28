@@ -39,6 +39,7 @@ type ChatMessageRead = {
   body: string;
   attachment_url?: string | null;
   attachment_type?: string | null;
+  attachment_name?: string | null;
   created_at: string;
 };
 
@@ -50,7 +51,9 @@ function toThread(t: ChatThreadRead): ChatThread {
     id: t.id,
     store: t.store ? { id: t.store.id, name: storeName!, imageUrl: t.store.image_url ?? null } : null,
     counterpartName: counterpartName ?? "ODOS",
-    counterpartAvatarUrl: t.counterpart?.avatar_url ?? t.store?.image_url ?? null,
+    // The store's picture stands in only when nobody is named. A shopper without
+    // a photo was being shown to the seller under the seller's own shop picture.
+    counterpartAvatarUrl: t.counterpart ? (t.counterpart.avatar_url ?? null) : (t.store?.image_url ?? null),
     subject: t.subject ?? null,
     // The API only ever sets one of these, so the first match is the subject.
     about: t.service?.title
@@ -79,6 +82,7 @@ function toMessage(m: ChatMessageRead): ChatMessage {
     text: m.body,
     attachmentUrl: m.attachment_url ?? null,
     attachmentType: m.attachment_type ?? null,
+    attachmentName: m.attachment_name ?? null,
     createdAt: m.created_at,
   };
 }

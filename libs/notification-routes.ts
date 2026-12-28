@@ -47,6 +47,8 @@ export function notificationHref(notification: AppNotification): string | null {
       return threadId(id)
         ? `/account?tab=chats&thread=${threadId(id)}`
         : "/account?tab=chats";
+    case "support_chat":
+      return "/help/chat";
     case "vendor_order":
       return id ? `/seller/orders/${id}` : "/seller/orders";
     case "vendor_wallet":

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type FormEvent, useRef } from "react";
+import { useEffect, useMemo, useState, type FormEvent, useRef } from "react";
 import { toast } from "sonner";
 import { ChevronLeft, Loader2, Paperclip, Send, X } from "lucide-react";
 import type { Store } from "@/types/catalog";
 import type { ChatMessage, ChatSubject, ChatThread as Thread } from "@/types/chat";
 import { RequireLogin } from "@/components/auth/require-login";
+import { MessageAttachment } from "@/components/chat/message-attachment";
 import { ReportButton } from "@/components/safety/report-button";
 import { SafetyMenu } from "@/components/safety/safety-menu";
 import { Button } from "@/components/ui/button";
@@ -95,6 +96,13 @@ export function ChatConversation({
   const fileInput = useRef<HTMLInputElement>(null);
   const items = useMemo(() => withDayDividers(messages.data ?? []), [messages.data]);
   const peerName = formatPeerName(peer.name);
+  const list = useRef<HTMLUListElement>(null);
+  const newestId = messages.data?.at(-1)?.id;
+
+  // A conversation is read from its end: on opening, and as each message arrives.
+  useEffect(() => {
+    if (newestId) list.current?.scrollTo({ top: list.current.scrollHeight });
+  }, [newestId]);
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -166,6 +174,7 @@ export function ChatConversation({
       )}
 
       <ul
+        ref={list}
         className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5 sm:py-6"
         role="log"
         aria-live="polite"
@@ -204,7 +213,8 @@ export function ChatConversation({
           return (
             <li key={message.id} className={cn("flex items-center", mine ? "justify-end" : "justify-start")}>
               <div className={cn("max-w-[85%] rounded-2xl px-4 py-2.5 text-[15px] leading-6 break-words sm:max-w-[75%] sm:text-sm", mine ? "rounded-br-sm bg-accent text-accent-foreground" : "rounded-bl-sm bg-surface-muted")}>
-                <p>{message.text}</p>
+                <MessageAttachment message={message} sender={mine ? "you" : peerName} />
+                {message.text && <p className={cn("whitespace-pre-wrap", message.attachmentUrl && "mt-2")}>{message.text}</p>}
                 <p className={cn("mt-1 text-[11px]", mine ? "text-accent-foreground/70" : "text-muted")}>{formatChatTime(message.createdAt)}</p>
               </div>
               {!mine && thread && <ReportButton target="chat_message" targetId={message.id} iconOnly className="shrink-0" />}
