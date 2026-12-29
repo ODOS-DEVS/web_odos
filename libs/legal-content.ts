@@ -179,7 +179,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       blocks: [
         {
           kind: "text",
-          body: "ODOS is a marketplace. Independent sellers list and sell their own products, and each one fulfils and delivers the orders they receive. Your purchase contract for the goods is with the seller. ODOS runs the platform, handles payment, and holds both sides to the rules below.",
+          body: "ODOS is a marketplace. Independent sellers list and sell their own products, and each one packs the orders they receive. Orders are delivered by the seller or by an ODOS rider, or collected by you. Your purchase contract for the goods is with the seller. ODOS runs the platform, handles payment, and holds both sides to the rules below.",
         },
       ],
     },
@@ -197,7 +197,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       blocks: [
         {
           kind: "text",
-          body: "An order total is calculated on our servers at checkout and is what you are charged. One order may include items from several sellers; each part is fulfilled and delivered separately by the seller concerned.",
+          body: "An order total is calculated on our servers at checkout and is what you are charged. One order may include items from several sellers; each seller fulfils their own part. Parts may be delivered separately by the seller concerned, or collected and brought together in one visit by an ODOS rider. Checkout shows which before you pay.",
         },
         {
           kind: "text",
@@ -232,7 +232,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       blocks: [
         {
           kind: "text",
-          body: "Describe what you sell accurately, keep stock and prices current, fulfil orders you accept, and handle returns within the stated terms. You arrange delivery and keep the delivery fee. Commission is deducted from your settlement at the rate shown in your seller wallet. We may suspend a shop that repeatedly fails these.",
+          body: "Describe what you sell accurately, keep stock and prices current, fulfil orders you accept, and handle returns within the stated terms. When your own rider delivers, you keep the delivery fee. When an ODOS rider delivers, the fee pays for that delivery. Commission is deducted from your settlement at the rate shown in your seller wallet. We may suspend a shop that repeatedly fails these.",
         },
       ],
     },
@@ -309,9 +309,9 @@ export const RETURNS_POLICY: LegalDocument = {
         {
           kind: "text",
           body:
-            "Delivery is priced per shop, and the fee you are quoted at checkout is the fee you " +
-            "pay — it is recorded on your order at the time you place it, so a shop changing its " +
-            "rates afterwards never changes what you were charged.",
+            "Delivery is priced by distance and by how your order travels, and the fee you are quoted at checkout is the fee you " +
+            "pay. It is recorded on your order at the time you place it, so a later change in " +
+            "prices never changes what you were charged.",
         },
         {
           kind: "text",

@@ -1,4 +1,6 @@
-import type { VendorOrder, VendorOrderStatus, VendorProductStatus } from "@/types/vendor";
+import type { VendorOrder, VendorOrderDelivery, VendorOrderStatus, VendorProductStatus } from "@/types/vendor";
+import { riderCanBeFollowed } from "./live-tracking";
+import { dayName, deliveryMethodLabel, isCollect } from "./order-arrival";
 import { formatElapsed } from "./vendor-elapsed";
 
 /**
@@ -11,7 +13,7 @@ import { formatElapsed } from "./vendor-elapsed";
  * impossible to express. The backend only accepts exact single steps, so a flattened status
  * cannot drive these writes.
  */
-export const VENDOR_ORDER_NEXT_STATUS: Partial<Record<VendorOrderStatus, VendorOrderStatus>> = {
+const VENDOR_ORDER_NEXT_STATUS: Partial<Record<VendorOrderStatus, VendorOrderStatus>> = {
   pending: "confirmed",
   confirmed: "processing",
   processing: "ready",
@@ -33,6 +35,12 @@ export const VENDOR_ORDER_STATUS_LABELS: Record<VendorOrderStatus, string> = {
   cancelled: "Cancelled",
 };
 
+export function vendorStatusLabel(status: VendorOrderStatus, collecting = false): string {
+  if (collecting && status === "ready") return "Ready to collect";
+  if (collecting && status === "delivered") return "Collected";
+  return VENDOR_ORDER_STATUS_LABELS[status];
+}
+
 /** Imperative for the button that advances an order one step. */
 const VENDOR_ORDER_ACTION_LABELS: Partial<Record<VendorOrderStatus, string>> = {
   pending: "Confirm order",
@@ -41,7 +49,7 @@ const VENDOR_ORDER_ACTION_LABELS: Partial<Record<VendorOrderStatus, string>> = {
   ready: "Dispatch",
 };
 
-export const VENDOR_ORDER_TIMELINE: VendorOrderStatus[] = [
+const VENDOR_ORDER_TIMELINE: VendorOrderStatus[] = [
   "pending",
   "confirmed",
   "processing",
@@ -49,6 +57,10 @@ export const VENDOR_ORDER_TIMELINE: VendorOrderStatus[] = [
   "out_for_delivery",
   "delivered",
 ];
+
+/** An order the customer collects never goes out. */
+export const vendorOrderTimeline = (collecting: boolean) =>
+  collecting ? VENDOR_ORDER_TIMELINE.filter((step) => step !== "out_for_delivery") : VENDOR_ORDER_TIMELINE;
 
 const VENDOR_ORDER_STATUSES = new Set<string>(VENDOR_ORDER_TIMELINE.concat("cancelled"));
 
@@ -70,12 +82,35 @@ export function toVendorOrderStatus(status: string): VendorOrderStatus {
   return VENDOR_ORDER_STATUSES.has(value) ? (value as VendorOrderStatus) : "pending";
 }
 
-export function getVendorOrderNextStatus(status: VendorOrderStatus) {
-  return VENDOR_ORDER_NEXT_STATUS[status] ?? null;
+/** The step the shop takes next, or null when the order moves on without it. */
+export function vendorNextStep(
+  order: Pick<VendorOrder, "status" | "odosCollects" | "deliveryMethod"> & { delivery: Pick<VendorOrderDelivery, "status"> | null },
+): { status: VendorOrderStatus; label: string } | null {
+  // Once a rider has it, the pickup code moves the order on.
+  if (riderCanBeFollowed(order.delivery?.status, "seller")) return null;
+  // Nothing for this shop to send: the customer comes for it, or an ODOS rider does.
+  if (order.status === "ready" && (order.odosCollects || isCollect(order.deliveryMethod))) return null;
+  const status = VENDOR_ORDER_NEXT_STATUS[order.status];
+  const label = VENDOR_ORDER_ACTION_LABELS[order.status];
+  return status && label ? { status, label } : null;
 }
 
-export function getVendorOrderNextActionLabel(status: VendorOrderStatus) {
-  return VENDOR_ORDER_ACTION_LABELS[status] ?? null;
+/** "Ready in" is asked when an order is accepted, and again on packing if it was skipped. */
+export const asksWhenReady = (order: Pick<VendorOrder, "status" | "readyBy">) =>
+  order.status === "pending" || (order.status === "confirmed" && !order.readyBy);
+
+export const READY_IN_CHOICES = [
+  { minutes: 15, label: "15 minutes" },
+  { minutes: 30, label: "30 minutes" },
+  { minutes: 60, label: "1 hour" },
+  { minutes: 120, label: "2 hours" },
+] as const;
+
+/** "Day delivery, tomorrow". The day only matters while the order is open. */
+export function vendorDeliveryText(order: Pick<VendorOrder, "deliveryMethod" | "deliverOn" | "status">, now = Date.now()): string {
+  const label = deliveryMethodLabel(order.deliveryMethod, order.deliverOn);
+  const day = order.deliverOn && isVendorOrderOpen(order.status) && !isCollect(order.deliveryMethod) ? dayName(order.deliverOn, now) : null;
+  return day ? `${label}, ${day}` : label;
 }
 
 /** Cancellation is only offered before prep starts, matching `VENDOR_STATUS_CANCELLABLE_FROM`. */
@@ -143,21 +178,7 @@ export function formatVendorOrderWaitLabel(order: VendorOrder, now = Date.now())
   return `${formatElapsed(minutes)} waiting`;
 }
 
-/**
- * The same names the shopper picked from at checkout. The vendor used to see
- * "Economy delivery" for what the shopper chose as "Standard delivery" (STG-4);
- * `economy` is only the API's name for the standard rate.
- */
-export function formatVendorDeliveryMethod(method?: string | null) {
-  if (!method || method === "economy" || method === "standard") return "Standard delivery";
-  if (method === "express") return "Express delivery";
-  if (method === "same_day") return "Same-day delivery";
-  const words = method.replace(/_/g, " ");
-  return `${words.charAt(0).toUpperCase()}${words.slice(1)} delivery`;
-}
-
 /* ---------- Product status ---------- */
-
 
 const PRODUCT_STATUSES = new Set<string>([
   "active",

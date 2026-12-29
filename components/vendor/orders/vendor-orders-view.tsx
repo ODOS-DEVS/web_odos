@@ -14,6 +14,7 @@ import {
   PackageSearch,
   Search,
   ShoppingBag,
+  Store,
   Timer,
   Truck,
 } from "lucide-react";
@@ -30,19 +31,21 @@ import { shopReceives } from "@/libs/shop-payout";
 import { formatDateTime, formatMoney, formatMoneyCompact } from "@/libs/format";
 import {
   VENDOR_ORDER_QUEUES,
-  VENDOR_ORDER_STATUS_LABELS,
+  asksWhenReady,
   canCancelVendorOrder,
-  formatVendorDeliveryMethod,
   formatVendorOrderWaitLabel,
-  getVendorOrderNextActionLabel,
-  getVendorOrderNextStatus,
   isVendorOrderOpen,
   isVendorOrderOverdue,
+  vendorDeliveryText,
+  vendorNextStep,
+  vendorStatusLabel,
   type VendorOrderQueue,
 } from "@/libs/vendor-orders";
-import { riderCanBeFollowed } from "@/libs/live-tracking";
+import { clockTime } from "@/libs/live-tracking";
+import { isCollect } from "@/libs/order-arrival";
 import { formatElapsedSince } from "@/libs/vendor-elapsed";
 import { useAdvanceVendorOrder, useVendorOrderSummary, useVendorOrders, useVendorOrdersFeed } from "@/hooks/use-vendor";
+import { ReadyInSheet } from "./ready-in-sheet";
 import { VendorCancelOrderDialog } from "./vendor-cancel-order-dialog";
 import { VendorCancellationRequests } from "./vendor-cancellation-requests";
 import type { VendorOrder } from "@/types/vendor";
@@ -82,8 +85,9 @@ function OrderRow({
   onCancel: () => void;
   pending: boolean;
 }) {
-  // Not while a rider has it: the pickup code moves the order on.
-  const nextLabel = riderCanBeFollowed(order.delivery?.status, "seller") ? null : getVendorOrderNextActionLabel(order.status);
+  const nextLabel = vendorNextStep(order)?.label;
+  const collecting = isCollect(order.deliveryMethod);
+  const readyBy = ["pending", "confirmed", "processing"].includes(order.status) ? clockTime(order.readyBy) : null;
   const receives = shopReceives(order);
   const [primary, ...rest] = order.items;
   const extraQty = rest.reduce((sum, item) => sum + item.quantity, 0);
@@ -112,7 +116,7 @@ function OrderRow({
                 className="mt-0.5 max-w-full text-sm text-muted"
                 items={[
                   order.buyerName && <span className="break-words">{order.buyerName}</span>,
-                  order.address.city && (
+                  !collecting && order.address.city && (
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="size-3.5" aria-hidden />
                       {order.address.city}
@@ -127,7 +131,7 @@ function OrderRow({
                   {formatElapsedSince(order.paidAt ?? order.placedAt)} ago
                 </span>
               )}
-              <VendorStatusBadge status={order.status} deliveryStatus={order.deliveryStatus} />
+              <VendorStatusBadge status={order.status} deliveryStatus={order.deliveryStatus} collecting={collecting} />
             </div>
           </div>
 
@@ -165,10 +169,12 @@ function OrderRow({
             )}
             {open && (
               <Badge tone="neutral">
-                <Truck className="size-3.5" aria-hidden />
-                {formatVendorDeliveryMethod(order.deliveryMethod)}
+                {collecting ? <Store className="size-3.5" aria-hidden /> : <Truck className="size-3.5" aria-hidden />}
+                {vendorDeliveryText(order)}
               </Badge>
             )}
+            {readyBy && <Badge tone="neutral">Ready by {readyBy}</Badge>}
+            {open && order.odosCollects && <Badge tone="accent">ODOS collects it</Badge>}
             {order.cancellationStatus === "requested" && <Badge tone="warning">Shopper asked to cancel</Badge>}
             {/* UX-021: "Bag 1 of 2" read as a packing instruction. The order
                 has other sellers' packages too; this card is only yours. */}
@@ -206,6 +212,11 @@ function OrderRow({
               Cancel
             </Button>
           )}
+          {order.needsCustomerCode && (
+            <ButtonLink href={`/seller/orders/${order.id}`} size="sm" className="h-11 flex-1 whitespace-nowrap sm:h-9 sm:flex-none">
+              Enter customer&apos;s code
+            </ButtonLink>
+          )}
           {nextLabel && (
             <Button
               type="button"
@@ -238,6 +249,8 @@ export function VendorOrdersView() {
   }, [query]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<VendorOrder | null>(null);
+  /** The order whose "ready in" time is being asked. */
+  const [timing, setTiming] = useState<VendorOrder | null>(null);
 
   const feed = useVendorOrdersFeed(queue, search);
   const summary = useVendorOrderSummary();
@@ -255,23 +268,25 @@ export function VendorOrdersView() {
   const s = summary.data;
   const byStatus = s?.byStatus ?? {};
 
-  const run = (order: VendorOrder, status: Parameters<typeof advance.mutate>[0]["status"], message: string) => {
+  const run = (order: VendorOrder, readyInMinutes?: number) => {
+    const next = vendorNextStep(order);
+    if (!next) return;
     setBusyId(order.id);
     advance.mutate(
-      { orderId: order.id, status },
+      { orderId: order.id, status: next.status, readyInMinutes },
       {
-        onSuccess: () => toast.success(message),
+        onSuccess: () =>
+          toast.success(`Order ${order.number} is now ${vendorStatusLabel(next.status, isCollect(order.deliveryMethod)).toLowerCase()}`),
         onError: (error) => toast.error(error instanceof Error ? error.message : `We couldn't update order ${order.number}`),
-        onSettled: () => setBusyId(null),
+        onSettled: () => {
+          setBusyId(null);
+          setTiming(null);
+        },
       },
     );
   };
 
-  const onAdvance = (order: VendorOrder) => {
-    const next = getVendorOrderNextStatus(order.status);
-    if (!next) return;
-    run(order, next, `Order ${order.number} is now ${VENDOR_ORDER_STATUS_LABELS[next].toLowerCase()}`);
-  };
+  const onAdvance = (order: VendorOrder) => (asksWhenReady(order) ? setTiming(order) : run(order));
 
   const switching = feed.isPlaceholderData;
 
@@ -281,8 +296,8 @@ export function VendorOrdersView() {
         title="Orders"
         description={
           s
-            ? `${s.queues.new + s.queues.active} open of ${s.total} order${s.total === 1 ? "" : "s"} in all. Confirm, prepare and dispatch them from here.`
-            : "Confirm, prepare and dispatch the orders customers have placed with your store."
+            ? `${s.queues.new + s.queues.active} open of ${s.total} order${s.total === 1 ? "" : "s"} in all. Confirm and prepare them from here.`
+            : "Confirm and prepare the orders customers have placed with your store."
         }
       />
 
@@ -304,7 +319,7 @@ export function VendorOrdersView() {
           />
           <Counter
             icon={<Package className="size-4" aria-hidden />}
-            label="Ready to dispatch"
+            label="Ready to go"
             value={byStatus.ready ?? 0}
             tone={(byStatus.ready ?? 0) > 0 ? "warning" : undefined}
             active={queue === "active"}
@@ -399,6 +414,7 @@ export function VendorOrdersView() {
         />
       )}
 
+      <ReadyInSheet order={timing} pending={advance.isPending} onChoose={(minutes) => timing && run(timing, minutes)} onClose={() => setTiming(null)} />
       <VendorCancelOrderDialog order={cancelling} open={cancelling !== null} onClose={() => setCancelling(null)} />
     </div>
   );

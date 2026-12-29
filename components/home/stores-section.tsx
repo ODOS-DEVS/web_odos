@@ -96,9 +96,9 @@ export function StoresSection({
           subtitle ??
           (located
             ? source === "address"
-              ? "Closest to your default delivery address. Each vendor packs and delivers their own part."
-              : "Closest to where you are now. Each vendor packs and delivers their own part."
-            : "Independent vendors, each with their own prices and delivery rates.")
+              ? "Closest to your default delivery address."
+              : "Closest to where you are now."
+            : "Independent vendors, each with their own prices.")
         }
         href="/stores"
         hrefLabel="All stores"

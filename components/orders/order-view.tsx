@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CreditCard, Info, MapPin, ReceiptText } from "lucide-react";
+import { ArrowLeft, CalendarDays, CreditCard, Info, MapPin, ReceiptText, Store } from "lucide-react";
 import { RequireLogin } from "@/components/auth/require-login";
 import { OrderSummary } from "@/components/cart/order-summary";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -12,17 +12,21 @@ import { cn } from "@/libs/cn";
 import { formatDate, formatDateTime } from "@/libs/format";
 import { riderCanBeFollowed } from "@/libs/live-tracking";
 import { canAddPin } from "@/libs/map-pin";
-import { STATUS_LABEL } from "@/libs/orders";
+import { isCollect, orderVisits, promisedDay } from "@/libs/order-arrival";
+import { visitsSentence } from "@/libs/delivery-quote";
+import { packageIsGoingBack, statusLabel } from "@/libs/orders";
 import { useStoreMap } from "@/hooks/use-catalog";
 import { useOrder } from "@/hooks/use-orders";
 import { ApiError } from "@/services/http";
-import { cancellability, isOrderPaid, paymentStateLabel } from "@/libs/order-state";
+import { cancellability, isOrderLive, isOrderPaid, paymentStateLabel } from "@/libs/order-state";
 import { AddLocation, AddLocationNotice } from "./add-location";
 import { CancelOrderDialog } from "./cancel-order-dialog";
 import { DeliveryActions } from "./delivery-actions";
 import { OrderStateBadge } from "./order-state-badge";
 import { OrderStateNotice } from "./order-state-notice";
+import { OrderReceiver } from "./order-receiver";
 import { PackageCard } from "./package-card";
+import { VisitTogether } from "./visit-together";
 
 function OrderDetail({ id }: { id: string }) {
   const order = useOrder(id);
@@ -48,9 +52,18 @@ function OrderDetail({ id }: { id: string }) {
   const riderMoving = o.packages.some((p) => riderCanBeFollowed(p.delivery?.status, "shopper"));
 
   const needsPin = canAddPin(o);
+  const addPin = needsPin && <AddLocation order={o} />;
+  const collecting = isCollect(o.deliveryMethod);
+  const visits = orderVisits(o.packages);
+  const coming = visits.filter((visit) => visit[0].status !== "cancelled");
+  // All that's left is on its way back to a shop. Its own card says what happens next.
+  const left = o.packages.filter((p) => p.status !== "delivered" && p.status !== "cancelled");
+  const goingBack = left.length > 0 && left.every(packageIsGoingBack);
+  const partKept = goingBack && left.length < o.packages.length;
+  const promised = goingBack || (riderMoving && coming.length === 1) ? null : promisedDay(o);
 
   // Once a rider is on the way, what can't be done and the order's general state come after them.
-  const cancelNote = !ability.can && ability.reason && (
+  const cancelNote = !partKept && !ability.can && ability.reason && (
     <p className="flex gap-3 rounded-lg bg-surface-muted p-4 text-sm" role="note">
       <Info className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
       <span>{ability.reason}</span>
@@ -59,28 +72,43 @@ function OrderDetail({ id }: { id: string }) {
 
   const actions = (
     <div key="actions" className="min-w-0 empty:hidden lg:col-start-2 lg:row-start-1 lg:mb-5">
-      <DeliveryActions order={o} />
+      {!collecting && <DeliveryActions order={o} />}
     </div>
   );
 
   const packages = (
     <div key="packages" className="min-w-0 space-y-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-      {!riderMoving && <OrderStateNotice order={o} />}
-      {!riderMoving && needsPin && <AddLocationNotice orderId={o.id} region={o.address.region} />}
+      {/* A packed order says where to collect it instead. */}
+      {!riderMoving && !partKept && (o.status !== "ready_to_collect" || o.cancellationStatus === "requested") && <OrderStateNotice order={o} />}
+      {!riderMoving && needsPin && <AddLocationNotice order={o} />}
 
-      {o.packages.map((pkg, index) => (
-        <PackageCard
-          key={pkg.id}
-          pkg={pkg}
-          store={pkg.storeId ? stores.get(pkg.storeId) : undefined}
-          index={index}
-          orderId={o.id}
-          addPin={needsPin && <AddLocation orderId={o.id} region={o.address.region} />}
-          timeline={o.timeline}
-          packageCount={o.packages.length}
-          feeOnOrder={o.shipping > 0 && o.packages.every((p) => !p.deliveryFee && !p.deliveryFeeWaived)}
-        />
-      ))}
+      {coming.length > 1 && isOrderLive(o) && <p className="text-[15px] font-medium">{visitsSentence(coming)}</p>}
+      {visits.map((visit) => {
+        const together = visit.length > 1;
+        const cards = visit.map((pkg) => (
+          <PackageCard
+            key={pkg.id}
+            pkg={pkg}
+            store={pkg.storeId ? stores.get(pkg.storeId) : undefined}
+            index={o.packages.indexOf(pkg)}
+            order={o}
+            together={together && (!packageIsGoingBack(pkg) || visit.every(packageIsGoingBack))}
+            addPin={addPin}
+            feeOnOrder={collecting || (o.shipping > 0 && o.packages.every((p) => !p.deliveryFee && !p.deliveryFeeWaived))}
+          />
+        ));
+        return (
+          <div key={visit[0].id} className="space-y-3">
+            {coming.length > 1 && coming.includes(visit) && (
+              <p className="text-[13px] font-medium text-muted">
+                Visit {coming.indexOf(visit) + 1} of {coming.length}
+              </p>
+            )}
+            {together && <VisitTogether orderId={o.id} packages={visit} addPin={addPin} />}
+            {cards}
+          </div>
+        );
+      })}
       {riderMoving && (
         <>
           <OrderStateNotice order={o} />
@@ -96,9 +124,15 @@ function OrderDetail({ id }: { id: string }) {
         <div className="min-w-0">
           <h1 className="text-3xl font-bold tracking-[-0.03em] break-words sm:text-4xl">Order {o.number}</h1>
           <p className="mt-2 text-[15px] text-muted">
-            Placed <time dateTime={o.placedAt}>{formatDate(o.placedAt)}</time>, in {o.packages.length}{" "}
-            {o.packages.length === 1 ? "package" : "packages"}
+            Placed <time dateTime={o.placedAt}>{formatDate(o.placedAt)}</time>, from {o.packages.length}{" "}
+            {o.packages.length === 1 ? "shop" : "shops"}
           </p>
+          {promised && (
+            <p className="mt-1.5 flex items-center gap-2 text-[15px] font-semibold">
+              <CalendarDays className="size-4 shrink-0 text-accent" aria-hidden />
+              {promised}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {/* Offered only once there is a payment to receipt — the page itself refuses
@@ -122,12 +156,12 @@ function OrderDetail({ id }: { id: string }) {
 
       {!riderMoving && cancelNote && <div className="mb-8">{cancelNote}</div>}
 
-      {mixed && (
+      {mixed && !goingBack && (
         <p className="mb-8 flex gap-3 rounded-lg bg-surface-muted p-4 text-sm" role="note">
           <Info className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
           <span>
-            <strong className="font-semibold">Each vendor delivers separately.</strong> Your order status follows its least advanced package: {laggard} of{" "}
-            {o.packages.length} {laggard === 1 ? "is" : "are"} {STATUS_LABEL[o.status].toLowerCase()}.
+            Your order shows the part that is furthest behind: {laggard} of {o.packages.length}{" "}
+            {laggard === 1 ? "is" : "are"} {statusLabel(o.status).toLowerCase()}.
           </span>
         </p>
       )}
@@ -141,24 +175,33 @@ function OrderDetail({ id }: { id: string }) {
 
         <div className="min-w-0 space-y-5 lg:col-start-2 lg:row-start-2 lg:tall:sticky lg:tall:top-40">
 
-          <OrderSummary totals={{ items: o.subtotal, delivery: o.shipping, total: o.subtotal + o.shipping, vendors: o.packages.length }} discount={o.discount} />
+          <OrderSummary totals={{ items: o.subtotal, delivery: o.shipping, total: o.subtotal + o.shipping }} discount={o.discount} deliveryNote={collecting ? "You collect it from the shop" : undefined} />
 
           {/* Reference details, not actions: set as plain text under rules
               rather than another bordered card in the column. */}
           <section className="border-t border-line pt-5 text-sm" aria-labelledby="delivery-address-heading">
             <h2 id="delivery-address-heading" className="flex items-center gap-2 font-semibold">
-              <MapPin className="size-4 text-muted" aria-hidden />
-              Delivery address
+              {collecting ? <Store className="size-4 text-muted" aria-hidden /> : <MapPin className="size-4 text-muted" aria-hidden />}
+              {collecting ? "Who is collecting" : "Delivery address"}
             </h2>
             <address className="mt-2 pl-6 leading-6 text-muted not-italic">
               {o.address.name}
               <br />
-              {o.address.street}
-              <br />
-              {o.address.city}, {o.address.region}
-              <br />
+              {!collecting && (
+                <>
+                  {o.address.street}
+                  <br />
+                  {o.address.city}, {o.address.region}
+                  <br />
+                </>
+              )}
               {o.address.phone}
             </address>
+            {!collecting && isOrderLive(o) && isOrderPaid(o) && (
+              <div className="pl-6">
+                <OrderReceiver order={o} />
+              </div>
+            )}
           </section>
 
           <section className="border-t border-line pt-5 text-sm" aria-labelledby="payment-heading">

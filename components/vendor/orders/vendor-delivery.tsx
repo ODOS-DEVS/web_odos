@@ -95,7 +95,7 @@ export function VendorLiveDelivery({ order, delivery }: { order: VendorOrder; de
         }
       >
         {returning && <ConfirmReturn order={order} />}
-        {riderIsComingToShop(tracking.track?.status ?? delivery.status) && (
+        {!order.odosCollects && riderIsComingToShop(tracking.track?.status ?? delivery.status) && (
           <Button type="button" variant="outline" size="lg" className="w-full sm:w-auto" onClick={() => setChanging(true)}>
             Ask for another rider
           </Button>

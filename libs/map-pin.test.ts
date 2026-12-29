@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GHANA_REGIONS } from "./ghana-locations";
+import { TOWN_CENTRES } from "./ghana-towns";
 import { distanceMetres } from "./map-motion";
 import { canAddPin, isInGhana, mapStart, movePin, pinAdvice } from "./map-pin";
 
@@ -12,6 +13,15 @@ describe("a delivery pin", () => {
       expect(isInGhana({ latitude, longitude }), region).toBe(true);
     }
     expect(mapStart("Somewhere else")).toEqual(mapStart("Greater Accra"));
+  });
+
+  it("opens on the chosen town, or its region when the town isn't known", () => {
+    expect(mapStart("Ashanti", "Obuasi")).toEqual(TOWN_CENTRES.obuasi);
+    expect(mapStart("Ashanti", " Obuasi Municipal ")).toEqual(TOWN_CENTRES.obuasi);
+    expect(mapStart("Ashanti", "A village")).toEqual(mapStart("Ashanti"));
+    for (const [town, [longitude, latitude]] of Object.entries(TOWN_CENTRES)) {
+      expect(isInGhana({ latitude, longitude }), town).toBe(true);
+    }
   });
 
   it("refuses a pin abroad", () => {
@@ -34,9 +44,10 @@ describe("a delivery pin", () => {
   });
 
   it("is offered on a paid order until it arrives or already has one", () => {
-    const order = { hasMapPin: false, status: "preparing", paymentStatus: "paid", paidAt: null } as const;
+    const order = { hasMapPin: false, deliveryMethod: "economy", status: "preparing", paymentStatus: "paid", paidAt: null } as const;
     expect(canAddPin(order)).toBe(true);
     expect(canAddPin({ ...order, hasMapPin: true })).toBe(false);
+    expect(canAddPin({ ...order, deliveryMethod: "collect" })).toBe(false);
     expect(canAddPin({ ...order, paymentStatus: "pending" })).toBe(false);
     expect(canAddPin({ ...order, status: "delivered" })).toBe(false);
     expect(canAddPin({ ...order, status: "cancelled" })).toBe(false);

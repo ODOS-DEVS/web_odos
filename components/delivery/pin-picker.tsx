@@ -28,18 +28,23 @@ function PinMap(props: PinMapProps) {
 
 /**
  * Where the order should go, on a map: from the shopper's own position, or by tapping the spot.
- * Always optional, since a written address is enough to order with.
+ * Optional, unless the delivery price is worked out from it.
  */
 export function PinPicker({
   value,
   onChange,
   region,
+  city,
+  required = false,
   removable = true,
 }: {
   value: MapPin | null;
   onChange: (pin: MapPin | null) => void;
-  /** The address's region, which is where the map opens. */
+  /** The address's region and town, which is where the map opens. */
   region: string;
+  city?: string;
+  /** The delivery price waits for this pin. */
+  required?: boolean;
   removable?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -69,12 +74,14 @@ export function PinPicker({
       <div className="min-w-0">
         <p className="flex items-center gap-2 text-sm font-medium">
           <PinIcon className="size-4 shrink-0 text-accent" aria-hidden />
-          {value ? "Your address is pinned on the map" : "Pin your address on the map"}
+          {value ? "Your address is pinned on the map" : "Put your address on the map"}
         </p>
         <p className="mt-1 text-sm leading-6 text-muted">
           {value
             ? "The rider gets directions straight to it."
-            : "Optional. The rider gets directions to your door. Use your current location only if you're where the order should go."}
+            : required
+              ? "The delivery price depends on how far you are from the shop. Use your current location only if you're where the order should go."
+              : "Optional. The rider gets directions to your door. Use your current location only if you're where the order should go."}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {!value && locateButton}
@@ -93,11 +100,13 @@ export function PinPicker({
         <p className="rounded-lg bg-surface-muted p-4 text-sm leading-6">
           {value
             ? "The map couldn't load, but we have your location and the rider will get it."
-            : "The map couldn't load. Use your current location, or carry on with your written address."}
+            : required
+              ? "The map couldn't load. Try again, or use your current location if you're where the order should go."
+              : "The map couldn't load. Use your current location, or carry on with your written address."}
         </p>
       ) : (
         <div className="h-72 overflow-hidden rounded-xl border border-line sm:h-80">
-          <PinMap pin={value} start={mapStart(region)} onMove={place} onFail={failMap} />
+          <PinMap pin={value} start={mapStart(region, city)} onMove={place} onFail={failMap} />
         </div>
       )}
       {!mapFailed && (
@@ -107,6 +116,11 @@ export function PinPicker({
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         {locateButton}
+        {mapFailed && (
+          <Button variant="outline" onClick={() => setMapFailed(false)}>
+            Try the map again
+          </Button>
+        )}
         {value && removable && (
           <Button
             variant="outline"

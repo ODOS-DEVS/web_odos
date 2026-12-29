@@ -11,6 +11,8 @@ export type FulfilmentStatus =
   | "pending"
   | "confirmed"
   | "preparing"
+  /** Packed and waiting at the shop, on an order the shopper collects. */
+  | "ready_to_collect"
   | "out_for_delivery"
   | "delivered"
   | "delayed"
@@ -31,6 +33,8 @@ export type TrackingEvent = {
   status: string;
   /** customer | vendor | admin | system. Who moved it, for the detail line. */
   actorRole: string;
+  /** The package it is about, when it is about one. */
+  packageId: string | null;
 };
 
 export type OrderItem = {
@@ -94,6 +98,14 @@ export type OrderPackage = {
   rescheduleNote: string | null;
   /** Null when no rider delivery exists for this package (the shop delivers itself, or not yet). */
   delivery: OrderDelivery | null;
+  /** Packages with the same number arrive together, with one ODOS rider. */
+  tripGroup: number | null;
+  /** When the shop says it will be packed. */
+  readyBy: string | null;
+  /** Read out to the shop's own person, or at the counter. Only the order's owner gets it. */
+  handoverCode: string | null;
+  /** Too many wrong tries: the shopper needs a new code. */
+  handoverCodeLocked: boolean;
 };
 
 /** One attempt to return money, with the arithmetic that produced it. */
@@ -137,6 +149,10 @@ export type Order = {
   /** When the money actually arrived. Null until it has. */
   paidAt: string | null;
   deliveryMethod: string;
+  /** The day promised at checkout, as YYYY-MM-DD. */
+  deliverOn: string | null;
+  /** Someone other than the shopper who will take the delivery. */
+  receiverName: string | null;
   subtotal: number;
   shipping: number;
   discount: number;

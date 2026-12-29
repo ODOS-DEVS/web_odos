@@ -3,10 +3,14 @@
 import { useMemo } from "react";
 import { ShoppingBag } from "lucide-react";
 import { useStoreMap } from "@/hooks/use-catalog";
+import { useAddresses } from "@/hooks/use-addresses";
 import { useCart } from "@/hooks/use-cart";
 import { useDeliveryQuote } from "@/hooks/use-delivery-quote";
 import { groupLines, lineUnitPrice } from "@/libs/cart";
+import { quotedShipping, quoteVisits, visitsNote } from "@/libs/delivery-quote";
 import { formatMoney } from "@/libs/format";
+import { isPoint } from "@/libs/geo";
+import { matchGhanaRegion } from "@/libs/ghana-locations";
 import { cn } from "@/libs/cn";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -28,7 +32,7 @@ function CartSkeleton() {
 }
 
 export function CartView() {
-  const { ready, lines, subtotal, count } = useCart();
+  const { ready, lines, count } = useCart();
   const { map: stores, isSuccess: storesLoaded } = useStoreMap();
 
   const groups = useMemo(
@@ -46,8 +50,12 @@ export function CartView() {
     () => orderable.reduce((sum, line) => sum + lineUnitPrice(line) * line.quantity, 0),
     [orderable],
   );
+  const { addresses } = useAddresses();
+  const home = addresses.find((a) => a.isDefault) ?? addresses[0];
   const quote = useDeliveryQuote({
-    subtotal,
+    subtotal: orderableSubtotal,
+    region: home && (matchGhanaRegion(home.region) ?? undefined),
+    pin: home && isPoint(home) ? home : null,
     items: orderable.map((l) => ({ productId: l.productId, quantity: l.quantity, unitPrice: lineUnitPrice(l) })),
   });
 
@@ -76,7 +84,9 @@ export function CartView() {
     );
   }
 
-  const shipping = quote.data?.shippingAmount ?? null;
+  const shipping = quotedShipping(quote.data);
+  // Without a pinned address the price is worked out at checkout.
+  const deliveryPending = quote.data ? "At checkout" : undefined;
   const packageFor = (storeId: string | null) => quote.data?.packages.find((p) => p.storeId === storeId);
   const canCheckout = blocked.length === 0;
 
@@ -84,7 +94,7 @@ export function CartView() {
     <div className="grid grid-cols-1 items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="min-w-0 space-y-4 sm:space-y-5">
         {groups.map((group) => (
-          <CartGroup key={group.storeId ?? "unknown"} group={group} pkg={packageFor(group.storeId)} />
+          <CartGroup key={group.storeId ?? "unknown"} group={group} pkg={packageFor(group.storeId)} deliveryPending={deliveryPending} priced={shipping !== null} />
         ))}
       </div>
 
@@ -96,8 +106,9 @@ export function CartView() {
           items: orderableSubtotal,
           delivery: shipping,
           total: orderableSubtotal + (shipping ?? 0),
-          vendors: groups.length - blocked.length,
         }}
+        deliveryNote={quote.data && shipping !== null ? visitsNote(quote.data.packages.length, quoteVisits(quote.data).length) : undefined}
+        deliveryPending={deliveryPending}
         itemCount={blocked.length > 0 ? orderable.length : count}
       >
         {/* Checkout would refuse these anyway -- the server will not take an
@@ -120,7 +131,7 @@ export function CartView() {
             <ButtonLink href="/checkout" size="lg" variant="accent" className="w-full">
               Go to checkout
             </ButtonLink>
-            <p className="mt-3 text-center text-[13px] text-muted">You pay once. Each vendor delivers their own package.</p>
+            <p className="mt-3 text-center text-[13px] text-muted">You pay once, whichever shops you buy from.</p>
           </>
         )}
       </OrderSummary>

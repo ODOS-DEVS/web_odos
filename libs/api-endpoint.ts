@@ -222,6 +222,7 @@ export const BEHAVIOR_ENDPOINTS = {
 
 export const DELIVERY_ENDPOINTS = {
   quote: "/delivery/quote",
+  priceFrom: "/delivery/price-from",
   /** Public: which delivery features this deployment has switched on (D16). */
   features: "/delivery/features",
 } as const;
@@ -240,6 +241,8 @@ export const ORDERS_ENDPOINTS = {
   order: (orderId: string) => `/orders/${enc(orderId)}`,
   tracking: (orderId: string) => `/orders/${enc(orderId)}/tracking`,
   location: (orderId: string) => `/orders/${enc(orderId)}/location`,
+  receiver: (orderId: string) => `/orders/${enc(orderId)}/receiver`,
+  newCode: (orderId: string, packageId: string) => `/orders/${enc(orderId)}/packages/${enc(packageId)}/new-code`,
   cancel: (orderId: string) => `/orders/${enc(orderId)}/cancel`,
   /** Structured cancellation: carries a reason, and may be held for review. */
   cancellationRequest: (orderId: string) => `/orders/${enc(orderId)}/cancellation-request`,
@@ -392,6 +395,8 @@ export const VENDOR_ENDPOINTS = {
   /** The shop has the package back after a delivery that couldn't be completed. */
   orderConfirmReturn: (orderId: string) => `/vendor/orders/${enc(orderId)}/confirm-return`,
   orderStatus: (orderId: string) => `/vendor/orders/${enc(orderId)}/status`,
+  /** The customer read out their code: the package is handed over. */
+  orderHandover: (orderId: string) => `/vendor/orders/${enc(orderId)}/handover`,
   orderAcknowledge: (orderId: string) => `/vendor/orders/${enc(orderId)}/acknowledge`,
   /**
    * Withdraws this vendor's own package, with a reason the shopper is told.

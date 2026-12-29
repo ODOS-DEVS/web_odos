@@ -48,7 +48,7 @@ export function ProductInfoGrid({ store }: { store: Store }) {
 
       <InfoCard icon={<Truck className="size-4" aria-hidden />} title={`Delivery from ${store.name}`}>
         <p className="text-sm leading-6 text-muted">
-          This shop packs your items, and they are delivered separately from other shops in your cart.
+          This shop packs your items. The delivery price depends on how far you are, and you see it before you pay.
         </p>
         <dl className="mt-4 divide-y divide-line text-sm">
           {store.deliveryBadge && (

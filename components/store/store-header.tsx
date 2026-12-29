@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCircle2, Clock, Mail, MapPin, MessageCircle, Phone, Shi
 import type { ReactNode } from "react";
 import type { Store } from "@/types/catalog";
 import { formatMoneyCompact } from "@/libs/format";
+import { directionsUrl } from "@/libs/directions";
 import { ButtonLink } from "@/components/ui/button";
 import { SaveStoreButton } from "@/components/store/save-store-button";
 import { ShareStoreButton } from "@/components/store/share-store-button";
@@ -151,12 +152,6 @@ function Cell({
  * instead of quoting a delivery fee.
  */
 export function StoreInfoBar({ store, servicesOnly = false }: { store: Store; servicesOnly?: boolean }) {
-  const destination =
-    store.latitude !== null && store.longitude !== null
-      ? `${store.latitude},${store.longitude}`
-      : [store.address, store.city, store.region, "Ghana"].filter(Boolean).join(", ");
-  const directionsHref = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
-
   return (
     <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line min-[320px]:grid-cols-2 lg:grid-cols-4">
       <Cell icon={<Star className="size-5" aria-hidden />} label="Rating">
@@ -165,7 +160,7 @@ export function StoreInfoBar({ store, servicesOnly = false }: { store: Store; se
       <Cell
         icon={<MapPin className="size-5" aria-hidden />}
         label="Location"
-        href={directionsHref}
+        href={directionsUrl(store)}
         ariaLabel={`Get directions to ${store.name} in Google Maps`}
       >
         {store.city ?? "Ghana"}

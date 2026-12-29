@@ -53,6 +53,7 @@ export function toDeliveryTrack(t: TrackRead | null | undefined, serverTime: str
     shopName: text(t.pickup?.name),
     home: toPosition(t.dropoff),
     route: toRoute(t.route),
+    stopsBefore: finite(t.stops_before),
     etaMinutes: finite(t.eta_minutes),
     etaAt: t.eta_at ?? null,
     timeline: (t.timeline ?? [])
@@ -175,6 +176,12 @@ function arrivalText(status: string, audience: DeliveryAudience, etaAt: string |
 
 const MOVING = ["accepted", "en_route_to_pickup", "picked_up", "en_route_to_customer", "returning_to_vendor"];
 
+/** Where this door is on the rider's round. */
+export function stopsText(stops: number): string {
+  if (stops <= 0) return "You're the next stop";
+  return `${stops} ${stops === 1 ? "stop" : "stops"} before you`;
+}
+
 export function describeTrack({
   status,
   audience,
@@ -214,8 +221,12 @@ export function describeTrack({
     }
   }
 
+  // The seller only needs to know it left; the count is about the shopper's door.
+  const stops = seller || !track || !riderCanBeFollowed(status, audience) ? null : track.stopsBefore;
+
   let detail: string | null = null;
   if (stale) detail = age === null ? "Position out of date" : `Last seen ${minutesText(age / 60_000)} ago`;
+  else if (stops !== null) detail = stopsText(stops);
   else if (moving && (position || !track)) detail = arrivalText(status, audience, track?.etaAt ?? null, track ? track.etaMinutes : etaMinutes);
 
   const route = track?.route;
@@ -247,6 +258,9 @@ export function describeTrack({
     }
     if (stale) return `${riderName ?? "The rider"}'s phone hasn't sent a new position. The map moves again when it does.`;
     if (!track || !moving) return null;
+    if (track.stopsBefore !== null) {
+      return seller ? null : `The map appears once ${rider} sets off to you.`;
+    }
     if (!position) return `Waiting for ${riderName ? `${riderName}'s` : "the rider's"} location. The map appears when it arrives.`;
     if (!targetPin) {
       if (target === "shop") {

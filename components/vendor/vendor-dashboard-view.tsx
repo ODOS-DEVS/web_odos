@@ -31,6 +31,7 @@ import { Badge } from "@/components/ui/badge";
 import { Media } from "@/components/ui/media";
 import { QueryError } from "@/components/ui/query-error";
 import { VendorStatusBadge } from "@/components/vendor/vendor-status-badge";
+import { isCollect } from "@/libs/order-arrival";
 import { VendorOnboardingChecklist } from "@/components/vendor/vendor-onboarding-checklist";
 import { TrendChart } from "@/components/vendor/charts/trend-chart";
 import {
@@ -547,7 +548,7 @@ export function VendorDashboardView() {
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1">
                           <span className="text-sm font-semibold tabular-nums">{formatMoney(order.total)}</span>
-                          <VendorStatusBadge status={order.status} deliveryStatus={order.deliveryStatus} />
+                          <VendorStatusBadge status={order.status} deliveryStatus={order.deliveryStatus} collecting={isCollect(order.deliveryMethod)} />
                         </div>
                       </Link>
                     </li>

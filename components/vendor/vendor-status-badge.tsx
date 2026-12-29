@@ -1,6 +1,6 @@
 import { CalendarClock, CheckCircle2, ChefHat, Clock, PackageCheck, Truck, XCircle } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
-import { VENDOR_ORDER_STATUS_LABELS } from "@/libs/vendor-orders";
+import { vendorStatusLabel } from "@/libs/vendor-orders";
 import type { VendorOrderStatus } from "@/types/vendor";
 
 /** The shopper's `StatusBadge` cannot be reused: it has no `processing`/`ready` distinction. */
@@ -28,10 +28,12 @@ const ICON = {
 export function VendorStatusBadge({
   status,
   deliveryStatus,
+  collecting,
   className,
 }: {
   status: VendorOrderStatus;
   deliveryStatus?: string;
+  collecting?: boolean;
   className?: string;
 }) {
   if (status === "out_for_delivery" && deliveryStatus === "rescheduled") {
@@ -46,7 +48,7 @@ export function VendorStatusBadge({
   return (
     <Badge tone={TONE[status]} className={className}>
       <Icon className="size-3.5" aria-hidden />
-      {VENDOR_ORDER_STATUS_LABELS[status]}
+      {vendorStatusLabel(status, collecting)}
     </Badge>
   );
 }

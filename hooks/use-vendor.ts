@@ -283,6 +283,19 @@ export function useConfirmPackageReturn() {
   });
 }
 
+export function useHandOverWithCode() {
+  const queryClient = useQueryClient();
+  const invalidate = useVendorOrderInvalidation();
+  return useMutation({
+    mutationFn: ({ orderId, code }: { orderId: string; code: string }) => vendorService.handOverWithCode(orderId, code),
+    onSuccess: (order) => {
+      queryClient.setQueryData(queryKeys.vendorOrder(order.id), order);
+      queryClient.invalidateQueries({ queryKey: ["vendor", "analytics"] });
+      invalidate();
+    },
+  });
+}
+
 export function useAcknowledgeVendorOrder() {
   const invalidate = useVendorOrderInvalidation();
   return useMutation({
@@ -334,8 +347,8 @@ export function useDecideVendorCancellation() {
 export function useSetVendorOrderStatus() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ orderId, status }: { orderId: string; status: VendorOrderStatus }) =>
-      vendorService.setOrderStatus(orderId, status),
+    mutationFn: ({ orderId, status, readyInMinutes }: { orderId: string; status: VendorOrderStatus; readyInMinutes?: number }) =>
+      vendorService.setOrderStatus(orderId, status, readyInMinutes),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.vendorOrders });
       // Analytics is keyed per period, so invalidate the whole branch, not one window.

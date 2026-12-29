@@ -1,6 +1,7 @@
 /** The pin a shopper puts on their delivery address, so a rider is guided to the door. */
 
 import type { GhanaRegion } from "./ghana-locations";
+import { TOWN_CENTRES } from "./ghana-towns";
 import { isOrderPaid } from "./order-state";
 import type { Order } from "@/types/order";
 import type { LngLat } from "@/types/tracking";
@@ -18,7 +19,7 @@ const GHANA = { south: 4.6, north: 11.3, west: -3.4, east: 1.4 };
 export const isInGhana = ({ latitude, longitude }: MapPin) =>
   latitude >= GHANA.south && latitude <= GHANA.north && longitude >= GHANA.west && longitude <= GHANA.east;
 
-/** Each region's capital: where the map opens before there is a pin. */
+/** Each region's capital: where the map opens for a town we can't place. */
 const REGION_CAPITALS: Record<GhanaRegion, LngLat> = {
   Ahafo: [-2.52, 6.8],
   Ashanti: [-1.624, 6.69],
@@ -38,7 +39,9 @@ const REGION_CAPITALS: Record<GhanaRegion, LngLat> = {
   "Western North": [-2.485, 6.206],
 };
 
-export const mapStart = (region: string): LngLat =>
+/** Where the map opens before there is a pin: the chosen town, or else its region. */
+export const mapStart = (region: string, city = ""): LngLat =>
+  TOWN_CENTRES[city.trim().toLowerCase().replace(/ (municipal|district)$/, "")] ??
   REGION_CAPITALS[region as GhanaRegion] ?? REGION_CAPITALS["Greater Accra"];
 
 /** A phone this unsure could be pointing at the next street. */
@@ -57,5 +60,5 @@ export function movePin(pin: MapPin, east: number, north: number): MapPin {
 }
 
 /** The order went out with only a written address, and a pin would still help. */
-export const canAddPin = (order: Pick<Order, "hasMapPin" | "status" | "paymentStatus" | "paidAt">) =>
-  !order.hasMapPin && order.status !== "delivered" && order.status !== "cancelled" && isOrderPaid(order);
+export const canAddPin = (order: Pick<Order, "hasMapPin" | "deliveryMethod" | "status" | "paymentStatus" | "paidAt">) =>
+  !order.hasMapPin && order.deliveryMethod !== "collect" && order.status !== "delivered" && order.status !== "cancelled" && isOrderPaid(order);

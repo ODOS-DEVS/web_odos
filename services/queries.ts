@@ -1,4 +1,4 @@
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions, skipToken } from "@tanstack/react-query";
 import type { ChatSubjectInput } from "@/types/chat";
 import { accountService } from "./account.service";
 import { authService } from "./auth.service";
@@ -8,6 +8,7 @@ import {
   type StoreListParams,
 } from "./catalog.service";
 import { chatService, type ChatScope } from "./chat.service";
+import type { Point } from "@/libs/geo";
 import { deliveryService, type DeliveryQuoteInput } from "./delivery.service";
 import { feedService } from "./feed.service";
 import { homepageService } from "./homepage.service";
@@ -335,6 +336,12 @@ export const deliveryQueries = {
       queryKey: queryKeys.deliveryQuote(input),
       queryFn: () => deliveryService.quote(input),
       staleTime: 30_000,
+    }),
+  priceFrom: (storeId: string, point: Point | null) =>
+    queryOptions({
+      queryKey: ["delivery", "price-from", storeId, point] as const,
+      queryFn: point ? () => deliveryService.priceFrom(storeId, point) : skipToken,
+      staleTime: 5 * MINUTE,
     }),
 };
 

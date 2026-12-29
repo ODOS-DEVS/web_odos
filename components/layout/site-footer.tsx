@@ -85,8 +85,8 @@ export function SiteFooter() {
             odos<span className="text-accent">.</span>
           </Link>
           <p className="mt-3 text-sm leading-6 text-muted">
-            Shop from many local vendors and check out once. Each vendor packs and delivers their
-            own part of your order, so you always know who is bringing what.
+            Shop from many local vendors and check out once. Follow
+            every part of your order to your door, or collect it yourself.
           </p>
         </div>
         {columns.map((column) => (

@@ -23,6 +23,7 @@ import { formatMoney } from "@/libs/format";
 import { isExpiredPayment, isLatePaymentOnClosedOrder } from "@/libs/payment-outcome";
 import { orderQueries, paymentQueries } from "@/services/queries";
 import { PurchaseProgress } from "@/components/checkout/purchase-progress";
+import { nextAfterPaying } from "@/libs/order-arrival";
 import { purchaseStepsForOrder } from "@/libs/purchase-progress";
 
 /** Development builds pointed at a local API: the only place a simulated gateway can exist. */
@@ -148,8 +149,7 @@ export function CheckoutResult({
         <h1 className="rise-in mt-5 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Thank you, your order is in</h1>
         <p className="rise-in mt-3 max-w-md text-muted">
           Order <span className="font-medium text-foreground">{order.number}</span> for{" "}
-          <span className="tabular-nums">{formatMoney(order.total)}</span>, paid from your ODOS wallet. Each vendor will confirm and
-          pack their part, and you can follow every package separately.
+          <span className="tabular-nums">{formatMoney(order.total)}</span>, paid from your ODOS wallet. {nextAfterPaying(order)}
         </p>
         <div className="rise-in mt-8 flex w-full justify-center">
           <PurchaseProgress steps={purchaseStepsForOrder(order)} />
@@ -267,8 +267,7 @@ export function CheckoutResult({
         <h1 className="rise-in mt-5 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Thank you, your order is in</h1>
         <p className="rise-in mt-3 max-w-md text-muted">
           Order <span className="font-medium text-foreground">{order.number}</span> for{" "}
-          <span className="tabular-nums">{formatMoney(order.total)}</span>. Each vendor will confirm and pack
-          their part, and you can follow every package separately.
+          <span className="tabular-nums">{formatMoney(order.total)}</span>. {nextAfterPaying(order)}
         </p>
         {/* Kept on screen after success rather than swapped for a tick. The
             seller's step is still open here, and showing it is how someone

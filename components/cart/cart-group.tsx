@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, Trash2, Truck } from "lucide-react";
+import { AlertTriangle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { CartGroup as CartGroupData } from "@/types/cart";
 import type { PackageQuote } from "@/types/delivery";
@@ -15,7 +15,19 @@ import { Price } from "@/components/ui/price";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 
 /** One vendor's part of the cart. `pkg` is that vendor's live delivery quote (undefined while loading). */
-export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQuote }) {
+export function CartGroup({
+  group,
+  pkg,
+  priced,
+  deliveryPending = "Calculating…",
+}: {
+  group: CartGroupData;
+  pkg?: PackageQuote;
+  /** Whether the quote's delivery price is final. */
+  priced: boolean;
+  /** Said in place of the delivery price while there isn't one. */
+  deliveryPending?: string;
+}) {
   const { setQuantity, remove, restore } = useCart();
   const { store, lines, subtotal, name } = group;
 
@@ -52,15 +64,10 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
               name
             )}
           </h2>
-          {group.unavailable ? (
+          {group.unavailable && (
             <p className="flex items-center gap-1.5 text-xs font-medium text-warning">
               <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
               This shop isn&apos;t taking orders right now
-            </p>
-          ) : (
-            <p className="flex items-center gap-1.5 text-xs text-muted">
-              <Truck className="size-3.5" aria-hidden />
-              Delivered separately
             </p>
           )}
         </div>
@@ -158,7 +165,7 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-muted">Delivery</dt>
-            <dd className="tabular-nums">{!pkg ? <span className="text-muted">Calculating…</span> : pkg.deliveryFee === 0 ? "Free" : formatMoney(pkg.deliveryFee)}</dd>
+            <dd className="tabular-nums">{!pkg || !priced ? <span className="text-muted">{deliveryPending}</span> : pkg.deliveryFee === 0 ? "Free" : formatMoney(pkg.deliveryFee)}</dd>
           </div>
         </dl>
       </footer>
