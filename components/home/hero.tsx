@@ -89,8 +89,8 @@ export function Hero() {
             <span className="whitespace-nowrap">One marketplace.</span>
           </h1>
           <p className="mt-4 max-w-md text-sm leading-6 text-muted sm:mt-5 sm:text-base sm:leading-7">
-            Products from Ghanaian shops and markets, in one cart and one checkout. Each vendor
-            delivers their own part, and you can track every package to your door.
+            Products from Ghanaian shops and markets, in one cart and one checkout. Follow
+            your order from the shop to your door.
           </p>
 
           <div className="mt-6 grid grid-cols-2 gap-1.5 min-[320px]:gap-2 min-[360px]:flex min-[360px]:flex-wrap min-[360px]:gap-3">

@@ -15,6 +15,7 @@ import type {
   VendorDashboard,
   VendorOrder,
   VendorOrderStatus,
+  PackageSize,
   VendorProduct,
   VendorProductSelfServiceStatus,
   VendorProductStatus,
@@ -61,6 +62,7 @@ type VendorProductRead = {
   min_acceptable_price?: number | null;
   negotiation_max_quantity?: number | null;
   negotiation_note?: string | null;
+  package_size?: PackageSize;
   status: string;
   updated_at: string;
 };
@@ -106,6 +108,11 @@ type VendorOrderRead = {
   customer_name?: string | null;
   customer_phone?: string | null;
   delivery_method?: string | null;
+  deliver_on?: string | null;
+  receiver_name?: string | null;
+  ready_by?: string | null;
+  odos_collects?: boolean;
+  needs_customer_code?: boolean;
   address_street?: string | null;
   address_city?: string | null;
   address_region?: string | null;
@@ -260,6 +267,7 @@ function toVendorProduct(p: VendorProductRead): VendorProduct {
     sizeOptions: p.size_options ?? [],
     specifications: p.specifications ?? [],
     isReturnable: p.is_returnable,
+    packageSize: p.package_size ?? "small",
     isNegotiable: Boolean(p.is_negotiable),
     minAcceptablePrice: p.min_acceptable_price ?? null,
     negotiationMaxQuantity: p.negotiation_max_quantity ?? null,
@@ -291,6 +299,11 @@ function toVendorOrder(o: VendorOrderRead): VendorOrder {
     status: toVendorOrderStatus(o.status),
     deliveryStatus: o.delivery_status ?? "not_dispatched",
     deliveryMethod: o.delivery_method ?? null,
+    deliverOn: o.deliver_on ?? null,
+    readyBy: o.ready_by ?? null,
+    odosCollects: o.odos_collects ?? false,
+    needsCustomerCode: o.needs_customer_code ?? false,
+    receiverName: o.receiver_name ?? null,
     deliveryInstructions: o.delivery_instructions ?? null,
     paymentLabel: o.payment_label ?? null,
     items: o.items.map((i) => ({
@@ -514,6 +527,7 @@ export type VendorProductUpdate = {
   sizeOptions?: string[];
   specifications?: string[];
   isReturnable?: boolean;
+  packageSize?: PackageSize;
   isNegotiable?: boolean;
   /** Private floor. Sent to the API, never read back into any public surface. */
   minAcceptablePrice?: number | null;
@@ -539,6 +553,7 @@ export type VendorProductCreate = {
   sizeOptions?: string[];
   specifications?: string[];
   isReturnable?: boolean;
+  packageSize?: PackageSize;
   isNegotiable?: boolean;
   /** Private floor. Sent to the API, never read back into any public surface. */
   minAcceptablePrice?: number | null;
@@ -842,6 +857,7 @@ export const vendorService = {
     if (input.sizeOptions?.length) form.append("size_options", asList(input.sizeOptions));
     if (input.specifications?.length) form.append("specifications", asLines(input.specifications));
     if (typeof input.isReturnable === "boolean") form.append("is_returnable", String(input.isReturnable));
+    if (input.packageSize) form.append("package_size", input.packageSize);
     if (typeof input.isNegotiable === "boolean") form.append("is_negotiable", String(input.isNegotiable));
     // Only sent when negotiation is on: the API treats an absent value as "leave alone", and
     // turning negotiation off retires the floor there rather than here.
@@ -896,6 +912,7 @@ export const vendorService = {
     form.append("size_options", asList(next.sizeOptions));
     form.append("specifications", asLines(next.specifications));
     form.append("is_returnable", String(next.isReturnable));
+    form.append("package_size", next.packageSize);
     form.append("is_negotiable", String(next.isNegotiable ?? false));
     // Only sent while negotiation is on. Switching it off retires the floor server-side, so
     // resending a stale minimum here would fight that.
@@ -928,8 +945,13 @@ export const vendorService = {
    * `VENDOR_ORDER_NEXT_STATUS` (plus `cancelled` from pending/confirmed) and rejects anything
    * else with a 400, so callers must derive the target from `getVendorOrderNextStatus`.
    */
-  setOrderStatus: (orderId: string, status: VendorOrderStatus) =>
-    apiFetch<unknown>(VENDOR_ENDPOINTS.orderStatus(orderId), { method: "PATCH", body: { status } }),
+  setOrderStatus: (orderId: string, status: VendorOrderStatus, readyInMinutes?: number) =>
+    apiFetch<unknown>(VENDOR_ENDPOINTS.orderStatus(orderId), { method: "PATCH", body: { status, ready_in_minutes: readyInMinutes } }),
+
+  /** Completes an order with the code its customer read out. */
+  async handOverWithCode(orderId: string, code: string): Promise<VendorOrder> {
+    return toVendorOrder(await apiFetch<VendorOrderRead>(VENDOR_ENDPOINTS.orderHandover(orderId), { method: "POST", body: { code } }));
+  },
 
   acknowledgeOrder: (orderId: string) =>
     apiFetch<unknown>(VENDOR_ENDPOINTS.orderAcknowledge(orderId), { method: "POST" }),

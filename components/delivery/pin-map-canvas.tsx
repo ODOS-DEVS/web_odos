@@ -140,6 +140,16 @@ export function PinMapCanvas({ pin, start, onMove, onFail }: PinMapProps) {
     else view.easeTo({ ...camera, duration: 700 });
   }, [latitude, longitude]);
 
+  // Before there is a pin, the map follows the town chosen in the form.
+  const [startLng, startLat] = start;
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current && latitude === undefined) map.current?.jumpTo({ center: [startLng, startLat], zoom: TOWN_ZOOM });
+    opened.current = true;
+    // Only a new town moves it: taking the pin off leaves the map where it is.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startLng, startLat]);
+
   const nudge = (event: KeyboardEvent) => {
     const by = KEYS[event.key];
     if (!by || !pin) return;

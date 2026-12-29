@@ -28,6 +28,7 @@ import { cn } from "@/libs/cn";
 const VENDORS = [
   {
     shop: "Adjoa’s Fabrics",
+    rider: "The shop’s own rider",
     item: "Kente print, 6 yards",
     status: "Delivered",
     progress: 1,
@@ -37,6 +38,7 @@ const VENDORS = [
   },
   {
     shop: "Kumasi Gadgets",
+    rider: "An ODOS rider",
     item: "Wireless earbuds",
     status: "On the way",
     progress: 0.66,
@@ -46,6 +48,7 @@ const VENDORS = [
   },
   {
     shop: "Glow Beauty",
+    rider: "An ODOS rider",
     item: "Shea butter set",
     status: "Packed",
     progress: 0.33,
@@ -62,11 +65,11 @@ const steps = [
   },
   {
     title: "Check out once",
-    body: "One address, one payment. We split your order into a package for each vendor behind the scenes.",
+    body: "One address, one payment. Each vendor packs its part, and the delivery fee is shown before you pay.",
   },
   {
-    title: "Each vendor delivers",
-    body: "Each vendor packs their own part and it is delivered separately, so you can follow every package on its own.",
+    title: "Get it your way",
+    body: "A shop’s own rider or an ODOS rider brings it, or you collect it yourself. Items from shops near each other can come in one visit.",
   },
 ];
 
@@ -109,7 +112,7 @@ export function HowItWorks() {
             id="how-it-works-heading"
             className="text-3xl font-bold tracking-[-0.035em] text-balance sm:text-4xl lg:text-[2.75rem] lg:leading-[1.08]"
           >
-            One cart. One checkout. Every vendor delivers.
+            One cart. One checkout. Delivered to you.
           </h2>
           <p className="mt-4 max-w-xl text-[15px] leading-7 text-muted text-pretty">
             Buy from as many shops as you like and pay once. ODOS turns your order into a package per vendor and
@@ -194,7 +197,7 @@ export function HowItWorks() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">Package from {vendor.shop}</span>
-                    <span className="block text-xs text-muted">Their own rider, its own tracking</span>
+                    <span className="block text-xs text-muted">{vendor.rider} brings it</span>
                   </span>
                   <span className="shrink-0 text-xs font-medium text-foreground/75">
                     {vendor.status}

@@ -43,8 +43,8 @@ const POLICIES: Record<
     title: "Shipping policy",
     subtitle: "How orders get to you.",
     clauses: [
-      "Each vendor ships its own items; a single order may arrive in separate packages with separate tracking.",
-      "Delivery fees and timelines are set per vendor based on your region and the delivery speed you choose at checkout.",
+      "Items from shops near each other can arrive together in one visit. Shops that are far apart send their items separately, and you can follow each one.",
+      "Delivery fees depend on how far you are from the shop and the delivery you choose at checkout. You always see the price before you pay.",
       "If a package is lost, damaged, or significantly delayed, open a request from the Returns tab and we'll coordinate a resolution with the vendor.",
     ],
   },

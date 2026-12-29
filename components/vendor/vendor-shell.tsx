@@ -11,6 +11,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { cn } from "@/libs/cn";
+import { useNewOrderWatch } from "@/hooks/use-new-order-watch";
 import { useMounted } from "@/hooks/use-mounted";
 import { useSession } from "@/hooks/use-auth";
 import { useVendorStatusCopy, useVendorStore } from "@/hooks/use-vendor";
@@ -108,6 +109,7 @@ function StoreCard() {
 
 /** The seller workspace chrome: a persistent sidebar on desktop, a drawer below `lg`. */
 export function VendorShell({ children }: { children: ReactNode }) {
+  useNewOrderWatch();
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
   const drawerRef = useRef<HTMLDivElement>(null);

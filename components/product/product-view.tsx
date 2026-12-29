@@ -7,6 +7,7 @@ import { ProductGallery } from "@/components/product/product-gallery";
 import { VerifiedBadge } from "@/components/store/verified-badge";
 import { ProductGrid } from "@/components/product/product-grid";
 import { ProductInfoGrid } from "@/components/product/product-info-grid";
+import { DeliveryFrom } from "@/components/product/delivery-from";
 import { PurchasePanel } from "@/components/product/purchase-panel";
 import { PriceAlertToggle } from "@/components/alerts/price-alert-toggle";
 import { ReviewsList } from "@/components/product/reviews-list";
@@ -170,6 +171,8 @@ export function ProductView({ id }: { id: string }) {
           </div>
 
           <Price value={p.price} compareAt={p.compareAtPrice ?? undefined} size="lg" className="mt-5" />
+
+          {p.storeId && !shopClosed && p.stock > 0 && <DeliveryFrom storeId={p.storeId} />}
 
           {p.description && <ProductDescription description={p.description} />}
 

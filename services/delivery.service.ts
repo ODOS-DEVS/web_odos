@@ -1,6 +1,8 @@
 import { DELIVERY_ENDPOINTS } from "@/libs/api-endpoint";
 import type { DeliveryQuoteRead, DeliveryQuoteRequest } from "@/types/api";
 import type { DeliveryQuote } from "@/types/delivery";
+import { toDeliveryQuote } from "@/libs/delivery-quote";
+import type { Point } from "@/libs/geo";
 import CONFIG from "@/utils/config";
 import { apiFetch } from "./http";
 
@@ -9,36 +11,10 @@ export type DeliveryQuoteInput = {
   method?: DeliveryQuoteRequest["selected_method"];
   city?: string;
   region?: string;
+  /** Where it goes. The price depends on the distance. */
+  pin?: Point | null;
   items?: { productId: string; quantity: number; unitPrice: number }[];
 };
-
-function toQuote(q: DeliveryQuoteRead): DeliveryQuote {
-  return {
-    options: q.options.map((o) => ({
-      id: o.id,
-      title: o.title,
-      subtitle: o.subtitle,
-      eta: o.eta,
-      amount: o.amount,
-      badge: o.badge ?? null,
-      available: o.available,
-      unavailableReason: o.unavailable_reason ?? null,
-    })),
-    selected: q.selected_method,
-    shippingAmount: q.shipping_amount,
-    freeThreshold: q.free_shipping_threshold,
-    sameDayCutoffPassed: q.same_day_cutoff_passed,
-    packages: (q.packages ?? []).map((p) => ({
-      storeId: p.store_id ?? null,
-      storeName: p.store_name ?? null,
-      itemsSubtotal: p.items_subtotal,
-      deliveryFee: p.delivery_fee,
-      feeWaived: Boolean(p.fee_waived),
-      freeThreshold: p.free_threshold ?? 0,
-      amountToFreeDelivery: p.amount_to_free_delivery ?? null,
-    })),
-  };
-}
 
 /** Delivery features this deployment has switched on (D16). */
 export type DeliveryFeatures = { courierDispatchEnabled: boolean };
@@ -58,6 +34,15 @@ export const deliveryService = {
     }
   },
 
+  /** Public: the least a day delivery from this shop costs to here. Null when there is nothing to say. */
+  async priceFrom(storeId: string, { latitude, longitude }: Point): Promise<number | null> {
+    const read = await apiFetch<{ amount: number | null }>(DELIVERY_ENDPOINTS.priceFrom, {
+      query: { store_id: storeId, latitude, longitude },
+      auth: false,
+    });
+    return read.amount;
+  },
+
   /** Public: prices each delivery speed and the per-vendor packages for a basket. */
   async quote(input: DeliveryQuoteInput): Promise<DeliveryQuote> {
     const body: DeliveryQuoteRequest = {
@@ -65,8 +50,11 @@ export const deliveryService = {
       selected_method: input.method ?? "economy",
       city: input.city,
       region: input.region,
+      pricing: "distance",
+      latitude: input.pin?.latitude ?? null,
+      longitude: input.pin?.longitude ?? null,
       items: input.items?.map((i) => ({ product_id: i.productId, quantity: i.quantity, unit_price: i.unitPrice })),
     };
-    return toQuote(await apiFetch<DeliveryQuoteRead>(DELIVERY_ENDPOINTS.quote, { method: "POST", body, revalidate: false }));
+    return toDeliveryQuote(await apiFetch<DeliveryQuoteRead>(DELIVERY_ENDPOINTS.quote, { method: "POST", body, revalidate: false }));
   },
 };

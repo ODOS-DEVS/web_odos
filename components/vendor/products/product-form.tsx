@@ -25,7 +25,8 @@ import {
   canHideVendorProduct,
   canRepublishVendorProduct,
 } from "@/libs/vendor-orders";
-import type { VendorProduct } from "@/types/vendor";
+import { ChoiceCard } from "@/components/checkout/choice-card";
+import type { PackageSize, VendorProduct } from "@/types/vendor";
 import { newIdempotencyKey } from "@/libs/confirm-create";
 
 /**
@@ -47,6 +48,12 @@ const splitList = (value: string) =>
     .map((item) => item.trim())
     .filter(Boolean);
 
+const PACKAGE_SIZES: { value: PackageSize; title: string; description: string }[] = [
+  { value: "small", title: "Small", description: "Fits in a backpack" },
+  { value: "medium", title: "Medium", description: "Fits a delivery box" },
+  { value: "large", title: "Large", description: "Needs a car or van" },
+];
+
 type Draft = {
   name: string;
   description: string;
@@ -60,6 +67,7 @@ type Draft = {
   sizeOptions: string;
   specifications: string;
   isReturnable: boolean;
+  packageSize: PackageSize;
   isNegotiable: boolean;
   minAcceptablePrice: string;
   negotiationMaxQuantity: string;
@@ -79,6 +87,7 @@ const EMPTY: Draft = {
   sizeOptions: "",
   specifications: "",
   isReturnable: true,
+  packageSize: "small",
   isNegotiable: false,
   minAcceptablePrice: "",
   negotiationMaxQuantity: "",
@@ -99,6 +108,7 @@ function toDraft(p: VendorProduct): Draft {
     sizeOptions: p.sizeOptions.join(", "),
     specifications: p.specifications.join("\n"),
     isReturnable: p.isReturnable,
+    packageSize: p.packageSize,
     isNegotiable: p.isNegotiable,
     minAcceptablePrice: p.minAcceptablePrice !== null ? String(p.minAcceptablePrice) : "",
     negotiationMaxQuantity: p.negotiationMaxQuantity !== null ? String(p.negotiationMaxQuantity) : "",
@@ -242,6 +252,7 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
       sizeOptions: splitList(draft.sizeOptions),
       specifications: splitLines(draft.specifications),
       isReturnable: draft.isReturnable,
+      packageSize: draft.packageSize,
       isNegotiable: draft.isNegotiable,
       minAcceptablePrice: draft.minAcceptablePrice ? Number(draft.minAcceptablePrice) : null,
       negotiationMaxQuantity: draft.negotiationMaxQuantity ? Number(draft.negotiationMaxQuantity) : null,
@@ -375,6 +386,20 @@ export function ProductForm({ product }: { product?: VendorProduct }) {
                   onChange={(e) => set("specifications", e.target.value)}
                   maxLength={3000}
                 />
+              </Labelled>
+              <Labelled label="Package size" hint="Once packed, for the rider. Large adds GH₵10 to the shopper's delivery.">
+                {PACKAGE_SIZES.map((size) => (
+                  <ChoiceCard
+                    key={size.value}
+                    name="package-size"
+                    value={size.value}
+                    checked={draft.packageSize === size.value}
+                    onChange={() => set("packageSize", size.value)}
+                    title={size.title}
+                    description={size.description}
+                    className="not-first:mt-2.5"
+                  />
+                ))}
               </Labelled>
               <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
                 <input

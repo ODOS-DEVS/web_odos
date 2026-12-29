@@ -34,6 +34,8 @@ export type DeliveryTrack = {
   home: LngLat | null;
   /** From the rider to where they're heading now: the shop, or the customer. */
   route: TrackedRoute | null;
+  /** On a round with several stops: doors before this one. The rider's position is hidden until then. */
+  stopsBefore: number | null;
   etaMinutes: number | null;
   etaAt: string | null;
   timeline: TrackedEvent[];

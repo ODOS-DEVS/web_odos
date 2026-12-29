@@ -1,4 +1,4 @@
-import { packageIsBack, packageIsGoingBack, partIsSent, STATUS_LABEL } from "./orders";
+import { packageIsBack, packageIsGoingBack, partIsSent, statusLabel } from "./orders";
 import type { Order } from "@/types/order";
 
 /**
@@ -65,6 +65,7 @@ export const SHOPPER_CANCEL_REASONS = [
  */
 export function orderStateCopy(order: Order): OrderStateCopy {
   const { lifecycle, paymentStatus, cancellationStatus, refundStatus } = order;
+  const collecting = order.deliveryMethod === "collect";
 
   if (cancellationStatus === "requested") {
     return {
@@ -144,8 +145,8 @@ export function orderStateCopy(order: Order): OrderStateCopy {
 
   if (lifecycle === "delivered" || lifecycle === "completed") {
     return {
-      label: "Delivered",
-      detail: "This order has been delivered.",
+      label: statusLabel("delivered", collecting),
+      detail: collecting ? "You've collected this order." : "This order has been delivered.",
       tone: "good",
     };
   }
@@ -162,7 +163,7 @@ export function orderStateCopy(order: Order): OrderStateCopy {
   // say, so it supplies the label -- which is why this is the single place any
   // surface needs to ask about an order's state.
   return {
-    label: STATUS_LABEL[order.status],
+    label: statusLabel(order.status, collecting),
     detail: LIVE_DETAIL[order.status],
     tone: order.status === "delayed" || order.status === "rescheduled" ? "warning" : "active",
   };
@@ -186,6 +187,7 @@ const LIVE_DETAIL: Record<Order["status"], string> = {
   pending: "Your payment is confirmed. The shop has been told and hasn't accepted the order yet.",
   confirmed: "The seller has accepted your order and will start preparing it.",
   preparing: "The seller is packing your order now.",
+  ready_to_collect: "Your order is packed and waiting for you at the shop.",
   out_for_delivery: "Your order has left the seller and is on its way to you.",
   rescheduled: "This delivery is waiting to go out again. The shop will be in touch about a new time.",
   delivered: "This order has been delivered.",
@@ -251,11 +253,12 @@ export function cancellability(order: Order): Cancellability {
     if (["delivered", "completed"].includes(lifecycle)) {
       // Only point at "Return or refund" if at least one line has it (STG-14).
       const anyReturnable = (order.packages ?? []).some((pkg) => pkg.items.some((item) => item.returnable));
+      const done = order.deliveryMethod === "collect" ? "You've collected this order." : "This order has been delivered.";
       return {
         can: false,
         reason: anyReturnable
-          ? "This order has been delivered. To send something back, use \"Return or refund\" next to the item below."
-          : "This order has been delivered. The seller doesn't accept returns for these items; contact support if something is wrong.",
+          ? `${done} To send something back, use "Return or refund" next to the item below.`
+          : `${done} The seller doesn't accept returns for these items; contact support if something is wrong.`,
         requiresReview: false,
       };
     }

@@ -1,5 +1,6 @@
-import { AlertTriangle, CheckCircle2, Clock, Truck, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Store, Truck, XCircle } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { isCollect } from "@/libs/order-arrival";
 import { orderStateCopy, type OrderTone } from "@/libs/order-state";
 import type { Order } from "@/types/order";
 
@@ -28,7 +29,7 @@ const ICON: Record<OrderTone, typeof Clock> = {
  */
 export function OrderStateBadge({ order, className }: { order: Order; className?: string }) {
   const { label, tone } = orderStateCopy(order);
-  const Icon = ICON[tone];
+  const Icon = tone === "active" && isCollect(order.deliveryMethod) ? Store : ICON[tone];
   return (
     <Badge tone={TONE[tone]} className={className}>
       <Icon className="size-3.5" aria-hidden />

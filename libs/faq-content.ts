@@ -67,13 +67,13 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: "faq-delivery-1",
     category: "Delivery",
     question: "What delivery options does ODOS offer?",
-    answer: ["Standard delivery usually takes 3–5 business days.", "Express is 1–2 days where available.", "Same-day delivery may be offered in Greater Accra when your address qualifies."],
+    answer: ["Day delivery comes on a rider's afternoon round, on the day shown at checkout.", "Fast delivery sets off as soon as your order is packed, where it's available.", "You can also collect an order from one shop yourself, for free, where the shop offers it."],
   },
   {
     id: "faq-delivery-2",
     category: "Delivery",
     question: "How is my delivery fee calculated?",
-    answer: ["Delivery fees depend on your region, cart total, and the method you choose at checkout.", "The exact fee is always shown before you pay — no surprises after checkout."],
+    answer: ["Delivery fees depend on how far you are from the shop and the delivery you choose at checkout.", "The exact fee is always shown before you pay."],
   },
   {
     id: "faq-payment-1",

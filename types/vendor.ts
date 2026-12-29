@@ -49,6 +49,9 @@ export type VendorProductSelfServiceStatus = "active" | "hidden";
  * backend reads a present-but-empty `image_urls` as "clear the gallery". Every update therefore has
  * to send the gallery back, which is why the full record is kept here rather than just the cover.
  */
+/** How a rider carries it. */
+export type PackageSize = "small" | "medium" | "large";
+
 export type VendorProduct = {
   id: string;
   name: string;
@@ -69,6 +72,7 @@ export type VendorProduct = {
   sizeOptions: string[];
   specifications: string[];
   isReturnable: boolean;
+  packageSize: PackageSize;
   /** Price negotiation. The floor is vendor-only and never leaves this workspace. */
   isNegotiable: boolean;
   minAcceptablePrice: number | null;
@@ -188,6 +192,16 @@ export type VendorOrder = {
   status: VendorOrderStatus;
   deliveryStatus: string;
   deliveryMethod: string | null;
+  /** The day promised to the customer, as YYYY-MM-DD. */
+  deliverOn: string | null;
+  /** When this shop said it will be packed. */
+  readyBy: string | null;
+  /** One ODOS rider collects from every shop on the order, so this shop sends nothing. */
+  odosCollects: boolean;
+  /** Waiting for the code the customer reads out, at their door or at the counter. */
+  needsCustomerCode: boolean;
+  /** Whom the shopper named to take it in, when it isn't them. */
+  receiverName: string | null;
   deliveryInstructions: string | null;
   paymentLabel: string | null;
   items: VendorOrderItem[];

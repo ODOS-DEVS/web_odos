@@ -50,6 +50,16 @@ export const ordersService = {
     );
   },
 
+  /** Someone else takes the delivery, or null for the shopper themselves. */
+  async setReceiver(id: string, name: string | null): Promise<Order> {
+    return toOrder(await apiFetch<OrderRead>(ORDERS_ENDPOINTS.receiver(id), { method: "PUT", body: { name } }));
+  },
+
+  /** Replaces a handover code that locked after too many wrong tries. */
+  async newCode(id: string, packageId: string): Promise<Order> {
+    return toOrder(await apiFetch<OrderRead>(ORDERS_ENDPOINTS.newCode(id, packageId), { method: "POST" }));
+  },
+
   /** Creates an order without a payment session (e.g. wallet or pay-later flows). */
   async create(input: OrderCreate): Promise<Order> {
     return toOrder(await apiFetch<OrderRead>(ORDERS_ENDPOINTS.orders, { method: "POST", body: input }));

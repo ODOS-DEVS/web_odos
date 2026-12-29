@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { AlertTriangle, PackageCheck, Truck } from "lucide-react";
-import type { OrderItem, OrderPackage, TrackingEvent } from "@/types/order";
+import type { Order, OrderItem, OrderPackage } from "@/types/order";
 import type { Store } from "@/types/catalog";
 import { useConfirmDelivery } from "@/hooks/use-orders";
 import { useMyReviewForItem } from "@/hooks/use-my-reviews";
@@ -12,12 +12,16 @@ import { useReturnRequestForItem } from "@/hooks/use-returns";
 import { returnStatusCopy } from "@/libs/return-status";
 import { productHref } from "@/libs/product-url";
 import { formatMoney } from "@/libs/format";
+import { isOrderPaid } from "@/libs/order-state";
 import { riderCanBeFollowed } from "@/libs/live-tracking";
-import { packageIsGoingBack, packageMayArrive, packageTotal, stepEvidence } from "@/libs/orders";
+import { isCollect, packageCode } from "@/libs/order-arrival";
+import { packageIsGoingBack, packageTotal, shopperMayConfirm, stepEvidence } from "@/libs/orders";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Media } from "@/components/ui/media";
 import { LivePackageDelivery, PackageDelivery } from "./package-delivery";
+import { CollectPanel } from "./collect-panel";
+import { PackageCode } from "./package-code";
 import { StatusBadge } from "./status-badge";
 import { StatusTimeline } from "./status-timeline";
 
@@ -58,31 +62,31 @@ export function PackageCard({
   pkg,
   store,
   index,
-  orderId,
-  timeline,
-  packageCount,
+  order,
+  together = false,
   feeOnOrder,
   addPin,
 }: {
   pkg: OrderPackage;
   store?: Store;
   index: number;
-  orderId: string;
+  order: Order;
+  /** Its rider brings other shops' packages too, and is shown above them all. */
+  together?: boolean;
   /** Delivery was charged once for the whole order, so the package has no fee of its own to show. */
   feeOnOrder: boolean;
-  /** The order's recorded events — what the progress bar ticks from. */
-  timeline: readonly TrackingEvent[];
-  /** Events are recorded per order, so they only describe this package when it is the only one. */
-  packageCount: number;
   /** The way to put this order on the rider's map, when it isn't on it. */
   addPin?: ReactNode;
 }) {
+  const orderId = order.id;
+  const collecting = isCollect(order.deliveryMethod);
+  const code = collecting ? null : packageCode(pkg);
   const confirm = useConfirmDelivery(orderId);
-  // Each vendor delivers separately, so a bag that has been dispatched can be confirmed on its own
+  // A bag that has been dispatched can be confirmed on its own
   // without touching the others.
-  const confirmable = Boolean(pkg.status !== "cancelled" && packageMayArrive(pkg));
+  const confirmable = shopperMayConfirm(pkg);
 
-  const live = riderCanBeFollowed(pkg.delivery?.status, "shopper");
+  const live = !together && riderCanBeFollowed(pkg.delivery?.status, "shopper");
   // The rider's job is over but the package isn't: the shop sent it out again, or is sending it another way.
   const riderIsDone =
     pkg.delivery?.status === "cancelled" || (pkg.delivery?.status === "returned" && pkg.status === "out_for_delivery");
@@ -103,8 +107,12 @@ export function PackageCard({
             )}
           </h2>
         </div>
-        <StatusBadge status={pkg.status} />
+        <StatusBadge status={pkg.status} collecting={collecting} />
       </header>
+
+      {collecting && isOrderPaid(order) && pkg.status !== "delivered" && pkg.status !== "cancelled" && (
+        <CollectPanel order={order} pkg={pkg} store={store} />
+      )}
 
       {live && pkg.delivery && (
         <LivePackageDelivery
@@ -117,9 +125,11 @@ export function PackageCard({
       )}
 
       <div className="space-y-5 p-4 sm:p-5">
-        <StatusTimeline status={pkg.status} evidence={stepEvidence(pkg, timeline, { packageCount })} />
+        <StatusTimeline status={pkg.status} evidence={stepEvidence(pkg, order.timeline, { packageCount: order.packages.length, collecting })} collecting={collecting} />
 
-        {!live && pkg.delivery && !riderIsDone && pkg.status !== "cancelled" && <PackageDelivery delivery={pkg.delivery} />}
+        {code && <PackageCode orderId={orderId} packageId={pkg.id} state={code} collecting={false} />}
+
+        {!live && !together && pkg.delivery && !riderIsDone && pkg.status !== "cancelled" && <PackageDelivery delivery={pkg.delivery} />}
 
         {confirmable && (
           <Button
@@ -145,13 +155,13 @@ export function PackageCard({
           <p className="flex gap-2.5 rounded-lg bg-danger-soft p-3 text-sm text-danger" role="status">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
-              {pkg.problem ? `${pkg.problem}. ` : "This package is delayed. "}Other packages in your order are not affected and will still arrive on their
-              own schedule.
+              {pkg.problem ? `${pkg.problem}.` : "This package is delayed."}
+              {!together && order.packages.length > 1 && " The rest of your order isn't affected."}
             </span>
           </p>
         )}
 
-        {pkg.eta && !packageIsGoingBack(pkg) && (
+        {pkg.eta && !collecting && !packageIsGoingBack(pkg) && (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
             <Truck className="size-4 text-muted" aria-hidden />
             <span className="font-medium">{pkg.eta}</span>

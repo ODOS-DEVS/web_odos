@@ -296,6 +296,7 @@ export type TrackRead = {
   step_label?: string | null;
   is_live?: boolean;
   is_stale?: boolean;
+  stops_before?: number | null;
   rider?: {
     first_name?: string | null;
     vehicle_type?: string | null;
@@ -351,6 +352,10 @@ export type OrderPackageRead = {
   created_at: string;
   updated_at: string;
   item_ids: string[];
+  trip_group?: number | null;
+  ready_by?: string | null;
+  handover_code?: string | null;
+  handover_code_locked?: boolean;
 };
 
 export type OrderStatusEventRead = {
@@ -368,7 +373,9 @@ export type OrderCreate = {
   items: OrderItemCreate[];
   subtotal_amount: number;
   shipping_amount: number;
-  delivery_method: "economy" | "express" | "same_day";
+  delivery_method: DeliveryMethodId;
+  /** Which prices the shopper was shown. The API refuses the order when they don't match its own. */
+  delivery_pricing: "distance";
   discount_amount: number;
   total_amount: number;
   voucher_code?: string | null;
@@ -407,6 +414,9 @@ export type OrderRefundRead = {
 
 export type OrderRead = {
   has_map_pin?: boolean;
+  /** The day promised at checkout, as YYYY-MM-DD. */
+  deliver_on?: string | null;
+  receiver_name?: string | null;
   cancellation_status?: string;
   cancellation_requested_at?: string | null;
   cancellation_requested_role?: string | null;
@@ -473,6 +483,8 @@ export type OrderRead = {
 
 // Delivery
 
+export type DeliveryMethodId = "economy" | "express" | "same_day" | "collect";
+
 export type DeliveryQuoteCartItem = {
   product_id: string;
   quantity: number;
@@ -483,12 +495,15 @@ export type DeliveryQuoteRequest = {
   subtotal: number;
   region?: string | null;
   city?: string | null;
-  selected_method: "economy" | "express" | "same_day";
+  selected_method: DeliveryMethodId;
   items?: DeliveryQuoteCartItem[] | null;
+  pricing: "distance";
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type DeliveryOptionRead = {
-  id: "economy" | "express" | "same_day";
+  id: DeliveryMethodId;
   title: string;
   subtitle: string;
   eta: string;
@@ -506,15 +521,21 @@ export type DeliveryPackageQuoteRead = {
   fee_waived: boolean;
   free_threshold: number;
   amount_to_free_delivery?: number | null;
+  trip?: number | null;
+  distance_km?: number | null;
 };
 
 export type DeliveryQuoteRead = {
   options: DeliveryOptionRead[];
-  selected_method: "economy" | "express" | "same_day";
+  selected_method: DeliveryMethodId;
   shipping_amount: number;
   free_shipping_threshold: number;
   same_day_cutoff_passed: boolean;
   packages: DeliveryPackageQuoteRead[];
+  /** Missing on an API without distance prices. */
+  pricing?: "flat" | "distance";
+  needs_pin?: boolean;
+  deliver_on?: string | null;
 };
 
 
@@ -525,7 +546,9 @@ export type CheckoutSessionCreate = {
   items: OrderItemCreate[];
   subtotal_amount: number;
   shipping_amount: number;
-  delivery_method: "economy" | "express" | "same_day";
+  delivery_method: DeliveryMethodId;
+  /** Which prices the shopper was shown. The API refuses the order when they don't match its own. */
+  delivery_pricing: "distance";
   discount_amount: number;
   total_amount: number;
   voucher_code?: string | null;
@@ -534,6 +557,8 @@ export type CheckoutSessionCreate = {
   address_street: string;
   address_city: string;
   address_region: string;
+  address_latitude?: number | null;
+  address_longitude?: number | null;
   delivery_instructions?: string | null;
   payment_type: string;
   payment_label: string;

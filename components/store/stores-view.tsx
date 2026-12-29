@@ -21,7 +21,7 @@ export function StoresView() {
     <Container className="py-8 sm:py-12">
       <header className="mb-10 max-w-2xl">
         <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Stores</h1>
-        <p className="mt-2 text-[15px] leading-7 text-muted">Every store on ODOS packs and delivers its own orders, and sets its own delivery rates.</p>
+        <p className="mt-2 text-[15px] leading-7 text-muted">Every store packs its own orders. They reach you with the store’s own rider or an ODOS rider, and items from stores near each other can come in one visit.</p>
       </header>
 
       {stores.isPending ? (

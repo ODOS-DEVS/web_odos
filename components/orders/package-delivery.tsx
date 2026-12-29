@@ -17,12 +17,17 @@ export function LivePackageDelivery({
   packageId,
   delivery,
   storeName,
+  code = delivery.dropoffCode,
+  together = false,
   addPin,
 }: {
   orderId: string;
   packageId: string;
   delivery: OrderDelivery;
   storeName: string;
+  code?: string | null;
+  /** Several shops' packages arrive with this rider, on the one code. */
+  together?: boolean;
   addPin?: ReactNode;
 }) {
   const tracking = useOrderTracking(orderId, packageId, delivery.status, riderCanBeFollowed(delivery.status, "shopper"));
@@ -39,11 +44,15 @@ export function LivePackageDelivery({
       code={
         // Tracking hears of the handover first; the code is spent from then on.
         tracking.track?.status !== "delivered" &&
-        delivery.dropoffCode && (
+        code && (
           <HandoverCode
-            label="Your drop-off code"
-            code={delivery.dropoffCode}
-            instruction="Give this code to the rider when your order arrives. Don't share it before then."
+            label="Your code"
+            code={code}
+            instruction={
+              together
+                ? "Say it to the rider once you have everything. Don't share it before then."
+                : "Say it to the rider once you have your order. Don't share it before then."
+            }
           />
         )
       }

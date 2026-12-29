@@ -8,7 +8,7 @@ import { formatMoney } from "@/libs/format";
 import { cn } from "@/libs/cn";
 import { Media } from "@/components/ui/media";
 
-type Totals = { items: number; delivery: number | null; total: number; vendors: number };
+type Totals = { items: number; delivery: number | null; total: number };
 
 /**
  * The money panel shared by cart, checkout and the order page.
@@ -20,6 +20,8 @@ type Totals = { items: number; delivery: number | null; total: number; vendors: 
 export function OrderSummary({
   totals,
   discount = 0,
+  deliveryNote,
+  deliveryPending = "Calculating…",
   itemCount,
   lines,
   voucher,
@@ -28,6 +30,10 @@ export function OrderSummary({
 }: {
   totals: Totals;
   discount?: number;
+  /** Under "Delivery": how it arrives, when that is known. */
+  deliveryNote?: string;
+  /** Said in place of the delivery price while there isn't one. */
+  deliveryPending?: string;
   /** Shown beside "Items" so the count isn't repeated on the button. */
   itemCount?: number;
   /** Checkout passes the lines so the shopper can see what they're paying for without going back. */
@@ -125,13 +131,11 @@ export function OrderSummary({
         <div className="flex justify-between gap-4">
           <dt className="text-muted">
             Delivery
-            <span className="mt-0.5 block text-xs">
-              {totals.vendors} {totals.vendors === 1 ? "vendor" : "vendors"}, each delivers separately
-            </span>
+            {deliveryNote && <span className="mt-0.5 block text-xs">{deliveryNote}</span>}
           </dt>
           <dd className="text-right tabular-nums">
             {totals.delivery === null ? (
-              <span className="text-muted">Calculating…</span>
+              <span className="text-muted">{deliveryPending}</span>
             ) : totals.delivery === 0 ? (
               "Free"
             ) : (
@@ -140,7 +144,7 @@ export function OrderSummary({
           </dd>
         </div>
         <div className="flex items-baseline justify-between gap-4 border-t border-line pt-4">
-          <dt className="font-semibold">Total</dt>
+          <dt className="font-semibold">{totals.delivery === null ? "Total before delivery" : "Total"}</dt>
           <dd className="text-xl font-semibold tracking-tight tabular-nums">{formatMoney(total)}</dd>
         </div>
       </dl>

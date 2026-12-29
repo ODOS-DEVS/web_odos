@@ -13,7 +13,7 @@ export function HandoverCode({
   instruction,
   className,
 }: {
-  /** "Your drop-off code", "Pickup code". */
+  /** "Your code", "Pickup code". */
   label: string;
   code: string;
   /** The one line telling the holder when to give it. */

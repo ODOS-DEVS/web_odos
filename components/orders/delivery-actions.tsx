@@ -12,7 +12,7 @@ import {
   useRescheduleDelivery,
 } from "@/hooks/use-orders";
 import { cn } from "@/libs/cn";
-import { mayReschedule, packageIsBack, packageMayArrive } from "@/libs/orders";
+import { mayReschedule, packageIsBack, shopperMayConfirm } from "@/libs/orders";
 import { DELIVERY_PROBLEM_REASONS, type DeliveryProblemReason } from "@/services/orders.service";
 import type { Order } from "@/types/order";
 
@@ -208,7 +208,7 @@ export function DeliveryActions({ order }: { order: Order }) {
   const [panel, setPanel] = useState<"problem" | "reschedule" | null>(null);
 
   const anyDispatched = order.packages.some((p) => p.dispatchedAt && !p.deliveredAt);
-  const canStillArrive = order.packages.some(packageMayArrive);
+  const canStillArrive = order.packages.some(shopperMayConfirm);
   // Also on its way back: asking for another try is the point then.
   const onTheRoad = order.packages.some((p) => p.dispatchedAt && !p.deliveredAt && p.status === "out_for_delivery" && !packageIsBack(p));
   const canReport = onTheRoad || order.status === "delayed";
@@ -218,6 +218,9 @@ export function DeliveryActions({ order }: { order: Order }) {
   // Back at the shop, with nothing for the shopper to do or read here.
   const nothingToDo = !canReport && !canStillArrive && !order.rescheduleRequestedAt && !order.deliveryProblem;
   if (!anyDelivered && (!inFlight || nothingToDo)) return null;
+  const mayAskAgain = mayReschedule(order.packages) && !order.rescheduleRequestedAt;
+  const hasButtons = inFlight && (canStillArrive || canReport || mayAskAgain);
+  const hasMoreThanRating = hasButtons || Boolean(order.rescheduleRequestedAt || order.deliveryProblem);
 
   return (
     <section aria-labelledby="delivery-actions" className="rounded-xl border border-line bg-surface p-4 sm:p-6">
@@ -241,7 +244,7 @@ export function DeliveryActions({ order }: { order: Order }) {
         </p>
       )}
 
-      {inFlight && (
+      {hasButtons && (
         <div className="mt-4 flex flex-wrap gap-2.5">
           {canStillArrive && (
             <Button
@@ -275,7 +278,7 @@ export function DeliveryActions({ order }: { order: Order }) {
             </Button>
           )}
 
-          {mayReschedule(order.packages) && !order.rescheduleRequestedAt && (
+          {mayAskAgain && (
             <Button
               type="button"
               size="sm"
@@ -294,7 +297,7 @@ export function DeliveryActions({ order }: { order: Order }) {
       {panel === "reschedule" && <RescheduleForm order={order} onClose={() => setPanel(null)} />}
 
       {anyDelivered && (
-        <div className={cn(inFlight && "mt-5 border-t border-line pt-5")}>
+        <div className={cn(hasMoreThanRating ? "mt-5 border-t border-line pt-5" : "mt-3")}>
           <DeliveryRating order={order} />
         </div>
       )}

@@ -236,4 +236,13 @@ describe("describeTrack", () => {
     });
     expect(words).toMatchObject({ headline: "Your rider is on the way", detail: "About 9 min away", showMap: false, note: null });
   });
+
+  it("counts the stops before the shopper, and explains why there is no map yet", () => {
+    const words = (stops_before: number) => view({ is_live: false, stops_before, rider: { first_name: "Kwame" } });
+    expect(words(2)).toMatchObject({ detail: "2 stops before you", showMap: false });
+    expect(words(1).detail).toBe("1 stop before you");
+    expect(words(0).detail).toBe("You're the next stop");
+    expect(words(2).note).toBe("The map appears once Kwame sets off to you.");
+    expect(view({ is_live: false, stops_before: 2 }, "seller").detail).not.toBe("2 stops before you");
+  });
 });

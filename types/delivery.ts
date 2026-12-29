@@ -1,4 +1,5 @@
-export type DeliverySpeed = "economy" | "express" | "same_day";
+/** `collect` is the shopper fetching it from the shop, so nothing is delivered. */
+export type DeliverySpeed = "economy" | "express" | "same_day" | "collect";
 
 export type DeliveryOption = {
   id: DeliverySpeed;
@@ -11,7 +12,7 @@ export type DeliveryOption = {
   unavailableReason: string | null;
 };
 
-/** Per-vendor slice of a quote: each vendor delivers its own package, so fees are per vendor. */
+/** One shop's part of a quote. */
 export type PackageQuote = {
   storeId: string | null;
   storeName: string | null;
@@ -20,13 +21,17 @@ export type PackageQuote = {
   feeWaived: boolean;
   freeThreshold: number;
   amountToFreeDelivery: number | null;
+  /** Packages with the same number arrive together, with one rider. Null: the shop sends its own. */
+  trip: number | null;
 };
 
 export type DeliveryQuote = {
   options: DeliveryOption[];
   selected: DeliverySpeed;
   shippingAmount: number;
-  freeThreshold: number;
-  sameDayCutoffPassed: boolean;
+  /** Prices go by distance. While ODOS has that switched off, every quote is a flat fee. */
+  byDistance: boolean;
+  /** The delivery price depends on the address, and there is no map pin for it yet. */
+  needsPin: boolean;
   packages: PackageQuote[];
 };

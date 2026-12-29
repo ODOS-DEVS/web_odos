@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import type { FulfilmentStatus } from "@/types/order";
 import type { StepEvidence } from "@/libs/orders";
-import { PROGRESS_STEPS, STATUS_LABEL, progressIndex } from "@/libs/orders";
+import { progressSteps, statusLabel } from "@/libs/orders";
 import { cn } from "@/libs/cn";
 import { formatDate } from "@/libs/format";
 
@@ -21,17 +21,20 @@ import { formatDate } from "@/libs/format";
 export function StatusTimeline({
   status,
   evidence,
+  collecting = false,
 }: {
   status: FulfilmentStatus;
   evidence: StepEvidence[];
+  collecting?: boolean;
 }) {
   const delayed = status === "delayed";
-  const reached = delayed ? -1 : progressIndex(status);
+  const steps = progressSteps(collecting);
+  const reached = delayed ? -1 : steps.findIndex((step) => step === status);
   const lastProven = evidence.reduce((last, step, index) => (step ? index : last), -1);
 
   return (
     <ol className="grid grid-cols-4 gap-2" aria-label="Package progress">
-      {PROGRESS_STEPS.map((step, index) => {
+      {steps.map((step, index) => {
         const proven = evidence[index];
         const done = Boolean(proven);
         // Reached without a record: show the gap rather than claiming the step.
@@ -52,7 +55,7 @@ export function StatusTimeline({
               >
                 {done && <Check className="size-3.5" strokeWidth={3} aria-hidden />}
               </span>
-              {index < PROGRESS_STEPS.length - 1 && (
+              {index < steps.length - 1 && (
                 <span
                   className={cn(
                     "h-0.5 flex-1 transition-colors duration-300",
@@ -63,7 +66,7 @@ export function StatusTimeline({
               )}
             </div>
             <p className={cn("mt-2 text-xs leading-tight", done ? "font-medium" : "text-muted")}>
-              {STATUS_LABEL[step]}
+              {statusLabel(step, collecting)}
             </p>
             {proven ? (
               <p className="mt-0.5 text-[11px] leading-tight text-muted tabular-nums">

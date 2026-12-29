@@ -9,7 +9,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { QueryError } from "@/components/ui/query-error";
 import { formatDate, formatDateTime, formatMoney } from "@/libs/format";
 import { isOrderPaid } from "@/libs/order-state";
-import { STATUS_LABEL } from "@/libs/orders";
+import { deliveryMethodLabel, isCollect } from "@/libs/order-arrival";
+import { statusLabel } from "@/libs/orders";
 import { useOrder } from "@/hooks/use-orders";
 import CONFIG from "@/utils/config";
 
@@ -126,14 +127,18 @@ export function ReceiptView({ id }: { id: string }) {
 
         <section className="grid grid-cols-1 gap-6 border-b border-line py-6 sm:grid-cols-2">
           <div>
-            <h2 className="text-[13px] font-medium text-muted">Delivered to</h2>
+            <h2 className="text-[13px] font-medium text-muted">{isCollect(order.deliveryMethod) ? "Collected by" : "Delivered to"}</h2>
             <address className="mt-2 text-sm leading-6 not-italic">
               {order.address.name}
               <br />
-              {order.address.street}
-              <br />
-              {order.address.city}, {order.address.region}
-              <br />
+              {!isCollect(order.deliveryMethod) && (
+                <>
+                  {order.address.street}
+                  <br />
+                  {order.address.city}, {order.address.region}
+                  <br />
+                </>
+              )}
               {order.address.phone}
             </address>
           </div>
@@ -150,11 +155,11 @@ export function ReceiptView({ id }: { id: string }) {
               </div>
               <div className="flex gap-2">
                 <dt className="min-w-20 text-muted">Delivery</dt>
-                <dd className="capitalize">{order.deliveryMethod.replace(/[_-]+/g, " ")}</dd>
+                <dd>{isCollect(order.deliveryMethod) ? "Collected from the shop" : deliveryMethodLabel(order.deliveryMethod, order.deliverOn)}</dd>
               </div>
               <div className="flex gap-2">
                 <dt className="min-w-20 text-muted">Order status</dt>
-                <dd>{STATUS_LABEL[order.status]}</dd>
+                <dd>{statusLabel(order.status, isCollect(order.deliveryMethod))}</dd>
               </div>
             </dl>
           </div>
@@ -229,7 +234,7 @@ export function ReceiptView({ id }: { id: string }) {
             <h2 className="text-[13px] font-medium text-muted">
               Paid to each vendor
             </h2>
-            {/* What each vendor was paid, since each packs and delivers separately —
+            {/* What each vendor was paid, since each is paid for its own part:
                 more use on a receipt than a status word that will be stale by the
                 time anyone reads it. */}
             <dl className="mt-2 space-y-1.5 text-sm">
@@ -248,8 +253,8 @@ export function ReceiptView({ id }: { id: string }) {
 
         <footer className="mt-8 border-t border-line pt-5 text-xs leading-6 text-muted">
           <p>
-            Thank you for shopping on {CONFIG.SITE_NAME}. Each vendor packs and delivers their own
-            part of your order.
+            Thank you for shopping on {CONFIG.SITE_NAME}. Each shop packs its own part
+            of your order.
           </p>
           <p className="mt-1">
             Questions about this order? Message the store from the order page, or contact

@@ -14,7 +14,7 @@ export function DeliveryNote({ store }: { store: Store }) {
         Delivery from {store.name}
       </div>
       <p className="mt-2 text-sm leading-6 text-muted">
-        This shop packs your items, and they are delivered separately from other shops in your cart.
+        This shop packs your items. The delivery price depends on how far you are, and you see it before you pay.
       </p>
       <dl className="mt-4 divide-y divide-line text-sm">
         {store.deliveryBadge && (

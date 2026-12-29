@@ -1,6 +1,6 @@
 import type { VendorOrder } from "@/types/vendor";
 
-type Payable = Pick<VendorOrder, "netAmount" | "deliveryFee" | "shopDeliveryShare"> & {
+type Payable = Pick<VendorOrder, "netAmount" | "deliveryFee" | "shopDeliveryShare" | "odosCollects"> & {
   delivery: Pick<NonNullable<VendorOrder["delivery"]>, "fleet" | "status"> | null;
 };
 
@@ -8,8 +8,9 @@ type Payable = Pick<VendorOrder, "netAmount" | "deliveryFee" | "shopDeliveryShar
  * Whether an ODOS rider earns the delivery. Not when that job was called off or the package came
  * back: whoever sends it next earns the trip, as the server pays it.
  */
-export function odosRiderEarnsIt(order: { delivery: { fleet: string; status: string } | null }) {
-  const { delivery } = order;
+export function odosRiderEarnsIt(order: { odosCollects: boolean; delivery: { fleet: string; status: string } | null }) {
+  const { delivery, odosCollects } = order;
+  if (odosCollects) return true;
   return delivery?.fleet === "odos" && delivery.status !== "cancelled" && delivery.status !== "returned";
 }
 

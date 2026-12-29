@@ -75,6 +75,14 @@ export function useAddOrderLocation(orderId: string) {
   });
 }
 
+export function useSetReceiver(orderId: string) {
+  return useOrderAction((name: string | null) => ordersService.setReceiver(orderId, name));
+}
+
+export function useNewHandoverCode(orderId: string) {
+  return useOrderAction((packageId: string) => ordersService.newCode(orderId, packageId));
+}
+
 /** Confirms the order — or one vendor's package — arrived. */
 export function useConfirmDelivery(orderId: string) {
   return useOrderAction((packageId: string | undefined) => ordersService.confirmDelivery(orderId, packageId));

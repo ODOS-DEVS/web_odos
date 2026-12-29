@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, MapPin, Phone, Search, Users } from "lucide-react";
 import { VendorStatusBadge } from "@/components/vendor/vendor-status-badge";
+import { isCollect } from "@/libs/order-arrival";
 import { SearchInput } from "@/components/vendor/vendor-ui";
 import { VendorSheet } from "@/components/vendor/vendor-sheet";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -143,7 +144,7 @@ function CustomerDetails({ customer }: { customer: VendorCustomer }) {
                   <p className="mt-0.5 text-[13px] text-muted">{formatDate(order.placedAt)}</p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2.5">
-                  <VendorStatusBadge status={order.status} deliveryStatus={order.deliveryStatus} />
+                  <VendorStatusBadge status={order.status} deliveryStatus={order.deliveryStatus} collecting={isCollect(order.deliveryMethod)} />
                   <p className="font-semibold tabular-nums">{formatMoney(order.total)}</p>
                 </div>
                 <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
