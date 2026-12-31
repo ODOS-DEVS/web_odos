@@ -7,7 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { RegionCitySelect } from "@/components/ui/region-city-select";
-import { LocationPicker, type PickedLocation } from "@/components/ui/location-picker";
+import { LandmarkField } from "@/components/ui/landmark-field";
+import { PinPicker } from "@/components/delivery/pin-picker";
+import { placeLine, realStreet, streetToSend, tidyLandmark } from "@/libs/address-words";
+import { matchGhanaRegion } from "@/libs/ghana-locations";
+import type { MapPin as Pin } from "@/libs/map-pin";
+import { describePoint } from "@/libs/mapbox";
 import { useAddresses } from "@/hooks/use-addresses";
 import type { AddressInput } from "@/services/account.service";
 import type { SavedAddress } from "@/types/account";
@@ -30,39 +35,27 @@ const EMPTY_DRAFT: Draft = {
 };
 
 function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; onCancel: () => void; onDone: (draft: Draft) => void }) {
-  const [draft, setDraft] = useState<Draft>(initial ?? EMPTY_DRAFT);
+  const [draft, setDraft] = useState<Draft>(initial ? { ...initial, street: realStreet(initial) } : EMPTY_DRAFT);
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  const landmark = tidyLandmark(draft.landmark ?? "");
+  const street = draft.street.trim();
 
-  // The confirmed pin, if there is one. Editing an address restores it so the
-  // map shows where they already chose rather than starting blank.
-  const [pin, setPin] = useState<PickedLocation | null>(
-    initial?.latitude != null && initial?.longitude != null
-      ? {
-          latitude: initial.latitude,
-          longitude: initial.longitude,
-          formattedAddress: initial.formattedAddress,
-          placeId: initial.placeId,
-          suggested: { area: null, city: null, region: null, street: null },
-        }
+  // The words the map had for a pin belong to that pin alone, so a moved one starts without them.
+  const [pin, setPin] = useState<(Pin & { formattedAddress?: string | null; placeId?: string | null }) | null>(
+    initial?.latitude != null && initial.longitude != null
+      ? { latitude: initial.latitude, longitude: initial.longitude, formattedAddress: initial.formattedAddress, placeId: initial.placeId }
       : null,
   );
 
-  /**
-   * Fill in blanks from the matched place — and only blanks.
-   *
-   * Overwriting what someone typed with a geocoder's idea of their address is
-   * the failure the brief calls out: both can be right and they are often not
-   * the same, and the person who lives there is the better source.
-   */
-  const applySuggestion = (suggested: PickedLocation["suggested"]) => {
-    setDraft((current) => ({
-      ...current,
-      street: current.street.trim() || suggested.street || current.street,
-      area: (current.area ?? "").trim() || suggested.area || current.area,
-      city: current.city.trim() || suggested.city || current.city,
-      region: current.region.trim() || suggested.region || current.region,
-    }));
-    toast.success("Filled in what was blank — anything you typed was kept");
+  /** Fills in the town while it is still blank. Whoever lives there knows better than the map. */
+  const movePin = async (next: Pin | null) => {
+    setPin(next);
+    const found = next && (await describePoint(next.latitude, next.longitude).catch(() => null));
+    const region = matchGhanaRegion(found?.region ?? "");
+    if (!found || !region) return;
+    setDraft((current) =>
+      current.city.trim() ? current : { ...current, region, city: found.city ?? "", area: current.area?.trim() || found.area },
+    );
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -72,11 +65,11 @@ function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; on
       label: draft.label.trim() || "Address",
       fullName: draft.fullName.trim(),
       phone: draft.phone.trim(),
-      street: draft.street.trim(),
+      street: streetToSend(draft),
       city: draft.city.trim(),
       area: (draft.area ?? "").trim() || null,
       houseNumber: (draft.houseNumber ?? "").trim() || null,
-      landmark: (draft.landmark ?? "").trim() || null,
+      landmark: landmark || null,
       deliveryInstructions: (draft.deliveryInstructions ?? "").trim() || null,
       gpsCode: (draft.gpsCode ?? "").trim() || null,
       // Null when there is no pin, which is a perfectly good address.
@@ -89,11 +82,10 @@ function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; on
 
   return (
     <form onSubmit={onSubmit} aria-label={initial ? `Edit ${initial.label}` : "New address"} className="min-w-0 rounded-xl border border-line bg-surface p-4 sm:col-span-2 sm:p-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field id="address-label" label="Label" placeholder="Home, Office…" autoComplete="off" value={draft.label} onChange={(e) => set("label", e.target.value)} />
-        <Field id="address-name" label="Full name" autoComplete="name" required value={draft.fullName} onChange={(e) => set("fullName", e.target.value)} />
-        <Field id="address-phone" label="Phone number" type="tel" inputMode="tel" autoComplete="tel" required value={draft.phone} onChange={(e) => set("phone", e.target.value)} />
-        <Field id="address-street" label="Street address" autoComplete="address-line1" required value={draft.street} onChange={(e) => set("street", e.target.value)} className="sm:col-span-2" />
+      <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
+        <div className="border-b border-line pb-5 sm:col-span-2">
+          <PinPicker value={pin} onChange={(next) => void movePin(next)} region={draft.region} city={draft.city} />
+        </div>
         <RegionCitySelect
           idPrefix="address"
           required
@@ -105,54 +97,62 @@ function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; on
         />
         <Field
           id="address-area"
-          label="Area or neighbourhood"
+          label="Area"
           hint="Optional"
-          placeholder="eg. East Legon"
+          placeholder="eg. Iron City"
+          maxLength={120}
           value={draft.area ?? ""}
           onChange={(e) => set("area", e.target.value)}
+          className="sm:col-span-2"
         />
-        <Field
-          id="address-house"
-          label="House or building number"
-          hint="Optional"
-          placeholder="eg. 12B"
-          autoComplete="address-line2"
-          value={draft.houseNumber ?? ""}
-          onChange={(e) => set("houseNumber", e.target.value)}
-        />
-        <Field
+        <LandmarkField
           id="address-landmark"
-          label="Landmark"
-          hint="How a rider will actually find you"
-          placeholder="eg. Opposite the filling station"
+          required={street.length < 3}
           value={draft.landmark ?? ""}
-          onChange={(e) => set("landmark", e.target.value)}
+          onChange={(value) => set("landmark", value)}
           className="sm:col-span-2"
         />
         <Field
-          id="address-gps"
-          label="GhanaPost GPS"
-          hint="Optional"
-          placeholder="eg. GA-143-2301"
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          value={draft.gpsCode ?? ""}
-          onChange={(e) => set("gpsCode", e.target.value)}
-        />
-        <Field
           id="address-instructions"
-          label="Delivery instructions"
+          label="What should the rider look for?"
           hint="Optional"
-          placeholder="eg. Call on arrival, blue gate"
+          placeholder="eg. Blue gate, second house on the left"
+          maxLength={280}
           value={draft.deliveryInstructions ?? ""}
           onChange={(e) => set("deliveryInstructions", e.target.value)}
           className="sm:col-span-2"
         />
-      </div>
-
-      <div className="mt-5 border-t border-line pt-5">
-        <LocationPicker value={pin} onChange={setPin} onApplySuggestion={applySuggestion} />
+        <details className="group sm:col-span-2" open={Boolean(initial && (realStreet(initial) || initial.houseNumber || initial.gpsCode))}>
+          <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            <Plus className="size-4 group-open:rotate-45" aria-hidden />
+            Street, house number or GhanaPost
+          </summary>
+          <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field id="address-street" label="Street" hint="Optional" autoComplete="address-line1" maxLength={255} value={draft.street} onChange={(e) => set("street", e.target.value)} className="sm:col-span-2" />
+            <Field id="address-house" label="House number" hint="Optional" placeholder="eg. 12B" maxLength={40} value={draft.houseNumber ?? ""} onChange={(e) => set("houseNumber", e.target.value)} />
+            <Field
+              id="address-gps"
+              label="GhanaPost GPS"
+              hint="Optional"
+              placeholder="eg. GA-143-2301"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={32}
+              value={draft.gpsCode ?? ""}
+              onChange={(e) => set("gpsCode", e.target.value)}
+            />
+          </div>
+        </details>
+        {(landmark || street) && (
+          <div className="rounded-lg bg-surface-muted px-4 py-3 sm:col-span-2">
+            <p className="text-xs text-muted">The rider will read</p>
+            <p className="mt-0.5 text-sm font-medium break-words">{placeLine({ ...draft, landmark })}</p>
+          </div>
+        )}
+        <Field id="address-name" label="Who is it for?" autoComplete="name" required value={draft.fullName} onChange={(e) => set("fullName", e.target.value)} />
+        <Field id="address-phone" label="Number the rider can call" type="tel" inputMode="tel" autoComplete="tel" required value={draft.phone} onChange={(e) => set("phone", e.target.value)} />
+        <Field id="address-label" label="Name this place" placeholder="Home" autoComplete="off" value={draft.label} onChange={(e) => set("label", e.target.value)} />
       </div>
 
       <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
@@ -181,13 +181,8 @@ function AddressRow({ address, onEdit }: { address: SavedAddress; onEdit: () => 
       <div className="mt-4 space-y-1 break-words">
         <p className="text-sm font-medium">{address.fullName}</p>
         <p className="text-sm text-muted">
-          {[address.houseNumber, address.street, address.area, address.city, address.region]
-            .filter(Boolean)
-            .join(", ")}
+          {placeLine(address)}, {address.region}
         </p>
-        {address.landmark && (
-          <p className="mt-0.5 text-sm text-muted">{address.landmark}</p>
-        )}
         {address.latitude != null && (
           <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted">
             <MapPin className="size-3.5" aria-hidden />

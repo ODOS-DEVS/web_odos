@@ -17,7 +17,9 @@ import { useSession } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { rememberPendingPayment } from "@/libs/pending-payment";
 import { rememberPaymentWindow } from "@/libs/payment-window";
+import { LandmarkField } from "@/components/ui/landmark-field";
 import { RegionCitySelect } from "@/components/ui/region-city-select";
+import { placeLine, streetToSend, tidyLandmark } from "@/libs/address-words";
 import { lineUnitPrice } from "@/libs/cart";
 import { toOrderDelivery, toOrderItems } from "@/libs/checkout";
 import { quotedShipping, quoteVisits, shopNames, visitsNote, visitsSentence } from "@/libs/delivery-quote";
@@ -81,10 +83,11 @@ function CheckoutForm() {
 
   const [name, setName] = useState(user?.full_name ?? "");
   const [phone, setPhone] = useState(user?.phone_number ?? "");
-  const [street, setStreet] = useState("");
+  const [landmark, setLandmark] = useState("");
   const [city, setCity] = useState(user?.city ?? "");
   const [region, setRegion] = useState<string>(user?.region ?? "Greater Accra");
-  const [notes, setNotes] = useState("");
+  /** Null until something is written for this order; the note saved with the address shows until then. */
+  const [ownNotes, setNotes] = useState<string | null>(null);
   // A typed address is kept on the account unless the shopper says otherwise,
   // so the next checkout offers it instead of asking again (STG-6).
   const [keepAddress, setKeepAddress] = useState(true);
@@ -106,10 +109,13 @@ function CheckoutForm() {
   const usingSaved = Boolean(selectedAddress);
   const fullName = usingSaved ? selectedAddress!.fullName : name;
   const phoneNumber = usingSaved ? selectedAddress!.phone : phone;
-  const streetLine = usingSaved ? selectedAddress!.street : street;
+  const place = selectedAddress ?? { street: "", landmark };
+  const streetLine = streetToSend(place);
   const cityName = usingSaved ? selectedAddress!.city : city;
   const typedRegion = usingSaved ? selectedAddress!.region : region;
   const regionName = matchGhanaRegion(typedRegion) ?? typedRegion;
+
+  const notes = ownNotes ?? selectedAddress?.deliveryInstructions?.slice(0, 280) ?? "";
 
   // Kept per address, so a pin dropped for one is never sent with another.
   const [pins, setPins] = useState<Record<string, MapPin | null>>({});
@@ -216,7 +222,8 @@ function CheckoutForm() {
           label: cityName.trim(),
           fullName: fullName.trim(),
           phone: phoneNumber.trim(),
-          street: streetLine.trim(),
+          street: streetLine,
+          landmark: tidyLandmark(landmark) || null,
           city: cityName.trim(),
           region: regionName,
           latitude: pin?.latitude ?? null,
@@ -239,7 +246,7 @@ function CheckoutForm() {
       address_phone: (collecting ? phone : phoneNumber).trim(),
       ...toOrderDelivery(
         quote.data,
-        { street: streetLine, city: cityName, region: regionName },
+        { ...place, city: cityName, region: regionName },
         pin,
         stores.get(quote.data.packages[0]?.storeId ?? ""),
       ),
@@ -377,7 +384,7 @@ function CheckoutForm() {
                         <>
                           <span className="block">{address.fullName}</span>
                           <span className="block">
-                            {address.street}, {address.city}, {address.region}
+                            {placeLine(address)}, {address.region}
                           </span>
                         </>
                       }
@@ -400,7 +407,6 @@ function CheckoutForm() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {nameField}
                   {phoneField}
-                  <Field id="street" label="Street address" autoComplete="address-line1" enterKeyHint="next" required value={street} onChange={(e) => setStreet(e.target.value)} className="sm:col-span-2" />
                   <RegionCitySelect
                     idPrefix="checkout"
                     required
@@ -410,6 +416,7 @@ function CheckoutForm() {
                     onRegionChange={setRegion}
                     onCityChange={setCity}
                   />
+                  <LandmarkField id="landmark" required value={landmark} onChange={setLandmark} className="sm:col-span-2" />
                   {phoneCanSave ? (
                     <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-muted sm:col-span-2">
                       <input
@@ -453,9 +460,9 @@ function CheckoutForm() {
           {/* Always available: delivery notes belong to this order, not to the saved address. */}
           <Field
             id="notes"
-            label={collecting ? "Note for the shop" : "Delivery notes"}
+            label={collecting ? "Note for the shop" : "What should the rider look for?"}
             hint="Optional"
-            placeholder={collecting ? "Anything the shop should know" : "Landmark, gate code, leave with security…"}
+            placeholder={collecting ? "Anything the shop should know" : "eg. Blue gate, second house on the left"}
             maxLength={280}
             autoComplete="off"
             enterKeyHint="done"

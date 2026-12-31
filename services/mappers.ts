@@ -390,7 +390,7 @@ export function toOrder(o: OrderRead): Order {
     address: {
       name: o.address_full_name,
       phone: o.address_phone,
-      street: o.address_street,
+      street: o.address_line || o.address_street,
       city: o.address_city,
       region: o.address_region,
     },
