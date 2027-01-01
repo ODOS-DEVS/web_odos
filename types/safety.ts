@@ -1,4 +1,4 @@
-export type ReportTarget = "chat_message" | "chat_thread" | "review" | "service_review" | "store" | "product";
+export type ReportTarget = "chat_message" | "chat_thread" | "review" | "service_review" | "store" | "product" | "service";
 
 export type ReportReason =
   | "rude"

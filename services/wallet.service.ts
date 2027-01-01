@@ -92,12 +92,13 @@ export const walletService = {
   /**
    * Pays for an order out of the wallet balance. Unlike `paymentsService.checkout` this settles
    * immediately — there is no hosted page and nothing to redirect to — so the caller goes straight
-   * to the order instead of waiting on a provider callback.
+   * to the order instead of waiting on a provider callback. The API answers a repeated key with the
+   * order it already placed, so a retry never pays twice.
    */
-  async checkout(input: OrderCreate): Promise<{ order: Order; balanceAfter: number; message: string }> {
+  async checkout(input: OrderCreate, idempotencyKey: string): Promise<{ order: Order; balanceAfter: number; message: string }> {
     const result = await apiFetch<{ order: OrderRead; wallet_balance_after: number; message: string }>(
       WALLET_ENDPOINTS.checkout,
-      { method: "POST", body: input },
+      { method: "POST", body: input, headers: { "Idempotency-Key": idempotencyKey } },
     );
     return { order: toOrder(result.order), balanceAfter: result.wallet_balance_after, message: result.message };
   },

@@ -6,6 +6,7 @@ import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-clie
 import { selectMarketStores } from "@/libs/catalog";
 import { first } from "@/libs/url";
 import { catalogQueries } from "@/services/queries";
+import { pageMetadata } from "@/libs/page-metadata";
 
 function parseFilters(raw: Record<string, string | string[] | undefined>): MarketActiveFilters {
   return {
@@ -17,7 +18,11 @@ function parseFilters(raw: Record<string, string | string[] | undefined>): Marke
   };
 }
 
-export const metadata: Metadata = { title: "Market", alternates: { canonical: "/market" } };
+export const metadata: Metadata = pageMetadata({
+  title: "Market",
+  description: "Browse shops on ODOS by market and category.",
+  path: "/market",
+});
 
 export default async function MarketPage({ searchParams }: PageProps<"/market">) {
   const filters = parseFilters(await searchParams);

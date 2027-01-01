@@ -57,6 +57,9 @@ export const IDENTITY_ENDPOINTS = {
 
 /** Saved delivery addresses and payment methods on the shopper's account. */
 export const ACCOUNT_ENDPOINTS = {
+  /** DELETE closes the account. It asks for the password, and a wrong one is a 401 that doesn't end the session. */
+  self: "/account",
+  deletionEligibility: "/account/deletion-eligibility",
   addresses: "/account/addresses",
   address: (addressId: string) => `/account/addresses/${enc(addressId)}`,
   addressDefault: (addressId: string) => `/account/addresses/${enc(addressId)}/default`,

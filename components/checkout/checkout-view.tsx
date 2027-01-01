@@ -2,19 +2,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AlertTriangle, Lock, MapPinned, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import type { DeliverySpeed } from "@/types/delivery";
 import { RequireLogin } from "@/components/auth/require-login";
 import { OrderSummary } from "@/components/cart/order-summary";
+import { LineNote } from "@/components/cart/line-note";
 import { useBelowViewport } from "@/components/cart/use-below-viewport";
 import { PinPicker } from "@/components/delivery/pin-picker";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { useSession } from "@/hooks/use-auth";
-import { useCart } from "@/hooks/use-cart";
+import { useFreshCart } from "@/hooks/use-fresh-cart";
 import { rememberPendingPayment } from "@/libs/pending-payment";
 import { rememberPaymentWindow } from "@/libs/payment-window";
 import { LandmarkField } from "@/components/ui/landmark-field";
@@ -27,6 +28,7 @@ import { matchGhanaRegion } from "@/libs/ghana-locations";
 import { paymentUnavailableReason, preselectPaymentMethod } from "@/libs/payment-choice";
 import { describeCheckoutProblem, type CheckoutProblem } from "@/libs/checkout-errors";
 import { cn } from "@/libs/cn";
+import { newIdempotencyKey } from "@/libs/confirm-create";
 import type { MapPin } from "@/libs/map-pin";
 import { formatMoney } from "@/libs/format";
 import { useStoreMap } from "@/hooks/use-catalog";
@@ -34,11 +36,10 @@ import { useDeliveryQuote } from "@/hooks/use-delivery-quote";
 import { useAddresses } from "@/hooks/use-addresses";
 import { usePhoneVerification } from "@/hooks/use-phone-verification";
 import { useCheckout, useWalletCheckout } from "@/hooks/use-orders";
-import { useRepricedVoucher } from "@/hooks/use-repriced-voucher";
+import { useRepricedVoucher, type AppliedVoucher } from "@/hooks/use-repriced-voucher";
 import { useWallet } from "@/hooks/use-wallet";
 import { usePaymentOptions } from "@/hooks/use-payment-options";
 import { ApiError } from "@/services/http";
-import type { VoucherPreview } from "@/services/vouchers.service";
 import { ChoiceCard } from "./choice-card";
 import { PaymentMethodPicker } from "./payment-method-picker";
 import { VoucherCard } from "./voucher-card";
@@ -72,11 +73,13 @@ const PIN_ID = "delivery-pin";
 
 function CheckoutForm() {
   const user = useSession()?.user;
-  const { ready, lines, subtotal, count, clear, setQuantity, remove } = useCart();
+  const { ready, lines, notes: changes, subtotal, count, clear, setQuantity, remove, recheck } = useFreshCart();
   /** A line (or voucher) the API refused at checkout, shown in place with its fix. */
   const [problem, setProblem] = useState<CheckoutProblem | null>(null);
   const checkout = useCheckout();
   const walletCheckout = useWalletCheckout();
+  /** One key for one order, kept while the same order is tried again, so it can't be paid for twice. */
+  const walletAttempt = useRef({ order: "", key: "" });
   const { balance: walletBalance, ready: walletReady } = useWallet();
   const { addresses, add: saveAddressToAccount } = useAddresses();
   const router = useRouter();
@@ -127,7 +130,7 @@ function CheckoutForm() {
   const pin = pins[pinKey] ?? savedPin;
 
   const [method, setMethod] = useState<DeliverySpeed>("economy");
-  const [appliedVoucher, setAppliedVoucher] = useState<VoucherPreview | null>(null);
+  const [appliedVoucher, setAppliedVoucher] = useState<AppliedVoucher | null>(null);
   const paymentOptions = usePaymentOptions();
   const [paymentMethodId, setPaymentMethodId] = useState<string | null>(null);
 
@@ -230,7 +233,7 @@ function CheckoutForm() {
           longitude: pin?.longitude ?? null,
           isDefault: addresses.length === 0,
         }, {
-          onError: () => toast.error("Your order went through, but we couldn't save that address. Add it from Account, then Addresses."),
+          onError: () => toast.error("We couldn't save that address for next time. You can add it from Account, then Addresses."),
         });
       }
     }
@@ -264,6 +267,7 @@ function CheckoutForm() {
       // what changed, so it is asked for again.
       if (error instanceof ApiError && [400, 409, 422].includes(error.status)) {
         quote.refetch();
+        recheck();
         setProblem(describeCheckoutProblem(error.message, lines));
         // Pay may have been pressed on the phone's sticky bar, far from where
         // the problem is shown. Bring it (and its fix) on screen.
@@ -281,8 +285,11 @@ function CheckoutForm() {
     // Paying from the wallet settles server-side straight away — there is no hosted page to send
     // the shopper to, so the order is final on return and the cart can be emptied here.
     if (paymentMethod.kind === "wallet") {
-      walletCheckout.mutate(order, {
+      const wanted = JSON.stringify(order);
+      if (walletAttempt.current.order !== wanted) walletAttempt.current = { order: wanted, key: newIdempotencyKey() };
+      walletCheckout.mutate({ order, idempotencyKey: walletAttempt.current.key }, {
         onSuccess: ({ order: placed, message }) => {
+          walletAttempt.current = { order: "", key: "" };
           clear();
           toast.success(message || "Order placed");
           // The result screen, not the order page. Jumping straight to the
@@ -354,6 +361,13 @@ function CheckoutForm() {
   return (
     <form onSubmit={onSubmit} className="grid grid-cols-1 items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="min-w-0">
+        {lines.some((l) => changes[l.key] || l.stock <= 0) && (
+          <div className="mb-6 rounded-xl bg-warning-soft p-4 pt-3">
+            {lines.map((l) => (
+              <LineNote key={l.key} line={l} note={changes[l.key]} named />
+            ))}
+          </div>
+        )}
         <Step number={1} title={collecting ? "Who is collecting" : "Delivery address"}>
           {collecting && (
             <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">

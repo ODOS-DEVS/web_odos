@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
+import type { AppliedVoucher } from "@/hooks/use-repriced-voucher";
 import { useSavedVouchers } from "@/hooks/use-vouchers";
 import { toOrderItems } from "@/libs/checkout";
 import { cn } from "@/libs/cn";
@@ -34,7 +35,7 @@ export function VoucherCard({
   subtotal: number;
   shipping: number | null;
   appliedVoucher: VoucherPreview | null;
-  onApplyVoucher: (voucher: VoucherPreview) => void;
+  onApplyVoucher: (voucher: AppliedVoucher) => void;
   onRemoveVoucher: () => void;
 }) {
   const [code, setCode] = useState("");
@@ -48,12 +49,13 @@ export function VoucherCard({
 
     setIsApplying(true);
     try {
+      const items = toOrderItems(lines);
       const preview = await vouchersService.preview({
         voucher_code: trimmed,
-        items: toOrderItems(lines),
+        items,
         shipping_amount: shipping ?? 0,
       });
-      onApplyVoucher(preview);
+      onApplyVoucher({ ...preview, items });
       toast.success(`Voucher ${preview.code} applied`);
       setCode("");
       setWalletOpen(false);

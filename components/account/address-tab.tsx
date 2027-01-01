@@ -5,7 +5,9 @@ import { toast } from "sonner";
 import { MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
+import { QueryError } from "@/components/ui/query-error";
 import { RegionCitySelect } from "@/components/ui/region-city-select";
 import { LandmarkField } from "@/components/ui/landmark-field";
 import { PinPicker } from "@/components/delivery/pin-picker";
@@ -34,7 +36,17 @@ const EMPTY_DRAFT: Draft = {
   gpsCode: "",
 };
 
-function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; onCancel: () => void; onDone: (draft: Draft) => void }) {
+function AddressForm({
+  initial,
+  saving,
+  onCancel,
+  onDone,
+}: {
+  initial?: SavedAddress;
+  saving: boolean;
+  onCancel: () => void;
+  onDone: (draft: Draft) => void;
+}) {
   const [draft, setDraft] = useState<Draft>(initial ? { ...initial, street: realStreet(initial) } : EMPTY_DRAFT);
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const landmark = tidyLandmark(draft.landmark ?? "");
@@ -60,6 +72,7 @@ function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; on
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saving) return;
     onDone({
       ...draft,
       label: draft.label.trim() || "Address",
@@ -156,8 +169,8 @@ function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; on
       </div>
 
       <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
-        <Button type="submit" variant="accent" className="w-full sm:w-auto">
-          Save address
+        <Button type="submit" variant="accent" className="w-full sm:w-auto" disabled={saving}>
+          {saving ? "Saving…" : "Save address"}
         </Button>
         <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onCancel}>
           Cancel
@@ -168,7 +181,8 @@ function AddressForm({ initial, onCancel, onDone }: { initial?: SavedAddress; on
 }
 
 function AddressRow({ address, onEdit }: { address: SavedAddress; onEdit: () => void }) {
-  const { remove, setDefault } = useAddresses();
+  const { remove, isRemoving, setDefault } = useAddresses();
+  const [asking, setAsking] = useState(false);
 
   return (
     <div className="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-4 sm:p-5">
@@ -213,12 +227,7 @@ function AddressRow({ address, onEdit }: { address: SavedAddress; onEdit: () => 
         )}
         <button
           type="button"
-          onClick={() =>
-            remove(address.id, {
-              onSuccess: () => toast.success("Address removed"),
-              onError: () => toast.error("We couldn't remove that address"),
-            })
-          }
+          onClick={() => setAsking(true)}
           aria-label={`Remove ${address.label}`}
           className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted hover:text-danger"
         >
@@ -226,12 +235,30 @@ function AddressRow({ address, onEdit }: { address: SavedAddress; onEdit: () => 
           Remove
         </button>
       </div>
+      <ConfirmDialog
+        open={asking}
+        title="Remove this address?"
+        description={`${address.label}: ${placeLine(address)}. Orders already on their way still go there.`}
+        confirmLabel="Remove address"
+        cancelLabel="Keep it"
+        pending={isRemoving}
+        onCancel={() => setAsking(false)}
+        onConfirm={() =>
+          remove(address.id, {
+            onSuccess: () => toast.success("Address removed"),
+            onError: () => {
+              setAsking(false);
+              toast.error("We couldn't remove that address");
+            },
+          })
+        }
+      />
     </div>
   );
 }
 
 export function AddressTab() {
-  const { addresses, add, update } = useAddresses();
+  const { addresses, loaded, isError, error, refetch, isSaving, add, update } = useAddresses();
   // "new" for the add form, an address id for editing that address — one param survives a refresh.
   const [formParam, setFormParam] = useQueryParam("address");
   const adding = formParam === "new";
@@ -241,6 +268,18 @@ export function AddressTab() {
 
   const editing = addresses.find((a) => a.id === editingId);
 
+  if (!loaded) {
+    return isError ? (
+      <QueryError error={error} onRetry={() => refetch()} title="We couldn’t load your addresses" />
+    ) : (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-busy="true" aria-label="Loading your addresses">
+        {[0, 1].map((i) => (
+          <div key={i} className="h-52 animate-pulse rounded-xl bg-surface-muted" />
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {addresses.map((address) =>
@@ -248,6 +287,7 @@ export function AddressTab() {
           <AddressForm
             key={address.id}
             initial={editing}
+            saving={isSaving}
             onCancel={() => setEditingId(null)}
             onDone={(draft) =>
               update(address.id, draft, {
@@ -266,6 +306,7 @@ export function AddressTab() {
 
       {adding ? (
         <AddressForm
+          saving={isSaving}
           onCancel={() => setAdding(false)}
           onDone={(draft) =>
             add(draft, {

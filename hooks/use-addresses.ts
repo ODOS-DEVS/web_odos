@@ -33,11 +33,14 @@ export function useAddresses() {
   return {
     ready: Boolean(session) && query.isSuccess,
     addresses: query.data ?? [],
+    /** There is a list to show, even if refreshing it has just failed. */
+    loaded: query.data !== undefined,
     isPending: query.isPending,
     isError: query.isError,
     error: query.error,
     refetch: query.refetch,
     isSaving: create.isPending || patch.isPending,
+    isRemoving: destroy.isPending,
     add: (input: AddressInput, options?: Options) => create.mutate(input, options),
     update: (id: string, input: AddressInput, options?: Options) => patch.mutate({ id, input }, options),
     remove: (id: string, options?: Options) => destroy.mutate(id, options),

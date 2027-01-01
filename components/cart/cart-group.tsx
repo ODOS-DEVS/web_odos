@@ -13,6 +13,7 @@ import { formatMoney, formatMoneyCompact } from "@/libs/format";
 import { Media } from "@/components/ui/media";
 import { Price } from "@/components/ui/price";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
+import { LineNote } from "./line-note";
 
 /** One vendor's part of the cart. `pkg` is that vendor's live delivery quote (undefined while loading). */
 export function CartGroup({
@@ -28,7 +29,7 @@ export function CartGroup({
   /** Said in place of the delivery price while there isn't one. */
   deliveryPending?: string;
 }) {
-  const { setQuantity, remove, restore } = useCart();
+  const { notes, setQuantity, remove, restore } = useCart();
   const { store, lines, subtotal, name } = group;
 
   const threshold = pkg && pkg.freeThreshold > 0 ? pkg.freeThreshold : null;
@@ -105,6 +106,7 @@ export function CartGroup({
                   ) : (
                     <Price value={line.price} className="mt-1 text-sm" />
                   )}
+                  <LineNote line={line} note={notes[line.key]} />
                 </div>
                 <p className="order-first shrink-0 font-semibold tabular-nums min-[400px]:order-0">
                   {/* UX-026: same format as the unit price beside it ("GH₵150", not "GH₵150.00"). */}

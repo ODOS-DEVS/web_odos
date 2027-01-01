@@ -9,6 +9,7 @@ import { Camera, Store } from "lucide-react";
 import type { UserRead, UserUpdate } from "@/types/api";
 import { AddressTab } from "@/components/account/address-tab";
 import { ChatsTab } from "@/components/account/chats-tab";
+import { DeleteAccount } from "@/components/account/delete-account";
 import { HelpSupportTab } from "@/components/account/help-support-tab";
 import { LoyaltyTab } from "@/components/account/loyalty-tab";
 import { PaymentMethodsTab } from "@/components/account/payment-methods-tab";
@@ -331,7 +332,7 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
         </div>
       </SettingsSection>
 
-      <div className="flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-end">
+      <div className="flex flex-col-reverse gap-3 border-t border-line pt-6 pb-10 sm:flex-row sm:items-center sm:justify-end">
         <p className="text-[13px] text-muted sm:mr-auto">Changes apply to this account on the web and in the app.</p>
         <Button type="submit" size="lg" variant="primary" className="w-full sm:w-auto" disabled={update.isPending}>
           {update.isPending ? "Saving…" : "Save changes"}
@@ -516,6 +517,9 @@ function ProfileTabs() {
             <SecuritySection />
             <SettingsSection title="Blocked" description="Shops, shoppers and reviewers you don’t want to hear from.">
               <BlockedList />
+            </SettingsSection>
+            <SettingsSection title="Delete account" description="Closes your whole ODOS account for good.">
+              <DeleteAccount />
             </SettingsSection>
           </>
         )}

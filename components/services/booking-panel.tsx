@@ -12,6 +12,7 @@ import { formatMoney } from "@/libs/format";
 import { LOCATION_MODES, locationModeLabel, missingBookingField } from "@/libs/service-bookings";
 import { rememberPendingPayment } from "@/libs/pending-payment";
 import { useSession } from "@/hooks/use-auth";
+import { ApiError } from "@/services/http";
 import { useBookingCheckout, useBookingQuote, useCreateBooking, useServiceSlots } from "@/hooks/use-services";
 import { TIME_WINDOWS } from "@/types/services";
 import type { BookingDraft, ServiceDetail } from "@/types/services";
@@ -554,6 +555,14 @@ export function BookingPanel({
               `div`s wrapping them), and a loose `p` between the rows breaks
               the term/definition structure a screen reader reads out. */}
           {quote.isPending && <p className="mt-1.5 text-xs text-muted">Pricing this…</p>}
+          {quote.isError && (
+            <p role="alert" className="mt-1.5 text-sm text-danger">
+              {quote.error instanceof ApiError ? quote.error.message : "We couldn’t work out the price."}{" "}
+              <button type="button" onClick={() => quote.refetch()} className="font-medium underline underline-offset-2">
+                Try again
+              </button>
+            </p>
+          )}
           <p className="mt-1.5 text-xs text-muted">
             An estimate — the final amount is confirmed when the booking is created.
           </p>
@@ -589,7 +598,7 @@ export function BookingPanel({
           size="lg"
           className="mt-4 w-full"
           onClick={() => void onBook()}
-          disabled={busy || !priceReady}
+          disabled={busy || !priceReady || quote.isError}
         >
           {busy ? (
             <>

@@ -29,7 +29,7 @@ export type LegalSection = {
 };
 
 export type LegalDocument = {
-  slug: "privacy" | "terms" | "returns" | "sell";
+  slug: "privacy" | "terms" | "returns" | "sell" | "delete-account";
   title: string;
   lede: string;
   sections: LegalSection[];
@@ -65,6 +65,44 @@ export const PRIVACY_POLICY: LegalDocument = {
               term: "Location",
               body: "only if you allow it, to estimate delivery and, for sellers, to place a shop on a map. The app works without it.",
             },
+            {
+              term: "Your birthday and gender",
+              body: "optional. They are on your profile only if you add them, and you can remove them at any time.",
+            },
+            {
+              term: "Chats, photos and voice notes",
+              body: "what you send to shops, to ODOS support and to the ODOS Assistant, and photos you add to a return or a problem report. ODOS staff may read a chat that is reported to us or that you ask us to help with.",
+            },
+            {
+              term: "Reviews",
+              body: "what you write and the stars you give. Everyone can see them.",
+            },
+            {
+              term: "Your device",
+              body: "an address for notifications, so we can send you order updates, and reports when the app crashes, so we can fix it. Crash reports don’t carry your name.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      heading: "If you sell on ODOS",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            {
+              term: "Your application",
+              body: "your name, phone number, Ghana Card number, shop details and, if you have one, your business certificate, so we can check who sells on ODOS. Only ODOS staff who approve sellers can see your Ghana Card number and certificate.",
+            },
+            {
+              term: "Your payout details",
+              body: "your mobile money or bank account and your withdrawals, so we can pay you.",
+            },
+            {
+              term: "Your shop page",
+              body: "your shop’s name, photos and place on the map are public, so shoppers can find you. Your shop’s phone and email are shown only if you choose to.",
+            },
           ],
         },
       ],
@@ -86,6 +124,10 @@ export const PRIVACY_POLICY: LegalDocument = {
             {
               term: "Your location during a delivery",
               body: "shown to the shop and the customer waiting for it until the delivery is done, also when your phone is locked. To draw your route, your position is sent to a routing service without your name.",
+            },
+            {
+              term: "An emergency",
+              body: "if you tell ODOS you are in danger or your vehicle has broken down, we get your name, phone number and where you are, so we can help.",
             },
             {
               term: "Your pay",
@@ -116,7 +158,11 @@ export const PRIVACY_POLICY: LegalDocument = {
           items: [
             {
               term: "Sellers you buy from",
-              body: "your name, delivery address and phone number, so they can deliver the order. Nothing else.",
+              body: "your name, delivery address and phone number, so they can deliver the order, and anything you send them in a chat.",
+            },
+            {
+              term: "The rider who brings your order",
+              body: "your name, delivery address and phone number, so they can find you and hand it over.",
             },
             {
               term: "Payment providers",
@@ -124,7 +170,27 @@ export const PRIVACY_POLICY: LegalDocument = {
             },
             {
               term: "Messaging and email providers",
-              body: "to send verification codes, receipts and order updates.",
+              body: "to send verification codes, receipts, order updates and notifications.",
+            },
+            {
+              term: "Google and Apple",
+              body: "if you sign in with them, they tell us your name and email, and Google your photo. If you speak instead of typing, your phone’s speech service, usually theirs, turns it into words.",
+            },
+            {
+              term: "The ODOS Assistant’s AI service",
+              body: "when you use the Assistant, your messages and what it needs to answer them, such as your name, delivery address, cart and recent orders, go to an outside AI service.",
+            },
+            {
+              term: "Maps",
+              body: "Mapbox draws the maps in the app and sees the area you look at.",
+            },
+            {
+              term: "Image hosting",
+              body: "photos you add are stored with a hosting service.",
+            },
+            {
+              term: "Crash reports",
+              body: "Sentry receives the reports sent when the app crashes.",
             },
           ],
         },
@@ -209,7 +275,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       blocks: [
         {
           kind: "text",
-          body: "Eligible items may be returned within the stated period in the condition described. Refunds are issued to the original payment method or to your ODOS wallet once a return is verified.",
+          body: "Eligible items may be returned within the stated period in the condition described. Once a return is verified, the refund goes to your ODOS wallet.",
         },
       ],
     },
@@ -242,6 +308,10 @@ export const TERMS_OF_SERVICE: LegalDocument = {
           kind: "text",
           body: "Don’t list illegal or counterfeit goods, misrepresent what you are selling, interfere with the service, or attempt to access accounts that are not yours.",
         },
+        {
+          kind: "text",
+          body: "ODOS has no tolerance for objectionable content or abusive users. Don’t post or send anything that is hateful, threatening, sexual or violent, or that harasses anyone. You can report content and block people in the app. We remove what breaks these rules and may close the account behind it.",
+        },
       ],
     },
     {
@@ -250,6 +320,102 @@ export const TERMS_OF_SERVICE: LegalDocument = {
         {
           kind: "text",
           body: "These terms may change as the service does. Continuing to use ODOS after a change means you accept the revised terms.",
+        },
+      ],
+    },
+  ],
+};
+
+/**
+ * How to delete an account, for the link Google Play asks for. It says what
+ * `app/services/account_deletion_service.py` in the backend does: change them together.
+ */
+export const ACCOUNT_DELETION: LegalDocument = {
+  slug: "delete-account",
+  title: "Delete your account",
+  lede: "How to delete your ODOS or ODOS Rider account, what goes and what stays.",
+  sections: [
+    {
+      heading: "How to delete it",
+      blocks: [
+        {
+          kind: "text",
+          body: "ODOS, ODOS Rider and this website share one account. Deleting it in one place closes it everywhere, and a shop you run closes with it. It can’t be undone.",
+        },
+        {
+          kind: "list",
+          items: [
+            { term: "In the ODOS app", body: "open Profile, then Delete account." },
+            { term: "In the ODOS Rider app", body: "open Profile, then Delete account at the bottom." },
+            { term: "On this website", body: "log in, open Account, and under Profile go to Delete account at the bottom." },
+          ],
+        },
+        {
+          kind: "text",
+          body: "We ask for your password. If you sign in with Google or Apple and have no password, you type DELETE instead. The account is deleted straight away.",
+        },
+      ],
+    },
+    {
+      heading: "If you can’t sign in",
+      blocks: [
+        {
+          kind: "text",
+          body: `Email ${SUPPORT_EMAIL} and ask us to delete your account. Write from the email address on the account, so we can tell it is yours.`,
+        },
+      ],
+    },
+    {
+      heading: "What must be settled first",
+      blocks: [
+        {
+          kind: "text",
+          body: "An account can’t be deleted while someone is still waiting on it, or while it holds money. If something is in the way, you are told what it is.",
+        },
+        {
+          kind: "list",
+          items: [
+            { body: "Orders still in progress, as a shopper or as a shop." },
+            { body: "Returns and service bookings that aren’t finished." },
+            { body: "Money in your ODOS wallet, seller wallet or rider wallet, or a withdrawal still being paid." },
+            { body: "A delivery you still have as a rider." },
+          ],
+        },
+      ],
+    },
+    {
+      heading: "What is deleted",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            { term: "About you", body: "your name, email, phone number, photo, date of birth, gender and town, and your password and sign-in links." },
+            { term: "Saved in your account", body: "addresses, payment methods, cart, wishlist and browsing history." },
+            {
+              term: "If you ride",
+              body: "your application, Ghana Card, driving licence and selfie, number plate, last position and mobile money details.",
+            },
+            {
+              term: "If you sell",
+              body: "your shop’s contact details and exact location, business certificate, Ghana Card number and payout details.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      heading: "What is kept, and why",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            {
+              term: "Orders, bookings, deliveries and payments",
+              body: "kept without your name, phone number or street address. They are also the shop’s, provider’s or rider’s record, and tax and accounting rules need them.",
+            },
+            { term: "Reviews and messages", body: "what you wrote stays, without your name on it, because other people rely on it too." },
+            { term: "Reports", body: "a report made about someone stays, so that leaving doesn’t wipe it. What you wrote in yours is removed." },
+          ],
         },
       ],
     },
@@ -284,9 +450,8 @@ export const RETURNS_POLICY: LegalDocument = {
           kind: "text",
           body:
             "Eligible items can be returned within the stated return period in the condition " +
-            "described. Start a return from the order screen. Refund timing depends on how you " +
-            "paid — Mobile Money and card refunds are processed by the payment provider after " +
-            "the return is verified.",
+            "described. Start a return from the order screen. Once the shop has the item back, " +
+            "or says it can stay with you, the refund goes to your ODOS wallet.",
         },
       ],
     },
