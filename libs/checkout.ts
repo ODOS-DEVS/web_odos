@@ -2,6 +2,7 @@ import type { OrderCreate, OrderItemCreate } from "@/types/api";
 import type { CartLine } from "@/types/cart";
 import type { Store } from "@/types/catalog";
 import type { DeliveryQuote } from "@/types/delivery";
+import { streetToSend, tidyLandmark, type PlaceParts } from "./address-words";
 import { lineUnitPrice } from "./cart";
 import type { Point } from "./geo";
 import { matchGhanaRegion } from "./ghana-locations";
@@ -33,7 +34,7 @@ export const toOrderItems = (lines: CartLine[]): OrderItemCreate[] =>
     selected_color: l.color,
   }));
 
-export type CheckoutAddress = { street: string; city: string; region: string };
+export type CheckoutAddress = Omit<PlaceParts, "city"> & { street: string; city: string; region: string };
 
 /**
  * How the order travels and where to, exactly as it was quoted. An order the shopper collects has
@@ -52,6 +53,10 @@ export function toOrderDelivery(
   | "address_street"
   | "address_city"
   | "address_region"
+  | "address_landmark"
+  | "address_house_number"
+  | "address_area"
+  | "address_gps_code"
   | "address_latitude"
   | "address_longitude"
 > {
@@ -61,9 +66,17 @@ export function toOrderDelivery(
     shipping_amount: quote.shippingAmount,
     delivery_method: quote.selected,
     delivery_pricing: "distance",
-    address_street: collecting ? shop?.address?.trim() || "Collect from the shop" : address.street.trim(),
+    address_street: collecting ? shop?.address?.trim() || "Collect from the shop" : streetToSend(address),
     address_city: collecting ? shop?.city?.trim() || region : address.city.trim(),
     address_region: region,
+    ...(collecting
+      ? null
+      : {
+          address_landmark: tidyLandmark(address.landmark ?? "") || null,
+          address_house_number: address.houseNumber?.trim() || null,
+          address_area: address.area?.trim() || null,
+          address_gps_code: address.gpsCode?.trim() || null,
+        }),
     address_latitude: collecting ? null : (pin?.latitude ?? null),
     address_longitude: collecting ? null : (pin?.longitude ?? null),
   };

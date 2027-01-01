@@ -114,6 +114,8 @@ type VendorOrderRead = {
   odos_collects?: boolean;
   needs_customer_code?: boolean;
   address_street?: string | null;
+  /** Landmark, street, area and GhanaPost code in one line. */
+  address_line?: string | null;
   address_city?: string | null;
   address_region?: string | null;
   payment_label?: string | null;
@@ -295,7 +297,7 @@ function toVendorOrder(o: VendorOrderRead): VendorOrder {
     paidAt: o.paid_at ?? null,
     buyerName: o.customer_name ?? "Customer",
     buyerPhone: o.customer_phone ?? null,
-    address: { street: o.address_street ?? null, city: o.address_city ?? null, region: o.address_region ?? null },
+    address: { street: o.address_line || o.address_street || null, city: o.address_city ?? null, region: o.address_region ?? null },
     status: toVendorOrderStatus(o.status),
     deliveryStatus: o.delivery_status ?? "not_dispatched",
     deliveryMethod: o.delivery_method ?? null,

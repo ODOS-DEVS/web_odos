@@ -17,6 +17,8 @@
  * backend file carries a pointer back here.
  */
 
+import { LEGAL_EMAIL, SUPPORT_EMAIL } from "./odos-contact";
+
 export type LegalBlock =
   | { kind: "text"; body: string }
   | { kind: "list"; items: { term?: string; body: string }[] };
@@ -33,10 +35,7 @@ export type LegalDocument = {
   sections: LegalSection[];
 };
 
-/** Where legal questions go. Matches the backend's `LEGAL_EMAIL`. */
-export const LEGAL_EMAIL = "odos.infos@gmail.com";
-/** Where order questions go. Matches the backend's `SUPPORT_EMAIL`. */
-export const SUPPORT_EMAIL = "odos.support@gmail.com";
+export { LEGAL_EMAIL, SUPPORT_EMAIL };
 
 export const PRIVACY_POLICY: LegalDocument = {
   slug: "privacy",

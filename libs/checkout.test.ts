@@ -36,7 +36,7 @@ describe("toOrderItems", () => {
 
 describe("toOrderDelivery", () => {
   const quote = { selected: "economy", shippingAmount: 20 } as DeliveryQuote;
-  const address = { street: " 4 Ring Road ", city: "Accra", region: "Greater Accra" };
+  const address = { street: " 4 Ring Road ", landmark: "opposite Shell", gpsCode: "GA-143-2301", city: "Accra", region: "Greater Accra" };
   const pin = { latitude: 5.6, longitude: -0.18 };
   const shop = { address: "12 Oxford St", city: "Osu", region: "Greater Accra Region" };
 
@@ -48,8 +48,19 @@ describe("toOrderDelivery", () => {
       address_street: "4 Ring Road",
       address_city: "Accra",
       address_region: "Greater Accra",
+      address_landmark: "Opposite Shell",
+      address_house_number: null,
+      address_area: null,
+      address_gps_code: "GA-143-2301",
       address_latitude: 5.6,
       address_longitude: -0.18,
+    });
+  });
+
+  it("lets the landmark stand in for a street", () => {
+    expect(toOrderDelivery(quote, { ...address, street: "", landmark: "Behind Melcom" }, pin, shop)).toMatchObject({
+      address_street: "Behind Melcom",
+      address_landmark: "Behind Melcom",
     });
   });
 
