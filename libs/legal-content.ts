@@ -29,7 +29,7 @@ export type LegalSection = {
 };
 
 export type LegalDocument = {
-  slug: "privacy" | "terms" | "returns" | "sell";
+  slug: "privacy" | "terms" | "returns" | "sell" | "delete-account";
   title: string;
   lede: string;
   sections: LegalSection[];
@@ -117,6 +117,10 @@ export const PRIVACY_POLICY: LegalDocument = {
             {
               term: "Sellers you buy from",
               body: "your name, delivery address and phone number, so they can deliver the order. Nothing else.",
+            },
+            {
+              term: "The ODOS rider who delivers your order",
+              body: "your name, delivery address and phone number, so they can find you and hand it over.",
             },
             {
               term: "Payment providers",
@@ -250,6 +254,102 @@ export const TERMS_OF_SERVICE: LegalDocument = {
         {
           kind: "text",
           body: "These terms may change as the service does. Continuing to use ODOS after a change means you accept the revised terms.",
+        },
+      ],
+    },
+  ],
+};
+
+/**
+ * How to delete an account, for the link Google Play asks for. It says what
+ * `app/services/account_deletion_service.py` in the backend does: change them together.
+ */
+export const ACCOUNT_DELETION: LegalDocument = {
+  slug: "delete-account",
+  title: "Delete your account",
+  lede: "How to delete your ODOS or ODOS Rider account, what goes and what stays.",
+  sections: [
+    {
+      heading: "How to delete it",
+      blocks: [
+        {
+          kind: "text",
+          body: "ODOS, ODOS Rider and this website share one account. Deleting it in one place closes it everywhere, and a shop you run closes with it. It can’t be undone.",
+        },
+        {
+          kind: "list",
+          items: [
+            { term: "In the ODOS app", body: "open Profile, then Delete account." },
+            { term: "In the ODOS Rider app", body: "open Profile, then Delete account at the bottom." },
+            { term: "On this website", body: "log in, open Account, and under Profile go to Delete account at the bottom." },
+          ],
+        },
+        {
+          kind: "text",
+          body: "We ask for your password. If you sign in with Google or Apple and have no password, you type DELETE instead. The account is deleted straight away.",
+        },
+      ],
+    },
+    {
+      heading: "If you can’t sign in",
+      blocks: [
+        {
+          kind: "text",
+          body: `Email ${SUPPORT_EMAIL} and ask us to delete your account. Write from the email address on the account, so we can tell it is yours.`,
+        },
+      ],
+    },
+    {
+      heading: "What must be settled first",
+      blocks: [
+        {
+          kind: "text",
+          body: "An account can’t be deleted while someone is still waiting on it, or while it holds money. If something is in the way, you are told what it is.",
+        },
+        {
+          kind: "list",
+          items: [
+            { body: "Orders still in progress, as a shopper or as a shop." },
+            { body: "Returns and service bookings that aren’t finished." },
+            { body: "Money in your ODOS wallet, seller wallet or rider wallet, or a withdrawal still being paid." },
+            { body: "A delivery you still have as a rider." },
+          ],
+        },
+      ],
+    },
+    {
+      heading: "What is deleted",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            { term: "About you", body: "your name, email, phone number, photo, date of birth, gender and town, and your password and sign-in links." },
+            { term: "Saved in your account", body: "addresses, payment methods, cart, wishlist and browsing history." },
+            {
+              term: "If you ride",
+              body: "your application, Ghana Card, driving licence and selfie, number plate, last position and mobile money details.",
+            },
+            {
+              term: "If you sell",
+              body: "your shop’s contact details and exact location, business certificate, Ghana Card number and payout details.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      heading: "What is kept, and why",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            {
+              term: "Orders, bookings, deliveries and payments",
+              body: "kept without your name, phone number or street address. They are also the shop’s, provider’s or rider’s record, and tax and accounting rules need them.",
+            },
+            { term: "Reviews and messages", body: "what you wrote stays, without your name on it, because other people rely on it too." },
+            { term: "Reports", body: "a report made about someone stays, so that leaving doesn’t wipe it. What you wrote in yours is removed." },
+          ],
         },
       ],
     },

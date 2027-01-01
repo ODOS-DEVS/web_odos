@@ -9,6 +9,7 @@ import { Camera, Store } from "lucide-react";
 import type { UserRead, UserUpdate } from "@/types/api";
 import { AddressTab } from "@/components/account/address-tab";
 import { ChatsTab } from "@/components/account/chats-tab";
+import { DeleteAccount } from "@/components/account/delete-account";
 import { HelpSupportTab } from "@/components/account/help-support-tab";
 import { LoyaltyTab } from "@/components/account/loyalty-tab";
 import { PaymentMethodsTab } from "@/components/account/payment-methods-tab";
@@ -516,6 +517,9 @@ function ProfileTabs() {
             <SecuritySection />
             <SettingsSection title="Blocked" description="Shops, shoppers and reviewers you don’t want to hear from.">
               <BlockedList />
+            </SettingsSection>
+            <SettingsSection title="Delete account" description="Closes your whole ODOS account for good.">
+              <DeleteAccount />
             </SettingsSection>
           </>
         )}

@@ -118,7 +118,16 @@ export type PaymentMethodInput = {
   expiry?: string | null;
 };
 
+/** What stands between this account and deletion, in the server's words. */
+export type DeletionCheck = { can_delete: boolean; blockers: string[]; requires_password: boolean };
+
 export const accountService = {
+  deletionCheck: () => apiFetch<DeletionCheck>(ACCOUNT_ENDPOINTS.deletionEligibility, { revalidate: false }),
+
+  /** Closes the whole ODOS account for good. `password` is null for people who sign in with Google or Apple. */
+  deleteAccount: (password: string | null) =>
+    apiFetch<void>(ACCOUNT_ENDPOINTS.self, { method: "DELETE", body: { password } }),
+
   async addresses(): Promise<SavedAddress[]> {
     const rows = await apiFetch<AddressRead[]>(ACCOUNT_ENDPOINTS.addresses, { revalidate: false });
     // Default first, so the checkout form can take `[0]` without sorting again.

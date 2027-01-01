@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronDown, Mail } from "lucide-react";
 import { Container } from "@/components/ui/container";
@@ -48,7 +49,7 @@ function Block({ block }: { block: LegalBlock }) {
  * being work. The contents list is sticky on a wide screen because the question
  * people arrive with is usually one section, not the whole document.
  */
-export function LegalDocumentView({ document }: { document: LegalDocument }) {
+export function LegalDocumentView({ document, action }: { document: LegalDocument; action?: ReactNode }) {
   const other = document.slug === "privacy" ? "terms" : "privacy";
   const otherLabel = other === "terms" ? "Terms of Service" : "Privacy Policy";
 
@@ -79,6 +80,7 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
             {document.title}
           </h1>
           <p className="mt-3 text-base leading-7 text-muted">{document.lede}</p>
+          {action && <div className="mt-5">{action}</div>}
 
           {/* Phones and tablets: the side contents list folds into the top of
               the page, so a single section is one tap away instead of a long

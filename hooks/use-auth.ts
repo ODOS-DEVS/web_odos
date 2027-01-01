@@ -1,10 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRef, useSyncExternalStore } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { clearSession, getAccessToken, getSession, setSession, subscribeSession, updateSessionUser } from "@/libs/auth-session";
 import { endSession } from "@/libs/ended-sessions";
+import { accountService } from "@/services/account.service";
 import { authService } from "@/services/auth.service";
+import { ApiError } from "@/services/http";
 import { queryKeys } from "@/services/queries";
 import { forgetPendingPayment } from "@/libs/pending-payment";
 import type { UserCreate, UserUpdate } from "@/types/api";
@@ -150,4 +152,29 @@ export function useLogout() {
 export function useLogoutEverywhere() {
   const forget = useForgetSession();
   return useMutation({ mutationFn: authService.logoutEverywhere, onSuccess: forget });
+}
+
+/** What has to be settled before this account can be deleted. Asked afresh each time. */
+export function useDeletionCheck(enabled: boolean) {
+  return useQuery({ queryKey: ["account", "deletion-check"], queryFn: accountService.deletionCheck, enabled, staleTime: 0, gcTime: 0 });
+}
+
+/** Deletes the account and forgets it here. */
+export function useDeleteAccount() {
+  const forget = useForgetSession();
+  const unanswered = useRef(false);
+  return useMutation({
+    mutationFn: async (password: string | null) => {
+      try {
+        await accountService.deleteAccount(password);
+      } catch (error) {
+        const status = error instanceof ApiError ? error.status : null;
+        // A try that got no answer may still have gone through: the API then turns the account away.
+        if (status === 403 && unanswered.current) return;
+        if (status === 0) unanswered.current = true;
+        throw error;
+      }
+    },
+    onSuccess: forget,
+  });
 }

@@ -1,5 +1,5 @@
 import axios from "axios";
-import { ALL_AUTH_ENDPOINTS, UNAUTHENTICATED_ENDPOINTS, apiBaseUrl } from "@/libs/api-endpoint";
+import { ACCOUNT_ENDPOINTS, ALL_AUTH_ENDPOINTS, UNAUTHENTICATED_ENDPOINTS, apiBaseUrl } from "@/libs/api-endpoint";
 import { clearSession, getAccessToken } from "@/libs/auth-session";
 
 declare module "axios" {
@@ -53,7 +53,7 @@ Axios.interceptors.response.use(
       // Only when it was this sign-in that was refused: a late answer to the one before must not sign
       // out whoever has signed in since.
       const current = sent === `Bearer ${getAccessToken()}`;
-      if (current && !ALL_AUTH_ENDPOINTS.includes(url)) clearSession();
+      if (current && !ALL_AUTH_ENDPOINTS.includes(url) && url !== ACCOUNT_ENDPOINTS.self) clearSession();
     }
     return Promise.reject(error);
   },
