@@ -332,7 +332,7 @@ function ProfileDetailsForm({ user }: { user: UserRead }) {
         </div>
       </SettingsSection>
 
-      <div className="flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-end">
+      <div className="flex flex-col-reverse gap-3 border-t border-line pt-6 pb-10 sm:flex-row sm:items-center sm:justify-end">
         <p className="text-[13px] text-muted sm:mr-auto">Changes apply to this account on the web and in the app.</p>
         <Button type="submit" size="lg" variant="primary" className="w-full sm:w-auto" disabled={update.isPending}>
           {update.isPending ? "Saving…" : "Save changes"}
