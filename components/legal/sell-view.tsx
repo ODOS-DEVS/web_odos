@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check, Store, Wrench } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { LEGAL_EMAIL } from "@/libs/legal-content";
+import { SUPPORT_EMAIL } from "@/libs/legal-content";
 
 /**
  * The pitch to sellers and service providers.
@@ -162,8 +162,8 @@ export function SellView() {
           </h2>
           <p className="mt-1.5 max-w-xl text-[15px] leading-7 text-foreground/80">
             It takes one form. Questions first? Write to{" "}
-            <a href={`mailto:${LEGAL_EMAIL}`} className="break-words text-foreground underline underline-offset-2">
-              {LEGAL_EMAIL}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="break-words text-foreground underline underline-offset-2">
+              {SUPPORT_EMAIL}
             </a>
             .
           </p>

@@ -115,7 +115,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: "faq-returns-2",
     category: "Returns",
     question: "How long do refunds take?",
-    answer: ["After your return is approved, refunds are processed back to your original payment method.", "Timing depends on your bank or mobile money provider — usually a few business days."],
+    answer: ["Once your return is approved and refunded, the money goes to your ODOS wallet.", "It is there as soon as the refund is made, and you can spend it on your next order."],
   },
   {
     id: "faq-markets-1",

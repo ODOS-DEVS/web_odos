@@ -232,11 +232,10 @@ export function ReceiptView({ id }: { id: string }) {
         {order.packages.length > 1 && (
           <section className="mt-6 border-t border-line pt-5">
             <h2 className="text-[13px] font-medium text-muted">
-              Paid to each vendor
+              Each shop’s part of your order
             </h2>
-            {/* What each vendor was paid, since each is paid for its own part:
-                more use on a receipt than a status word that will be stale by the
-                time anyone reads it. */}
+            {/* What each shop's part cost: more use on a receipt than a status
+                word that will be stale by the time anyone reads it. */}
             <dl className="mt-2 space-y-1.5 text-sm">
               {order.packages.map((pkg) => (
                 <div key={pkg.id} className="flex justify-between gap-6">
@@ -257,7 +256,7 @@ export function ReceiptView({ id }: { id: string }) {
             of your order.
           </p>
           <p className="mt-1">
-            Questions about this order? Message the store from the order page, or contact
+            Questions about this order? Message the store from the order page, or contact{" "}
             {SUPPORT_EMAIL}. Receipt generated {formatDate(new Date().toISOString())}.
           </p>
         </footer>
