@@ -65,7 +65,8 @@ export function CheckoutResult({
   );
 
   const reference =
-    referenceFromUrl ?? (stashed?.kind === "order" ? stashed.reference : undefined);
+    // An older unfinished card payment says nothing about a wallet purchase.
+    referenceFromUrl ?? (!settledOrderId && stashed?.kind === "order" ? stashed.reference : undefined);
 
   // The stash lives in localStorage, so the server cannot see it and the first
   // paint of a bare redirect would otherwise read "No payment to confirm" —
@@ -329,9 +330,10 @@ export function CheckoutResult({
     );
   }
 
-  const ok = paid === true && !closedAndRefunding;
+  const fromWallet = Boolean(settledOrderId) && !reference;
+  const ok = fromWallet || (paid === true && !closedAndRefunding);
   const waiting = verification.data?.pending === true;
-  const orderId = verification.data?.order.id;
+  const orderId = fromWallet ? settledOrder.data?.id : verification.data?.order.id;
 
   return (
     <Container className="grid place-items-center py-12 text-center sm:py-24">
@@ -346,7 +348,7 @@ export function CheckoutResult({
           this tab is open, and the result is in their orders either way. */}
       <div className="mt-8 flex w-full max-w-sm flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center">
         <ButtonLink href={(ok || closedAndRefunding) && orderId ? `/orders/${orderId}` : "/orders"} size="lg">
-          {ok ? "Track your order" : closedAndRefunding ? "View the order and refund" : "View your orders"}
+          {ok && orderId ? "Track your order" : closedAndRefunding ? "View the order and refund" : "View your orders"}
         </ButtonLink>
         <ButtonLink href={ok ? "/products" : "/cart"} size="lg" variant="outline">
           {ok ? "Keep shopping" : "Back to cart"}

@@ -1,5 +1,6 @@
 import type { CartGroup, CartLine } from "@/types/cart";
-import type { Store } from "@/types/catalog";
+import type { Product, Store } from "@/types/catalog";
+import { formatMoney } from "./format";
 
 export const MAX_LINE_QUANTITY = 20;
 
@@ -18,6 +19,34 @@ export const lineUnitPrice = (line: CartLine) => line.negotiatedUnitPrice ?? lin
 export const cartSubtotal = (lines: CartLine[]) =>
   lines.reduce((sum, l) => sum + lineUnitPrice(l) * l.quantity, 0);
 export const maxQuantity = (line: CartLine) => Math.max(1, Math.min(line.stock || MAX_LINE_QUANTITY, MAX_LINE_QUANTITY));
+
+/**
+ * The cart with today's prices and stock. `notes` says what changed, by line key. An agreed price
+ * stands whatever the list price does, so a change to the list price isn't worth a note there.
+ */
+export function refreshLines(lines: CartLine[], products: Product[]): { lines: CartLine[]; notes: Record<string, string> } {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const notes: Record<string, string> = {};
+  let changed = false;
+  const next = lines.map((line) => {
+    const product = byId.get(line.productId);
+    if (!product || (product.price === line.price && product.stock === line.stock)) return line;
+    changed = true;
+    const fresh = { ...line, price: product.price, stock: product.stock };
+    fresh.quantity = Math.min(line.quantity, maxQuantity(fresh));
+    const note = [
+      line.negotiatedUnitPrice == null &&
+        product.price !== line.price &&
+        `Price changed from ${formatMoney(line.price)} to ${formatMoney(product.price)}.`,
+      fresh.quantity < line.quantity && `Only ${fresh.quantity} left, so we changed the quantity.`,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    if (note) notes[line.key] = note;
+    return fresh;
+  });
+  return { lines: changed ? next : lines, notes };
+}
 
 /** Groups lines by vendor. Each group is delivered (and paid out) separately. */
 export function groupLines(
@@ -52,7 +81,7 @@ export function groupLines(
       unavailable,
     };
     group.lines.push(line);
-    group.subtotal += line.price * line.quantity;
+    group.subtotal += lineUnitPrice(line) * line.quantity;
     groups.set(id, group);
   }
   return [...groups.values()];

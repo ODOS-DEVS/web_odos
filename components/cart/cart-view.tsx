@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { ShoppingBag } from "lucide-react";
 import { useStoreMap } from "@/hooks/use-catalog";
 import { useAddresses } from "@/hooks/use-addresses";
-import { useCart } from "@/hooks/use-cart";
+import { useFreshCart } from "@/hooks/use-fresh-cart";
 import { useDeliveryQuote } from "@/hooks/use-delivery-quote";
 import { groupLines, lineUnitPrice } from "@/libs/cart";
 import { quotedShipping, quoteVisits, visitsNote } from "@/libs/delivery-quote";
@@ -32,7 +32,7 @@ function CartSkeleton() {
 }
 
 export function CartView() {
-  const { ready, lines, count } = useCart();
+  const { ready, lines, count } = useFreshCart();
   const { map: stores, isSuccess: storesLoaded } = useStoreMap();
 
   const groups = useMemo(

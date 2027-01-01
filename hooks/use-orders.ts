@@ -7,6 +7,7 @@ import { orderQueries, queryKeys } from "@/services/queries";
 import { walletService } from "@/services/wallet.service";
 import type { OrderCreate } from "@/types/api";
 import type { Order } from "@/types/order";
+import { createIdempotently } from "@/libs/confirm-create";
 import { orderPollMs } from "@/libs/delivery-status";
 import type { MapPin } from "@/libs/map-pin";
 import { useSession } from "./use-auth";
@@ -118,7 +119,8 @@ export function useCheckout() {
 export function useWalletCheckout() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: OrderCreate) => walletService.checkout(input),
+    mutationFn: ({ order, idempotencyKey }: { order: OrderCreate; idempotencyKey: string }) =>
+      createIdempotently((key) => walletService.checkout(order, key), idempotencyKey),
     onSuccess: ({ order }) => {
       queryClient.setQueryData(queryKeys.order(order.id), order);
       queryClient.invalidateQueries({ queryKey: queryKeys.orders });
