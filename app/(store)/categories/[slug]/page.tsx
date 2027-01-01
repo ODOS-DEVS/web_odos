@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { HydrationBoundary } from "@tanstack/react-query";
 import { CategoryLanding } from "@/components/category/category-landing";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
+import { pageMetadata } from "@/libs/page-metadata";
 import { first } from "@/libs/url";
 import { catalogQueries } from "@/services/queries";
 
@@ -11,10 +12,12 @@ export async function generateMetadata({ params }: PageProps<"/categories/[slug]
   const categories = await getServerQueryClient().fetchQuery(catalogQueries.categories());
   const category = categories.find((c) => c.slug === slug);
   if (!category) return { title: "Category" };
-  return {
+  return pageMetadata({
     title: category.name,
     description: category.subtitle || `Shop ${category.name.toLowerCase()} from local vendors on ODOS.`,
-  };
+    path: `/categories/${category.slug}`,
+    image: category.imageUrl,
+  });
 }
 
 export default async function CategoryPage({ params, searchParams }: PageProps<"/categories/[slug]">) {

@@ -3,12 +3,13 @@ import { HydrationBoundary } from "@tanstack/react-query";
 import { ServicesView } from "@/components/services/services-view";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
 import { serviceQueries } from "@/services/queries";
+import { pageMetadata } from "@/libs/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Services",
   description: "Hire trusted local professionals on ODOS — repairs, cleaning, photography, tutoring and more.",
-  alternates: { canonical: "/services" },
-};
+  path: "/services",
+});
 
 /**
  * Warmed on the server like the rest of the catalogue, so categories and listings are in the
