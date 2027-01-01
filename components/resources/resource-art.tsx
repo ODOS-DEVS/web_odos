@@ -1,12 +1,18 @@
 import Image from "next/image";
 import {
   BookOpen,
+  Briefcase,
+  Compass,
+  Star,
+  FolderOpen,
+  Layers,
   Lightbulb,
   ListChecks,
   Megaphone,
   MessagesSquare,
   Play,
-  Sparkles,
+  ShoppingBag,
+  Store,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/libs/cn";
@@ -14,30 +20,33 @@ import { clockDuration } from "@/libs/resource-format";
 import { ownedImageOrNull } from "@/libs/image-host";
 import type { ResourceKind, ResourceSummary } from "@/types/resources";
 
+/** One small, consistent mark per format. */
 export const KIND_ICON: Record<ResourceKind, LucideIcon> = {
   video: Play,
   guide: ListChecks,
-  spotlight: Sparkles,
+  spotlight: Star,
   tip: Lightbulb,
   update: Megaphone,
   story: BookOpen,
   faq: MessagesSquare,
 };
 
-/**
- * Each format has its own quiet surface, so a row of resources without
- * pictures still reads as a mix of things rather than a wall of grey. The
- * tints come from the theme tokens, so dark mode follows.
- */
-export const KIND_SURFACE: Record<ResourceKind, string> = {
-  video: "bg-foreground text-background",
-  guide: "bg-accent-soft text-accent",
-  spotlight: "bg-warning-soft text-warning",
-  tip: "bg-success-soft text-success",
-  update: "bg-surface-muted text-foreground",
-  story: "bg-danger-soft text-danger",
-  faq: "bg-surface-muted text-foreground",
+/** Topic icons, by the lucide name an admin picks. Unknown names get a folder. */
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  compass: Compass,
+  "shopping-bag": ShoppingBag,
+  store: Store,
+  briefcase: Briefcase,
+  sparkles: Layers,
+  layers: Layers,
+  megaphone: Megaphone,
+  lightbulb: Lightbulb,
+  "book-open": BookOpen,
 };
+
+export function categoryIcon(name: string | null | undefined): LucideIcon {
+  return (name && CATEGORY_ICONS[name]) || FolderOpen;
+}
 
 /** The picture a resource can honestly show, or null. */
 export function resourceImage(resource: Pick<ResourceSummary, "coverImageUrl" | "video">): string | null {
@@ -45,8 +54,28 @@ export function resourceImage(resource: Pick<ResourceSummary, "coverImageUrl" | 
 }
 
 /**
- * A resource's picture: its cover, a video's own thumbnail, or -- when there is
- * neither -- the format's mark on its surface. Never an invented image.
+ * The format's mark in a small neutral tile. This is what a resource without a
+ * picture shows: a label, not an imitation of artwork.
+ */
+export function KindMark({ kind, className }: { kind: ResourceKind; className?: string }) {
+  const Icon = KIND_ICON[kind];
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-surface text-foreground/70",
+        className,
+      )}
+    >
+      <Icon className="size-4" strokeWidth={1.75} />
+    </span>
+  );
+}
+
+/**
+ * A resource's real picture -- its cover or a video's thumbnail -- with the
+ * play badge and running time on videos. Renders a quiet neutral frame with the
+ * format mark only where a frame is unavoidable (the video player's poster).
  */
 export function ResourceArt({
   resource,
@@ -60,8 +89,6 @@ export function ResourceArt({
   priority?: boolean;
   className?: string;
   showPlay?: boolean;
-  /** Ignored: the fallback mark now scales with the frame. Kept for callers. */
-  iconClassName?: string;
 }) {
   const src = resourceImage(resource);
   const Icon = KIND_ICON[resource.kind];
@@ -69,7 +96,7 @@ export function ResourceArt({
   const clock = isVideo ? clockDuration(resource.durationSeconds) : null;
 
   return (
-    <div className={cn("relative overflow-hidden", !src && KIND_SURFACE[resource.kind], className)}>
+    <div className={cn("relative overflow-hidden bg-surface-muted", className)}>
       {src ? (
         <Image
           src={src}
@@ -78,27 +105,17 @@ export function ResourceArt({
           sizes={sizes ?? "(min-width: 1024px) 30vw, 80vw"}
           priority={priority}
           unoptimized={!src.includes("res.cloudinary.com")}
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          className="object-cover"
         />
       ) : (
-        // No picture: the format's mark, drawn large and cropped by the
-        // frame over a fine dot grid, so a row of text-only resources still
-        // looks composed rather than like empty placeholders.
-        <div className="absolute inset-0" aria-hidden>
-          <div className="absolute inset-0 [background-image:radial-gradient(currentColor_1px,transparent_1px)] [background-size:14px_14px] opacity-[0.12]" />
-          <Icon
-            className="absolute -right-[6%] -bottom-[16%] h-[92%] w-auto -rotate-12 opacity-90"
-            strokeWidth={1.25}
-          />
-        </div>
+        <span aria-hidden className="absolute inset-0 grid place-items-center text-muted">
+          <Icon className="size-8" strokeWidth={1.5} />
+        </span>
       )}
       {isVideo && showPlay && src && (
-        <span
-          aria-hidden
-          className="absolute inset-0 grid place-items-center bg-black/10 transition-colors group-hover:bg-black/20"
-        >
-          <span className="grid size-12 place-items-center rounded-full bg-white/95 text-black shadow-sm">
-            <Play className="size-5 translate-x-px fill-current" />
+        <span aria-hidden className="absolute inset-0 grid place-items-center">
+          <span className="grid size-11 place-items-center rounded-full bg-black/70 text-white">
+            <Play className="size-4 translate-x-px fill-current" />
           </span>
         </span>
       )}

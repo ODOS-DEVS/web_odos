@@ -52,7 +52,7 @@ export const CONFIG = {
 
   SITE_NAME: "ODOS",
   SITE_DESCRIPTION:
-    "Shop from many local vendors, check out once. Each vendor delivers their part of your order.",
+    "Shop from many local vendors, check out once. Your order comes with the shop's own rider or an ODOS rider.",
 
   /** Confirmed by the API itself: delivery quotes read "Free shipping on orders over GH₵0". */
   CURRENCY: "GHS",

@@ -47,6 +47,8 @@ export function notificationHref(notification: AppNotification): string | null {
       return threadId(id)
         ? `/account?tab=chats&thread=${threadId(id)}`
         : "/account?tab=chats";
+    case "support_chat":
+      return "/help/chat";
     case "vendor_order":
       return id ? `/seller/orders/${id}` : "/seller/orders";
     case "vendor_wallet":
@@ -78,6 +80,12 @@ export function notificationHref(notification: AppNotification): string | null {
       return "/account?tab=quotes";
     case "provider_quotation":
       return "/seller/bookings?queue=quotes";
+    // Price-drop alerts open the product; saved-search digests open the
+    // shopper's saved searches with that one highlighted.
+    case "product":
+      return id ? `/products/${encodeURIComponent(id)}` : "/wishlist";
+    case "saved_search":
+      return id ? `/account/saved-searches#saved-search-${encodeURIComponent(id)}` : "/account/saved-searches";
     default:
       break;
   }
@@ -107,6 +115,7 @@ export function notificationTone(notification: AppNotification): NotificationTon
   if (k.includes("chat") || k.includes("message")) return "message";
   if (k.includes("negotiation") || k.includes("offer") || k.includes("quotation")) return "promo";
   if (k.includes("voucher") || k.includes("campaign") || k.includes("flash")) return "promo";
+  if (k === "price_drop") return "promo";
   if (k.includes("stock") || k.includes("inventory")) return "stock";
   if (k.includes("order") || k.includes("booking") || k.includes("delivery")) return "order";
   return "account";

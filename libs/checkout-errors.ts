@@ -49,7 +49,7 @@ export function describeCheckoutProblem(
     line = [...lines].sort((a, b) => b.name.length - a.name.length).find((l) => l.name && message.includes(l.name));
   }
   // An id we can't map is still not something to show a shopper.
-  message = message.replace(/\bvendor-product-[0-9a-f]+\b/gi, "an item in your cart");
+  message = message.replace(/\b(?:vendor|admin)-product-[0-9a-f]+\b/gi, "an item in your cart");
 
   if (/promo code|voucher/i.test(message) && !line) {
     return { message, fix: { kind: "removeVoucher" } };

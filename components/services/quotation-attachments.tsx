@@ -215,7 +215,7 @@ export function QuotationAttachments({
                     onClick={() => onRemove(attachment)}
                     disabled={busy}
                     aria-label="Remove this file"
-                    className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-foreground/70 text-background opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+                    className="absolute right-1 top-1 grid size-10 place-items-center rounded-full bg-foreground/70 text-background transition-opacity focus-visible:opacity-100 sm:right-1.5 sm:top-1.5 sm:size-8 sm:opacity-0 sm:group-hover:opacity-100 pointer-coarse:opacity-100"
                   >
                     {busy ? (
                       <Loader2 className="size-3.5 animate-spin" aria-hidden />

@@ -2,12 +2,16 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Clock, LayoutGrid, Search, Store as StoreIcon, Wrench, X } from "lucide-react";
+import { BookOpen, Clock, LayoutGrid, PlayCircle, Search, SpellCheck, Store as StoreIcon, Wrench, X } from "lucide-react";
 import { Media } from "@/components/ui/media";
 import { Price } from "@/components/ui/price";
 import { useCategories, useProductSearch, useStores } from "@/hooks/use-catalog";
 import { useServiceSearch } from "@/hooks/use-services";
 import { useRecentSearches } from "@/hooks/use-recent-searches";
+import { useSiteSuggestions } from "@/hooks/use-shopper-alerts";
+import { resourceHref, timeLabel } from "@/libs/resource-format";
+import type { ResourceKind } from "@/types/resources";
+import type { ResourceSuggestion } from "@/types/shopper-alerts";
 import { cn } from "@/libs/cn";
 import { productHref } from "@/libs/product-url";
 import type { Category, Product, Store } from "@/types/catalog";
@@ -24,7 +28,9 @@ type Suggestion =
   | { kind: "category"; id: string; category: Category }
   | { kind: "store"; id: string; store: Store }
   | { kind: "product"; id: string; product: Product; storeName?: string }
-  | { kind: "service"; id: string; service: ServiceSummary };
+  | { kind: "service"; id: string; service: ServiceSummary }
+  | { kind: "resource"; id: string; resource: ResourceSuggestion }
+  | { kind: "correction"; id: string; term: string };
 
 /** Heading shown above the first row of each kind, while a query is running. */
 const GROUP_LABEL: Record<Suggestion["kind"], string> = {
@@ -33,12 +39,17 @@ const GROUP_LABEL: Record<Suggestion["kind"], string> = {
   store: "Stores",
   service: "Services",
   product: "Products",
+  resource: "Guides and videos",
+  correction: "Did you mean",
 };
 
 function hrefFor(suggestion: Suggestion): string {
   switch (suggestion.kind) {
     case "term":
+    case "correction":
       return `/products?q=${encodeURIComponent(suggestion.term)}`;
+    case "resource":
+      return resourceHref(suggestion.resource.slug);
     case "category":
       return `/categories/${suggestion.category.slug}`;
     case "store":
@@ -109,6 +120,11 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
   const query = debounced.length >= MIN_QUERY ? debounced : "";
   const search = useProductSearch(query || undefined);
   const serviceSearch = useServiceSearch(query || undefined);
+  // Resources guides and a "did you mean", from the one-search endpoint. The
+  // other groups keep their own queries: the product one is shared with the
+  // results page's cache, so the page opens already filled.
+  const site = useSiteSuggestions(query || undefined);
+  const siteData = site.data?.query === query ? site.data : undefined;
   const { data: categoryData } = useCategories();
   const { data: storeData } = useStores();
 
@@ -153,8 +169,20 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
         storeName: product.storeId ? storeById.get(product.storeId)?.name : undefined,
       }));
 
-    return [...categories, ...stores, ...services, ...products];
-  }, [query, recent, categoryData, storeData, serviceSearch.data, search.data]);
+    // Guides last: they answer "how do I", which is rarer than "where do I buy".
+    const resources = (siteData?.resources ?? [])
+      .slice(0, ENTITY_LIMIT)
+      .map((resource): Suggestion => ({ kind: "resource", id: `resource:${resource.id}`, resource }));
+
+    // A correction leads only when the query found little, which the server
+    // decides across every kind -- so a typo with no matches offers the fix
+    // first, and a real word with plenty of matches never sees one.
+    const correction: Suggestion[] = siteData?.didYouMean
+      ? [{ kind: "correction", id: `correction:${siteData.didYouMean}`, term: siteData.didYouMean }]
+      : [];
+
+    return [...correction, ...categories, ...stores, ...services, ...products, ...resources];
+  }, [query, recent, categoryData, storeData, serviceSearch.data, search.data, siteData]);
 
   const active = suggestions.findIndex((suggestion) => suggestion.id === activeId);
 
@@ -171,7 +199,7 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
     // Only a typed term is worth remembering. Clicking a product is a
     // destination, not a search, and storing its name would put words in the
     // shopper's history they never typed.
-    if (suggestion.kind === "term") remember(suggestion.term);
+    if (suggestion.kind === "term" || suggestion.kind === "correction") remember(suggestion.term);
     setOpen(false);
     router.push(hrefFor(suggestion));
   };
@@ -239,7 +267,7 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
           placeholder="Search products, services and stores"
-          aria-label="Search products, services and stores"
+          aria-label="Search products, services, stores and guides"
           role="combobox"
           aria-expanded={showPanel}
           aria-controls={listId}
@@ -250,22 +278,29 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
       </form>
 
       {showPanel && (
-        <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_24px_70px_rgba(22,20,15,0.18)]">
+        <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-xl border border-line bg-surface shadow-lg">
           {!query && recent.length > 0 && (
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
-              <span className="text-[0.65rem] font-bold tracking-[0.14em] text-muted uppercase">Recent searches</span>
+              <span className="text-[13px] font-medium text-muted">Recent searches</span>
               <button type="button" onClick={clear} className="press text-xs text-muted hover:text-foreground">
                 Clear
               </button>
             </div>
           )}
           {!query && recent.length === 0 && suggestions.length > 0 && (
-            <p className="border-b border-line px-4 py-2 text-[0.65rem] font-bold tracking-[0.14em] text-muted uppercase">
+            <p className="border-b border-line px-4 py-2 text-[13px] font-medium text-muted">
               Browse
             </p>
           )}
 
-          <ul id={listId} role="listbox" aria-label="Search suggestions" className="max-h-96 overflow-y-auto p-1.5">
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label="Search suggestions"
+            // On a phone the keyboard takes half the screen: the list must
+            // scroll inside what is left rather than run under it.
+            className="max-h-[min(24rem,55dvh)] overflow-y-auto overscroll-contain p-1.5"
+          >
             {loading &&
               Array.from({ length: 4 }, (_, i) => (
                 <li key={`loading-${i}`} className="flex items-center gap-3 px-2.5 py-2" aria-hidden>
@@ -281,7 +316,7 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
                       categories look alike in a narrow row, and a mixed list
                       without labels makes the shopper work out which is which. */}
                   {query && suggestion.kind !== suggestions[index - 1]?.kind && (
-                    <p className="px-2.5 pt-2 pb-1 text-[0.65rem] font-bold tracking-[0.14em] text-muted uppercase">
+                    <p className="px-2.5 pt-2 pb-1 text-[13px] font-medium text-muted">
                       {GROUP_LABEL[suggestion.kind]}
                     </p>
                   )}
@@ -312,7 +347,7 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
             >
               <Search className="size-4 shrink-0 text-muted" aria-hidden />
               <span className="truncate">
-                See all results for <span className="text-accent">“{query}”</span>
+                See all results for <span className="font-semibold">“{query}”</span>
               </span>
             </button>
           )}
@@ -361,6 +396,17 @@ function SuggestionRow({
             <span className="min-w-0 flex-1 truncate text-sm">{suggestion.term}</span>
           </>
         )}
+
+        {suggestion.kind === "correction" && (
+          <>
+            <SpellCheck className="size-4 shrink-0 text-muted" aria-hidden />
+            <span className="min-w-0 flex-1 truncate text-sm">
+              Search for <span className="font-semibold">{suggestion.term}</span> instead
+            </span>
+          </>
+        )}
+
+        {suggestion.kind === "resource" && <ResourceSuggestionBody resource={suggestion.resource} />}
 
         {suggestion.kind === "category" && (
           <>
@@ -446,11 +492,38 @@ function SuggestionRow({
           type="button"
           onClick={onForget}
           aria-label={`Remove ${suggestion.kind === "term" ? suggestion.term : ""} from recent searches`}
-          className="press absolute right-2 grid size-7 place-items-center rounded-full text-muted opacity-0 hover:bg-background hover:text-foreground focus-visible:opacity-100 group-hover/row:opacity-100"
+          className="press absolute right-1 grid size-8 place-items-center rounded-full text-muted opacity-0 hover:bg-background hover:text-foreground focus-visible:opacity-100 group-hover/row:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100"
         >
           <X className="size-3.5" aria-hidden />
         </button>
       )}
     </div>
+  );
+}
+
+function ResourceSuggestionBody({ resource }: { resource: ResourceSuggestion }) {
+  const Icon = resource.kind === "video" ? PlayCircle : BookOpen;
+  const meta = timeLabel({
+    kind: resource.kind as ResourceKind,
+    durationSeconds: resource.durationSeconds,
+    readingMinutes: resource.readingMinutes,
+  });
+  return (
+    <>
+      {resource.coverImageUrl ? (
+        <Media src={resource.coverImageUrl} name={resource.title} sizes="40px" className="size-10 shrink-0 rounded-lg" />
+      ) : (
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface-muted text-muted" aria-hidden>
+          <Icon className="size-4" />
+        </span>
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">{resource.title}</span>
+        <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted">
+          <Icon className="size-3 shrink-0" aria-hidden />
+          {meta ?? (resource.kind === "video" ? "Video" : "Guide")}
+        </span>
+      </span>
+    </>
   );
 }

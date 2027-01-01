@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CalendarRange, Clock, Package, Store } from "lucide-react";
+import { Clock } from "lucide-react";
 import { Media } from "@/components/ui/media";
 import { campaignTiming } from "@/libs/campaign-timing";
 import { cn } from "@/libs/cn";
@@ -21,31 +21,25 @@ const formatRange = (startsAt: string | null, endsAt: string | null): string | n
   return null;
 };
 
-/** Tiny uppercase group label, as in the reference card. */
-function FieldLabel({ children }: { children: React.ReactNode }) {
-  return <p className="text-[10px] font-bold tracking-[0.12em] text-muted uppercase">{children}</p>;
-}
-
-/** Outlined pill holding one fact. The reference uses the same shape for every value. */
-function Pill({ icon, children }: { icon?: React.ReactNode; children: React.ReactNode }) {
+/** One fact about the campaign: a quiet label on the left, the value beside it. */
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-semibold whitespace-nowrap sm:text-sm">
-      {icon}
-      {children}
-    </span>
+    <div className="flex items-baseline gap-4 py-2.5">
+      <dt className="w-24 shrink-0 text-[13px] text-muted">{label}</dt>
+      <dd className="min-w-0 text-sm font-medium tabular-nums">{children}</dd>
+    </div>
   );
 }
 
 /**
  * One campaign, as a large split card: artwork on the left, the pitch on the right.
  *
- * The composition follows the reference exactly — full-bleed photograph down one half, a tinted
- * eyebrow pill sitting over it, and a white panel opposite holding the title, a quiet subtitle,
- * then small uppercase labels above rows of outlined pills. Every campaign renders through this
+ * Full-bleed photograph down one half, a small tag sitting over it, and a panel opposite holding
+ * the title, a quiet subtitle, and a short list of facts (when, what's inside). Every campaign renders through this
  * one component; only its content changes, so a Christmas sale and a Black Friday sale are the
  * same object with different words and artwork.
  *
- * The eyebrow and the primary button are the only places the campaign's theme colour is used.
+ * The tag and the primary button are the only places the campaign's theme colour is used.
  * Tinting the whole panel, as this card used to, made the title unreadable on pale themes and
  * meant two campaigns side by side looked like two different components.
  */
@@ -83,8 +77,8 @@ export function CampaignCard({
       onClick={() => trackPromoClick("campaign", campaign.id, source)}
       aria-label={`${campaign.title} campaign`}
       className={cn(
-        "group block overflow-hidden rounded-[1.75rem] border border-line bg-surface shadow-sm",
-        "transition-shadow duration-300 hover:shadow-xl focus-visible:shadow-xl",
+        "group block overflow-hidden rounded-2xl border border-line bg-surface",
+        "transition-colors duration-200 hover:border-foreground/30",
         className,
       )}
     >
@@ -97,28 +91,28 @@ export function CampaignCard({
             sizes="(min-width: 768px) 45vw, 100vw"
             priority={priority}
             className="aspect-[4/3] w-full sm:aspect-[16/10] md:h-full md:min-h-[21rem] md:aspect-auto"
-            imgClassName="object-cover transition-transform duration-[600ms] ease-out group-hover:scale-[1.03] motion-reduce:transform-none motion-reduce:transition-none"
+            imgClassName="object-cover"
           />
 
           <span
-            className="absolute top-4 left-4 inline-flex items-center rounded-full px-3 py-1.5 text-[10px] font-bold tracking-[0.1em] uppercase shadow-sm"
+            className="absolute top-4 left-4 inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold"
             style={{ backgroundColor: accent, color: onAccent }}
           >
-            {campaign.isFeatured ? "Featured event" : "Campaign"}
+            {campaign.isFeatured ? "Featured" : "Campaign"}
           </span>
 
           {timing?.urgent && (
-            <span className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-xs font-semibold shadow-sm backdrop-blur-sm">
+            <span className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-md bg-surface px-2.5 py-1 text-xs font-semibold">
               <Clock className="size-3.5" aria-hidden />
               {timing.label}
             </span>
           )}
         </div>
 
-        {/* Pitch. Generous padding and a left rhythm of label → values, as in the reference. */}
-        <div className="flex min-w-0 flex-col gap-5 p-6 sm:p-8 lg:p-10">
+        {/* Pitch: title, then the facts as a short definition list. */}
+        <div className="flex min-w-0 flex-col gap-5 p-5 sm:p-8 lg:p-10">
           <div className="min-w-0">
-            <Heading className="text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">
+            <Heading className="text-2xl leading-tight font-bold tracking-[-0.03em] text-balance sm:text-[1.75rem]">
               {campaign.title}
             </Heading>
             {campaign.subtitle && (
@@ -130,36 +124,21 @@ export function CampaignCard({
             <p className="line-clamp-3 text-sm leading-6 text-muted">{campaign.description}</p>
           )}
 
-          {(range || (timing && !timing.urgent)) && (
-            <div className="space-y-2">
-              <FieldLabel>When</FieldLabel>
-              <div className="flex flex-wrap gap-2">
-                {range && <Pill icon={<CalendarRange className="size-3.5 text-muted" aria-hidden />}>{range}</Pill>}
-                {timing && !timing.urgent && (
-                  <Pill icon={<Clock className="size-3.5 text-muted" aria-hidden />}>{timing.label}</Pill>
-                )}
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <FieldLabel>What&apos;s inside</FieldLabel>
-            <div className="flex flex-wrap gap-2">
-              <Pill icon={<Package className="size-3.5 text-muted" aria-hidden />}>
-                {campaign.productCount > 0
-                  ? `${campaign.productCount} ${campaign.productCount === 1 ? "product" : "products"}`
-                  : "Products arriving"}
-              </Pill>
-              <Pill icon={<Store className="size-3.5 text-muted" aria-hidden />}>ODOS vendors</Pill>
-            </div>
-          </div>
+          <dl className="divide-y divide-line border-y border-line">
+            {range && <Fact label="Dates">{range}</Fact>}
+            {timing && !timing.urgent && <Fact label="Time left">{timing.label}</Fact>}
+            <Fact label="Products">
+              {campaign.productCount > 0
+                ? `${campaign.productCount} ${campaign.productCount === 1 ? "product" : "products"} from ODOS vendors`
+                : "Products arriving soon"}
+            </Fact>
+          </dl>
 
           <span
-            className="mt-auto inline-flex w-fit items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none"
+            className="mt-auto inline-flex h-11 w-fit items-center rounded-lg px-5 text-sm font-semibold transition-opacity group-hover:opacity-90"
             style={{ backgroundColor: accent, color: onAccent }}
           >
             Shop the campaign
-            <ArrowRight className="size-4" aria-hidden />
           </span>
         </div>
       </div>

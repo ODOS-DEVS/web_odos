@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronDown, ExternalLink, Lightbulb } from "lucide-react";
+import { ExternalLink, Lightbulb, Plus } from "lucide-react";
 import { cn } from "@/libs/cn";
 import { ownedImageOrNull } from "@/libs/image-host";
-import { parseInline } from "@/libs/resource-body";
+import { parseInline, tableOfContents } from "@/libs/resource-body";
 import type { ResourceBlock } from "@/types/resources";
 
 /**
@@ -54,7 +54,7 @@ function BodyImage({ url, alt, className }: { url: string; alt: string; classNam
   const src = ownedImageOrNull(url);
   if (!src) return null;
   return (
-    <div className={cn("relative aspect-[16/10] overflow-hidden rounded-2xl bg-surface-muted", className)}>
+    <div className={cn("relative aspect-[16/10] overflow-hidden rounded-xl border border-line bg-surface-muted", className)}>
       <Image
         src={src}
         alt={alt}
@@ -67,10 +67,16 @@ function BodyImage({ url, alt, className }: { url: string; alt: string; classNam
   );
 }
 
+/**
+ * The article body. Headings, and step and question lists that open a part of
+ * the article, carry the anchors the "On this page" list links to.
+ */
 export function ResourceBody({ blocks, className }: { blocks: ResourceBlock[]; className?: string }) {
+  const anchors = new Map(tableOfContents(blocks).map((t) => [t.block, t.id]));
   return (
-    <div className={cn("space-y-6 text-[15px] leading-7 text-foreground/90 sm:text-base sm:leading-8", className)}>
+    <div className={cn("space-y-6 text-[15px] leading-7 break-words text-foreground/90 sm:text-base sm:leading-[1.8]", className)}>
       {blocks.map((block, i) => {
+        const id = anchors.get(i);
         switch (block.type) {
           case "paragraph":
             return (
@@ -80,16 +86,22 @@ export function ResourceBody({ blocks, className }: { blocks: ResourceBlock[]; c
             );
           case "heading":
             return (
-              <h2 key={i} className="pt-4 text-xl leading-tight font-semibold text-foreground sm:text-2xl">
+              <h2
+                key={i}
+                id={id}
+                className="scroll-mt-28 pt-6 text-xl leading-snug font-semibold tracking-tight text-foreground sm:text-[1.375rem]"
+              >
                 {block.text}
               </h2>
             );
           case "tip":
             return (
-              <aside key={i} className="flex gap-3 rounded-2xl bg-success-soft px-4 py-4 sm:px-5">
-                <Lightbulb className="mt-1 size-5 shrink-0 text-success" aria-hidden />
-                <p className="min-w-0 text-[15px] leading-7">
-                  <span className="sr-only">Tip: </span>
+              <aside key={i} className="border-l-2 border-line py-0.5 pl-4 sm:pl-5">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                  <Lightbulb className="size-4 text-muted" aria-hidden />
+                  Tip
+                </p>
+                <p className="mt-1 text-[15px] leading-7 text-foreground/85">
                   <InlineText text={block.text} />
                 </p>
               </aside>
@@ -98,14 +110,14 @@ export function ResourceBody({ blocks, className }: { blocks: ResourceBlock[]; c
             return (
               <figure key={i}>
                 <BodyImage url={block.url} alt={block.caption ?? ""} />
-                {block.caption && <figcaption className="mt-2 text-sm text-muted">{block.caption}</figcaption>}
+                {block.caption && <figcaption className="mt-2 text-[13px] text-muted">{block.caption}</figcaption>}
               </figure>
             );
           case "list":
             return (
-              <ul key={i} className="list-disc space-y-2 pl-6 marker:text-muted">
+              <ul key={i} className="list-disc space-y-2 pl-5 marker:text-muted">
                 {block.items.map((item, j) => (
-                  <li key={j}>
+                  <li key={j} className="pl-1">
                     <InlineText text={item} />
                   </li>
                 ))}
@@ -113,27 +125,23 @@ export function ResourceBody({ blocks, className }: { blocks: ResourceBlock[]; c
             );
           case "steps":
             return (
-              <ol key={i} className="relative space-y-8">
+              <ol key={i} id={id} className="scroll-mt-28 space-y-5">
                 {block.items.map((step, j) => (
-                  <li key={j} className="relative grid grid-cols-[2.25rem_minmax(0,1fr)] gap-4">
-                    {/* The rail joins the steps into one sequence. */}
-                    {j < block.items.length - 1 && (
-                      <span aria-hidden className="absolute top-10 bottom-[-1.5rem] left-[1.06rem] w-px bg-line" />
-                    )}
+                  <li key={j} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-4">
                     <span
                       aria-hidden
-                      className="relative grid size-9 place-items-center rounded-full bg-foreground text-sm font-semibold text-background tabular-nums"
+                      className="mt-0.5 grid size-7 place-items-center rounded-full border border-line text-[13px] font-semibold text-foreground/80 tabular-nums"
                     >
                       {j + 1}
                     </span>
-                    <div className="min-w-0 pt-1">
-                      {step.title && <h3 className="text-base leading-snug font-semibold text-foreground">{step.title}</h3>}
+                    <div className="min-w-0">
+                      {step.title && <h3 className="text-[15px] leading-7 font-semibold text-foreground sm:text-base">{step.title}</h3>}
                       {step.text && (
-                        <p className={cn(step.title && "mt-1")}>
+                        <p>
                           <InlineText text={step.text} />
                         </p>
                       )}
-                      {step.imageUrl && <BodyImage url={step.imageUrl} alt={step.title} className="mt-4" />}
+                      {step.imageUrl && <BodyImage url={step.imageUrl} alt={step.title} className="mt-3" />}
                     </div>
                   </li>
                 ))}
@@ -141,14 +149,14 @@ export function ResourceBody({ blocks, className }: { blocks: ResourceBlock[]; c
             );
           case "qa":
             return (
-              <div key={i} className="divide-y divide-line rounded-2xl border border-line">
+              <div key={i} id={id} className="scroll-mt-28 divide-y divide-line border-y border-line">
                 {block.items.map((qa, j) => (
-                  <details key={j} className="group px-4 sm:px-5">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+                  <details key={j} className="group">
+                    <summary className="flex cursor-pointer list-none items-start justify-between gap-4 py-4 text-[15px] leading-6 font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
                       {qa.q}
-                      <ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
+                      <Plus className="mt-1 size-4 shrink-0 text-muted transition-transform group-open:rotate-45" aria-hidden />
                     </summary>
-                    <p className="pb-4 text-[15px] leading-7 text-muted">
+                    <p className="-mt-1 pr-8 pb-4 text-[15px] leading-7 text-foreground/80">
                       <InlineText text={qa.a} />
                     </p>
                   </details>

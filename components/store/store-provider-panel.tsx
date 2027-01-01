@@ -44,7 +44,7 @@ export function StoreProviderPanel({ store }: { store: Store }) {
         }
       : null,
     modes.length > 0
-      ? { icon: <Users className="size-4" aria-hidden />, label: "Where the work happens", value: modes.join(" · ") }
+      ? { icon: <Users className="size-4" aria-hidden />, label: "Where the work happens", value: modes.join(", ") }
       : null,
   ].filter((fact) => fact !== null);
 
@@ -64,7 +64,7 @@ export function StoreProviderPanel({ store }: { store: Store }) {
         description={store.providerHeadline ?? undefined}
       />
 
-      <div className="mt-4 space-y-6 rounded-2xl border border-line bg-surface p-5">
+      <div className="mt-4 space-y-6 rounded-xl border border-line bg-surface p-5 sm:p-6">
         {verified && (
           <p className="flex items-center gap-2 text-sm text-success">
             <BadgeCheck className="size-4 shrink-0" aria-hidden />
@@ -77,7 +77,7 @@ export function StoreProviderPanel({ store }: { store: Store }) {
         )}
 
         {facts.length > 0 && (
-          <dl className="grid gap-4 sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {facts.map((fact) => (
               <div key={fact.label} className="flex items-start gap-2.5">
                 <span className="mt-0.5 shrink-0 text-muted">{fact.icon}</span>
@@ -112,7 +112,7 @@ export function StoreProviderPanel({ store }: { store: Store }) {
         {members.length > 0 && (
           <div className="border-t border-line pt-5">
             <p className="text-xs text-muted">Who you might meet</p>
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {members.map((member) => (
                 <li key={member.id} className="flex items-center gap-3">
                   <Media

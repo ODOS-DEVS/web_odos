@@ -1,0 +1,70 @@
+# End-to-end tests against STAGING (staging.odos.market / admin-staging / appbe-staging).
+#
+# Not wired to pushes on purpose: a red staging run must never block merging. It runs nightly and on
+# demand. After a deploy you can trigger it by hand (Actions → "E2E (staging)" → Run workflow).
+#
+# REQUIRED SECRET (the repo owner must add it — it is not in the repo):
+#   Settings → Secrets and variables → Actions → New repository secret
+#     ODOS_E2E_PASSWORD = the shared password of the user*@staging.odos.market test accounts
+# Without it only the public (logged-out) tests run; logged-in tests skip.
+name: E2E (staging)
+
+on:
+  workflow_dispatch:
+    inputs:
+      wait_minutes:
+        description: "Minutes to wait first (e.g. for a staging deploy to finish)"
+        required: false
+        default: "0"
+      place_order:
+        description: "Place a tiny ODOS-wallet order (E2E_PLACE_ORDER=1)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "30 3 * * *" # 03:30 UTC nightly
+
+concurrency:
+  group: e2e-staging
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      ODOS_E2E_PASSWORD: ${{ secrets.ODOS_E2E_PASSWORD }}
+      E2E_PLACE_ORDER: ${{ github.event.inputs.place_order == 'true' && '1' || '0' }}
+    steps:
+      - name: Wait for staging deploy
+        if: ${{ github.event.inputs.wait_minutes != '' && github.event.inputs.wait_minutes != '0' }}
+        run: sleep $(( ${{ github.event.inputs.wait_minutes }} * 60 ))
+
+      - uses: actions/checkout@v4
+        with:
+          ref: staging
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run e2e
+        run: pnpm e2e
+
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/.report
+            e2e/.results
+          retention-days: 14

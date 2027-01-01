@@ -10,7 +10,6 @@ import { Media } from "@/components/ui/media";
 import { QueryError } from "@/components/ui/query-error";
 import { SearchInput } from "@/components/vendor/vendor-ui";
 import { campaignTiming } from "@/libs/campaign-timing";
-import { cn } from "@/libs/cn";
 import { inkFor } from "@/libs/contrast";
 import { useCampaignPages, useStoreMap } from "@/hooks/use-catalog";
 import { useScrollToListTop } from "@/hooks/use-scroll-to-list-top";
@@ -112,7 +111,7 @@ export function CampaignView({ slug }: { slug: string }) {
   if (!first || !products) {
     return (
       <Container className="py-8 sm:py-12">
-        <div className="h-72 animate-pulse rounded-[1.75rem] bg-surface-muted" aria-busy="true" />
+        <div className="h-72 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />
         <ProductGridSkeleton className="mt-8 lg:grid-cols-4" count={8} />
       </Container>
     );
@@ -132,7 +131,7 @@ export function CampaignView({ slug }: { slug: string }) {
     <Container className="py-8 sm:py-12">
       {/* The same composition as the card the shopper clicked, so the page they land on is
           recognisably the thing they chose. */}
-      <header className="overflow-hidden rounded-[1.75rem] border border-line bg-surface shadow-sm">
+      <header className="overflow-hidden rounded-2xl border border-line bg-surface">
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,0.92fr)_minmax(0,1fr)]">
           <div className="relative">
             <Media
@@ -144,26 +143,26 @@ export function CampaignView({ slug }: { slug: string }) {
               imgClassName="object-cover"
             />
             <span
-              className="absolute top-4 left-4 inline-flex items-center rounded-full px-3 py-1.5 text-[10px] font-bold tracking-[0.1em] uppercase shadow-sm"
+              className="absolute top-4 left-4 inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold"
               style={{ backgroundColor: accent, color: onAccent }}
             >
-              {ended ? "Ended" : detail.isFeatured ? "Featured event" : "Campaign"}
+              {ended ? "Ended" : detail.isFeatured ? "Featured" : "Campaign"}
             </span>
           </div>
 
-          <div className="flex min-w-0 flex-col gap-4 p-6 sm:p-8 lg:p-10">
+          <div className="flex min-w-0 flex-col gap-4 p-5 sm:p-8 lg:p-10">
             <div>
-              <h1 className="text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl">
+              <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.03em] text-balance break-words sm:text-4xl">
                 {detail.title}
               </h1>
               {detail.subtitle && <p className="mt-2 text-sm text-muted">{detail.subtitle}</p>}
             </div>
 
             {detail.description && (
-              <p className="text-sm leading-6 text-muted">{detail.description}</p>
+              <p className="max-w-[65ch] text-[15px] leading-7 text-muted">{detail.description}</p>
             )}
 
-            <div className="mt-auto flex flex-wrap gap-2">
+            <div className="mt-auto flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4">
               <Fact icon={<Package className="size-3.5 text-muted" aria-hidden />}>
                 {detail.productCount} {detail.productCount === 1 ? "product" : "products"}
               </Fact>
@@ -186,13 +185,13 @@ export function CampaignView({ slug }: { slug: string }) {
       </header>
 
       {ended && (
-        <p className="mt-6 rounded-2xl border border-line bg-surface-muted px-5 py-4 text-sm text-muted">
+        <p className="mt-6 rounded-xl border border-line px-5 py-4 text-sm text-muted">
           This event has finished. Products below are back at their usual prices.
         </p>
       )}
 
       {detail.products.length > 0 && (
-        <div className="mt-8 flex flex-wrap items-center gap-3">
+        <div className="mt-8 grid grid-cols-2 items-center gap-3 sm:flex sm:flex-wrap [&>*:first-child]:col-span-2 [&>label]:col-span-2 [&>select]:w-full sm:[&>select]:w-auto">
           <SearchInput
             value={query}
             onChange={setQuery}
@@ -204,7 +203,7 @@ export function CampaignView({ slug }: { slug: string }) {
             value={storeId ?? ""}
             onChange={(event) => setStoreId(event.target.value || null)}
             aria-label="Filter by vendor"
-            className="h-11 rounded-full border border-line bg-surface px-4 text-sm"
+            className="h-11 min-w-0 max-w-full rounded-lg border border-line bg-surface px-3.5 text-base sm:text-sm"
           >
             <option value="">All vendors</option>
             {vendors.map((vendor) => (
@@ -217,7 +216,7 @@ export function CampaignView({ slug }: { slug: string }) {
             value={sort}
             onChange={(event) => setSort(event.target.value as SortKey)}
             aria-label="Sort products"
-            className="h-11 rounded-full border border-line bg-surface px-4 text-sm"
+            className="h-11 min-w-0 max-w-full rounded-lg border border-line bg-surface px-3.5 text-base sm:text-sm"
           >
             {Object.entries(SORTS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -266,7 +265,7 @@ export function CampaignView({ slug }: { slug: string }) {
 
 function Fact({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-semibold")}>
+    <span className="inline-flex items-center gap-1.5 text-sm font-medium tabular-nums">
       {icon}
       {children}
     </span>

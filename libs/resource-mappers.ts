@@ -167,6 +167,7 @@ export function toResourceCategory(raw: unknown): ResourceCategory {
     title: str(c.title),
     description: strOrNull(c.description),
     icon: strOrNull(c.icon),
+    audience: typeof c.audience === "string" && AUDIENCE_SET.has(c.audience) ? (c.audience as ResourceAudience) : null,
     count: num(c.count),
   };
 }

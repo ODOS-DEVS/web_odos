@@ -81,7 +81,7 @@ export function SupportDock() {
         <div
           role="menu"
           aria-label="Get help"
-          className="w-56 overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+          className="w-56 overflow-hidden rounded-xl border border-line bg-surface shadow-lg"
         >
           <button
             type="button"

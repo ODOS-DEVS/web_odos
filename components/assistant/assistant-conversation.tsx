@@ -35,7 +35,7 @@ function StoreChip({ store }: { store: AssistantStore }) {
   return (
     <Link
       href={`/stores/${store.id}`}
-      className="press inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface py-1.5 pr-3.5 pl-2 text-xs font-medium hover:border-foreground"
+      className="press inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-surface py-1.5 pr-3.5 pl-2 text-[13px] font-medium hover:border-foreground sm:min-h-0 sm:text-xs"
     >
       <Media src={store.imageUrl} name={store.title} sizes="24px" className="size-6 rounded-full" />
       {store.title}
@@ -59,7 +59,7 @@ function Bubble({
     <div className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
       <div
         className={cn(
-          "max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-6",
+          "max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[15px] leading-6 break-words sm:text-sm",
           mine ? "bg-foreground text-background" : "bg-surface-muted text-foreground",
           message.failed && "bg-danger-soft text-danger",
         )}
@@ -103,7 +103,7 @@ function Bubble({
             <Link
               key={`${action.label}-${action.rawRoute}`}
               href={action.href!}
-              className="press inline-flex items-center gap-1 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium hover:border-foreground"
+              className="press inline-flex min-h-10 items-center gap-1 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] font-medium hover:border-foreground sm:min-h-0 sm:px-3 sm:text-xs"
             >
               {action.label}
               <ArrowRight className="size-3" aria-hidden />
@@ -132,7 +132,7 @@ function Bubble({
                 onFeedback(rating);
               }}
               className={cn(
-                "press grid size-7 place-items-center rounded-full text-muted hover:bg-surface-muted",
+                "press grid size-10 place-items-center rounded-full text-muted hover:bg-surface-muted sm:size-8",
                 rated === rating && "text-accent",
               )}
             >
@@ -161,10 +161,16 @@ export function AssistantConversation({
   const { messages, status, isSending, hasConversation, nudge, send, retry, reset, submitFeedback } =
     useAssistant(context);
   const [draft, setDraft] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
 
+  // Scrolls the thread itself, not the page: `scrollIntoView` also scrolled
+  // every ancestor, which on a phone dragged the page (and the keyboard's
+  // input) out from under the person typing.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const log = logRef.current;
+    if (!log) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    log.scrollTo({ top: log.scrollHeight, behavior: reduce ? "auto" : "smooth" });
   }, [messages]);
 
   const onSubmit = (event: FormEvent) => {
@@ -176,7 +182,13 @@ export function AssistantConversation({
 
   return (
     <div className={cn("flex min-h-0 flex-col", className)}>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+      <div
+        ref={logRef}
+        role="log"
+        aria-live="polite"
+        aria-label="Conversation with the ODOS Assistant"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4"
+      >
         {/* Said plainly: without an LLM configured this is keyword product search, not a chatbot. */}
         {status && !status.enabled && (
           <p className="rounded-xl bg-surface-muted p-3 text-xs leading-5 text-muted">
@@ -198,7 +210,7 @@ export function AssistantConversation({
           <button
             type="button"
             onClick={() => void send(nudge.prompt)}
-            className="press w-full rounded-xl border border-accent/40 bg-accent-soft p-3 text-left text-xs text-accent"
+            className="press w-full rounded-xl border border-accent/40 bg-accent-soft p-3 text-left text-[13px] text-accent sm:text-xs"
           >
             {nudge.message}
           </button>
@@ -211,7 +223,7 @@ export function AssistantConversation({
                 key={prompt}
                 type="button"
                 onClick={() => void send(prompt)}
-                className="press rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium hover:border-foreground"
+                className="press min-h-10 rounded-full border border-line bg-surface px-3.5 py-2 text-left text-[13px] font-medium hover:border-foreground sm:min-h-0 sm:px-3 sm:py-1.5 sm:text-xs"
               >
                 {prompt}
               </button>
@@ -219,7 +231,6 @@ export function AssistantConversation({
           </div>
         )}
 
-        <div ref={endRef} />
       </div>
 
       <form onSubmit={onSubmit} className="flex items-center gap-2 border-t border-line p-3">
@@ -230,14 +241,16 @@ export function AssistantConversation({
           maxLength={2000}
           aria-label="Ask the ODOS Assistant"
           placeholder="Ask about products, stores or an order…"
-          className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-sm placeholder:text-muted/70 focus:border-foreground focus:outline-none"
+          autoComplete="off"
+          enterKeyHint="send"
+          className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-base placeholder:text-muted/70 focus:border-foreground focus:outline-none sm:text-sm"
         />
         {hasConversation && (
-          <Button type="button" variant="ghost" size="icon" aria-label="Clear conversation" onClick={reset}>
+          <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 sm:size-10" aria-label="Clear conversation" onClick={reset}>
             <RotateCcw className="size-4" aria-hidden />
           </Button>
         )}
-        <Button type="submit" size="icon" aria-label="Send" disabled={isSending || !draft.trim()}>
+        <Button type="submit" size="icon" className="size-11 shrink-0 sm:size-10" aria-label="Send" disabled={isSending || !draft.trim()}>
           {isSending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
         </Button>
       </form>

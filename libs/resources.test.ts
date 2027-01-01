@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseInline, plainText, safeHref } from "./resource-body";
+import { headingId, parseInline, plainText, safeHref, tableOfContents } from "./resource-body";
+import { buildTopicIndex, pickStartHere, pickWhatsNew } from "./resource-hub";
 import { GUEST, meetsRequirement, resolveCta, viewerAudiences, type ResourceViewer } from "./resource-cta";
 import { safeEmbedUrl, videoAspect, videoPlayback } from "./resource-embed";
 import {
@@ -345,5 +346,69 @@ describe("json-ld", () => {
   it("formats durations", () => {
     expect(isoDuration(0)).toBe("PT0S");
     expect(isoDuration(3600)).toBe("PT1H");
+  });
+});
+
+describe("on this page", () => {
+  it("makes stable heading anchors", () => {
+    expect(headingId("**Before** you start!", 3)).toBe("before-you-start-3");
+    expect(headingId("***", 1)).toBe("section-1");
+  });
+  it("lists headings and un-introduced steps and questions", () => {
+    const toc = tableOfContents([
+      { type: "paragraph", text: "Intro" },
+      { type: "steps" },
+      { type: "heading", text: "Fees" },
+      { type: "steps" },
+      { type: "qa" },
+    ]);
+    expect(toc.map((t) => t.text)).toEqual(["Step by step", "Fees", "Questions and answers"]);
+    expect(toc[1].id).toBe("fees-2");
+  });
+});
+
+describe("hub structure", () => {
+  const item = (id: string, over: Partial<ReturnType<typeof toResourceSummary>> = {}) => ({
+    ...toResourceSummary({ id, slug: id, title: id, kind: "guide", audiences: ["everyone"] }),
+    ...over,
+  });
+  const cat = (slug: string, audience: "shoppers" | "product_vendors" | null = null, count = 0) => ({
+    id: slug,
+    slug,
+    title: slug,
+    description: null,
+    icon: null,
+    audience,
+    count,
+  });
+  const shop = { id: "shop", slug: "shop", title: "Shop" };
+  const sell = { id: "sell", slug: "sell", title: "Sell" };
+
+  it("groups the library by topic and puts the interest's own topics first", () => {
+    const items = [
+      item("a", { category: shop, audiences: ["shoppers"] }),
+      item("b", { category: sell, audiences: ["product_vendors"] }),
+      item("c", { category: sell, audiences: ["everyone"] }),
+    ];
+    const all = buildTopicIndex([cat("shop", "shoppers"), cat("sell", "product_vendors"), cat("empty")], items, "all");
+    expect(all.map((t) => [t.category.slug, t.total])).toEqual([
+      ["shop", 1],
+      ["sell", 2],
+    ]);
+    const sellers = buildTopicIndex([cat("shop", "shoppers"), cat("sell", "product_vendors")], items, "product_vendors");
+    expect(sellers.map((t) => t.category.slug)).toEqual(["sell"]);
+    const partial = buildTopicIndex([cat("shop", "shoppers", 9)], items, "all", { complete: false });
+    expect(partial[0].total).toBe(9);
+  });
+
+  it("picks at most three starting points without updates or repeats", () => {
+    const sections = [
+      { id: "f", title: "F", subtitle: null, kind: "featured" as const, resources: [item("a"), item("u", { kind: "update" }), item("b"), item("c"), item("d")] },
+      { id: "s", title: "S", subtitle: null, kind: "collection" as const, resources: [item("a"), item("e", { audiences: ["shoppers"] })] },
+    ];
+    expect(pickStartHere(sections, "all").map((r) => r.id)).toEqual(["a", "b", "c"]);
+    const latest = { id: "l", title: "L", subtitle: null, kind: "latest" as const, resources: [item("a"), item("x")] };
+    const news = pickWhatsNew([item("u", { kind: "update" })], [latest], "all", ["a"]);
+    expect(news.map((r) => r.id)).toEqual(["u", "x"]);
   });
 });

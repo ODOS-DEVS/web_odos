@@ -158,10 +158,11 @@ export function RequestQuoteDialog({
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <button
         type="button"
         aria-label="Close"
+        tabIndex={-1}
         onClick={onClose}
         className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]"
       />
@@ -171,7 +172,7 @@ export function RequestQuoteDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="request-quote-heading"
-        className="rise-in relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface p-6 shadow-2xl"
+        className="rise-in relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6"
       >
         <h2 id="request-quote-heading" className="text-lg font-semibold">
           Ask for a price
@@ -223,7 +224,7 @@ export function RequestQuoteDialog({
                       type="button"
                       onClick={() => dropPhoto(index)}
                       aria-label={`Remove ${photo.name}`}
-                      className="grid size-5 shrink-0 place-items-center rounded-full hover:bg-foreground/10"
+                      className="-my-2 -mr-1 grid size-9 shrink-0 place-items-center rounded-full hover:bg-foreground/10"
                     >
                       <X className="size-3" aria-hidden />
                     </button>

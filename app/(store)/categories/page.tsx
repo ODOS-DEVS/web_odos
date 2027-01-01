@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { HydrationBoundary } from "@tanstack/react-query";
 import { Container } from "@/components/ui/container";
 import { Media } from "@/components/ui/media";
@@ -77,37 +76,36 @@ export default async function CategoriesPage() {
 
   return (
     <HydrationBoundary state={dehydrated(queryClient)}>
-      <Container className="py-8 sm:py-12">
-        <header className="mb-10 max-w-2xl">
-          <h1 className="text-3xl font-semibold sm:text-4xl">All categories</h1>
-          <p className="mt-2 text-muted">
+      <Container className="py-6 sm:py-12">
+        <header className="mb-6 max-w-2xl sm:mb-10">
+          <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">All categories</h1>
+          <p className="mt-2 text-[15px] leading-7 text-muted">
             {unavailable
               ? "We couldn't load the categories just now. Refresh in a moment and they'll be back."
               : `${categories.length} categories across every store on ODOS. Pick one to see what vendors are selling.`}
           </p>
         </header>
 
-        <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
-          {categories.map((category, index) => (
-            <li key={category.id} className="rise-in" style={{ "--i": Math.min(index, 8) } as CSSProperties}>
-              <Link href={`/categories/${category.slug}`} className="press group block">
-                <div className="aspect-square overflow-hidden rounded-2xl">
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+          {categories.map((category) => (
+            <li key={category.id}>
+              <Link href={`/categories/${category.slug}`} className="group block">
+                <div className="aspect-4/3 overflow-hidden rounded-xl">
                   <Media
                     src={category.imageUrl}
                     name={category.name}
                     className="size-full"
-                    imgClassName="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06] motion-reduce:transition-none"
                     sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
                   />
                 </div>
-                <p className="mt-2.5 font-medium">{category.name}</p>
+                <p className="mt-2.5 text-[15px] font-semibold break-words underline-offset-4 group-hover:underline">{category.name}</p>
                 {/* Shown only when the API counted it -- see `CategoryStrip`. */}
                 {category.productCount !== null && (
-                  <p className="mt-0.5 text-xs text-muted tabular-nums">
+                  <p className="mt-0.5 text-[13px] text-muted tabular-nums">
                     {category.productCount} {category.productCount === 1 ? "item" : "items"}
                   </p>
                 )}
-                {category.subtitle && <p className="mt-0.5 line-clamp-2 text-xs text-muted">{category.subtitle}</p>}
+                {category.subtitle && <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-muted">{category.subtitle}</p>}
               </Link>
             </li>
           ))}

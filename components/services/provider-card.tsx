@@ -25,7 +25,7 @@ export function ProviderCard({ store }: { store: Store }) {
     .filter((label) => label !== null);
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5">
+    <div className="rounded-xl border border-line bg-surface p-5">
       <h2 className="text-sm font-semibold">About the provider</h2>
 
       <Link href={`/stores/${store.slug}`} className="press mt-3 flex items-center gap-3">
@@ -87,7 +87,7 @@ export function ProviderCard({ store }: { store: Store }) {
           <div className="flex items-start gap-2">
             <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-muted" aria-hidden />
             <dt className="sr-only">Where the work happens</dt>
-            <dd>{modes.join(" · ")}</dd>
+            <dd>{modes.join(", ")}</dd>
           </div>
         )}
 

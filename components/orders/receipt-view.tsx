@@ -9,7 +9,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { QueryError } from "@/components/ui/query-error";
 import { formatDate, formatDateTime, formatMoney } from "@/libs/format";
 import { isOrderPaid } from "@/libs/order-state";
-import { STATUS_LABEL } from "@/libs/orders";
+import { deliveryMethodLabel, isCollect } from "@/libs/order-arrival";
+import { statusLabel } from "@/libs/orders";
 import { useOrder } from "@/hooks/use-orders";
 import CONFIG from "@/utils/config";
 
@@ -27,7 +28,7 @@ export function ReceiptView({ id }: { id: string }) {
   if (isPending) {
     return (
       <Container className="py-10">
-        <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />
+        <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />
       </Container>
     );
   }
@@ -77,23 +78,24 @@ export function ReceiptView({ id }: { id: string }) {
   return (
     <Container className="max-w-3xl py-8 print:max-w-none print:py-0">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href={`/orders/${order.id}`} className="press inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+        <Link href={`/orders/${order.id}`} className="press -ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm text-muted hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden />
           Back to order
         </Link>
-        <Button type="button" variant="outline" size="sm" onClick={() => window.print()}>
+        <Button type="button" variant="outline" size="sm" className="h-11 sm:h-9" onClick={() => window.print()}>
           <Printer className="size-4" aria-hidden />
           Print or save as PDF
         </Button>
       </div>
 
-      <article className="mt-5 rounded-2xl border border-line bg-surface p-6 sm:p-8 print:rounded-none print:border-0 print:p-0">
+      <article className="mt-4 rounded-xl border border-line bg-surface p-4 sm:mt-5 sm:p-8 print:rounded-none print:border-0 print:p-0">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
           <div>
             <p className="text-2xl font-bold tracking-tight">
               odos<span className="text-accent">.</span>
             </p>
-            <p className="mt-1 text-sm text-muted">{CONFIG.SITE_NAME} receipt</p>
+            {/* The page's one heading: the wordmark above is decoration. */}
+            <h1 className="mt-1 text-sm font-normal text-muted">{CONFIG.SITE_NAME} receipt</h1>
           </div>
           <dl className="text-sm sm:text-right">
             <div className="flex gap-2 sm:justify-end">
@@ -123,21 +125,25 @@ export function ReceiptView({ id }: { id: string }) {
           </dl>
         </header>
 
-        <section className="grid gap-6 border-b border-line py-6 sm:grid-cols-2">
+        <section className="grid grid-cols-1 gap-6 border-b border-line py-6 sm:grid-cols-2">
           <div>
-            <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Delivered to</h2>
+            <h2 className="text-[13px] font-medium text-muted">{isCollect(order.deliveryMethod) ? "Collected by" : "Delivered to"}</h2>
             <address className="mt-2 text-sm leading-6 not-italic">
               {order.address.name}
               <br />
-              {order.address.street}
-              <br />
-              {order.address.city}, {order.address.region}
-              <br />
+              {!isCollect(order.deliveryMethod) && (
+                <>
+                  {order.address.street}
+                  <br />
+                  {order.address.city}, {order.address.region}
+                  <br />
+                </>
+              )}
               {order.address.phone}
             </address>
           </div>
           <div>
-            <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Payment</h2>
+            <h2 className="text-[13px] font-medium text-muted">Payment</h2>
             {/* Labelled rows rather than three stacked lines: the old block read
                 "Test payment method / failed / economy", three unrelated facts with
                 nothing saying which was which — and one of them was the delivery
@@ -149,42 +155,46 @@ export function ReceiptView({ id }: { id: string }) {
               </div>
               <div className="flex gap-2">
                 <dt className="min-w-20 text-muted">Delivery</dt>
-                <dd className="capitalize">{order.deliveryMethod.replace(/[_-]+/g, " ")}</dd>
+                <dd>{isCollect(order.deliveryMethod) ? "Collected from the shop" : deliveryMethodLabel(order.deliveryMethod, order.deliverOn)}</dd>
               </div>
               <div className="flex gap-2">
                 <dt className="min-w-20 text-muted">Order status</dt>
-                <dd>{STATUS_LABEL[order.status]}</dd>
+                <dd>{statusLabel(order.status, isCollect(order.deliveryMethod))}</dd>
               </div>
             </dl>
           </div>
         </section>
 
         <section className="py-6">
-          <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Items</h2>
+          <h2 className="text-[13px] font-medium text-muted">Items</h2>
           <table className="mt-3 w-full text-sm">
             <caption className="sr-only">Items on order {order.number}</caption>
             <thead>
               <tr className="border-b border-line text-left text-xs text-muted">
                 <th scope="col" className="pb-2 font-medium">Item</th>
-                <th scope="col" className="pb-2 font-medium">Qty</th>
-                <th scope="col" className="pb-2 text-right font-medium">Unit</th>
+                <th scope="col" className="pr-3 pb-2 font-medium">Qty</th>
+                <th scope="col" className="hidden pb-2 text-right font-medium sm:table-cell print:table-cell">Unit</th>
                 <th scope="col" className="pb-2 text-right font-medium">Total</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {items.map((item) => (
                 <tr key={item.id}>
-                  <td className="py-2.5 pr-3">
+                  <td className="py-2.5 pr-3 break-words">
                     {item.name}
                     {(item.size || item.color) && (
                       <span className="block text-xs text-muted">
                         {[item.color, item.size].filter(Boolean).join(" / ")}
                       </span>
                     )}
+                    {/* Phones drop the Unit column; the unit price rides under the name. */}
+                    <span className="block text-xs text-muted tabular-nums sm:hidden print:hidden">
+                      {formatMoney(item.unitPrice)} each
+                    </span>
                   </td>
-                  <td className="py-2.5 tabular-nums">{item.quantity}</td>
-                  <td className="py-2.5 text-right tabular-nums">{formatMoney(item.unitPrice)}</td>
-                  <td className="py-2.5 text-right tabular-nums">{formatMoney(item.lineTotal)}</td>
+                  <td className="py-2.5 pr-3 align-top tabular-nums">{item.quantity}</td>
+                  <td className="hidden py-2.5 text-right align-top tabular-nums sm:table-cell print:table-cell">{formatMoney(item.unitPrice)}</td>
+                  <td className="py-2.5 text-right align-top whitespace-nowrap tabular-nums">{formatMoney(item.lineTotal)}</td>
                 </tr>
               ))}
             </tbody>
@@ -221,10 +231,10 @@ export function ReceiptView({ id }: { id: string }) {
 
         {order.packages.length > 1 && (
           <section className="mt-6 border-t border-line pt-5">
-            <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">
+            <h2 className="text-[13px] font-medium text-muted">
               Paid to each vendor
             </h2>
-            {/* What each vendor was paid, since each packs and delivers separately —
+            {/* What each vendor was paid, since each is paid for its own part:
                 more use on a receipt than a status word that will be stale by the
                 time anyone reads it. */}
             <dl className="mt-2 space-y-1.5 text-sm">
@@ -243,8 +253,8 @@ export function ReceiptView({ id }: { id: string }) {
 
         <footer className="mt-8 border-t border-line pt-5 text-xs leading-6 text-muted">
           <p>
-            Thank you for shopping on {CONFIG.SITE_NAME}. Each vendor packs and delivers their own
-            part of your order.
+            Thank you for shopping on {CONFIG.SITE_NAME}. Each shop packs its own part
+            of your order.
           </p>
           <p className="mt-1">
             Questions about this order? Message the store from the order page, or contact

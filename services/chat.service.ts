@@ -25,6 +25,8 @@ type ChatThreadRead = {
   support_status?: string | null;
   assigned_admin_name?: string | null;
   resolved_at?: string | null;
+  can_message?: boolean;
+  my_block_id?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -32,10 +34,12 @@ type ChatThreadRead = {
 type ChatMessageRead = {
   id: string;
   thread_id: string;
+  sender_user_id: string;
   sender_role: string;
   body: string;
   attachment_url?: string | null;
   attachment_type?: string | null;
+  attachment_name?: string | null;
   created_at: string;
 };
 
@@ -47,7 +51,9 @@ function toThread(t: ChatThreadRead): ChatThread {
     id: t.id,
     store: t.store ? { id: t.store.id, name: storeName!, imageUrl: t.store.image_url ?? null } : null,
     counterpartName: counterpartName ?? "ODOS",
-    counterpartAvatarUrl: t.counterpart?.avatar_url ?? t.store?.image_url ?? null,
+    // The store's picture stands in only when nobody is named. A shopper without
+    // a photo was being shown to the seller under the seller's own shop picture.
+    counterpartAvatarUrl: t.counterpart ? (t.counterpart.avatar_url ?? null) : (t.store?.image_url ?? null),
     subject: t.subject ?? null,
     // The API only ever sets one of these, so the first match is the subject.
     about: t.service?.title
@@ -63,18 +69,20 @@ function toThread(t: ChatThreadRead): ChatThread {
     // Null until someone picks the conversation up. Worth showing: "nobody has
     // looked at this yet" and "Ama is on it" are different things to be told.
     assignedAdminName: t.assigned_admin_name ?? null,
+    canMessage: t.can_message ?? true,
+    myBlockId: t.my_block_id ?? null,
     updatedAt: t.updated_at,
   };
 }
 
-/** This app is always the customer side, so anything the customer sent is "mine". */
 function toMessage(m: ChatMessageRead): ChatMessage {
   return {
     id: m.id,
-    from: m.sender_role === "customer" ? "me" : "store",
+    senderId: m.sender_user_id,
     text: m.body,
     attachmentUrl: m.attachment_url ?? null,
     attachmentType: m.attachment_type ?? null,
+    attachmentName: m.attachment_name ?? null,
     createdAt: m.created_at,
   };
 }

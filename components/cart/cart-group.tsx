@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, Trash2, Truck } from "lucide-react";
+import { AlertTriangle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { CartGroup as CartGroupData } from "@/types/cart";
 import type { PackageQuote } from "@/types/delivery";
@@ -15,7 +15,19 @@ import { Price } from "@/components/ui/price";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 
 /** One vendor's part of the cart. `pkg` is that vendor's live delivery quote (undefined while loading). */
-export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQuote }) {
+export function CartGroup({
+  group,
+  pkg,
+  priced,
+  deliveryPending = "Calculating…",
+}: {
+  group: CartGroupData;
+  pkg?: PackageQuote;
+  /** Whether the quote's delivery price is final. */
+  priced: boolean;
+  /** Said in place of the delivery price while there isn't one. */
+  deliveryPending?: string;
+}) {
   const { setQuantity, remove, restore } = useCart();
   const { store, lines, subtotal, name } = group;
 
@@ -36,31 +48,26 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
     <section
       aria-labelledby={heading}
       className={cn(
-        "overflow-hidden rounded-2xl border bg-surface",
+        "overflow-hidden rounded-xl border bg-surface",
         group.unavailable ? "border-warning/50" : "border-line",
       )}
     >
-      <header className="flex items-center gap-3 border-b border-line bg-surface-muted/50 px-4 py-3 sm:px-5">
-        <Media src={store?.logoUrl} name={name} sizes="40px" className="size-10 shrink-0 rounded-full" imgClassName="object-contain p-0.5" />
+      <header className="flex items-center gap-3 border-b border-line px-4 py-3.5 sm:px-5">
+        <Media src={store?.logoUrl} name={name} sizes="36px" className="size-9 shrink-0 rounded-full ring-1 ring-line" imgClassName="object-contain p-0.5" />
         <div className="min-w-0 flex-1">
-          <h2 id={heading} className="truncate font-semibold tracking-normal">
+          <h2 id={heading} className="truncate text-[15px] font-semibold">
             {store ? (
-              <Link href={`/stores/${store.slug}`} className="hover:underline">
+              <Link href={`/stores/${store.slug}`} className="underline-offset-2 hover:underline">
                 {name}
               </Link>
             ) : (
               name
             )}
           </h2>
-          {group.unavailable ? (
+          {group.unavailable && (
             <p className="flex items-center gap-1.5 text-xs font-medium text-warning">
               <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
               This shop isn&apos;t taking orders right now
-            </p>
-          ) : (
-            <p className="flex items-center gap-1.5 text-xs text-muted">
-              <Truck className="size-3.5" aria-hidden />
-              Delivered by this vendor
             </p>
           )}
         </div>
@@ -68,18 +75,18 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
 
       <ul className="divide-y divide-line">
         {lines.map((line) => (
-          <li key={line.key} className="flex gap-4 p-4 sm:p-5">
+          <li key={line.key} className="flex gap-3 p-4 sm:gap-4 sm:p-5">
             <Link href={productHref({ id: line.productId, name: line.name })} className="shrink-0" aria-label={line.name}>
-              <Media src={line.imageUrl} name={line.name} sizes="96px" className="size-20 rounded-xl sm:size-24" />
+              <Media src={line.imageUrl} name={line.name} sizes="96px" className="size-20 rounded-lg sm:size-24" />
             </Link>
             <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
               <div className="flex flex-col gap-1 min-[400px]:flex-row min-[400px]:items-start min-[400px]:justify-between min-[400px]:gap-3">
                 <div className="min-w-0">
-                  <Link href={productHref({ id: line.productId, name: line.name })} className="line-clamp-2 text-sm font-medium hover:underline sm:text-base">
+                  <Link href={productHref({ id: line.productId, name: line.name })} className="line-clamp-2 text-[15px] font-medium break-words underline-offset-2 hover:underline">
                     {line.name}
                   </Link>
                   {(line.size || line.color) && (
-                    <p className="mt-0.5 text-xs text-muted">{[line.size && `Size ${line.size}`, line.color].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-0.5 text-[13px] text-muted">{[line.size && `Size ${line.size}`, line.color].filter(Boolean).join(", ")}</p>
                   )}
                   {line.negotiatedUnitPrice != null ? (
                     // The shopper negotiated this one. Showing list here, as
@@ -87,10 +94,10 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
                     // be charged -- and struck through it is also the proof
                     // the agreement survived the trip to the basket.
                     <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
-                      <span className="font-semibold text-accent">
+                      <span className="font-semibold tabular-nums">
                         {formatMoney(line.negotiatedUnitPrice)}
                       </span>
-                      <span className="text-muted line-through">{formatMoney(line.price)}</span>
+                      <span className="text-muted tabular-nums line-through">{formatMoney(line.price)}</span>
                       <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
                         Your agreed price
                       </span>
@@ -105,8 +112,9 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
                 </p>
               </div>
               <div className="flex items-center justify-between gap-3">
+                {/* "md" so each button is 44px on a touch screen; "sm" was 36px. */}
                 <QuantityStepper
-                  size="sm"
+                  size="md"
                   label={`Quantity of ${line.name}`}
                   value={line.quantity}
                   max={maxQuantity(line)}
@@ -115,7 +123,7 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
                 <button
                   type="button"
                   onClick={() => removeLine(line.key, line.name)}
-                  className="press inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm text-muted hover:bg-surface-muted hover:text-danger"
+                  className="press inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm text-muted hover:bg-surface-muted hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
                 >
                   <Trash2 className="size-4" aria-hidden />
                   <span className="hidden min-[400px]:inline">Remove</span>
@@ -127,7 +135,7 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
         ))}
       </ul>
 
-      <footer className="border-t border-line bg-surface-muted/50 px-4 py-4 text-sm sm:px-5">
+      <footer className="border-t border-line px-4 py-4 text-sm sm:px-5">
         {threshold !== null && (
           <div className="mb-4">
             <p className={unlocked ? "font-medium text-success" : "text-muted"}>
@@ -157,7 +165,7 @@ export function CartGroup({ group, pkg }: { group: CartGroupData; pkg?: PackageQ
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-muted">Delivery</dt>
-            <dd className="tabular-nums">{!pkg ? <span className="text-muted">Calculating…</span> : pkg.deliveryFee === 0 ? "Free" : formatMoney(pkg.deliveryFee)}</dd>
+            <dd className="tabular-nums">{!pkg || !priced ? <span className="text-muted">{deliveryPending}</span> : pkg.deliveryFee === 0 ? "Free" : formatMoney(pkg.deliveryFee)}</dd>
           </div>
         </dl>
       </footer>

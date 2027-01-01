@@ -15,6 +15,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Photos and documents take longer to send than the default limit allows on mobile data. */
+const UPLOAD_TIMEOUT_MS = 180_000;
+
 type Primitive = string | number | boolean | null | undefined;
 
 export type RequestOptions = {
@@ -78,6 +81,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
       data: body,
       signal,
       skipAuth: !auth,
+      ...(body instanceof FormData ? { timeout: UPLOAD_TIMEOUT_MS } : {}),
       ...(headers ? { headers } : {}),
       ...cacheOptions,
     });

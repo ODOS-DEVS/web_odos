@@ -24,7 +24,7 @@ const linkClass = "underline underline-offset-2 hover:text-foreground";
 export function StoreContact({ store }: { store: Store }) {
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5" aria-labelledby="about-heading">
+    <section className="rounded-xl border border-line bg-surface p-5" aria-labelledby="about-heading">
       <h2 id="about-heading" className="text-sm font-semibold tracking-normal">
         About {store.name}
       </h2>

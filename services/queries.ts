@@ -1,4 +1,4 @@
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions, skipToken } from "@tanstack/react-query";
 import type { ChatSubjectInput } from "@/types/chat";
 import { accountService } from "./account.service";
 import { authService } from "./auth.service";
@@ -8,6 +8,7 @@ import {
   type StoreListParams,
 } from "./catalog.service";
 import { chatService, type ChatScope } from "./chat.service";
+import type { Point } from "@/libs/geo";
 import { deliveryService, type DeliveryQuoteInput } from "./delivery.service";
 import { feedService } from "./feed.service";
 import { homepageService } from "./homepage.service";
@@ -75,6 +76,8 @@ export const queryKeys = {
   vendorProducts: ["vendor", "products"] as const,
   vendorOrders: ["vendor", "orders"] as const,
   vendorOrder: (orderId: string) => ["vendor", "orders", orderId] as const,
+  vendorOrderRiders: (orderId: string) => ["vendor", "orders", orderId, "riders"] as const,
+  vendorOrderTracking: (orderId: string) => ["vendor", "orders", orderId, "tracking"] as const,
   vendorCustomers: ["vendor", "customers"] as const,
   vendorAnalytics: (period: string) => ["vendor", "analytics", period] as const,
   vendorDashboard: ["vendor", "dashboard"] as const,
@@ -116,6 +119,7 @@ export const queryKeys = {
   paymentVerification: (reference: string) => ["payments", "verify", reference] as const,
   walletTopUpVerification: (reference: string) => ["wallet", "topup-verify", reference] as const,
   order: (id: string) => ["orders", id] as const,
+  orderTracking: (id: string) => ["orders", id, "tracking"] as const,
   /**
    * Resources. `viewer` is "guest" or the user id: the API personalises the
    * home's "for you" row and the detail's bookmark/feedback state, so a
@@ -311,9 +315,10 @@ export const reviewQueries = {
       queryFn: () => reviewsService.mine(),
       staleTime: 30_000,
     }),
-  forProduct: (productId: string) =>
+  /** `viewer` keeps a signed-in list, without the people they blocked, apart from everyone's. */
+  forProduct: (productId: string, viewer?: string) =>
     queryOptions({
-      queryKey: queryKeys.reviews(productId),
+      queryKey: [...queryKeys.reviews(productId), ...(viewer ? [viewer] : [])],
       queryFn: () => reviewsService.forProduct(productId),
       staleTime: 2 * MINUTE,
     }),
@@ -331,6 +336,12 @@ export const deliveryQueries = {
       queryKey: queryKeys.deliveryQuote(input),
       queryFn: () => deliveryService.quote(input),
       staleTime: 30_000,
+    }),
+  priceFrom: (storeId: string, point: Point | null) =>
+    queryOptions({
+      queryKey: ["delivery", "price-from", storeId, point] as const,
+      queryFn: point ? () => deliveryService.priceFrom(storeId, point) : skipToken,
+      staleTime: 5 * MINUTE,
     }),
 };
 

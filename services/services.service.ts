@@ -2,6 +2,7 @@ import { SERVICE_ENDPOINTS } from "@/libs/api-endpoint";
 import { toBookingStatus } from "@/libs/service-bookings";
 import type {
   AvailabilityException,
+  SavedAvailabilityException,
   AvailabilityRule,
   Booking,
   BookingDispute,
@@ -447,7 +448,6 @@ export const servicesService = {
       total: number;
       has_more: boolean;
     }>(SERVICE_ENDPOINTS.serviceReviews(serviceId), {
-      auth: false,
       query: { limit: 6, ...params },
     });
     return {
@@ -1510,6 +1510,25 @@ export const availabilityService = {
       body: rules.map((r) => ({ weekday: r.weekday, start_time: r.startTime, end_time: r.endTime })),
       revalidate: false,
     }),
+
+  /** From today on, soonest first. */
+  async exceptions(serviceId: string): Promise<SavedAvailabilityException[]> {
+    const rows = await apiFetch<
+      { id: string; exception_date: string; is_available: boolean; start_time: string | null; end_time: string | null; note: string | null; service_id: string | null }[]
+    >(SERVICE_ENDPOINTS.vendorServiceExceptions(serviceId), { revalidate: false });
+    return rows.map((r) => ({
+      id: r.id,
+      exceptionDate: r.exception_date,
+      isAvailable: r.is_available,
+      startTime: r.start_time,
+      endTime: r.end_time,
+      note: r.note,
+      everyService: r.service_id === null,
+    }));
+  },
+
+  removeException: (id: string) =>
+    apiFetch<unknown>(SERVICE_ENDPOINTS.vendorAvailabilityException(id), { method: "DELETE", revalidate: false }),
 
   /** A one-off closure or special hours on a date. */
   addException: (serviceId: string, exception: AvailabilityException) =>

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { LegalDocumentView } from "@/components/legal/legal-document-view";
-import { SELL_ON_ODOS } from "@/libs/legal-content";
+import { SellView } from "@/components/legal/sell-view";
 
 export const metadata: Metadata = {
   title: "Sell or offer services on ODOS",
@@ -15,5 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default function SellPage() {
-  return <LegalDocumentView document={SELL_ON_ODOS} />;
+  // The same facts as SELL_ON_ODOS in libs/legal-content.ts, laid out
+  // as a page that makes a case rather than as a policy document.
+  return <SellView />;
 }

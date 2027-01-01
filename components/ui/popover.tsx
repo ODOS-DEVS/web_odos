@@ -24,7 +24,7 @@ export function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          "z-50 w-72 rounded-xl border border-line bg-surface p-0 text-foreground shadow-[0_18px_50px_rgba(22,20,15,0.18)] outline-none",
+          "z-50 w-72 rounded-xl border border-line bg-surface p-0 text-foreground shadow-lg outline-none",
           className,
         )}
         {...props}

@@ -17,6 +17,8 @@
  * backend file carries a pointer back here.
  */
 
+import { LEGAL_EMAIL, SUPPORT_EMAIL } from "./odos-contact";
+
 export type LegalBlock =
   | { kind: "text"; body: string }
   | { kind: "list"; items: { term?: string; body: string }[] };
@@ -33,10 +35,7 @@ export type LegalDocument = {
   sections: LegalSection[];
 };
 
-/** Where legal questions go. Matches the backend's `LEGAL_EMAIL`. */
-export const LEGAL_EMAIL = "odos.infos@gmail.com";
-/** Where order questions go. Matches the backend's `SUPPORT_EMAIL`. */
-export const SUPPORT_EMAIL = "odos.support@gmail.com";
+export { LEGAL_EMAIL, SUPPORT_EMAIL };
 
 export const PRIVACY_POLICY: LegalDocument = {
   slug: "privacy",
@@ -65,6 +64,36 @@ export const PRIVACY_POLICY: LegalDocument = {
             {
               term: "Location",
               body: "only if you allow it, to estimate delivery and, for sellers, to place a shop on a map. The app works without it.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      heading: "If you ride with the ODOS Rider app",
+      blocks: [
+        {
+          kind: "list",
+          items: [
+            {
+              term: "Your application",
+              body: "your name, phone number, Ghana Card, driving licence, selfie and vehicle details, so we can check who carries our customers’ orders. Only ODOS staff who approve riders can open your documents. A shop you agree to ride for sees your name, phone number and vehicle.",
+            },
+            {
+              term: "Your location while you’re online",
+              body: "about once a minute with the app open, to offer you deliveries near you. A shop sees how many minutes away you are, not where. We forget it when you go offline.",
+            },
+            {
+              term: "Your location during a delivery",
+              body: "shown to the shop and the customer waiting for it until the delivery is done, also when your phone is locked. To draw your route, your position is sent to a routing service without your name.",
+            },
+            {
+              term: "Your pay",
+              body: "what you earned, your mobile money number and your withdrawals, so we can pay you.",
+            },
+            {
+              term: "Deleting your account",
+              body: "you can do it in the app. Your application, documents, position and mobile money details are erased. Records of deliveries and payments stay, without your name on your account.",
             },
           ],
         },
@@ -149,7 +178,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       blocks: [
         {
           kind: "text",
-          body: "ODOS is a marketplace. Independent sellers list and sell their own products, and each one fulfils and delivers the orders they receive. Your purchase contract for the goods is with the seller. ODOS runs the platform, handles payment, and holds both sides to the rules below.",
+          body: "ODOS is a marketplace. Independent sellers list and sell their own products, and each one packs the orders they receive. Orders are delivered by the seller or by an ODOS rider, or collected by you. Your purchase contract for the goods is with the seller. ODOS runs the platform, handles payment, and holds both sides to the rules below.",
         },
       ],
     },
@@ -167,7 +196,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       blocks: [
         {
           kind: "text",
-          body: "An order total is calculated on our servers at checkout and is what you are charged. One order may include items from several sellers; each part is fulfilled and delivered separately by the seller concerned.",
+          body: "An order total is calculated on our servers at checkout and is what you are charged. One order may include items from several sellers; each seller fulfils their own part. Parts may be delivered separately by the seller concerned, or collected and brought together in one visit by an ODOS rider. Checkout shows which before you pay.",
         },
         {
           kind: "text",
@@ -202,7 +231,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       blocks: [
         {
           kind: "text",
-          body: "Describe what you sell accurately, keep stock and prices current, fulfil orders you accept, and handle returns within the stated terms. You arrange delivery and keep the delivery fee. Commission is deducted from your settlement at the rate shown in your seller wallet. We may suspend a shop that repeatedly fails these.",
+          body: "Describe what you sell accurately, keep stock and prices current, fulfil orders you accept, and handle returns within the stated terms. When your own rider delivers, you keep the delivery fee. When an ODOS rider delivers, the fee pays for that delivery. Commission is deducted from your settlement at the rate shown in your seller wallet. We may suspend a shop that repeatedly fails these.",
         },
       ],
     },
@@ -279,9 +308,9 @@ export const RETURNS_POLICY: LegalDocument = {
         {
           kind: "text",
           body:
-            "Delivery is priced per shop, and the fee you are quoted at checkout is the fee you " +
-            "pay — it is recorded on your order at the time you place it, so a shop changing its " +
-            "rates afterwards never changes what you were charged.",
+            "Delivery is priced by distance and by how your order travels, and the fee you are quoted at checkout is the fee you " +
+            "pay. It is recorded on your order at the time you place it, so a later change in " +
+            "prices never changes what you were charged.",
         },
         {
           kind: "text",

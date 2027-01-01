@@ -2,11 +2,13 @@
 
 import { useId, useState } from "react";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { inputClass } from "@/components/ui/field";
+import { Field, inputClass } from "@/components/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { GHANA_REGIONS, getCitiesForRegion, matchGhanaRegion } from "@/libs/ghana-locations";
 import { cn } from "@/libs/cn";
+import { LONGEST_PLACE, placeNameProblem, tidyPlaceName } from "@/libs/place-name";
 
 function SearchableSelect({
   id,
@@ -18,7 +20,7 @@ function SearchableSelect({
   emptyMessage,
   disabled = false,
   required = false,
-  allowCustom = false,
+  ownLabel,
   onChange,
 }: {
   id: string;
@@ -31,25 +33,37 @@ function SearchableSelect({
   disabled?: boolean;
   required?: boolean;
   /**
-   * Offer whatever the person typed as a choice when nothing matches. Towns
-   * need this -- the dataset will never hold every community in Ghana, and a
-   * shopper in one that is missing has no way to say so otherwise. Regions do
-   * not: there are exactly sixteen, and a typed seventeenth is a typo that
-   * would quietly corrupt an address.
+   * Lets people write a town that isn't listed, from a row that is always in
+   * sight. The dataset will never hold every community in Ghana. Regions don't
+   * have this: there are exactly sixteen, and the API refuses a seventeenth.
    */
-  allowCustom?: boolean;
+  ownLabel?: string;
   onChange: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [writing, setWriting] = useState(false);
   const listId = `${id}-options`;
 
   const typed = query.trim();
   const alreadyListed = options.some((option) => option.toLowerCase() === typed.toLowerCase());
-  const offerCustom = allowCustom && typed.length > 1 && !alreadyListed;
+  const own = tidyPlaceName(typed);
+  const offerOwn = Boolean(ownLabel) && !alreadyListed && !placeNameProblem(typed);
+
+  const choose = (next: string) => {
+    onChange(next);
+    setQuery("");
+    setOpen(false);
+  };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setWriting(false);
+        setOpen(next);
+      }}
+    >
       <PopoverTrigger asChild>
         <button
           id={id}
@@ -66,45 +80,102 @@ function SearchableSelect({
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-[var(--radix-popover-trigger-width)]">
-        <Command>
-          <CommandInput placeholder={searchPlaceholder} value={query} onValueChange={setQuery} />
-          <CommandList id={listId}>
-            {offerCustom ? null : <CommandEmpty>{emptyMessage}</CommandEmpty>}
-            {offerCustom ? (
+        {writing ? (
+          <OwnTown
+            id={`${id}-own`}
+            start={typed}
+            onUse={(name) => choose(options.find((option) => option.toLowerCase() === name.toLowerCase()) ?? name)}
+            onBack={() => setWriting(false)}
+          />
+        ) : (
+          <Command>
+            <CommandInput placeholder={searchPlaceholder} value={query} onValueChange={setQuery} />
+            <CommandList id={listId}>
+              {offerOwn ? null : <CommandEmpty>{emptyMessage}</CommandEmpty>}
+              {offerOwn ? (
+                <CommandGroup>
+                  <CommandItem
+                    value={typed}
+                    onSelect={() => choose(own)}
+                  >
+                    <Plus className="mr-2 size-4 shrink-0" aria-hidden />
+                    Use &ldquo;{own}&rdquo;
+                  </CommandItem>
+                </CommandGroup>
+              ) : null}
               <CommandGroup>
-                <CommandItem
-                  value={typed}
-                  onSelect={() => {
-                    onChange(typed);
-                    setQuery("");
-                    setOpen(false);
-                  }}
-                >
-                  <Plus className="mr-2 size-4 shrink-0" aria-hidden />
-                  Use &ldquo;{typed}&rdquo;
-                </CommandItem>
+                {options.map((option) => (
+                  <CommandItem
+                    key={option}
+                    value={option}
+                    onSelect={() => choose(option)}
+                  >
+                    <Check className={cn("mr-2 size-4 shrink-0", value === option ? "opacity-100" : "opacity-0")} aria-hidden />
+                    {option}
+                  </CommandItem>
+                ))}
               </CommandGroup>
+            </CommandList>
+            {ownLabel ? (
+              <button
+                type="button"
+                onClick={() => setWriting(true)}
+                className="flex min-h-11 w-full items-center border-t border-line px-4 text-left text-sm font-medium hover:bg-surface-muted"
+              >
+                <Plus className="mr-2 size-4 shrink-0" aria-hidden />
+                {ownLabel}
+              </button>
             ) : null}
-            <CommandGroup>
-              {options.map((option) => (
-                <CommandItem
-                  key={option}
-                  value={option}
-                  onSelect={() => {
-                    onChange(option);
-                    setOpen(false);
-                  }}
-                >
-                  <Check className={cn("mr-2 size-4 shrink-0", value === option ? "opacity-100" : "opacity-0")} aria-hidden />
-                  {option}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
+          </Command>
+        )}
       </PopoverContent>
       <input type="hidden" name={name} value={value} />
     </Popover>
+  );
+}
+
+/** A town that isn't in the list, written by hand. It sits inside a page's form, so Enter must not send that one. */
+function OwnTown({ id, start, onUse, onBack }: { id: string; start: string; onUse: (name: string) => void; onBack: () => void }) {
+  const [typed, setTyped] = useState(start);
+  const [problem, setProblem] = useState<string>();
+
+  const accept = () => {
+    const wrong = placeNameProblem(typed);
+    if (wrong) setProblem(wrong);
+    else onUse(tidyPlaceName(typed));
+  };
+
+  return (
+    <div className="space-y-3 rounded-xl bg-surface p-4 text-foreground">
+      <Field
+        id={id}
+        name=""
+        label="Name of your town"
+        placeholder="eg. Agbozume"
+        autoFocus
+        autoComplete="off"
+        maxLength={LONGEST_PLACE}
+        value={typed}
+        error={problem}
+        onChange={(event) => {
+          setTyped(event.target.value);
+          setProblem(undefined);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          accept();
+        }}
+      />
+      <div className="flex gap-2">
+        <Button type="button" size="sm" onClick={accept}>
+          Use this town
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onBack}>
+          Back to the list
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -160,13 +231,8 @@ export function RegionCitySelect({
           value={matchGhanaRegion(region) ?? region ?? ""}
           options={GHANA_REGIONS}
           placeholder="Select a region"
-          searchPlaceholder="Search or type a region..."
+          searchPlaceholder="Search regions..."
           emptyMessage="No region found."
-          // Same reasoning as the town field below: the sixteen official
-          // regions cover the country, but people describe where they live in
-          // their own words, and a form that refuses an answer it does not
-          // recognise teaches them to pick something wrong instead.
-          allowCustom
           onChange={onRegion}
         />
       </div>
@@ -183,12 +249,9 @@ export function RegionCitySelect({
           disabled={towns.length === 0}
           options={towns}
           placeholder={towns.length === 0 ? "Pick a region first" : `Select a ${cityLabel.toLowerCase()}`}
-          searchPlaceholder={`Search or type a ${cityLabel.toLowerCase()}...`}
+          searchPlaceholder="Search towns..."
           emptyMessage={`No ${cityLabel.toLowerCase()} found.`}
-          // The towns dataset will never hold every community in Ghana. Someone
-          // in one that is missing could previously get no further than "No
-          // town found"; now typing it offers it as a choice.
-          allowCustom
+          ownLabel="My town isn’t listed"
           onChange={onCityChange}
         />
       </div>

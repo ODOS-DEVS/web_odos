@@ -22,7 +22,7 @@ export function ResourcePlayer({ resource }: { resource: ResourceSummary }) {
   const aspect = videoAspect(resource.video);
   const portrait = aspect !== "16 / 9" && (resource.video?.height ?? 0) > (resource.video?.width ?? 0);
 
-  const frame = "relative mx-auto w-full overflow-hidden rounded-3xl bg-black";
+  const frame = "relative mx-auto w-full overflow-hidden rounded-2xl bg-black";
   const style = { aspectRatio: aspect, maxWidth: portrait ? "26rem" : undefined };
 
   if (!playback) {
@@ -68,13 +68,13 @@ export function ResourcePlayer({ resource }: { resource: ResourceSummary }) {
         style={style}
         aria-label={`Play video: ${resource.title}`}
       >
-        <ResourceArt resource={resource} priority showPlay={false} sizes="(min-width: 1024px) 960px, 100vw" className="absolute inset-0" iconClassName="size-12" />
-        <span aria-hidden className="absolute inset-0 grid place-items-center bg-black/20 transition-colors group-hover:bg-black/30">
-          <span className="grid size-16 place-items-center rounded-full bg-white text-black shadow-lg transition-transform group-hover:scale-105 sm:size-20">
+        <ResourceArt resource={resource} priority showPlay={false} sizes="(min-width: 1024px) 1100px, 100vw" className="absolute inset-0" />
+        <span aria-hidden className="absolute inset-0 grid place-items-center bg-black/15 transition-colors group-hover:bg-black/25">
+          <span className="grid size-16 place-items-center rounded-full bg-white text-black shadow-md sm:size-[72px]">
             <Play className="size-7 translate-x-0.5 fill-current sm:size-8" />
           </span>
         </span>
-        <span className="absolute bottom-3 left-3 rounded-full bg-black/70 px-3 py-1 text-xs font-medium text-white">
+        <span className="absolute bottom-3 left-3 rounded-md bg-black/70 px-2 py-1 text-xs font-medium text-white">
           Plays from {playback.provider === "youtube" ? "YouTube" : "Vimeo"}
         </span>
       </button>

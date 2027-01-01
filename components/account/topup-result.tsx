@@ -70,7 +70,7 @@ export function TopUpResult({ reference, onDismiss }: { reference: string; onDis
             onDismiss();
           }}
           aria-label="Stop waiting for this top-up"
-          className="press shrink-0 text-muted hover:text-foreground"
+          className="press -my-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:text-foreground"
         >
           <X className="size-4" aria-hidden />
         </button>
@@ -118,7 +118,7 @@ function Banner({ tone, children }: { tone: keyof typeof TONES; children: React.
     <div
       role="status"
       aria-live="polite"
-      className={`mb-4 flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm ${TONES[tone]}`}
+      className={`mb-4 flex items-start gap-2.5 [&>svg]:mt-0.5 rounded-xl border px-4 py-3 text-sm ${TONES[tone]}`}
     >
       {children}
     </div>

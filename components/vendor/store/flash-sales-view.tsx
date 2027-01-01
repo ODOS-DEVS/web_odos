@@ -84,7 +84,7 @@ export function FlashSalesView() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Panel className="lg:col-span-1">
           <PanelHeader title="Nominate a product" />
-          <form onSubmit={onSubmit} className="space-y-4 p-5">
+          <form onSubmit={onSubmit} className="space-y-4 p-4 sm:p-5">
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">Product</span>
               <select className={inputClass} value={productId} onChange={(e) => setProductId(e.target.value)} required>
@@ -116,7 +116,7 @@ export function FlashSalesView() {
                 <span className="mt-1 block text-xs text-muted">
                   Normally {formatMoney(selected.price)}
                   {price && Number(price) < selected.price &&
-                    ` · ${Math.round((1 - Number(price) / selected.price) * 100)}% off`}
+                    `, so ${Math.round((1 - Number(price) / selected.price) * 100)}% off`}
                 </span>
               )}
             </label>
@@ -124,11 +124,11 @@ export function FlashSalesView() {
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium">Units</span>
-                <input className={inputClass} inputMode="numeric" value={stockLimit} onChange={(e) => setStockLimit(digitsOnly(e.target.value))} placeholder="All" />
+                <input className={inputClass} inputMode="numeric" pattern="[0-9]*" value={stockLimit} onChange={(e) => setStockLimit(digitsOnly(e.target.value))} placeholder="All" />
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium">Max each</span>
-                <input className={inputClass} inputMode="numeric" value={maxPerUser} onChange={(e) => setMaxPerUser(digitsOnly(e.target.value))} placeholder="No cap" />
+                <input className={inputClass} inputMode="numeric" pattern="[0-9]*" value={maxPerUser} onChange={(e) => setMaxPerUser(digitsOnly(e.target.value))} placeholder="No cap" />
               </label>
             </div>
 
@@ -140,6 +140,9 @@ export function FlashSalesView() {
             <Button type="submit" className="w-full" disabled={nominate.isPending || !productId || !price}>
               {nominate.isPending ? "Sending…" : "Submit nomination"}
             </Button>
+            <p className="sr-only" aria-live="polite">
+              {nominate.isPending ? "Sending nomination…" : ""}
+            </p>
           </form>
         </Panel>
 
@@ -157,30 +160,30 @@ export function FlashSalesView() {
               <PanelHeader title={`Your nominations (${rows.length})`} />
               <ul className="divide-y divide-line">
                 {rows.map((n) => (
-                  <li key={n.id} className="flex items-start gap-3 px-5 py-4">
-                    <Media src={n.productImageUrl} name={n.productTitle ?? "Product"} sizes="48px" className="size-12 shrink-0 rounded-xl" />
+                  <li key={n.id} className="flex items-start gap-3 px-4 py-4 sm:px-5">
+                    <Media src={n.productImageUrl} name={n.productTitle ?? "Product"} sizes="48px" className="size-12 shrink-0 rounded-lg" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{n.productTitle ?? n.productId}</p>
+                      <p className="line-clamp-2 text-sm font-medium break-words sm:line-clamp-1">{n.productTitle ?? n.productId}</p>
                       <p className="mt-0.5 text-xs text-muted">
-                        {n.eventTitle ?? "Any event"} · submitted {formatDate(n.createdAt)}
+                        {n.eventTitle ?? "Any event"}, submitted {formatDate(n.createdAt)}
                       </p>
                       {n.proposedPrice !== null && (
-                        <p className="mt-1 text-xs">
+                        <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs">
                           <span className="font-semibold">{formatMoney(n.proposedPrice)}</span>
                           {n.proposedOldPrice !== null && (
-                            <span className="ml-1.5 text-muted line-through">{formatMoney(n.proposedOldPrice)}</span>
+                            <span className="text-muted line-through">{formatMoney(n.proposedOldPrice)}</span>
                           )}
-                          {n.stockLimit !== null && <span className="ml-2 text-muted">{n.stockLimit} units</span>}
+                          {n.stockLimit !== null && <span className="text-muted">{n.stockLimit} units</span>}
                         </p>
                       )}
                       {n.reviewNotes && <p className="mt-1 text-xs text-muted">ODOS said: {n.reviewNotes}</p>}
                       {n.status === "approved" && n.unitsSold !== null && (
                         <p className="mt-1 text-xs text-success">
-                          {n.unitsSold} sold{n.unitsRemaining !== null && ` · ${n.unitsRemaining} left`}
+                          {n.unitsSold} sold{n.unitsRemaining !== null && `, ${n.unitsRemaining} left`}
                         </p>
                       )}
                     </div>
-                    <Badge tone={TONE[n.status] ?? "neutral"}>{n.status}</Badge>
+                    <Badge tone={TONE[n.status] ?? "neutral"} className="shrink-0 capitalize">{n.status}</Badge>
                   </li>
                 ))}
               </ul>

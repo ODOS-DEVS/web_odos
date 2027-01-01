@@ -6,10 +6,10 @@ import { formatMoneyCompact } from "@/libs/format";
 
 function InfoCard({ icon, title, trailing, children }: { icon: ReactNode; title: ReactNode; trailing?: ReactNode; children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5">
+    <div className="p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2.5 text-sm font-semibold">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">{icon}</span>
+        <div className="flex items-center gap-2.5 text-[15px] font-semibold">
+          <span className="shrink-0 text-muted">{icon}</span>
           {title}
         </div>
         {trailing && <span className="shrink-0 text-xs text-muted">{trailing}</span>}
@@ -19,12 +19,12 @@ function InfoCard({ icon, title, trailing, children }: { icon: ReactNode; title:
   );
 }
 
-/** Four trust-building cards about the vendor and the purchase — sold-by, delivery, item info, and returns. */
+/** Three panels about the vendor and the purchase — sold-by, delivery and returns — in one bordered strip. */
 export function ProductInfoGrid({ store }: { store: Store }) {
   const location = [store.city, store.region].filter(Boolean).join(", ");
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 divide-y divide-line rounded-xl border border-line lg:grid-cols-3 lg:divide-x lg:divide-y-0">
       <InfoCard
         icon={<StoreIcon className="size-4" aria-hidden />}
         title={
@@ -38,17 +38,17 @@ export function ProductInfoGrid({ store }: { store: Store }) {
         {store.description && <p className="text-sm leading-6 text-muted">{store.description}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
           <ButtonLink href={`/stores/${store.slug}`} size="sm" variant="outline">
-            Visit Store
+            Visit store
           </ButtonLink>
           <ButtonLink href={`/stores/${store.slug}/chat`} size="sm" variant="outline">
-            Chat Store
+            Message store
           </ButtonLink>
         </div>
       </InfoCard>
 
-      <InfoCard icon={<Truck className="size-4" aria-hidden />} title={`Delivered by ${store.name}`}>
+      <InfoCard icon={<Truck className="size-4" aria-hidden />} title={`Delivery from ${store.name}`}>
         <p className="text-sm leading-6 text-muted">
-          This vendor packs your items and delivers them with their own riders, separately from other stores in your cart.
+          This shop packs your items. The delivery price depends on how far you are, and you see it before you pay.
         </p>
         <dl className="mt-4 divide-y divide-line text-sm">
           {store.deliveryBadge && (
@@ -66,7 +66,7 @@ export function ProductInfoGrid({ store }: { store: Store }) {
         </dl>
       </InfoCard>
 
-      <InfoCard icon={<ShieldCheck className="size-4" aria-hidden />} title="Returns & Support">
+      <InfoCard icon={<ShieldCheck className="size-4" aria-hidden />} title="Returns and support">
         <p className="text-sm leading-6 text-muted">Products can be returned based on ODOS return policy and the seller’s product condition rules.</p>
         <p className="mt-2 text-sm leading-6 text-muted">
           If your item arrives damaged or significantly different, contact support from the order history or chat with the store directly.

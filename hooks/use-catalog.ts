@@ -5,6 +5,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { ProductListParams, StoreListParams } from "@/services/catalog.service";
 import { catalogQueries, reviewQueries } from "@/services/queries";
 import type { Store } from "@/types/catalog";
+import { useSession } from "./use-auth";
 
 export const useCategories = () => useQuery(catalogQueries.categories());
 
@@ -67,7 +68,14 @@ export const useDealProducts = () => useQuery(catalogQueries.deals());
 /** How the home page should be arranged. Never errors — see `homepageService.layout`. */
 export const useHomepageLayout = () => useQuery(catalogQueries.homepageLayout());
 
-export const useProductReviews = (productId: string) => useQuery(reviewQueries.forProduct(productId));
+/**
+ * The list that arrives with the page was fetched for nobody in particular, so
+ * a signed-in shopper reads it again to leave out people they blocked.
+ */
+export function useProductReviews(productId: string) {
+  const viewer = useSession()?.user.id;
+  return useQuery(reviewQueries.forProduct(productId, viewer));
+}
 
 /**
  * One storefront, fetched by slug.

@@ -1,7 +1,7 @@
 {
   "name": "ODOS — One cart, every vendor",
   "short_name": "ODOS",
-  "description": "Shop from many local vendors, check out once. Each vendor delivers their part of your order.",
+  "description": "Shop from many local vendors, check out once. Your order comes with the shop's own rider or an ODOS rider.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

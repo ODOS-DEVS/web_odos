@@ -3,6 +3,7 @@ import type { BusinessOffering, Campaign, Category, Market, Product, ProductTag,
 import type { OrderItemRead, OrderPackageRead, OrderRead, ReturnRequestRead } from "@/types/api";
 import type { FulfilmentStatus, Order, OrderItem, OrderPackage } from "@/types/order";
 import type { ReturnRequest, ReturnRequestType } from "@/types/returns";
+import { toOrderDelivery } from "@/libs/delivery-status";
 import { rollupStatus } from "@/libs/orders";
 import { formatMoney, titleFromSlugLike } from "@/libs/format";
 import { rewriteMoneyText } from "@/libs/money-text";
@@ -261,13 +262,16 @@ function toOrderItem(i: OrderItemRead): OrderItem {
   };
 }
 
-function toPackage(p: OrderPackageRead, items: OrderItem[]): OrderPackage {
+function toPackage(p: OrderPackageRead, items: OrderItem[], collecting: boolean): OrderPackage {
   let status: FulfilmentStatus = "pending";
   if (p.cancelled_at) status = "cancelled";
   else if (p.delivered_at) status = "delivered";
   else if (p.delivery_problem_reason) status = "delayed";
+  // One exact value: a package that left once and is waiting to go out again keeps `dispatched_at`.
+  else if (p.delivery_status === "rescheduled") status = "rescheduled";
   else if (p.dispatched_at) status = "out_for_delivery";
-  // Matched exactly, and `delivery_status` is deliberately not consulted. Its default is
+  else if (collecting && p.vendor_status === "ready") status = "ready_to_collect";
+  // Matched exactly, and `delivery_status` is not consulted for any stage here. Its default is
   // "not_dispatched", which contains the substring "dispatch" — so the stem matcher read
   // every undispatched package as "Out for delivery". A brand-new order showed as already
   // on its way, and the progress bar drew Confirmed and Preparing behind it. The vendor
@@ -291,8 +295,14 @@ function toPackage(p: OrderPackageRead, items: OrderItem[]): OrderPackage {
     deliveredAt: p.delivered_at ?? null,
     rescheduleRequestedAt: p.reschedule_requested_at ?? null,
     rescheduleNote: p.reschedule_note ?? null,
+    delivery: toOrderDelivery(p.delivery),
+    tripGroup: p.trip_group ?? null,
+    readyBy: p.ready_by ?? null,
+    handoverCode: p.handover_code ?? null,
+    handoverCodeLocked: p.handover_code_locked ?? false,
   };
 }
+
 
 const RETURN_TYPES = new Set<ReturnRequestType>(["refund", "exchange", "return"]);
 
@@ -322,7 +332,7 @@ export function toOrder(o: OrderRead): Order {
   const packages = rawPackages.map((p) => {
     const own = (p.item_ids ?? []).flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
     // A single package with no item ids simply holds the whole order.
-    return toPackage(p, own.length || rawPackages.length > 1 ? own : items);
+    return toPackage(p, own.length || rawPackages.length > 1 ? own : items, o.delivery_method === "collect");
   });
 
   return {
@@ -358,6 +368,8 @@ export function toOrder(o: OrderRead): Order {
     paidAt: o.paid_at ?? null,
     paymentLabel: o.payment_label,
     deliveryMethod: o.delivery_method,
+    deliverOn: o.deliver_on ?? null,
+    receiverName: o.receiver_name ?? null,
     subtotal: o.subtotal_amount,
     shipping: o.shipping_amount,
     discount: o.discount_amount,
@@ -368,6 +380,7 @@ export function toOrder(o: OrderRead): Order {
       label: e.note?.trim() || humanise(e.status),
       status: e.status,
       actorRole: e.actor_role,
+      packageId: typeof e.event_metadata?.package_id === "string" ? e.event_metadata.package_id : null,
     })),
     deliveryRating: o.delivery_rating ?? null,
     deliveryProblem: o.delivery_problem_reason ?? null,
@@ -377,9 +390,11 @@ export function toOrder(o: OrderRead): Order {
     address: {
       name: o.address_full_name,
       phone: o.address_phone,
-      street: o.address_street,
+      street: o.address_line || o.address_street,
       city: o.address_city,
       region: o.address_region,
     },
+    // An API that doesn't say can't take one either.
+    hasMapPin: o.has_map_pin ?? true,
   };
 }

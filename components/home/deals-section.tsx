@@ -64,7 +64,7 @@ export function DealsSection({
 
   if (hub.isPending) {
     return (
-      <Container className="mt-20">
+      <Container className="mt-16 sm:mt-20">
         <div className="mb-6 h-8 w-80 max-w-full animate-pulse rounded-lg bg-surface-muted" aria-busy="true" />
         <ProductGridSkeleton count={4} />
       </Container>
@@ -95,7 +95,7 @@ export function DealsSection({
   if (liveEvents.length === 0 && discounted.length === 0) return null;
 
   return (
-    <Container className="mt-20">
+    <Container className="mt-16 sm:mt-20">
       <SectionHeading
         title={title ?? "Deals you don’t want to miss"}
         description={subtitle ?? "Genuine markdowns from vendors across ODOS, and the events running right now."}
@@ -113,14 +113,14 @@ export function DealsSection({
       />
 
       {liveEvents.length > 0 && (
-        <ul className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {liveEvents.map((event) => (
             <li key={event.id}>
               <Link
                 href={`/deals#${event.slug}`}
-                className="press group flex items-center gap-4 rounded-2xl border border-line bg-surface p-3 transition-colors hover:border-foreground/40"
+                className="group flex items-center gap-4 rounded-xl border border-line bg-surface p-3 transition-colors hover:border-foreground/30"
               >
-                <Media src={event.imageUrl} name={event.title} sizes="64px" className="size-16 shrink-0 rounded-xl" />
+                <Media src={event.imageUrl} name={event.title} sizes="64px" className="size-16 shrink-0 rounded-lg" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{event.title}</span>
                   <span className="mt-1 flex items-center gap-1.5 text-xs text-accent">

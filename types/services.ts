@@ -605,6 +605,12 @@ export type AvailabilityException = {
   note?: string | null;
 };
 
+export type SavedAvailabilityException = AvailabilityException & {
+  id: string;
+  /** It covers every service the shop runs, not only this one. */
+  everyService: boolean;
+};
+
 /** 0-indexed from Monday, matching `AvailabilityRule.weekday`. */
 export const WEEKDAY_LABELS = [
   "Monday",

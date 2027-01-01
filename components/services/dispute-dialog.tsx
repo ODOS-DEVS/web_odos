@@ -121,10 +121,11 @@ export function RaiseDisputeDialog({
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <button
         type="button"
         aria-label="Close"
+        tabIndex={-1}
         onClick={onClose}
         className="absolute inset-0 bg-foreground/40 backdrop-blur-[1px]"
       />
@@ -134,7 +135,7 @@ export function RaiseDisputeDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="dispute-heading"
-        className="rise-in relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface p-6 shadow-2xl"
+        className="rise-in relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-w-md sm:rounded-2xl sm:p-6"
       >
         <h2 id="dispute-heading" className="text-lg font-semibold">
           What went wrong?
@@ -169,7 +170,7 @@ export function RaiseDisputeDialog({
                     onClick={() => setReasonCode(reason.value)}
                     aria-pressed={on}
                     className={cn(
-                      "press rounded-full border px-3 py-1.5 text-sm",
+                      "press min-h-11 rounded-full border px-3 py-1.5 text-sm sm:min-h-9",
                       on
                         ? "border-accent bg-accent font-medium text-accent-foreground"
                         : "border-line bg-surface hover:border-foreground",
@@ -242,7 +243,7 @@ export function RaiseDisputeDialog({
                       type="button"
                       onClick={() => setFiles((c) => c.filter((_, i) => i !== index))}
                       aria-label={`Remove ${file.name}`}
-                      className="grid size-5 shrink-0 place-items-center rounded-full hover:bg-foreground/10"
+                      className="-my-2 -mr-1 grid size-9 shrink-0 place-items-center rounded-full hover:bg-foreground/10"
                     >
                       <X className="size-3" aria-hidden />
                     </button>

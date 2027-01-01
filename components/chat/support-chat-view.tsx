@@ -21,7 +21,8 @@ import { ODOS_PHONE_DISPLAY, ODOS_PHONE_TEL, ODOS_WHATSAPP_URL } from "@/libs/od
  */
 export function SupportChatView({ subject }: { subject?: string }) {
   return (
-    <Container className="py-8 sm:py-12">
+    <Container className="py-3 sm:py-12">
+      <h1 className="sr-only">Message the ODOS team</h1>
       <RequireLogin
         next={subject ? `/help/chat?about=${encodeURIComponent(subject)}` : "/help/chat"}
         message="Log in to message the ODOS team."
@@ -38,7 +39,7 @@ function SupportThread({ subject }: { subject?: string }) {
   const assignee = thread.data?.assignedAdminName ?? null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       {/* Said before the conversation, not after: someone writing in wants to
           know whether anyone is there. "Waiting" and "Ama has this" are
           different things to be told, and neither is obvious from a message
@@ -68,12 +69,15 @@ function SupportThread({ subject }: { subject?: string }) {
         peer={{ name: "ODOS Support", logoUrl: null }}
         threadId={thread.data?.id}
         isOpening={thread.isPending}
+        // Phones: header (~7.5rem), the status line and the note below all
+        // fit with the message box still on screen.
+        className="h-[max(20rem,calc(100dvh-14.5rem))] sm:h-[calc(100dvh-10rem)]"
       />
 
       {/* A chat nobody has answered yet is not much use to someone whose order
           is going wrong this minute. The number is the same one on the help
           page; this is just where it is needed most. */}
-      <p className="text-center text-xs text-muted">
+      <p className="text-center text-[13px] text-muted sm:text-xs">
         Urgent? Call{" "}
         <a href={ODOS_PHONE_TEL} className="font-medium text-foreground underline underline-offset-4">
           {ODOS_PHONE_DISPLAY}

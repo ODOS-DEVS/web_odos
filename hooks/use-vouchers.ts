@@ -1,5 +1,6 @@
 "use client";
 
+import { ApiError } from "@/services/http";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys, voucherQueries } from "@/services/queries";
 import { vouchersService } from "@/services/vouchers.service";
@@ -29,12 +30,7 @@ export function useClaimVoucher() {
 
 export type RedeemResult = "ok" | "already-redeemed" | "invalid";
 
-/**
- * The shopper's wallet of claimed vouchers, plus redeeming by typed code.
- *
- * There is no "claim by code" endpoint — claiming needs a voucher id — so a typed code is matched
- * against the public promotions list first, and the id that comes back is what gets claimed.
- */
+/** The shopper's wallet of claimed vouchers, plus redeeming by typed code. */
 export function useSavedVouchers() {
   const session = useSession();
   const queryClient = useQueryClient();
@@ -48,13 +44,13 @@ export function useSavedVouchers() {
       const wallet = query.data ?? [];
       if (wallet.some((v) => v.code.toUpperCase() === code)) return "already-redeemed";
 
-      const promotions = await queryClient.fetchQuery(voucherQueries.promotions());
-      const match = promotions.find((v) => v.code.toUpperCase() === code);
-      if (!match) return "invalid";
-      if (match.claimed) return "already-redeemed";
-
-      await vouchersService.claim(match.id);
-      return "ok";
+      try {
+        await vouchersService.redeem(code);
+        return "ok";
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return "invalid";
+        throw error;
+      }
     },
     onSuccess: (result) => {
       if (result === "ok") queryClient.invalidateQueries({ queryKey: ["vouchers"] });

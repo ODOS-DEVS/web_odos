@@ -49,6 +49,9 @@ export type VendorProductSelfServiceStatus = "active" | "hidden";
  * backend reads a present-but-empty `image_urls` as "clear the gallery". Every update therefore has
  * to send the gallery back, which is why the full record is kept here rather than just the cover.
  */
+/** How a rider carries it. */
+export type PackageSize = "small" | "medium" | "large";
+
 export type VendorProduct = {
   id: string;
   name: string;
@@ -69,6 +72,7 @@ export type VendorProduct = {
   sizeOptions: string[];
   specifications: string[];
   isReturnable: boolean;
+  packageSize: PackageSize;
   /** Price negotiation. The floor is vendor-only and never leaves this workspace. */
   isNegotiable: boolean;
   minAcceptablePrice: number | null;
@@ -140,6 +144,39 @@ export type VendorOrderEvent = {
  * shared cart the order-level roll-up reports the slowest shop, which would tell a vendor who
  * dispatched an hour ago that their items are still being packed.
  */
+/** The rider carrying a vendor's package, when ODOS dispatch or one of the shop's riders has it. */
+/** A rider the shop could give an order to. */
+export type RiderOption = {
+  id: string;
+  name: string;
+  vehicleType: string;
+  /** To reach the shop. Null when we don't know where they are. */
+  minutesAway: number | null;
+  rating: number | null;
+  totalDeliveries: number;
+  state: "online" | "busy" | "offline";
+};
+
+export type RiderOptions = { canChoose: boolean; own: RiderOption[]; odos: RiderOption[] };
+
+export type VendorOrderDelivery = {
+  id: string;
+  /** Raw delivery status from the API; `deliveryStepLabel` turns it into words. */
+  status: string;
+  fleet: "odos" | "vendor";
+  riderName: string | null;
+  /** Only while the rider holds the package. */
+  riderPhone: string | null;
+  vehicleType: string | null;
+  acceptedAt: string | null;
+  pickedUpAt: string | null;
+  deliveredAt: string | null;
+  /** The code the shop gives the rider at handover; only sent while the rider is coming to the shop. */
+  pickupCode: string | null;
+  /** Wrong-code tries the rider has left at the shop, when the API says. */
+  pickupAttemptsLeft: number | null;
+};
+
 export type VendorOrder = {
   id: string;
   number: string;
@@ -155,6 +192,16 @@ export type VendorOrder = {
   status: VendorOrderStatus;
   deliveryStatus: string;
   deliveryMethod: string | null;
+  /** The day promised to the customer, as YYYY-MM-DD. */
+  deliverOn: string | null;
+  /** When this shop said it will be packed. */
+  readyBy: string | null;
+  /** One ODOS rider collects from every shop on the order, so this shop sends nothing. */
+  odosCollects: boolean;
+  /** Waiting for the code the customer reads out, at their door or at the counter. */
+  needsCustomerCode: boolean;
+  /** Whom the shopper named to take it in, when it isn't them. */
+  receiverName: string | null;
   deliveryInstructions: string | null;
   paymentLabel: string | null;
   items: VendorOrderItem[];
@@ -165,6 +212,8 @@ export type VendorOrder = {
   grossAmount: number | null;
   commissionAmount: number | null;
   netAmount: number | null;
+  /** What the shop pays towards the trip when an ODOS rider carries it: the part of the fee it chose not to charge. */
+  shopDeliveryShare: number;
   currency: string;
   isSettled: boolean;
   deliveryProblem: string | null;
@@ -172,6 +221,7 @@ export type VendorOrder = {
   departureNotifiedAt: string | null;
   rescheduleRequestedAt: string | null;
   rescheduleNote: string | null;
+  delivery: VendorOrderDelivery | null;
   /**
    * A cancellation the shopper has asked for. Order-level, not per-package: the
    * request is made against the whole order, so every vendor on it sees it.
@@ -348,6 +398,8 @@ export type VendorVoucher = {
   /** "approved" | "pending" | "rejected" — ODOS reviews vendor promotions. */
   approvalStatus: string;
   reviewNotes: string | null;
+  productIds: string[] | null;
+  excludedProductIds: string[] | null;
   createdAt: string;
 };
 
@@ -366,6 +418,10 @@ export type VendorVoucherInput = {
   isActive: boolean;
   startsAt: string | null;
   endsAt: string | null;
+  issuerName: string | null;
+  /** Only these products, or every product when null. */
+  productIds: string[] | null;
+  excludedProductIds: string[] | null;
 };
 
 export type VendorWalletTransaction = {
@@ -560,7 +616,49 @@ export type VendorDeliverySettings = {
   maxFreeDeliveryThreshold: number;
   /** True once the shop has overridden at least one platform default. */
   isCustom: boolean;
+  /** Who carries this shop's orders. See `VendorDeliveryMode`. */
+  deliveryMode: VendorDeliveryMode;
+  /** In `hybrid`, how long the shop's own riders get before ODOS riders are offered the job (2–120). */
+  hybridFallbackMinutes: number;
+  /** An ODOS delivery zone covers the shop. When false, `odos` and `hybrid` are refused with a 422. */
+  odosDeliveryAvailable: boolean;
+  activeRiderCount: number;
 };
+
+/**
+ * - `own`: the shop's own riders (or its own dispatch) carry every order. The default.
+ * - `odos`: ODOS riders carry every order.
+ * - `hybrid`: the shop's riders get first refusal; unclaimed jobs go to ODOS riders after
+ *   `hybridFallbackMinutes`.
+ */
+export type VendorDeliveryMode = "own" | "odos" | "hybrid";
+
+/** A rider in the shop's own fleet. They use the ODOS Rider app like any other rider. */
+export type VendorRider = {
+  courierId: string;
+  fullName: string;
+  phoneNumber: string;
+  /** on_foot | bike | motorbike | car | van */
+  vehicleType: string;
+  plateNumber: string | null;
+  /** active | suspended */
+  status: string;
+  isOnline: boolean;
+  totalDeliveries: number;
+  rating: number | null;
+  lastActiveAt: string | null;
+};
+
+export type VendorRiderInvite = {
+  id: string;
+  fullName: string;
+  phoneNumber: string;
+  /** pending | accepted | revoked */
+  status: string;
+  createdAt: string;
+};
+
+export type VendorRiders = { riders: VendorRider[]; invites: VendorRiderInvite[] };
 
 export type VendorStoreSection = {
   id: string;

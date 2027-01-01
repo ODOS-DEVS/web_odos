@@ -6,19 +6,19 @@ type Variant = "primary" | "accent" | "outline" | "ghost";
 type Size = "sm" | "md" | "lg" | "icon";
 
 const base =
-  "press inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap select-none disabled:pointer-events-none disabled:opacity-50";
+  "press inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap select-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:pointer-events-none disabled:opacity-50";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-foreground text-background hover:opacity-85",
-  accent: "bg-accent text-accent-foreground hover:opacity-90",
-  outline: "border border-line bg-surface hover:border-foreground",
+  primary: "bg-foreground text-background hover:bg-foreground/85",
+  accent: "bg-accent text-accent-foreground hover:bg-accent/90",
+  outline: "border border-line bg-surface hover:border-foreground/40 hover:bg-surface-muted/60",
   ghost: "hover:bg-surface-muted",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-9 px-4 text-sm",
+  sm: "h-11 px-3.5 text-sm sm:h-9",
   md: "h-11 px-5 text-sm",
-  lg: "h-12 px-7 text-base",
+  lg: "h-12 px-6 text-[15px]",
   icon: "size-10",
 };
 

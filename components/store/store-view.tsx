@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-grid";
 import { DeliveryNote } from "@/components/store/delivery-note";
 import { StoreContact } from "@/components/store/store-contact";
@@ -35,7 +35,7 @@ export function StoreView({ slug }: { slug: string }) {
   const storeVouchers = useStoreVouchers(store?.id);
 
   if (isError) return <Container className="py-12"><QueryError error={error} onRetry={() => refetch()} title="We couldn’t load this store" /></Container>;
-  if (isPending || !store) return <Container className="py-12"><div className="h-96 animate-pulse rounded-3xl bg-surface-muted" aria-busy="true" /></Container>;
+  if (isPending || !store) return <Container className="py-12"><div className="h-64 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" /></Container>;
 
   const list = products.data ?? [];
   const storeMap = new Map([[store.id, store]]);
@@ -88,7 +88,7 @@ export function StoreView({ slug }: { slug: string }) {
           {flash.length > 0 && (
             <section>
               <SectionHeading
-                title="Flash Sales"
+                title="Flash sales"
                 href="#products"
                 hrefLabel="Browse all products"
                 eyebrow={
@@ -121,7 +121,7 @@ export function StoreView({ slug }: { slug: string }) {
               rather than duplicating the listings here. A provider shares
               that link directly; this is how someone on the shop finds it. */}
           {store.offerings.includes("services") && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-muted px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-y border-line py-4">
               <p className="min-w-0 text-sm text-muted">
                 {layout.servicesOnly ? (
                   <>
@@ -137,21 +137,20 @@ export function StoreView({ slug }: { slug: string }) {
               </p>
               <ButtonLink href={`/stores/${store.slug}/services`} variant="outline">
                 See their services
-                <ArrowRight className="size-4" aria-hidden />
               </ButtonLink>
             </div>
           )}
 
           {layout.servicesOnly && storeServices.isPending && (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading services">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading services">
               {Array.from({ length: 3 }, (_, i) => (
-                <div key={i} className="h-56 animate-pulse rounded-2xl bg-surface-muted" />
+                <div key={i} className="h-56 animate-pulse rounded-xl bg-surface-muted" />
               ))}
             </div>
           )}
 
           {layout.servicesOnly && !storeServices.isPending && services.length === 0 && (
-            <p className="rounded-2xl border border-dashed border-line px-6 py-14 text-center text-muted">
+            <p className="rounded-xl border border-line px-6 py-14 text-center text-sm text-muted">
               {storeServices.isError
                 ? "We couldn’t load this business’s services. Try again in a moment."
                 : "This business hasn’t listed any services yet."}
@@ -174,7 +173,7 @@ export function StoreView({ slug }: { slug: string }) {
                 title="Services"
                 description="Book this business for work, not just goods. ODOS holds the payment until the job is confirmed."
               />
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {services.map((service) => (
                   <ServiceCard key={service.id} service={service} />
                 ))}
@@ -196,7 +195,7 @@ export function StoreView({ slug }: { slug: string }) {
             ) : products.isError ? (
               <QueryError error={products.error} onRetry={() => products.refetch()} title="We couldn’t load this store’s products" />
             ) : list.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-line px-6 py-14 text-center text-muted">This store hasn’t listed any products yet.</p>
+              <p className="rounded-xl border border-line px-6 py-14 text-center text-sm text-muted">This store hasn’t listed any products yet.</p>
             ) : (
               <div className="space-y-12">
                 <StoreSectionNav store={store} sections={sections.data ?? []} total={list.length} />
@@ -219,7 +218,7 @@ export function StoreView({ slug }: { slug: string }) {
 
           {vouchers.length > 0 && (
             <section aria-labelledby="vouchers-heading">
-              <SectionHeading title="Voucher" />
+              <SectionHeading title="Vouchers" />
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {vouchers.map((voucher) => (
                   <VoucherCard key={voucher.id} voucher={voucher} />

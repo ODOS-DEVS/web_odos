@@ -45,7 +45,7 @@ export function CategoryFilterGroup({
           type="button"
           onClick={() => setExpanded((open) => !open)}
           aria-expanded={expanded}
-          className="press inline-flex shrink-0 items-center rounded-full border border-dashed border-line bg-surface px-3.5 py-2 text-sm font-medium text-accent hover:border-accent pointer-coarse:min-h-11"
+          className="inline-flex shrink-0 items-center px-2 py-2 text-sm font-medium underline underline-offset-4 decoration-line hover:decoration-foreground pointer-coarse:min-h-11"
         >
           {expanded ? "Show less" : `Show all ${categories.length}`}
         </button>

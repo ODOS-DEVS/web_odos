@@ -46,7 +46,7 @@ export function ForgotPasswordForm() {
         <span className="grid size-12 place-items-center rounded-full bg-success-soft text-success">
           <MailCheck className="size-6" aria-hidden />
         </span>
-        <h1 className="mt-4 text-3xl font-semibold">Check your email</h1>
+        <h1 className="mt-4 text-3xl font-bold tracking-[-0.03em]">Check your email</h1>
         <p className="mt-2 text-sm leading-6 text-muted">
           If <span className="font-medium text-foreground">{email.trim().toLowerCase()}</span> has an ODOS account,
           we&apos;ve sent it a six-digit code. It expires shortly, so use it soon.
@@ -69,7 +69,7 @@ export function ForgotPasswordForm() {
           Use a different email address
         </button>
 
-        <p className="mt-6 rounded-xl bg-surface-muted px-4 py-3 text-xs leading-5 text-muted">
+        <p className="mt-6 rounded-xl bg-surface-muted px-4 py-3 text-[13px] leading-5 text-foreground/80">
           No email after a few minutes? Check your spam folder. If the address has no ODOS account, nothing was sent —
           you can{" "}
           <Link href="/signup" className="font-medium text-foreground underline underline-offset-2">
@@ -95,13 +95,13 @@ export function ForgotPasswordForm() {
     <div className="w-full max-w-sm">
       <Link
         href="/login"
-        className="press inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground"
+        className="press -ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm text-muted hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden />
         Back to log in
       </Link>
 
-      <h1 className="mt-5 text-3xl font-semibold">Forgot your password?</h1>
+      <h1 className="mt-5 text-3xl font-bold tracking-[-0.03em]">Forgot your password?</h1>
       <p className="mt-2 text-sm leading-6 text-muted">
         Enter the email address on your ODOS account and we&apos;ll send you a code to set a new password.
       </p>
@@ -111,7 +111,7 @@ export function ForgotPasswordForm() {
           id="email"
           label="Email"
           type="email"
-          autoComplete="email"
+          autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
           required
           autoFocus
           value={email}
@@ -123,7 +123,7 @@ export function ForgotPasswordForm() {
         />
 
         {message && (
-          <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
             {message}
           </p>
         )}

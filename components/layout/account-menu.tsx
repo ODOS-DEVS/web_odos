@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Award, Heart, LogOut, ShoppingBag, Store, User } from "lucide-react";
+import { Award, CalendarCheck, Heart, LogOut, ShoppingBag, Store, User } from "lucide-react";
 import { toast } from "sonner";
 import { ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -60,8 +60,8 @@ export function AccountMenu() {
             className="size-9 text-xs min-[320px]:size-10 min-[320px]:text-sm"
           />
         </summary>
-        <div className="absolute right-0 z-50 mt-3 w-[min(24rem,calc(100vw-1rem))] rounded-[1.5rem] border border-line bg-surface p-2 shadow-[0_24px_70px_rgba(22,20,15,0.18)]">
-          <div className="flex items-center gap-3.5 rounded-[1.15rem] bg-surface-muted p-4">
+        <div className="fixed inset-x-2 top-[4.25rem] z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-3 sm:max-h-none sm:w-[24rem] sm:overflow-visible rounded-xl border border-line bg-surface p-2 shadow-lg">
+          <div className="flex items-center gap-3.5 rounded-lg bg-surface-muted p-4">
             <UserAvatar
               name={name}
               avatarUrl={avatarUrl}
@@ -102,6 +102,14 @@ export function AccountMenu() {
               Your Orders
             </Link>
             <Link
+              href="/account?tab=bookings"
+              onClick={close}
+              className="press flex items-center gap-3.5 rounded-xl px-4 py-3 text-sm hover:bg-surface-muted sm:text-base"
+            >
+              <CalendarCheck className="size-5 shrink-0 text-muted" aria-hidden />
+              Your Bookings
+            </Link>
+            <Link
               href="/wishlist"
               onClick={close}
               className="press flex items-center gap-3.5 rounded-xl px-4 py-3 text-sm hover:bg-surface-muted sm:text-base"
@@ -138,17 +146,13 @@ export function AccountMenu() {
         description={`You’re signed in as ${email}. You can always log back in.`}
         confirmLabel="Log out"
         cancelLabel="Cancel"
-        pending={logout.isPending}
         onCancel={() => setConfirmOpen(false)}
-        onConfirm={() =>
-          logout.mutate(undefined, {
-            onSuccess: () => {
-              setConfirmOpen(false);
-              toast.success("You’re logged out");
-              router.refresh();
-            },
-          })
-        }
+        onConfirm={() => {
+          setConfirmOpen(false);
+          logout();
+          toast.success("You’re logged out");
+          router.refresh();
+        }}
       />
     </>
   );

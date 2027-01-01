@@ -25,9 +25,9 @@ export function SavedStoresPanel() {
 
   if (saved.isPending) {
     return (
-      <ul className="grid gap-4 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {[0, 1].map((i) => (
-          <li key={i} className="h-52 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />
+          <li key={i} className="h-52 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />
         ))}
       </ul>
     );
@@ -50,7 +50,7 @@ export function SavedStoresPanel() {
   }
 
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {rows.map((row) => (
         <SavedStoreCard
           key={row.store.id}

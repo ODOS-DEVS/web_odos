@@ -80,9 +80,9 @@ export function ServiceCategoryPicker({
         />
       </div>
 
-      <p className="mt-2 text-xs text-muted">
+      <p className="mt-2 text-xs text-muted" aria-live="polite">
         {selected.length} of {max} chosen
-        {selected.length > 0 && " · the first one is your main trade"}
+        {selected.length > 0 && ". The first one is your main trade."}
       </p>
 
       {isPending ? (
@@ -102,10 +102,10 @@ export function ServiceCategoryPicker({
             : "There are no service categories on ODOS yet, so this part cannot be completed. Apply to sell products for now, and talk to support if services are all you offer."}
         </p>
       ) : (
-        <div className="mt-3 max-h-80 space-y-4 overflow-y-auto rounded-xl border border-line p-3">
+        <div className="mt-3 max-h-80 space-y-4 overflow-y-auto overscroll-contain rounded-xl border border-line p-3">
           {groups.map(({ parent, children }) => (
             <div key={parent.id}>
-              <p className="text-xs font-semibold tracking-wide text-muted uppercase">{parent.title}</p>
+              <p className="text-[13px] font-medium text-muted">{parent.title}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {children.map((child) => {
                   const isSelected = selected.includes(child.slug);
@@ -127,7 +127,7 @@ export function ServiceCategoryPicker({
                         blocked && "opacity-40",
                       )}
                     >
-                      {isSelected && <Check className="size-3.5" aria-hidden />}
+                      {isSelected && <Check className="size-3.5 shrink-0" aria-hidden />}
                       {child.title}
                     </button>
                   );

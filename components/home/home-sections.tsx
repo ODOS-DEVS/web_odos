@@ -78,7 +78,7 @@ export function HomeSections() {
       case "categories":
         return (
           (categoriesPending || categories.length > 0) && (
-            <Container key="categories" className="mt-14">
+            <Container key="categories" className="mt-16 sm:mt-20">
               <SectionHeading
                 title={config.title ?? "Shop by category"}
                 description={config.subtitle ?? "Every kind of thing ODOS vendors sell, in one place."}
@@ -99,7 +99,7 @@ export function HomeSections() {
 
       case "promo_banners":
         return (
-          <Container key="promo_banners" className="mt-20">
+          <Container key="promo_banners" className="mt-16 sm:mt-20">
             <PromoBanners />
           </Container>
         );
@@ -117,14 +117,14 @@ export function HomeSections() {
 
       case "campaigns":
         return (
-          <div key="campaigns" className="mt-20">
+          <div key="campaigns" className="mt-16 sm:mt-20">
             <FeaturedCampaigns title={config.title} subtitle={config.subtitle} />
           </div>
         );
 
       case "feed":
         return (
-          <div key="feed" className="mt-14">
+          <div key="feed" className="mt-16 sm:mt-20">
             <FeedSections limit={config.limit} />
           </div>
         );
@@ -134,7 +134,7 @@ export function HomeSections() {
 
       case "new_arrivals":
         return (
-          <Container key="new_arrivals" className="mt-20">
+          <Container key="new_arrivals" className="mt-16 sm:mt-20">
             <SectionHeading
               title={config.title ?? "New arrivals"}
               description={config.subtitle ?? undefined}
@@ -159,7 +159,7 @@ export function HomeSections() {
 
       case "markets":
         return (
-          <Container key="markets" className="mt-20">
+          <Container key="markets" className="mt-16 sm:mt-20">
             <MarketNearYou title={config.title} subtitle={config.subtitle} limit={config.limit} />
           </Container>
         );

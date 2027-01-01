@@ -77,7 +77,7 @@ export function PasswordField({
           type="button"
           onClick={() => setVisible((previous) => !previous)}
           aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
-          className="press absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted hover:text-foreground"
+          className="press absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground"
         >
           {visible ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
         </button>

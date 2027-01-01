@@ -51,7 +51,7 @@ function EvidenceGrid({
   if (evidence.length === 0) return null;
 
   return (
-    <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+    <ul className="mt-2 grid grid-cols-2 gap-2 min-[400px]:grid-cols-3 sm:grid-cols-4">
       {evidence.map((item) => (
         <li key={item.id} className="overflow-hidden rounded-xl border border-line">
           <a href={item.fileUrl} target="_blank" rel="noopener noreferrer" className="block">
@@ -67,14 +67,14 @@ function EvidenceGrid({
               <div className="grid aspect-square place-items-center bg-surface-muted p-2 text-center">
                 <div>
                   <FileText className="mx-auto size-6 text-muted" aria-hidden />
-                  <p className="mt-1 line-clamp-2 break-all text-[10px] text-muted">
+                  <p className="mt-1 line-clamp-2 break-all text-[11px] text-muted">
                     {item.fileName ?? "Document"}
                   </p>
                 </div>
               </div>
             )}
           </a>
-          <p className="truncate px-1.5 py-1 text-[10px] text-muted">
+          <p className="truncate px-1.5 py-1 text-[11px] text-muted">
             {evidenceOwner(item, viewer)}
           </p>
         </li>

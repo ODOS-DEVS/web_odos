@@ -74,6 +74,8 @@ type VendorVoucherRead = {
   approval_status?: string;
   review_notes?: string | null;
   created_at: string;
+  product_ids?: string[] | null;
+  excluded_product_ids?: string[] | null;
 };
 
 type VendorWalletTransactionRead = {
@@ -211,6 +213,8 @@ function toVoucher(v: VendorVoucherRead): VendorVoucher {
     endsAt: v.ends_at ?? null,
     approvalStatus: v.approval_status ?? "approved",
     reviewNotes: v.review_notes ?? null,
+    productIds: v.product_ids ?? null,
+    excludedProductIds: v.excluded_product_ids ?? null,
     createdAt: v.created_at,
   };
 }
@@ -273,6 +277,9 @@ function voucherToWire(input: VendorVoucherInput) {
     is_active: input.isActive,
     starts_at: input.startsAt,
     ends_at: input.endsAt,
+    issuer_name: input.issuerName,
+    product_ids: input.productIds,
+    excluded_product_ids: input.excludedProductIds,
   };
 }
 

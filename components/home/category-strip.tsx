@@ -38,22 +38,22 @@ export function CategoryStrip({ categories }: { categories: Category[] }) {
             <Link
               href={href}
               aria-current={current ? "page" : undefined}
-              className="press group flex w-20 snap-start flex-col items-center gap-2.5 sm:w-full"
+              className="group flex w-20 snap-start flex-col items-center gap-2.5 sm:w-full"
             >
               <Media
                 src={category.imageUrl}
                 name={category.name}
                 sizes="96px"
                 className={cn(
-                  "size-20 rounded-full ring-2 transition-[box-shadow,transform] duration-200 ease-[var(--ease-snap)] group-hover:-translate-y-0.5 motion-reduce:transform-none sm:size-24",
-                  current ? "ring-accent" : "ring-transparent group-hover:ring-foreground",
+                  "size-20 rounded-full ring-2 ring-offset-2 ring-offset-background transition-[box-shadow] duration-200 sm:size-24",
+                  current ? "ring-foreground" : "ring-transparent group-hover:ring-line",
                 )}
               />
               <span className="flex min-w-0 flex-col items-center gap-0.5">
                 <span
                   className={cn(
-                    "line-clamp-2 text-center text-sm font-medium",
-                    current && "text-accent",
+                    "line-clamp-2 text-center text-sm font-medium underline-offset-4 group-hover:underline",
+                    current && "font-semibold",
                   )}
                 >
                   {category.name}
@@ -66,7 +66,7 @@ export function CategoryStrip({ categories }: { categories: Category[] }) {
                   nineteen.
                 */}
                 {category.productCount !== null && (
-                  <span className="text-center text-[11px] text-muted tabular-nums">
+                  <span className="text-center text-xs text-muted tabular-nums">
                     {category.productCount} {category.productCount === 1 ? "item" : "items"}
                   </span>
                 )}

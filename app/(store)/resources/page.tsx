@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { HydrationBoundary } from "@tanstack/react-query";
 import { ResourcesHub } from "@/components/resources/resources-hub";
 import { dehydrated, getServerQueryClient, prefetchAll } from "@/libs/query-client.server";
+import { HUB_PAGE_SIZE } from "@/libs/resource-hub";
 import { resourceQueries } from "@/services/queries";
 
 export const metadata: Metadata = {
   title: "Resources",
   description:
-    "Videos, quick guides and feature spotlights to help you shop, sell and offer services on ODOS — and get more out of every visit.",
+    "Guides, tips and answers for shopping, selling and offering services on ODOS.",
   alternates: { canonical: "/resources" },
 };
 
@@ -21,7 +22,7 @@ export default async function ResourcesPage() {
   const queryClient = getServerQueryClient();
   await Promise.all([
     prefetchAll(queryClient, resourceQueries.home("guest")),
-    queryClient.prefetchInfiniteQuery(resourceQueries.browse({})),
+    queryClient.prefetchInfiniteQuery(resourceQueries.browse({}, HUB_PAGE_SIZE)),
   ]);
 
   return (

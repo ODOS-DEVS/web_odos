@@ -87,13 +87,13 @@ function PhotoGroup({
   const noun = kind === "gallery" ? "more" : title.toLowerCase();
 
   return (
-    <section aria-labelledby={`${inputId}-title`} className="rounded-2xl border border-line p-4">
+    <section aria-labelledby={`${inputId}-title`} className="min-w-0 rounded-xl border border-line p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h4 id={`${inputId}-title`} className="text-sm font-semibold">
+          <h5 id={`${inputId}-title`} className="text-sm font-semibold">
             {title}
             <span className="ml-2 text-xs font-normal text-muted">{photos.length}</span>
-          </h4>
+          </h5>
           <p className="mt-0.5 text-xs text-muted">{description}</p>
         </div>
         <input
@@ -103,6 +103,7 @@ function PhotoGroup({
           accept="image/*"
           multiple
           className="hidden"
+          tabIndex={-1}
           onChange={onPick}
           aria-label={`Add ${noun} photos`}
         />
@@ -110,6 +111,8 @@ function PhotoGroup({
           type="button"
           size="sm"
           variant="outline"
+          className="h-11 w-full sm:h-9 sm:w-auto"
+          aria-label={addImages.isPending ? undefined : `Add ${noun} photos`}
           disabled={addImages.isPending || room <= 0}
           onClick={() => fileInput.current?.click()}
         >
@@ -128,13 +131,14 @@ function PhotoGroup({
       </div>
 
       {photos.length > 0 ? (
-        <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
+        <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]">
           {photos.map((photo, index) => (
             <li key={photo.id} className="relative">
               <Media
                 src={photo.url}
                 name={project.title}
-                sizes="(min-width:640px) 20vw, 33vw"
+                alt={`${title} photo ${index + 1} of ${project.title}`}
+                sizes="(min-width:640px) 8rem, 45vw"
                 className="aspect-square w-full rounded-xl"
               />
               {kind !== "gallery" && (
@@ -145,8 +149,8 @@ function PhotoGroup({
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
-                className="absolute top-1 right-1 size-7 bg-surface/90 p-0"
+                size="icon"
+                className="absolute top-1 right-1 size-11 bg-surface/90 p-0 hover:bg-surface sm:size-7"
                 disabled={removeImage.isPending}
                 aria-label={`Remove ${noun === "more" ? "" : `${noun} `}photo ${index + 1}`}
                 onClick={() =>
@@ -162,13 +166,13 @@ function PhotoGroup({
           ))}
         </ul>
       ) : (
-        <p className="mt-3 rounded-xl border border-dashed border-line p-4 text-center text-xs text-muted">
+        <p className="mt-3 rounded-lg border border-dashed border-line p-4 text-center text-xs text-muted">
           No {noun} photos yet
         </p>
       )}
 
       {error && (
-        <p role="alert" className="mt-3 rounded-xl bg-danger-soft p-3 text-sm text-danger">
+        <p role="alert" className="mt-3 rounded-lg bg-danger-soft p-3 text-sm text-danger">
           {error}
         </p>
       )}
@@ -186,15 +190,15 @@ export function ProjectPhotosEditor({ project }: { project: ProviderProject }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-base font-semibold">Photos</h3>
-        <span className="text-xs text-muted">
+        <h4 className="text-base font-semibold">Photos</h4>
+        <span role="status" className="text-xs text-muted">
           {room > 0
             ? `${total} of ${MAX_PROJECT_PHOTOS} used`
             : `All ${MAX_PROJECT_PHOTOS} used — remove one to add another`}
         </span>
       </div>
 
-      <p className="flex items-start gap-2 rounded-2xl bg-accent-soft p-3 text-sm text-foreground">
+      <p className="flex items-start gap-2 rounded-lg border border-line bg-surface-muted p-3 text-sm text-foreground">
         <ArrowLeftRight className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
         <span>
           Before and after photos are paired in the order you add them: the first before goes with the

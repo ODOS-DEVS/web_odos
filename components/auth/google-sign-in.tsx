@@ -145,7 +145,7 @@ export function GoogleSignIn({ onSuccess }: { onSuccess: () => void }) {
     return (
       <p
         id={fallbackId}
-        className="mt-8 rounded-2xl border border-line bg-surface-muted px-4 py-3 text-center text-xs text-muted"
+        className="mt-8 rounded-xl border border-line bg-surface-muted px-4 py-3 text-center text-[13px] text-foreground/80"
       >
         {CONFIG.GOOGLE_CLIENT_ID
           ? "Google sign-in couldn’t load. Check your connection, or use your email and password below."

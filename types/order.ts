@@ -11,9 +11,13 @@ export type FulfilmentStatus =
   | "pending"
   | "confirmed"
   | "preparing"
+  /** Packed and waiting at the shop, on an order the shopper collects. */
+  | "ready_to_collect"
   | "out_for_delivery"
   | "delivered"
   | "delayed"
+  /** Waiting to go out again: the shopper asked for a new time, or the package is back at the shop. */
+  | "rescheduled"
   | "cancelled";
 
 export type TrackingEvent = {
@@ -29,6 +33,8 @@ export type TrackingEvent = {
   status: string;
   /** customer | vendor | admin | system. Who moved it, for the detail line. */
   actorRole: string;
+  /** The package it is about, when it is about one. */
+  packageId: string | null;
 };
 
 export type OrderItem = {
@@ -55,6 +61,23 @@ export type OrderItem = {
 };
 
 /** One package per vendor per order — the unit of fulfilment. */
+/**
+ * An ODOS rider's delivery of one package, as the shopper sees it. The rider's phone is only sent
+ * while they're bringing the package, and the drop-off code only to the order's owner between
+ * pickup and handover.
+ */
+export type OrderDelivery = {
+  /** Raw status; `deliveryStep(status, "shopper")` turns it into words. */
+  status: string;
+  /** The server's own wording, used only for a status this app doesn't know. */
+  stepLabel: string | null;
+  riderFirstName: string | null;
+  vehicleType: string | null;
+  riderPhone: string | null;
+  dropoffCode: string | null;
+  etaMinutes: number | null;
+};
+
 export type OrderPackage = {
   id: string;
   number: number;
@@ -73,6 +96,16 @@ export type OrderPackage = {
   deliveredAt: string | null;
   rescheduleRequestedAt: string | null;
   rescheduleNote: string | null;
+  /** Null when no rider delivery exists for this package (the shop delivers itself, or not yet). */
+  delivery: OrderDelivery | null;
+  /** Packages with the same number arrive together, with one ODOS rider. */
+  tripGroup: number | null;
+  /** When the shop says it will be packed. */
+  readyBy: string | null;
+  /** Read out to the shop's own person, or at the counter. Only the order's owner gets it. */
+  handoverCode: string | null;
+  /** Too many wrong tries: the shopper needs a new code. */
+  handoverCodeLocked: boolean;
 };
 
 /** One attempt to return money, with the arithmetic that produced it. */
@@ -116,6 +149,10 @@ export type Order = {
   /** When the money actually arrived. Null until it has. */
   paidAt: string | null;
   deliveryMethod: string;
+  /** The day promised at checkout, as YYYY-MM-DD. */
+  deliverOn: string | null;
+  /** Someone other than the shopper who will take the delivery. */
+  receiverName: string | null;
   subtotal: number;
   shipping: number;
   discount: number;
@@ -154,4 +191,6 @@ export type Order = {
     city: string;
     region: string;
   };
+  /** The address is on the rider's map, not only written down. */
+  hasMapPin: boolean;
 };

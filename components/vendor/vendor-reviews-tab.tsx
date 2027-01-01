@@ -41,33 +41,32 @@ function ReviewCard({ review }: { review: VendorReview }) {
   };
 
   return (
-    <li className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+    <li className="rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-start gap-3">
-        <Media src={review.productImageUrl} name={review.productTitle} className="size-12 shrink-0 rounded-xl" />
+        <Media src={review.productImageUrl} name={review.productTitle} sizes="48px" className="size-12 shrink-0 rounded-lg" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="truncate font-medium">{review.productTitle}</p>
+            <p className="max-w-full min-w-0 truncate font-medium">{review.productTitle}</p>
             {review.isHidden && <Badge tone="warning">Hidden from shoppers</Badge>}
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
             <Rating value={review.rating} />
-            <span>{review.customerName}</span>
+            <span className="min-w-0 break-words">{review.customerName}</span>
             <time dateTime={review.createdAt}>{formatDate(review.createdAt)}</time>
           </div>
         </div>
       </div>
 
-      <p className="mt-3 whitespace-pre-wrap text-sm">{review.comment}</p>
+      <p className="mt-3 text-sm leading-6 break-words whitespace-pre-wrap">{review.comment}</p>
 
       {review.vendorReply && draft === null ? (
-        <div className="mt-4 rounded-xl bg-surface-muted p-3.5 text-sm">
+        <div className="mt-4 rounded-lg bg-surface-muted p-3.5 text-sm">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold text-muted">
+            <p className="flex flex-wrap items-baseline gap-x-2 text-[13px] font-medium">
               Your reply
               {review.vendorRepliedAt && (
                 <>
-                  {" · "}
-                  <time dateTime={review.vendorRepliedAt} className="font-normal">
+                  <time dateTime={review.vendorRepliedAt} className="font-normal text-muted">
                     {formatDate(review.vendorRepliedAt)}
                   </time>
                 </>
@@ -76,12 +75,13 @@ function ReviewCard({ review }: { review: VendorReview }) {
             <button
               type="button"
               onClick={() => setDraft(review.vendorReply ?? "")}
-              className="press text-xs font-medium text-accent underline-offset-4 hover:underline"
+              aria-label={`Edit your reply to ${review.customerName}`}
+              className="press -my-2 -mr-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-[13px] font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-foreground sm:-my-1 sm:min-h-8"
             >
               Edit
             </button>
           </div>
-          <p className="mt-1.5 whitespace-pre-wrap">{review.vendorReply}</p>
+          <p className="mt-1.5 break-words whitespace-pre-wrap">{review.vendorReply}</p>
         </div>
       ) : draft !== null ? (
         <div className="mt-4">
@@ -96,20 +96,32 @@ function ReviewCard({ review }: { review: VendorReview }) {
             maxLength={1000}
             autoFocus
             placeholder="Thank them, or explain what you’ll do differently — every shopper on the product page sees this."
-            className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm placeholder:text-muted/70 focus:border-foreground focus:outline-none"
+            className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base placeholder:text-muted/70 focus:border-foreground focus:outline-none sm:text-sm"
           />
           <div className="mt-2 flex gap-2">
-            <Button size="sm" onClick={send} disabled={reply.isPending || !(draft ?? "").trim()}>
+            <Button
+              size="sm"
+              className="h-11 flex-1 sm:h-9 sm:flex-none"
+              onClick={send}
+              disabled={reply.isPending || !(draft ?? "").trim()}
+              aria-busy={reply.isPending || undefined}
+            >
               {reply.isPending ? "Posting…" : "Post reply"}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setDraft(null)} disabled={reply.isPending}>
+            <Button size="sm" variant="ghost" className="h-11 sm:h-9" onClick={() => setDraft(null)} disabled={reply.isPending}>
               Cancel
             </Button>
           </div>
         </div>
       ) : (
         <div className="mt-3">
-          <Button size="sm" variant="outline" onClick={() => setDraft("")}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-11 sm:h-9"
+            onClick={() => setDraft("")}
+            aria-label={`Reply to ${review.customerName}`}
+          >
             <MessageSquare className="size-4" aria-hidden />
             Reply
           </Button>
@@ -130,7 +142,7 @@ export function VendorReviewsTab() {
   // A screenful at a time as the vendor scrolls; back to the top on a new filter.
   const reveal = useVendorReveal(rows.length, STEP, filter);
 
-  if (reviews.isPending) return <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+  if (reviews.isPending) return <div className="h-96 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   if (reviews.isError) return <QueryError error={reviews.error} onRetry={() => reviews.refetch()} />;
 
   const all = reviews.data ?? [];
@@ -143,14 +155,14 @@ export function VendorReviewsTab() {
     <div className="space-y-5">
       {all.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
             <Rating value={average} />
             <span className="font-semibold tabular-nums">{average.toFixed(1)}</span>
             <span className="text-muted">
-              · {all.length} {all.length === 1 ? "review" : "reviews"}
+              from {all.length} {all.length === 1 ? "review" : "reviews"}
             </span>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Show reviews">
             <TogglePill selected={filter === "all"} onClick={() => setFilter("all")}>
               All
             </TogglePill>

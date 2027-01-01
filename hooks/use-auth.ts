@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { clearSession, getSession, setSession, subscribeSession, updateSessionUser } from "@/libs/auth-session";
+import { clearSession, getAccessToken, getSession, setSession, subscribeSession, updateSessionUser } from "@/libs/auth-session";
+import { endSession } from "@/libs/ended-sessions";
 import { authService } from "@/services/auth.service";
 import { queryKeys } from "@/services/queries";
 import { forgetPendingPayment } from "@/libs/pending-payment";
@@ -110,23 +111,43 @@ export function useUpdateProfile() {
   });
 }
 
-export function useLogout() {
+/** Null takes the photo off. */
+export function useProfilePhoto() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
-      try {
-        await authService.logout();
-      } catch {
-        // Logging out locally must always work, even if the server call fails.
-      }
-    },
-    onSettled: () => {
-      clearSession();
-      // Belongs to the person signing out, and the next user of this browser
-      // cannot settle it -- verifying is scoped to whoever owns the payment.
-      forgetPendingPayment();
-      // Drop every cached private resource (orders, wallet, …) belonging to the previous user.
-      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "catalog" });
+    mutationFn: (photo: File | null) => (photo ? authService.uploadPhoto(photo) : authService.updateMe({ avatar_url: null })),
+    onSuccess: (user) => {
+      updateSessionUser(user);
+      queryClient.setQueryData(queryKeys.me, user);
     },
   });
+}
+
+/** What the last person leaves behind in this browser. */
+function useForgetSession() {
+  const queryClient = useQueryClient();
+  return () => {
+    clearSession();
+    // Belongs to the person signing out, and the next user of this browser
+    // cannot settle it -- verifying is scoped to whoever owns the payment.
+    forgetPendingPayment();
+    // Drop every cached private resource (orders, wallet, …) belonging to the previous user.
+    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "catalog" });
+  };
+}
+
+/** Logs this browser out now. The server is told on the side, and until it has answered. */
+export function useLogout() {
+  const forget = useForgetSession();
+  return () => {
+    const token = getAccessToken();
+    if (token) endSession(token);
+    forget();
+  };
+}
+
+/** Ends every sign-in on the account. Needs the server, so it can fail, and then nothing changes. */
+export function useLogoutEverywhere() {
+  const forget = useForgetSession();
+  return useMutation({ mutationFn: authService.logoutEverywhere, onSuccess: forget });
 }

@@ -9,8 +9,12 @@ import type {
 import type {
   BusinessHours,
   MerchandisingOptIn,
+  VendorDeliveryMode,
   VendorDeliverySettings,
   VendorFlashNomination,
+  VendorRider,
+  VendorRiderInvite,
+  VendorRiders,
   VendorStoreProfile,
   VendorStoreSection,
   VendorStoreUpdate,
@@ -160,7 +164,55 @@ type DeliverySettingsRead = {
   max_fee?: number;
   max_free_delivery_threshold?: number;
   is_custom?: boolean;
+  delivery_mode?: string;
+  hybrid_fallback_minutes?: number;
+  odos_delivery_available?: boolean;
+  active_rider_count?: number;
 };
+
+type VendorRiderRead = {
+  courier_id: string;
+  full_name: string;
+  phone_number: string;
+  vehicle_type: string;
+  plate_number?: string | null;
+  status: string;
+  is_online: boolean;
+  total_deliveries?: number;
+  rating?: number | null;
+  last_active_at?: string | null;
+};
+
+type VendorRiderInviteRead = {
+  id: string;
+  full_name: string;
+  phone_number: string;
+  status: string;
+  created_at: string;
+};
+
+const DELIVERY_MODES: readonly VendorDeliveryMode[] = ["own", "odos", "hybrid"];
+
+const toRider = (r: VendorRiderRead): VendorRider => ({
+  courierId: r.courier_id,
+  fullName: r.full_name,
+  phoneNumber: r.phone_number,
+  vehicleType: r.vehicle_type,
+  plateNumber: r.plate_number ?? null,
+  status: r.status,
+  isOnline: Boolean(r.is_online),
+  totalDeliveries: r.total_deliveries ?? 0,
+  rating: r.rating ?? null,
+  lastActiveAt: r.last_active_at ?? null,
+});
+
+const toInvite = (i: VendorRiderInviteRead): VendorRiderInvite => ({
+  id: i.id,
+  fullName: i.full_name,
+  phoneNumber: i.phone_number,
+  status: i.status,
+  createdAt: i.created_at,
+});
 
 type SectionRead = {
   id: string;
@@ -316,6 +368,13 @@ export const vendorStoreService = {
       maxFee: d.max_fee ?? 200,
       maxFreeDeliveryThreshold: d.max_free_delivery_threshold ?? 5000,
       isCustom: Boolean(d.is_custom),
+      // Defaulted so the page keeps working against an API that predates delivery modes.
+      deliveryMode: DELIVERY_MODES.includes(d.delivery_mode as VendorDeliveryMode)
+        ? (d.delivery_mode as VendorDeliveryMode)
+        : "own",
+      hybridFallbackMinutes: d.hybrid_fallback_minutes ?? 10,
+      odosDeliveryAvailable: Boolean(d.odos_delivery_available),
+      activeRiderCount: d.active_rider_count ?? 0,
     };
   },
 
@@ -330,6 +389,8 @@ export const vendorStoreService = {
     freeDeliveryThreshold?: number | null;
     expressEnabled?: boolean;
     sameDayEnabled?: boolean;
+    deliveryMode?: VendorDeliveryMode;
+    hybridFallbackMinutes?: number;
   }) {
     return apiFetch<unknown>(VENDOR_ENDPOINTS.deliverySettings, {
       method: "PATCH",
@@ -340,8 +401,41 @@ export const vendorStoreService = {
         free_delivery_threshold: input.freeDeliveryThreshold,
         express_enabled: input.expressEnabled,
         same_day_enabled: input.sameDayEnabled,
+        delivery_mode: input.deliveryMode,
+        hybrid_fallback_minutes: input.hybridFallbackMinutes,
       },
     });
+  },
+
+  /* ---------- The shop's own riders ---------- */
+
+  async riders(): Promise<VendorRiders> {
+    const r = await apiFetch<{ riders?: VendorRiderRead[]; invites?: VendorRiderInviteRead[] }>(VENDOR_ENDPOINTS.riders, {
+      revalidate: false,
+    });
+    return {
+      riders: (r.riders ?? []).map(toRider),
+      // Only pending invites need the vendor; accepted ones are already riders, revoked ones are history.
+      invites: (r.invites ?? []).map(toInvite).filter((i) => i.status === "pending"),
+    };
+  },
+
+  /** 409 when a pending invite or an active rider already has this phone number. */
+  async inviteRider(input: { fullName: string; phoneNumber: string }): Promise<VendorRiderInvite> {
+    const i = await apiFetch<VendorRiderInviteRead>(VENDOR_ENDPOINTS.riderInvites, {
+      method: "POST",
+      body: { full_name: input.fullName, phone_number: input.phoneNumber },
+    });
+    return toInvite(i);
+  },
+
+  revokeRiderInvite(inviteId: string) {
+    return apiFetch<void>(VENDOR_ENDPOINTS.riderInvite(inviteId), { method: "DELETE" });
+  },
+
+  /** Suspends the rider for this shop. They are not moved into the ODOS pool. */
+  removeRider(courierId: string) {
+    return apiFetch<void>(VENDOR_ENDPOINTS.riderRemove(courierId), { method: "POST" });
   },
 
   /* ---------- Storefront sections ---------- */

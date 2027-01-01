@@ -1,15 +1,10 @@
-# web_odos
+# ODOS website
 
-A modern web application starter built with Next.js, React, TypeScript, and Tailwind CSS. It uses the App Router and keeps application code in the root-level `app/` directory.
+The ODOS shop on the web: [odos.market](https://odos.market). Shoppers browse, pay and follow deliveries;
+sellers run their shop. Next.js 16 (App Router), React 19, TypeScript and Tailwind CSS 4.
 
-## Tech stack
-
-- [Next.js](https://nextjs.org/) 16
-- [React](https://react.dev/) 19
-- [TypeScript](https://www.typescriptlang.org/)
-- [Tailwind CSS](https://tailwindcss.com/) 4
-- [pnpm](https://pnpm.io/)
-- [ESLint](https://eslint.org/)
+The server is [ODOS_MOBILE_BACKEND](https://github.com/ODOS-DEVS/ODOS_MOBILE_BACKEND). `public/email/odos.png`
+is the logo in every email ODOS sends, so don't move it.
 
 ## Requirements
 
@@ -37,7 +32,7 @@ Start the development server:
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser. Edit `app/page.tsx` to update the home page; changes appear automatically during development.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Available commands
 
@@ -45,6 +40,8 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. Edit `app/p
 | --- | --- |
 | `pnpm dev` | Start the local development server |
 | `pnpm lint` | Check the project with ESLint |
+| `pnpm test` | Run the unit tests |
+| `pnpm e2e` | Run the browser tests |
 | `pnpm build` | Create an optimized production build |
 | `pnpm start` | Run the production build |
 
@@ -87,15 +84,10 @@ The app talks to the live ODOS backend (`https://appbe.odos.market`, OpenAPI at 
 - **Config:** copy `.env.example` to `.env`. All environment variables are read in one place, `utils/config.ts`
   (`NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SITE_URL`); import `CONFIG` from there instead of reading `process.env`.
 
-## Styling
+## Addresses
 
-Tailwind CSS is loaded in `app/globals.css`:
-
-```css
-@import "tailwindcss";
-```
-
-Tailwind utility classes can be used directly in pages and components. Tailwind 4 detects source files automatically, so no `tailwind.config` file is required for the default setup.
+Checkout and the address book ask what a place is near first; street, house number and GhanaPost code are optional.
+`libs/address-words.ts` has the same rules as the apps and the server: change all three together.
 
 ## Continuous integration
 
@@ -110,11 +102,4 @@ pnpm build
 
 ## Deployment
 
-Build and run the application on any Node.js host:
-
-```bash
-pnpm build
-pnpm start
-```
-
-The project can also be deployed directly to [Vercel](https://vercel.com/new).
+Merging to `main` puts the site live through Coolify. Release the server first when a change needs both.

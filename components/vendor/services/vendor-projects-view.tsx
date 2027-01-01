@@ -102,7 +102,7 @@ function photoCounts(project: ProviderProject) {
   const parts: string[] = [];
   if (before || after) parts.push(`${before} before / ${after} after`);
   if (more) parts.push(parts.length ? `${more} more` : `${more} ${more === 1 ? "photo" : "photos"}`);
-  return parts.length ? parts.join(" · ") : "No photos yet";
+  return parts.length ? parts.join(", ") : "No photos yet";
 }
 
 function ProjectForm({
@@ -171,6 +171,7 @@ function ProjectForm({
         required
         minLength={TITLE_MIN}
         maxLength={TITLE_MAX}
+        autoComplete="off"
         value={draft.title}
         onChange={(e) => set("title", e.target.value)}
       />
@@ -178,7 +179,7 @@ function ProjectForm({
       <label className="block">
         <span className="mb-1.5 flex items-baseline justify-between gap-3">
           <span className="text-sm font-medium">Short summary</span>
-          <span className="text-xs text-muted">
+          <span id="projectSummaryCount" className="text-xs text-muted tabular-nums">
             {draft.summary.length}/{SUMMARY_MAX}
           </span>
         </span>
@@ -187,6 +188,8 @@ function ProjectForm({
           className={inputClass}
           placeholder="One line customers see on the card"
           maxLength={SUMMARY_MAX}
+          autoComplete="off"
+          aria-describedby="projectSummaryCount"
           value={draft.summary}
           onChange={(e) => set("summary", e.target.value)}
         />
@@ -208,6 +211,7 @@ function ProjectForm({
           id="projectLocation"
           label="Where"
           placeholder="eg. Tema, Community 25"
+          autoComplete="off"
           value={draft.location}
           onChange={(e) => set("location", e.target.value)}
         />
@@ -222,6 +226,7 @@ function ProjectForm({
           id="projectDuration"
           label="How long it took"
           placeholder="eg. 3 days"
+          autoComplete="off"
           maxLength={60}
           value={draft.durationLabel}
           onChange={(e) => set("durationLabel", e.target.value)}
@@ -260,12 +265,12 @@ function ProjectForm({
         maxLength={40}
       />
 
-      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3">
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-line p-3">
         <input
           type="checkbox"
           checked={draft.isPublished}
           onChange={(e) => set("isPublished", e.target.checked)}
-          className="mt-0.5 size-4 accent-[var(--color-accent)]"
+          className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent)] sm:size-4"
         />
         <span className="min-w-0">
           <span className="block text-sm font-medium">Show it to customers</span>
@@ -276,7 +281,7 @@ function ProjectForm({
       </label>
 
       <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-        <Button type="submit" disabled={pending || !titleOk}>
+        <Button type="submit" className="grow sm:grow-0" disabled={pending || !titleOk}>
           {pending ? "Saving…" : editing ? "Save changes" : "Save and add photos"}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
@@ -304,7 +309,7 @@ function ProjectCard({
   return (
     <li
       className={cn(
-        "flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-shadow hover:shadow-md",
+        "flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-foreground/25",
         !project.isPublished && "opacity-80",
       )}
     >
@@ -331,8 +336,8 @@ function ProjectCard({
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <p className="text-xs font-medium text-accent">{serviceName}</p>
-        <h3 className="line-clamp-2 text-sm font-semibold">{project.title}</h3>
+        <p className="truncate text-xs font-medium text-accent">{serviceName}</p>
+        <h4 className="line-clamp-2 text-sm font-semibold break-words">{project.title}</h4>
         {project.summary && <p className="line-clamp-2 text-xs text-muted">{project.summary}</p>}
 
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
@@ -361,8 +366,15 @@ function ProjectCard({
           {photoCounts(project)}
         </p>
 
-        <div className="flex gap-1.5 border-t border-line pt-3">
-          <Button type="button" size="sm" variant="outline" onClick={onEdit}>
+        <div className="flex gap-2 border-t border-line pt-3 sm:gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-11 grow sm:h-9 sm:grow-0"
+            aria-label={`Edit ${project.title}`}
+            onClick={onEdit}
+          >
             <Pencil className="size-3.5" aria-hidden />
             Edit
           </Button>
@@ -370,6 +382,8 @@ function ProjectCard({
             type="button"
             size="sm"
             variant="ghost"
+            className="h-11 grow sm:h-9 sm:grow-0"
+            aria-label={`Delete ${project.title}`}
             onClick={() => setConfirming(true)}
             disabled={remove.isPending}
           >
@@ -433,14 +447,19 @@ export function VendorProjectsView() {
     setEditingId(null);
   };
 
+  const scrollToTop = () => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  };
+
   const startAdding = () => {
     setEditingId(null);
     setAdding(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToTop();
   };
 
   const addButton = (
-    <Button type="button" size="sm" onClick={startAdding} disabled={atLimit}>
+    <Button type="button" size="sm" className="h-11 sm:h-9" onClick={startAdding} disabled={atLimit}>
       <Plus className="size-4" aria-hidden />
       Add a project
     </Button>
@@ -459,12 +478,19 @@ export function VendorProjectsView() {
           <PanelHeader
             title={editing ? `Edit ${editing.title}` : "Add a project"}
             action={
-              <Button type="button" variant="ghost" size="sm" onClick={close} aria-label="Close">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="-my-1 size-11 shrink-0 sm:size-9"
+                onClick={close}
+                aria-label="Close project editor"
+              >
                 <X className="size-4" aria-hidden />
               </Button>
             }
           />
-          <div className="grid grid-cols-1 gap-8 p-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div className="grid grid-cols-1 gap-8 p-4 sm:p-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
             <ProjectForm
               key={editing?.id ?? "new"}
               editing={editing}
@@ -481,11 +507,11 @@ export function VendorProjectsView() {
               }}
               onCancel={close}
             />
-            <div className="xl:border-l xl:border-line xl:pl-8">
+            <div className="min-w-0 border-t border-line pt-6 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8">
               {editing ? (
                 <ProjectPhotosEditor project={editing} />
               ) : (
-                <div className="flex h-full min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-line p-6 text-center">
+                <div className="flex h-full min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-line p-6 text-center">
                   <Images className="size-8 text-muted" aria-hidden />
                   <p className="mt-3 text-sm font-medium">Photos come next</p>
                   <p className="mt-1 max-w-xs text-sm text-muted">
@@ -504,10 +530,12 @@ export function VendorProjectsView() {
           title="Your projects"
           action={
             rows.length > 0 ? (
-              <span className="text-xs text-muted">
+              <span className="shrink-0 text-right text-xs text-muted">
                 {published} published
-                {rows.length > published ? ` · ${rows.length - published} hidden` : ""} · {rows.length} of{" "}
-                {MAX_PROJECTS}
+                {rows.length > published ? `, ${rows.length - published} hidden` : ""}
+                <span className="ml-3 hidden tabular-nums sm:inline">
+                  {rows.length} of {MAX_PROJECTS}
+                </span>
               </span>
             ) : undefined
           }
@@ -532,11 +560,11 @@ export function VendorProjectsView() {
         ) : (
           <>
             {atLimit && (
-              <p className="mx-5 mt-5 rounded-xl bg-warning-soft p-3 text-sm text-foreground">
+              <p role="status" className="mx-4 mt-4 rounded-lg bg-warning-soft sm:mx-5 sm:mt-5 p-3 text-sm text-foreground">
                 You&apos;ve reached {MAX_PROJECTS} projects. Delete one to add another.
               </p>
             )}
-            <ul className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
               {rows.map((project) => (
                 <ProjectCard
                   key={project.id}
@@ -545,7 +573,7 @@ export function VendorProjectsView() {
                   onEdit={() => {
                     setAdding(false);
                     setEditingId(project.id);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
+                    scrollToTop();
                   }}
                 />
               ))}

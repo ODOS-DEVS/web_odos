@@ -1,0 +1,21 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "./**/*.ts"
+  ],
+  "exclude": [
+    ".auth",
+    ".cache",
+    ".report",
+    ".results",
+    ".results-sweep",
+    ".sweep"
+  ]
+}

@@ -45,27 +45,26 @@ export function StoreCard({
   const place = [store.city, store.region].filter(Boolean).join(", ");
 
   return (
-    <article className="group relative flex flex-col rounded-2xl has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-accent">
+    <article className="group relative flex flex-col rounded-xl has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-accent">
       <div className="relative aspect-16/11">
-        <div className="absolute inset-0 overflow-hidden rounded-2xl bg-surface-muted">
+        <div className="absolute inset-0 overflow-hidden rounded-xl bg-surface-muted">
           <Media
             src={store.bannerUrl ?? store.logoUrl}
             name={store.name}
             priority={priority}
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             className="size-full"
-            imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
           />
 
           {/* Offer tag: solid and bold so it reads before anything else, like a shelf label. */}
           {store.deliveryBadge && (
-            <span className="absolute top-3 left-3 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 truncate rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground shadow-sm">
+            <span className="absolute top-3 left-3 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 truncate rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground">
               <Truck className="size-3.5 shrink-0" aria-hidden />
               <span className="truncate">{store.deliveryBadge}</span>
             </span>
           )}
           {store.isOnVacation && (
-            <span className="absolute top-3 right-3 rounded-md bg-surface px-2.5 py-1 text-xs font-semibold shadow-sm">On vacation</span>
+            <span className="absolute top-3 right-3 rounded-md bg-surface px-2.5 py-1 text-xs font-semibold">On vacation</span>
           )}
 
           {/* Above the card's stretched link so pressing it saves rather than
@@ -87,14 +86,14 @@ export function StoreCard({
             src={store.logoUrl}
             name={store.name}
             sizes="48px"
-            className="absolute bottom-3 left-3 size-12 rounded-xl bg-surface shadow-md"
+            className="absolute bottom-3 left-3 size-12 rounded-lg bg-surface shadow-sm"
           />
         </div>
       </div>
 
-      <div className="mt-3.5 px-0.5">
+      <div className="mt-3 px-0.5">
         <div className="flex items-baseline justify-between gap-3">
-          <Heading className="flex min-w-0 items-center gap-1 text-sm font-semibold tracking-tight min-[360px]:text-base">
+          <Heading className="flex min-w-0 items-center gap-1 text-[15px] font-semibold tracking-tight">
             <Link
               href={`/stores/${store.slug}`}
               className="truncate underline-offset-4 group-hover:underline after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"

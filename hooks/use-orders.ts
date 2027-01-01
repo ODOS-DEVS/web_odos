@@ -7,6 +7,8 @@ import { orderQueries, queryKeys } from "@/services/queries";
 import { walletService } from "@/services/wallet.service";
 import type { OrderCreate } from "@/types/api";
 import type { Order } from "@/types/order";
+import { orderPollMs } from "@/libs/delivery-status";
+import type { MapPin } from "@/libs/map-pin";
 import { useSession } from "./use-auth";
 
 /** Orders are private: the queries stay disabled until there is a session. */
@@ -15,9 +17,20 @@ export function useOrders() {
   return useQuery({ ...orderQueries.list(), enabled: Boolean(session) });
 }
 
+/** Keeps itself current while the order is open; see `orderPollMs`. */
 export function useOrder(id: string) {
   const session = useSession();
-  return useQuery({ ...orderQueries.detail(id), enabled: Boolean(session) });
+  return useQuery({
+    ...orderQueries.detail(id),
+    enabled: Boolean(session),
+    refetchInterval: ({ state: { data } }) =>
+      data
+        ? orderPollMs(
+            data.packages.map((pkg) => pkg.delivery?.status),
+            data.packages.some((pkg) => pkg.status !== "delivered" && pkg.status !== "cancelled"),
+          )
+        : false,
+  });
 }
 
 /**
@@ -50,6 +63,24 @@ function useOrderAction<TInput>(mutationFn: (input: TInput) => Promise<Order>) {
       queryClient.invalidateQueries({ queryKey: queryKeys.orders });
     },
   });
+}
+
+/** Adds the map pin an order went out without, and shows it on the live map at once. */
+export function useAddOrderLocation(orderId: string) {
+  const queryClient = useQueryClient();
+  return useOrderAction(async (pin: MapPin) => {
+    const order = await ordersService.addLocation(orderId, pin);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.orderTracking(orderId) });
+    return order;
+  });
+}
+
+export function useSetReceiver(orderId: string) {
+  return useOrderAction((name: string | null) => ordersService.setReceiver(orderId, name));
+}
+
+export function useNewHandoverCode(orderId: string) {
+  return useOrderAction((packageId: string) => ordersService.newCode(orderId, packageId));
 }
 
 /** Confirms the order — or one vendor's package — arrived. */

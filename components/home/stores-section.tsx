@@ -89,16 +89,16 @@ export function StoresSection({
   const located = Boolean(point);
 
   return (
-    <Container className="mt-20">
+    <Container className="mt-16 sm:mt-20">
       <SectionHeading
         title={title ?? (located ? "Stores near you" : "Stores on ODOS")}
         description={
           subtitle ??
           (located
             ? source === "address"
-              ? "Closest to your default delivery address. Each vendor packs and delivers their own part."
-              : "Closest to where you are now. Each vendor packs and delivers their own part."
-            : "Independent vendors, each with their own riders and delivery rates.")
+              ? "Closest to your default delivery address."
+              : "Closest to where you are now."
+            : "Independent vendors, each with their own prices.")
         }
         href="/stores"
         hrefLabel="All stores"
@@ -145,7 +145,7 @@ export function StoresSection({
       ) : stores.isError ? (
         <QueryError error={stores.error} onRetry={() => stores.refetch()} title="We couldn’t load stores" />
       ) : (
-        <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto overscroll-x-contain px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-5 sm:gap-y-9 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
+        <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto overscroll-x-contain px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-5 sm:gap-y-9 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
           {ranked.map(({ store, km }, index) => (
             <li key={store.id} className="w-[84%] shrink-0 snap-start sm:w-auto sm:shrink">
               <StoreCard store={store} priority={index < 3} distanceKm={km} showSave />

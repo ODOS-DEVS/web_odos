@@ -10,14 +10,19 @@ import { useServices } from "@/hooks/use-services";
 import { cn } from "@/libs/cn";
 import { browseLinks, isActivePath, SUPPORT_LINKS } from "./nav-links";
 
-const linkClass = "press shrink-0 rounded-full px-3 py-1.5 text-sm transition-colors";
+const linkClass =
+  "relative shrink-0 rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
+
+/** A 2px rule on the header's bottom edge under the current destination. */
+const activeClass =
+  "text-foreground after:absolute after:inset-x-3 after:-bottom-2 after:h-0.5 after:rounded-full after:bg-foreground";
 
 /**
  * Which row item you are looking at.
  *
  * The row previously styled every item identically whichever page you were on,
  * so the most-used navigation on the site never answered "where am I". The
- * accent underline is doubled with `aria-current` rather than left to colour
+ * underline is doubled with `aria-current` rather than left to colour
  * alone.
  */
 function BrowseLink({ href, label, active }: { href: string; label: string; active: boolean }) {
@@ -28,7 +33,7 @@ function BrowseLink({ href, label, active }: { href: string; label: string; acti
       className={cn(
         linkClass,
         "font-medium",
-        active ? "bg-accent-soft text-accent" : "text-foreground hover:bg-surface-muted",
+        active ? activeClass : "text-foreground/75 hover:text-foreground",
       )}
     >
       {label}
@@ -67,7 +72,7 @@ function CategoriesMenu({ active }: { active: boolean }) {
         className={cn(
           linkClass,
           "inline-flex items-center gap-1 font-medium",
-          active ? "bg-accent-soft text-accent" : "text-foreground hover:bg-surface-muted",
+          active ? activeClass : "text-foreground/75 hover:text-foreground",
         )}
         aria-current={active ? "page" : undefined}
       >
@@ -89,7 +94,7 @@ function CategoriesMenu({ active }: { active: boolean }) {
             <li key={category.id}>
               <Link
                 href={`/categories/${category.slug}`}
-                className="press flex items-center gap-3 rounded-xl p-2 hover:bg-surface-muted"
+                className="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-surface-muted"
               >
                 <Media
                   src={category.imageUrl}
@@ -104,7 +109,7 @@ function CategoriesMenu({ active }: { active: boolean }) {
         </ul>
         <Link
           href="/categories"
-          className="press mt-1 block rounded-xl border-t border-line px-3 py-2.5 text-sm font-semibold hover:bg-surface-muted"
+          className="mt-1 block border-t border-line px-3 pt-3 pb-1.5 text-sm font-medium text-muted transition-colors hover:text-foreground"
         >
           All categories
         </Link>
@@ -155,8 +160,8 @@ export function CategoryNav() {
           className={cn(
             linkClass,
             isActivePath(pathname, link.href)
-              ? "bg-accent-soft text-accent"
-              : "text-muted hover:bg-surface-muted hover:text-foreground",
+              ? activeClass
+              : "text-muted hover:text-foreground",
           )}
         >
           {link.label}

@@ -87,6 +87,8 @@ export type ResourceCategory = {
   title: string;
   description: string | null;
   icon: string | null;
+  /** Who the topic is mainly written for (a hint for ordering, not a filter). */
+  audience: ResourceAudience | null;
   count: number;
 };
 

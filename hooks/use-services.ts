@@ -803,7 +803,28 @@ export function useAddAvailabilityException() {
   return useMutation({
     mutationFn: ({ serviceId, exception }: { serviceId: string; exception: AvailabilityException }) =>
       availabilityService.addException(serviceId, exception),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["services", "slots"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["services", "exceptions"] });
+      queryClient.invalidateQueries({ queryKey: ["services", "slots"] });
+    },
+  });
+}
+
+export function useAvailabilityExceptions(serviceId: string) {
+  return useQuery({
+    queryKey: ["services", "exceptions", serviceId] as const,
+    queryFn: () => availabilityService.exceptions(serviceId),
+  });
+}
+
+export function useRemoveAvailabilityException() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => availabilityService.removeException(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["services", "exceptions"] });
+      queryClient.invalidateQueries({ queryKey: ["services", "slots"] });
+    },
   });
 }
 

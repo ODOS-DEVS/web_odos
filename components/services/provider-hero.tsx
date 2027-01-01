@@ -83,7 +83,7 @@ export function ProviderHero({ service }: { service: ServiceDetail }) {
               src={provider?.logoUrl}
               name={name}
               sizes="128px"
-              className="size-20 shrink-0 rounded-2xl bg-white shadow-2xl ring-2 ring-white/90 sm:size-28 lg:size-32 lg:rounded-3xl"
+              className="size-20 shrink-0 rounded-2xl bg-white shadow-md ring-2 ring-white/90 sm:size-28 lg:size-32"
             />
             <div className="min-w-0 pb-1 text-white">
               {city && (
@@ -128,10 +128,10 @@ export function ProviderHero({ service }: { service: ServiceDetail }) {
             )}
           >
             {stats.map((stat) => (
-              <div key={stat.label} className="flex flex-col justify-center bg-surface px-4 py-4 sm:px-6 sm:py-5">
+              <div key={stat.label} className="flex min-w-0 flex-col justify-center bg-surface px-3 py-3.5 sm:px-6 sm:py-5">
                 {/* The label comes first for assistive tech; the number leads visually. */}
                 <dt className="order-2 mt-0.5 text-xs text-muted sm:text-sm">{stat.label}</dt>
-                <dd className="order-1 flex items-center gap-1.5 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
+                <dd className="order-1 flex items-center gap-1.5 text-xl font-bold tracking-tight tabular-nums min-[400px]:text-2xl sm:text-3xl">
                   {stat.icon}
                   {stat.value}
                 </dd>

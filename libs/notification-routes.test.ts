@@ -34,3 +34,16 @@ describe("Agent 4 kinds and route types (INT-001, INT-004)", () => {
     expect(notificationTone(provider)).toBe("promo");
   });
 });
+
+describe("shopper alerts", () => {
+  it("opens the product for a price drop", () => {
+    const n = note({ kind: "price_drop", routeType: "product", routeTargetId: "vendor-product-abc" });
+    expect(notificationHref(n)).toBe("/products/vendor-product-abc");
+    expect(notificationTone(n)).toBe("promo");
+  });
+
+  it("opens the saved search row for a new-results digest", () => {
+    const n = note({ kind: "saved_search_results", routeType: "saved_search", routeTargetId: "1234" });
+    expect(notificationHref(n)).toBe("/account/saved-searches#saved-search-1234");
+  });
+});

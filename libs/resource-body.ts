@@ -75,3 +75,36 @@ export function plainText(text: string | null | undefined): string {
     .map((token) => token.text)
     .join("");
 }
+
+/* ---------- On this page ---------- */
+
+export type TocEntry = { id: string; text: string; block: number };
+
+/** A stable anchor for a heading: its words, lowercased and hyphenated. */
+export function headingId(text: string, block: number): string {
+  const slug = plainText(text)
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+  return slug ? `${slug}-${block}` : `section-${block}`;
+}
+
+/**
+ * The table of contents for a body: its headings, plus the step lists and
+ * question lists that are not already introduced by a heading (they are the
+ * parts people jump to).
+ */
+export function tableOfContents(blocks: { type: string; text?: string }[]): TocEntry[] {
+  const out: TocEntry[] = [];
+  blocks.forEach((b, i) => {
+    const prev = blocks[i - 1];
+    const introduced = prev?.type === "heading";
+    if (b.type === "heading" && b.text?.trim()) out.push({ id: headingId(b.text, i), text: plainText(b.text), block: i });
+    else if (b.type === "steps" && !introduced) out.push({ id: `steps-${i}`, text: "Step by step", block: i });
+    else if (b.type === "qa" && !introduced) out.push({ id: `questions-${i}`, text: "Questions and answers", block: i });
+  });
+  return out;
+}

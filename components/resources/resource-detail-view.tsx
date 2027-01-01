@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Eye, Lock, MapPin } from "lucide-react";
+import { CalendarDays, ChevronRight, Clock, Eye, FolderOpen, Lock, MapPin } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -9,7 +10,7 @@ import { QueryError } from "@/components/ui/query-error";
 import { useRecordResourceView, useResourceDetail, useResourceViewer } from "@/hooks/use-resources";
 import { ApiError } from "@/services/http";
 import { cn } from "@/libs/cn";
-import { ownedImageOrNull } from "@/libs/image-host";
+import { tableOfContents, type TocEntry } from "@/libs/resource-body";
 import { resolveCta } from "@/libs/resource-cta";
 import {
   KIND_COPY,
@@ -20,11 +21,11 @@ import {
   timeLabel,
   viewsLabel,
 } from "@/libs/resource-format";
-import type { ResourceDetail, ResourceSummary } from "@/types/resources";
+import type { ResourceDetail } from "@/types/resources";
 import { CtaPanel, FeedbackPanel, SaveButton, ShareButton } from "./resource-actions";
-import { KIND_ICON, ResourceArt } from "./resource-art";
+import { KIND_ICON, ResourceArt, resourceImage } from "./resource-art";
 import { ResourceBody } from "./resource-body";
-import { ResourceCard, ResourceRow } from "./resource-card";
+import { ResourceListRow } from "./resource-card";
 import { ResourcePlayer } from "./resource-player";
 import { SuggestionForm } from "./suggestion-form";
 
@@ -45,8 +46,8 @@ export function ResourceDetailView({ slug }: { slug: string }) {
             iconBadge
             as="h1"
             title="This resource isn't available"
-            description="It may have been moved or taken down. There's plenty more to explore."
-            action={<ButtonLink href="/resources">Explore Resources</ButtonLink>}
+            description="It may have been moved or taken down."
+            action={<ButtonLink href="/resources">Back to Resources</ButtonLink>}
           />
         </Container>
       );
@@ -61,18 +62,23 @@ export function ResourceDetailView({ slug }: { slug: string }) {
   return <ResourceArticle resource={resource} />;
 }
 
+/**
+ * The article: breadcrumb; for videos the player across the full width; then a
+ * reading column (~68ch) with a sticky "On this page" beside it on desktop.
+ */
 function ResourceArticle({ resource }: { resource: ResourceDetail }) {
   const { viewer } = useResourceViewer();
   const here = resourceHref(resource.slug);
   const cta = resolveCta(resource.cta, viewer, here);
   const isVideo = resource.kind === "video";
   const isSpotlight = resource.kind === "spotlight";
-  const nextUp = resource.related[0] ?? null;
-  const more = resource.related.slice(1);
+  const toc = useMemo(() => tableOfContents(resource.body), [resource.body]);
+  const showToc = toc.length >= 2;
+  const cover = !isVideo && resourceImage({ coverImageUrl: resource.coverImageUrl, video: null });
 
   return (
     <article className="pb-6">
-      <Container className={cn("pt-6 sm:pt-8", isVideo ? "max-w-6xl" : "max-w-5xl")}>
+      <Container className="max-w-6xl pt-6 sm:pt-8">
         <Breadcrumb resource={resource} />
 
         {isVideo && (
@@ -81,84 +87,86 @@ function ResourceArticle({ resource }: { resource: ResourceDetail }) {
           </div>
         )}
 
-        {isSpotlight && (
-          <ResourceArt
-            resource={resource}
-            priority
-            sizes="(min-width: 1024px) 1000px, 100vw"
-            iconClassName="size-16"
-            className="mt-5 aspect-[21/9] w-full rounded-3xl max-sm:aspect-[4/3]"
-          />
-        )}
-
-        <header className={cn(isVideo ? "mt-6 max-w-3xl" : "mx-auto mt-6 max-w-2xl sm:mt-8")}>
-          <Meta resource={resource} />
-          <h1
-            className={cn(
-              "mt-3 font-bold tracking-tight text-balance",
-              isSpotlight ? "text-3xl leading-[1.1] sm:text-5xl" : "text-[1.75rem] leading-tight sm:text-4xl",
-            )}
-          >
-            {resource.title}
-          </h1>
-          {resource.summary && (
-            <p className="mt-3 max-w-2xl text-base leading-7 text-muted sm:text-lg sm:leading-8">{resource.summary}</p>
+        <div
+          className={cn(
+            "mt-8 sm:mt-10",
+            showToc && "lg:grid lg:grid-cols-[minmax(0,68ch)_14rem] lg:justify-between lg:gap-16",
           )}
-          <Chips resource={resource} />
-          <div className="mt-5 flex flex-wrap gap-2">
-            <SaveButton resource={resource} />
-            <ShareButton resource={resource} />
+        >
+          <div className="max-w-[68ch] min-w-0">
+            <header>
+              <p className="flex items-center gap-2 text-sm font-medium text-muted">
+                <KindLabel resource={resource} />
+              </p>
+              <h1 className="mt-3 text-[1.75rem] leading-[1.15] font-bold tracking-[-0.03em] text-balance break-words sm:text-4xl">
+                {resource.title}
+              </h1>
+              {resource.summary && (
+                <p className="mt-4 text-base leading-7 text-muted sm:text-lg sm:leading-8">{resource.summary}</p>
+              )}
+              <Meta resource={resource} />
+              <Chips resource={resource} />
+              <div className="mt-6 flex flex-wrap gap-2">
+                <SaveButton resource={resource} />
+                <ShareButton resource={resource} />
+              </div>
+            </header>
+
+            {cover && (
+              <ResourceArt
+                resource={{ ...resource, video: null }}
+                priority
+                sizes="(min-width: 768px) 720px, 100vw"
+                className="mt-8 aspect-video rounded-2xl border border-line"
+              />
+            )}
+
+            {showToc && <MobileToc entries={toc} />}
+
+            {/* A spotlight is about a place in ODOS, so where to find it comes first. */}
+            {isSpotlight && cta && (
+              <div className="mt-8">
+                <h2 className="mb-3 flex items-center gap-2 text-sm font-medium text-muted">
+                  <MapPin className="size-4" aria-hidden />
+                  Where to find it
+                </h2>
+                <CtaPanel cta={cta} heading="Open it in ODOS" />
+              </div>
+            )}
+
+            <div className="mt-8 space-y-10 border-t border-line pt-8">
+              {resource.body.length > 0 && <ResourceBody blocks={resource.body} />}
+              {!isSpotlight && cta && <CtaPanel cta={cta} />}
+              <FeedbackPanel resource={resource} />
+            </div>
+
+            {resource.related.length > 0 && (
+              <section aria-labelledby="related-heading" className="mt-14">
+                <h2 id="related-heading" className="text-lg font-semibold tracking-tight sm:text-xl">
+                  Related
+                </h2>
+                <ul className="mt-3 divide-y divide-line border-t border-line">
+                  {resource.related.map((r) => (
+                    <li key={r.id}>
+                      <ResourceListRow resource={r} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
-        </header>
 
-        {/* A spotlight is about a place in ODOS, so where to find it comes first. */}
-        {isSpotlight && cta && (
-          <div className="mx-auto mt-8 max-w-2xl">
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-medium text-muted">
-              <MapPin className="size-4" aria-hidden />
-              Where to find it
-            </h2>
-            <CtaPanel cta={cta} heading="Open it in ODOS" />
-          </div>
-        )}
-
-        {!isVideo && !isSpotlight && ownedImageOrNull(resource.coverImageUrl) && (
-          <ResourceArt
-            resource={resource}
-            sizes="(min-width: 768px) 720px, 100vw"
-            className="mx-auto mt-8 aspect-[16/9] max-w-2xl rounded-2xl"
-          />
-        )}
-
-        <div className={cn("mt-10 space-y-10", isVideo ? "max-w-3xl" : "mx-auto max-w-2xl")}>
-          {resource.body.length > 0 && <ResourceBody blocks={resource.body} />}
-
-          {!isSpotlight && cta && <CtaPanel cta={cta} />}
-
-          <FeedbackPanel resource={resource} />
-
-          {nextUp && <NextUp resource={nextUp} />}
+          {showToc && (
+            <aside className="hidden lg:block">
+              <div className="sticky top-28">
+                <OnThisPage entries={toc} />
+              </div>
+            </aside>
+          )}
         </div>
       </Container>
 
-      {more.length > 0 && (
-        <Container className="mt-16">
-          <section aria-labelledby="related-heading">
-            <h2 id="related-heading" className="mb-5 text-xl font-semibold sm:text-2xl">
-              More like this
-            </h2>
-            <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-              {more.map((r) => (
-                <li key={r.id}>
-                  <ResourceCard resource={r} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        </Container>
-      )}
-
-      <Container className="mt-16">
+      <Container className="mt-16 max-w-6xl sm:mt-20">
         <SuggestionForm
           heading="Still have a question?"
           description="If this didn't cover it, tell us what you'd like explained and we'll consider it for a future guide."
@@ -168,21 +176,31 @@ function ResourceArticle({ resource }: { resource: ResourceDetail }) {
   );
 }
 
+function KindLabel({ resource }: { resource: ResourceDetail }) {
+  const Icon = KIND_ICON[resource.kind];
+  return (
+    <Link href={searchHref({ kind: resource.kind })} className="inline-flex items-center gap-1.5 hover:text-foreground">
+      <Icon className="size-4" aria-hidden />
+      {KIND_COPY[resource.kind].label}
+    </Link>
+  );
+}
+
 function Breadcrumb({ resource }: { resource: ResourceDetail }) {
   return (
     <nav aria-label="Breadcrumb">
-      <ol className="flex flex-wrap items-center gap-1 text-sm text-muted">
+      <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
         <li>
-          <Link href="/resources" className="hover:text-foreground">
+          <Link href="/resources" className="inline-flex min-h-10 items-center hover:text-foreground sm:min-h-0">
             Resources
           </Link>
         </li>
         {resource.category && (
-          <li className="inline-flex items-center gap-1">
+          <li className="inline-flex items-center gap-1.5">
             <ChevronRight className="size-3.5" aria-hidden />
-            <Link href={searchHref({ category: resource.category.slug })} className="hover:text-foreground">
-                {resource.category.title}
-              </Link>
+            <Link href={searchHref({ category: resource.category.slug })} className="inline-flex min-h-10 items-center hover:text-foreground sm:min-h-0">
+              {resource.category.title}
+            </Link>
           </li>
         )}
       </ol>
@@ -190,30 +208,46 @@ function Breadcrumb({ resource }: { resource: ResourceDetail }) {
   );
 }
 
+/** Category, time, date and views as separate inline facts, each with its own icon. */
 function Meta({ resource }: { resource: ResourceDetail }) {
-  const Icon = KIND_ICON[resource.kind];
   const time = timeLabel(resource);
   const views = viewsLabel(resource.stats.views);
-  // Updates are news, so their date matters; elsewhere it is noise unless it changed recently.
-  const date = resource.kind === "update" || resource.kind === "story" ? publishedLabel(resource.publishedAt) : null;
+  const news = resource.kind === "update" || resource.kind === "story";
+  const iso = news ? resource.publishedAt : (resource.updatedAt ?? resource.publishedAt);
+  const date = publishedLabel(iso);
+  const item = "inline-flex items-center gap-1.5";
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
-      <Link
-        href={searchHref({ kind: resource.kind })}
-        className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3 py-1 font-medium text-foreground hover:bg-line/60"
-      >
-        <Icon className="size-4" aria-hidden />
-        {KIND_COPY[resource.kind].label}
-      </Link>
-      {date && <time dateTime={resource.publishedAt ?? undefined}>{date}</time>}
-      {time && <span>{time}</span>}
+    <ul className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted sm:text-sm">
+      {resource.category && (
+        <li className={item}>
+          <FolderOpen className="size-4" aria-hidden />
+          <Link href={searchHref({ category: resource.category.slug })} className="hover:text-foreground hover:underline">
+            {resource.category.title}
+          </Link>
+        </li>
+      )}
+      {time && (
+        <li className={item}>
+          <Clock className="size-4" aria-hidden />
+          {time}
+        </li>
+      )}
+      {date && (
+        <li className={item}>
+          <CalendarDays className="size-4" aria-hidden />
+          <span>
+            {news ? "Published " : "Updated "}
+            <time dateTime={iso ?? undefined}>{date}</time>
+          </span>
+        </li>
+      )}
       {views && (
-        <span className="inline-flex items-center gap-1">
+        <li className={item}>
           <Eye className="size-4" aria-hidden />
           {views}
-        </span>
+        </li>
       )}
-    </div>
+    </ul>
   );
 }
 
@@ -223,7 +257,7 @@ function Chips({ resource }: { resource: ResourceDetail }) {
   return (
     <ul className="mt-4 flex flex-wrap gap-2" aria-label="Topics">
       {audiences.map((a) => (
-        <li key={a} className="rounded-full border border-line px-3 py-1 text-xs font-medium">
+        <li key={a} className="rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-foreground/80">
           For {a.toLowerCase()}
         </li>
       ))}
@@ -231,9 +265,9 @@ function Chips({ resource }: { resource: ResourceDetail }) {
         <li key={t}>
           <Link
             href={searchHref({ tag: t })}
-            className="inline-flex rounded-full border border-line px-3 py-1 text-xs text-muted hover:border-foreground hover:text-foreground"
+            className="inline-flex min-h-9 items-center rounded-full border border-line px-3 py-1 text-xs text-muted hover:border-foreground/40 hover:text-foreground sm:min-h-0 sm:px-2.5"
           >
-            #{t}
+            {t}
           </Link>
         </li>
       ))}
@@ -241,15 +275,71 @@ function Chips({ resource }: { resource: ResourceDetail }) {
   );
 }
 
-function NextUp({ resource }: { resource: ResourceSummary }) {
+/** Which anchor is currently being read: the last one scrolled past the top band. */
+function useActiveAnchor(ids: string[]) {
+  const [active, setActive] = useState<string | null>(null);
+  useEffect(() => {
+    const nodes = ids.map((id) => document.getElementById(id)).filter((n): n is HTMLElement => Boolean(n));
+    if (!nodes.length) return;
+    const update = () => {
+      let current: string | null = null;
+      for (const n of nodes) if (n.getBoundingClientRect().top <= 140) current = n.id;
+      setActive(current ?? nodes[0].id);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [ids]);
+  return active;
+}
+
+function OnThisPage({ entries }: { entries: TocEntry[] }) {
+  const ids = useMemo(() => entries.map((e) => e.id), [entries]);
+  const active = useActiveAnchor(ids);
   return (
-    <section aria-labelledby="next-up-heading">
-      <h2 id="next-up-heading" className="mb-2 flex items-center gap-2 text-sm font-medium text-muted">
-        Next up
-        <ArrowRight className="size-4" aria-hidden />
+    <nav aria-labelledby="toc-heading">
+      <h2 id="toc-heading" className="text-sm font-semibold">
+        On this page
       </h2>
-      <ResourceRow resource={resource} className="rounded-2xl" />
-    </section>
+      <ol className="mt-3 border-l border-line text-sm">
+        {entries.map((e) => (
+          <li key={e.id}>
+            <a
+              href={`#${e.id}`}
+              aria-current={active === e.id ? "location" : undefined}
+              className={cn(
+                "-ml-px block border-l-2 py-1.5 pl-3 leading-snug transition-colors",
+                active === e.id
+                  ? "border-foreground font-medium text-foreground"
+                  : "border-transparent text-muted hover:text-foreground",
+              )}
+            >
+              {e.text}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+function MobileToc({ entries }: { entries: TocEntry[] }) {
+  return (
+    <details className="group mt-8 rounded-lg border border-line lg:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+        On this page
+        <ChevronRight className="size-4 text-muted transition-transform group-open:rotate-90" aria-hidden />
+      </summary>
+      <ol className="border-t border-line px-4 py-2 text-sm">
+        {entries.map((e) => (
+          <li key={e.id}>
+            <a href={`#${e.id}`} className="block py-2 text-muted hover:text-foreground">
+              {e.text}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }
 
@@ -266,7 +356,7 @@ function MembersOnly({ slug }: { slug: string }) {
           <div className="flex flex-wrap justify-center gap-3">
             <ButtonLink href={`/login?next=${encodeURIComponent(resourceHref(slug))}`}>Sign in</ButtonLink>
             <ButtonLink href="/resources" variant="outline">
-              Explore Resources
+              Back to Resources
             </ButtonLink>
           </div>
         }
@@ -277,13 +367,14 @@ function MembersOnly({ slug }: { slug: string }) {
 
 function DetailSkeleton() {
   return (
-    <Container className="max-w-5xl py-8" aria-busy>
-      <div className="h-4 w-32 animate-pulse rounded bg-surface-muted" />
-      <div className="mx-auto mt-8 max-w-2xl space-y-4">
-        <div className="h-6 w-24 animate-pulse rounded-full bg-surface-muted" />
-        <div className="h-10 w-4/5 animate-pulse rounded bg-surface-muted" />
+    <Container className="max-w-6xl py-8" aria-busy>
+      <div className="h-4 w-40 animate-pulse rounded bg-surface-muted" />
+      <div className="mt-10 max-w-[68ch] space-y-4">
+        <div className="h-4 w-24 animate-pulse rounded bg-surface-muted" />
+        <div className="h-9 w-4/5 animate-pulse rounded bg-surface-muted" />
         <div className="h-5 w-full animate-pulse rounded bg-surface-muted" />
         <div className="h-5 w-2/3 animate-pulse rounded bg-surface-muted" />
+        <div className="h-4 w-1/2 animate-pulse rounded bg-surface-muted" />
       </div>
     </Container>
   );

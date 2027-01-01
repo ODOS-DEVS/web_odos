@@ -51,15 +51,15 @@ export function VendorRefundsTab() {
     return <QueryError title="We couldn't load your refunds" error={query.error} onRetry={() => query.refetch()} />;
   }
   if (query.isPending) {
-    return <div className="h-80 animate-pulse rounded-2xl bg-surface-muted" aria-busy="true" />;
+    return <div className="h-80 animate-pulse rounded-xl bg-surface-muted" aria-busy="true" />;
   }
 
   const openCount = (query.data ?? []).filter((r) => !SETTLED.has(r.status)).length;
 
   return (
     <div className="space-y-5">
-      <div className="flex items-start gap-2.5 rounded-xl border border-line bg-surface-muted/50 p-3.5 text-sm text-muted">
-        <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <div className="flex items-start gap-2.5 rounded-lg border border-line bg-surface-muted/50 p-3.5 text-sm leading-6 text-foreground/80">
+        <Info className="mt-1 size-4 shrink-0 text-muted" aria-hidden />
         <p>
           You are paid when an order is delivered, so a cancelled order was never settled to you.
           ODOS refunds the customer from the payment it still holds — nothing here comes out of
@@ -67,7 +67,7 @@ export function VendorRefundsTab() {
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Show refunds">
         <TogglePill selected={filter === "open"} onClick={() => setFilter("open")}>
           In progress{openCount > 0 ? ` (${openCount})` : ""}
         </TogglePill>
@@ -85,15 +85,16 @@ export function VendorRefundsTab() {
       ) : (
         <ul className="space-y-3">
           {rows.map((refund) => (
-            <li key={refund.id} className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
+            <li key={refund.id} className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/seller/orders/${refund.orderId}`}
-                      className="press inline-flex items-center gap-1 font-semibold underline-offset-4 hover:underline"
+                      aria-label={`Open order ${refund.orderNumber}`}
+                      className="press -my-2 inline-flex min-h-11 max-w-full min-w-0 items-center gap-1 rounded-md font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:my-0 sm:min-h-0"
                     >
-                      {refund.orderNumber}
+                      <span className="whitespace-nowrap">{refund.orderNumber}</span>
                       <ExternalLink className="size-3.5 shrink-0" aria-hidden />
                     </Link>
                     <Badge tone={STATUS_TONE[refund.status] ?? "neutral"}>
@@ -101,18 +102,18 @@ export function VendorRefundsTab() {
                     </Badge>
                     {refund.wholeOrder && <Badge tone="neutral">Whole order</Badge>}
                   </div>
-                  <p className="mt-1 text-sm text-muted">
-                    {refund.customerName ?? "Customer"} · cancelled{" "}
+                  <p className="mt-1 text-sm break-words text-muted">
+                    {refund.customerName ?? "Customer"} cancelled on{" "}
                     <time dateTime={refund.createdAt}>{formatDate(refund.createdAt)}</time>
                   </p>
                   {refund.reasonNote && (
-                    <p className="mt-1.5 text-sm text-muted">&ldquo;{refund.reasonNote}&rdquo;</p>
+                    <p className="mt-1.5 text-sm break-words text-muted">&ldquo;{refund.reasonNote}&rdquo;</p>
                   )}
                 </div>
 
-                <div className="shrink-0 text-right">
+                <div className="flex basis-full items-baseline gap-2 sm:block sm:basis-auto sm:shrink-0 sm:text-right">
                   <p className="text-lg font-semibold tabular-nums">{formatMoney(refund.amount)}</p>
-                  <p className="mt-0.5 text-xs text-muted">refunded to the customer</p>
+                  <p className="mt-0.5 text-[13px] text-muted">refunded to the customer</p>
                 </div>
               </div>
             </li>

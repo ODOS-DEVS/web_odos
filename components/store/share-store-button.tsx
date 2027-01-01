@@ -102,13 +102,13 @@ export function ShareStoreButton({
         <div
           role="group"
           aria-label={`Share ${store.name}`}
-          className="absolute top-full right-0 z-20 mt-2 w-64 rounded-2xl border border-line bg-surface p-2 shadow-xl"
+          className="absolute top-full right-0 z-20 mt-2 w-64 rounded-xl border border-line bg-surface p-1.5 shadow-lg"
         >
           <a
             href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-surface-muted"
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-surface-muted"
           >
             <WhatsAppIcon className="size-4 text-[#25D366]" />
             WhatsApp
@@ -117,7 +117,7 @@ export function ShareStoreButton({
             href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-surface-muted"
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-surface-muted"
           >
             <FacebookIcon className="size-4 text-[#1877F2]" />
             Facebook
@@ -125,7 +125,7 @@ export function ShareStoreButton({
           <button
             type="button"
             onClick={copy}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-surface-muted"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium hover:bg-surface-muted"
           >
             {copied ? <Check className="size-4 text-success" aria-hidden /> : <Link2 className="size-4" aria-hidden />}
             {copied ? "Link copied" : "Copy link"}

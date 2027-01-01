@@ -65,7 +65,7 @@ function OfferRow({
         {settled && <span className="text-xs font-semibold text-success">Agreed</span>}
       </div>
 
-      <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">
+      <p className="mt-1 text-2xl font-bold tracking-tight break-words tabular-nums">
         {formatMoney(offer.amount)}
       </p>
 
@@ -215,11 +215,11 @@ export function QuotationThread({
       {attachments}
 
       {countering && !closed && (
-        <form onSubmit={submit} className="rounded-2xl border border-line bg-surface-muted p-4">
+        <form onSubmit={submit} className="rounded-xl border border-line bg-surface-muted p-4">
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium">Your offer (GH₵)</span>
             <input
-              className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-foreground"
+              className="h-12 w-full rounded-lg border border-line bg-surface px-3.5 text-base outline-none focus:border-foreground sm:h-11 sm:text-sm"
               inputMode="decimal"
               value={amount}
               onChange={(e) => setAmount(moneyOnly(e.target.value))}
@@ -233,7 +233,7 @@ export function QuotationThread({
               Why? <span className="text-muted">Say what it covers.</span>
             </span>
             <textarea
-              className="h-20 w-full resize-y rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-foreground"
+              className="h-24 w-full resize-y rounded-lg border border-line bg-surface px-3.5 py-2.5 text-base outline-none focus:border-foreground sm:h-20 sm:text-sm"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder={

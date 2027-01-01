@@ -47,15 +47,19 @@ export type ChatThread = {
   supportStatus: "waiting_on_admin" | "waiting_on_customer" | "resolved" | null;
   /** Who at ODOS picked it up, once somebody has. */
   assignedAdminName: string | null;
+  /** False once either side has blocked the other. */
+  canMessage: boolean;
+  /** My own block, for Unblock. Null when it was the other side. */
+  myBlockId: string | null;
   updatedAt: string;
 };
 
 export type ChatMessage = {
   id: string;
-  /** Resolved from the sender's role, so the bubble knows which side to sit on. */
-  from: "me" | "store";
+  senderId: string;
   text: string;
   attachmentUrl: string | null;
   attachmentType: string | null;
+  attachmentName: string | null;
   createdAt: string;
 };

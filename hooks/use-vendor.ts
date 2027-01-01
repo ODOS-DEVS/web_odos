@@ -5,7 +5,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { vendorService, type VendorProductCreate, type VendorProductUpdate } from "@/services/vendor.service";
 import { queryKeys, vendorQueries } from "@/services/queries";
 import type { VendorStatus } from "@/types/api";
-import type { VendorOrderQueue } from "@/libs/vendor-orders";
+import { isVendorOrderOpen, type VendorOrderQueue } from "@/libs/vendor-orders";
 import { normaliseVendorStatus, vendorStatusCopy, type VendorStatusContext } from "@/libs/vendor-status";
 import type {
   VendorAnalyticsPeriod,
@@ -14,6 +14,7 @@ import type {
   VendorProduct,
   VendorProductSelfServiceStatus,
 } from "@/types/vendor";
+import { orderPollMs } from "@/libs/delivery-status";
 import { useSession } from "./use-auth";
 
 /**
@@ -67,8 +68,13 @@ export function useVendorOrders() {
  * that has been delivered, cancelled or taken into a return is simply not in it. A
  * notification pointing at one of those landed on "order not found".
  */
+/** Re-asks every 20 seconds while a rider delivery is moving, so the pickup code and step stay current. */
 export function useVendorOrder(orderId: string) {
-  return useQuery({ ...vendorQueries.order(orderId), enabled: useVendorGate() && Boolean(orderId) });
+  return useQuery({
+    ...vendorQueries.order(orderId),
+    enabled: useVendorGate() && Boolean(orderId),
+    refetchInterval: ({ state: { data } }) => (data ? orderPollMs([data.delivery?.status], isVendorOrderOpen(data.status)) : false),
+  });
 }
 
 export function useVendorCustomers() {
@@ -237,6 +243,59 @@ export function useRequestCourier() {
   });
 }
 
+/** Riders who could carry this order. Fresh each time it's opened, and while it stays open: they move. */
+export function useRiderOptions(orderId: string, open: boolean) {
+  return useQuery({
+    queryKey: queryKeys.vendorOrderRiders(orderId),
+    queryFn: () => vendorService.riderOptions(orderId),
+    enabled: open,
+    staleTime: 0,
+    refetchInterval: 20_000,
+  });
+}
+
+export function useChooseRider() {
+  const invalidate = useVendorOrderInvalidation();
+  return useMutation({
+    mutationFn: ({ orderId, courierId }: { orderId: string; courierId: string }) => vendorService.chooseRider(orderId, courierId),
+    onSuccess: invalidate,
+  });
+}
+
+export function useChangeRider() {
+  const invalidate = useVendorOrderInvalidation();
+  return useMutation({
+    mutationFn: ({ orderId, reason }: { orderId: string; reason: string }) => vendorService.changeRider(orderId, reason),
+    onSuccess: invalidate,
+  });
+}
+
+/** The shop has an undelivered package back. The answer is the updated order, shown straight away. */
+export function useConfirmPackageReturn() {
+  const queryClient = useQueryClient();
+  const invalidate = useVendorOrderInvalidation();
+  return useMutation({
+    mutationFn: (orderId: string) => vendorService.confirmReturn(orderId),
+    onSuccess: (order) => {
+      queryClient.setQueryData(queryKeys.vendorOrder(order.id), order);
+      invalidate();
+    },
+  });
+}
+
+export function useHandOverWithCode() {
+  const queryClient = useQueryClient();
+  const invalidate = useVendorOrderInvalidation();
+  return useMutation({
+    mutationFn: ({ orderId, code }: { orderId: string; code: string }) => vendorService.handOverWithCode(orderId, code),
+    onSuccess: (order) => {
+      queryClient.setQueryData(queryKeys.vendorOrder(order.id), order);
+      queryClient.invalidateQueries({ queryKey: ["vendor", "analytics"] });
+      invalidate();
+    },
+  });
+}
+
 export function useAcknowledgeVendorOrder() {
   const invalidate = useVendorOrderInvalidation();
   return useMutation({
@@ -288,8 +347,8 @@ export function useDecideVendorCancellation() {
 export function useSetVendorOrderStatus() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ orderId, status }: { orderId: string; status: VendorOrderStatus }) =>
-      vendorService.setOrderStatus(orderId, status),
+    mutationFn: ({ orderId, status, readyInMinutes }: { orderId: string; status: VendorOrderStatus; readyInMinutes?: number }) =>
+      vendorService.setOrderStatus(orderId, status, readyInMinutes),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.vendorOrders });
       // Analytics is keyed per period, so invalidate the whole branch, not one window.

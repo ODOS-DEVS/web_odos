@@ -11,7 +11,7 @@ import { Media } from "@/components/ui/media";
 import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { Price } from "@/components/ui/price";
 import { QueryError } from "@/components/ui/query-error";
-import { PageHeader, SearchInput, Select, SkeletonRows, TableScroll } from "@/components/vendor/vendor-ui";
+import { PageHeader, SearchInput, Select, SkeletonRows, TableScroll, CountCell, CountStrip } from "@/components/vendor/vendor-ui";
 import { cn } from "@/libs/cn";
 import { formatDate, formatMoney, formatMoneyCompact } from "@/libs/format";
 import { useVendorPerformance } from "@/hooks/use-vendor-ops";
@@ -48,39 +48,8 @@ const SORTS: { value: string; label: string }[] = [
 ];
 
 /** One clickable figure above the list; it doubles as the status filter. */
-function FilterTile({
-  icon,
-  label,
-  value,
-  active,
-  tone,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: React.ReactNode;
-  active: boolean;
-  tone?: "success" | "warning" | "danger";
-  onClick?: () => void;
-}) {
-  const color = tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : tone === "success" ? "text-success" : "";
-  const Tag = onClick ? "button" : "div";
-  return (
-    <Tag
-      {...(onClick ? { type: "button" as const, onClick, "aria-pressed": active } : {})}
-      className={cn(
-        "flex min-w-0 items-center gap-3 rounded-2xl border bg-surface p-3.5 text-left",
-        active ? "border-foreground" : "border-line",
-        onClick && "press hover:border-foreground/40",
-      )}
-    >
-      <span className={cn("grid size-9 shrink-0 place-items-center rounded-full bg-surface-muted", color || "text-muted")}>{icon}</span>
-      <span className="min-w-0">
-        <span className={cn("block text-lg leading-tight font-bold tabular-nums", color)}>{value}</span>
-        <span className="block truncate text-xs text-muted">{label}</span>
-      </span>
-    </Tag>
-  );
+function FilterTile(props: Omit<React.ComponentProps<typeof CountCell>, "pressed"> & { active: boolean }) {
+  return <CountCell {...props} pressed={props.onClick ? props.active : undefined} />;
 }
 
 function stockBadge(product: VendorProduct): { tone: BadgeTone; label: string } {
@@ -193,7 +162,7 @@ export function VendorProductsView() {
         description={
           productsQuery.isPending
             ? "Loading your catalogue…"
-            : `${all.length} product${all.length === 1 ? "" : "s"} in your catalogue${counts.stockValue > 0 ? ` · ${formatMoneyCompact(counts.stockValue)} of stock on hand` : ""}.`
+            : `${all.length} product${all.length === 1 ? "" : "s"} in your catalogue${counts.stockValue > 0 ? `, with ${formatMoneyCompact(counts.stockValue)} of stock on hand` : ""}.`
         }
         actions={
           <ButtonLink href="/seller/products/new">
@@ -204,7 +173,7 @@ export function VendorProductsView() {
       />
 
       {!productsQuery.isPending && all.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <CountStrip>
           <FilterTile icon={<Package className="size-4" aria-hidden />} label="All products" value={counts.all} active={status === "all"} onClick={() => setStatus("all")} />
           <FilterTile icon={<Eye className="size-4" aria-hidden />} label="Live" value={counts.active} tone="success" active={status === "active"} onClick={() => setStatus("active")} />
           <FilterTile
@@ -232,7 +201,7 @@ export function VendorProductsView() {
             active={status === "out_of_stock"}
             onClick={() => setStatus("out_of_stock")}
           />
-        </div>
+        </CountStrip>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
@@ -249,17 +218,24 @@ export function VendorProductsView() {
         <Select label="Sort products" value={sort} onChange={(v) => setSort(v as SortKey)} options={SORTS} />
       </div>
 
+      {/* On a phone the bulk bar is pinned to the bottom of the screen so the
+          actions stay in reach while the seller keeps ticking products; a
+          spacer after the list keeps it from covering the last rows. */}
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-accent/40 bg-accent-soft p-4">
-          <p className="text-sm font-medium text-accent">{selected.size} selected</p>
-          <div className="ml-auto flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={bulk.isPending} onClick={() => runBulk({ status: "active" }, "{n} products published")}>
+        <div
+          role="region"
+          aria-label="Bulk actions"
+          className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line bg-background/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgb(0_0_0/0.06)] backdrop-blur sm:static sm:mx-0 sm:rounded-lg sm:border sm:bg-surface-muted sm:py-3 sm:shadow-none sm:backdrop-blur-none"
+        >
+          <p className="text-sm font-medium" aria-live="polite">{selected.size} selected</p>
+          <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
+            <Button type="button" size="sm" variant="outline" className="h-11 flex-1 sm:h-9 sm:flex-none" disabled={bulk.isPending} onClick={() => runBulk({ status: "active" }, "{n} products published")}>
               Republish
             </Button>
-            <Button type="button" size="sm" variant="outline" disabled={bulk.isPending} onClick={() => runBulk({ status: "hidden" }, "{n} products hidden")}>
+            <Button type="button" size="sm" variant="outline" className="h-11 flex-1 sm:h-9 sm:flex-none" disabled={bulk.isPending} onClick={() => runBulk({ status: "hidden" }, "{n} products hidden")}>
               Unpublish
             </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+            <Button type="button" size="sm" variant="ghost" className="h-11 sm:h-9" onClick={() => setSelected(new Set())}>
               Clear
             </Button>
           </div>
@@ -280,10 +256,10 @@ export function VendorProductsView() {
           action={all.length === 0 ? <ButtonLink href="/seller/products/new">Add your first product</ButtonLink> : undefined}
         />
       ) : (
-        <div className="rounded-2xl border border-line bg-surface p-5">
+        <div className="rounded-xl border border-line bg-surface p-4 md:p-5">
           {/* UX-014: "Under review" on its own didn't say the product is hidden. */}
           {all.some((p) => p.status === "pending") && (
-            <p className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-sm">
+            <p className="mb-4 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm">
               Products marked <span className="font-medium">Under review</span> are being checked by ODOS.
               Shoppers can&apos;t see them or open their links until they&apos;re approved. The badge changes to
               Live once they are.
@@ -292,21 +268,41 @@ export function VendorProductsView() {
           {/* On a phone each product is a card with everything a seller checks
               (price, stock, visibility) and Edit in view — the table needed
               sideways scrolling to reach any of them (UX-035). */}
-          <ul className="divide-y divide-line sm:hidden">
+          <label className="-mx-1 flex min-h-11 items-center gap-2 border-b border-line pb-2 text-sm text-muted md:hidden">
+            <span className="grid size-11 shrink-0 place-items-center">
+              <input
+                type="checkbox"
+                checked={allOnPageSelected}
+                onChange={() =>
+                  setSelected((prev) => {
+                    const next = new Set(prev);
+                    if (allOnPageSelected) pageRows.forEach((p) => next.delete(p.id));
+                    else pageRows.forEach((p) => next.add(p.id));
+                    return next;
+                  })
+                }
+                className="size-5 accent-[var(--accent)]"
+              />
+            </span>
+            Select all shown
+          </label>
+          <ul className="divide-y divide-line md:hidden">
             {pageRows.map((product) => {
               const stock = stockBadge(product);
               return (
-                <li key={product.id} className="flex gap-3 py-3 first:pt-0">
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${product.name}`}
-                    checked={selected.has(product.id)}
-                    onChange={() => toggle(product.id)}
-                    className="mt-3 size-4 shrink-0 accent-[var(--accent)]"
-                  />
-                  <Media src={product.imageUrl} name={product.name} sizes="48px" className="size-12 shrink-0 rounded-lg" />
+                <li key={product.id} className="flex gap-2 py-3">
+                  <label className="-ml-1 grid size-11 shrink-0 cursor-pointer place-items-center self-start">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${product.name}`}
+                      checked={selected.has(product.id)}
+                      onChange={() => toggle(product.id)}
+                      className="size-5 accent-[var(--accent)]"
+                    />
+                  </label>
+                  <Media src={product.imageUrl} name={product.name} sizes="56px" className="size-14 shrink-0 rounded-lg" />
                   <div className="min-w-0 flex-1">
-                    <Link href={`/seller/products/${product.id}`} className="line-clamp-2 text-sm font-medium break-words hover:text-accent">
+                    <Link href={`/seller/products/${product.id}`} className="line-clamp-2 text-[15px] font-medium break-words hover:text-accent">
                       {product.name}
                     </Link>
                     <Price value={product.price} compareAt={product.compareAtPrice ?? undefined} className="mt-0.5 text-sm" />
@@ -316,15 +312,14 @@ export function VendorProductsView() {
                       <Badge tone={stock.tone}>{stock.label}</Badge>
                     </div>
                   </div>
-                  <ButtonLink href={`/seller/products/${product.id}`} variant="ghost" size="sm" className="shrink-0 self-start" aria-label={`Edit ${product.name}`}>
-                    <Pencil className="size-3.5" aria-hidden />
-                    Edit
+                  <ButtonLink href={`/seller/products/${product.id}`} variant="ghost" size="icon" className="size-11 shrink-0 self-start" aria-label={`Edit ${product.name}`}>
+                    <Pencil className="size-4" aria-hidden />
                   </ButtonLink>
                 </li>
               );
             })}
           </ul>
-          <div className="hidden sm:block">
+          <div className="hidden md:block">
           <TableScroll>
             <table className="w-full text-sm">
               <caption className="sr-only">Your products, with price, stock and visibility</caption>
@@ -400,7 +395,7 @@ export function VendorProductsView() {
                       </td>
                       <td className="py-3 pr-4 text-xs whitespace-nowrap text-muted">{formatDate(product.updatedAt)}</td>
                       <td className="py-3 text-right">
-                        <ButtonLink href={`/seller/products/${product.id}`} variant="ghost" size="sm">
+                        <ButtonLink href={`/seller/products/${product.id}`} variant="ghost" size="sm" aria-label={`Edit ${product.name}`}>
                           <Pencil className="size-3.5" aria-hidden />
                           Edit
                         </ButtonLink>
@@ -418,11 +413,12 @@ export function VendorProductsView() {
           />
         </div>
       )}
+      {selected.size > 0 && <div aria-hidden className="h-32 sm:hidden" />}
     </div>
   );
 }
 
-/** "12 sold · GH₵ 840" for the window, or a quiet dash when nothing sold. */
+/** "12 sold, GH₵ 840" for the window, or a quiet dash when nothing sold. */
 function SalesNote({
   sold,
   className,
@@ -432,10 +428,12 @@ function SalesNote({
 }) {
   if (!sold || sold.unitsSold === 0) return <span className={cn("block text-xs text-muted", className)}>No sales yet</span>;
   return (
-    <span className={cn("flex items-center gap-1 text-xs", className)}>
-      <TrendingUp className="size-3.5 text-success" aria-hidden />
-      <span className="font-medium tabular-nums">{sold.unitsSold} sold</span>
-      <span className="text-muted tabular-nums">· {formatMoney(sold.grossSales)}</span>
+    <span className={cn("flex items-center gap-2 text-xs", className)}>
+      <span className="inline-flex items-center gap-1 font-medium tabular-nums">
+        <TrendingUp className="size-3.5 text-success" aria-hidden />
+        {sold.unitsSold} sold
+      </span>
+      <span className="text-muted tabular-nums">{formatMoney(sold.grossSales)}</span>
     </span>
   );
 }

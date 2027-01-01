@@ -269,6 +269,57 @@ export type OrderItemRead = {
   created_at: string;
 };
 
+/** Stage-2 delivery block on a shopper's package (`GET /orders/{id}`). */
+export type OrderPackageDeliveryRead = {
+  status: string;
+  step_label?: string | null;
+  rider_first_name?: string | null;
+  vehicle_type?: string | null;
+  rider_phone?: string | null;
+  dropoff_code?: string | null;
+  eta_minutes?: number | null;
+};
+
+export type TrackRouteRead = {
+  /** [longitude, latitude] pairs. */
+  coordinates?: number[][] | null;
+  distance_m?: number | null;
+  duration_s?: number | null;
+  source?: string | null;
+};
+
+/** One package's live delivery (`GET /orders/{id}/tracking`, `GET /vendor/orders/{id}/tracking`). */
+export type TrackRead = {
+  package_id: string | null;
+  delivery_id?: string | null;
+  status: string;
+  step_label?: string | null;
+  is_live?: boolean;
+  is_stale?: boolean;
+  stops_before?: number | null;
+  rider?: {
+    first_name?: string | null;
+    vehicle_type?: string | null;
+    rating?: number | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    heading?: number | null;
+    updated_at?: string | null;
+  } | null;
+  pickup?: { name?: string | null; latitude?: number | null; longitude?: number | null } | null;
+  dropoff?: { latitude?: number | null; longitude?: number | null } | null;
+  route?: TrackRouteRead | null;
+  eta_minutes?: number | null;
+  eta_at?: string | null;
+  timeline?: { status: string; label: string; at: string }[] | null;
+};
+
+export type OrderTrackingRead = {
+  order_id: string;
+  server_time?: string | null;
+  packages?: TrackRead[] | null;
+};
+
 export type OrderPackageRead = {
   id: string;
   order_id: string;
@@ -296,9 +347,15 @@ export type OrderPackageRead = {
   dispatch_photo_url: string | null;
   departure_notified_at: string | null;
   tracking_eta: string | null;
+  /** Missing on older responses; null when no rider delivery exists. */
+  delivery?: OrderPackageDeliveryRead | null;
   created_at: string;
   updated_at: string;
   item_ids: string[];
+  trip_group?: number | null;
+  ready_by?: string | null;
+  handover_code?: string | null;
+  handover_code_locked?: boolean;
 };
 
 export type OrderStatusEventRead = {
@@ -316,7 +373,9 @@ export type OrderCreate = {
   items: OrderItemCreate[];
   subtotal_amount: number;
   shipping_amount: number;
-  delivery_method: "economy" | "express" | "same_day";
+  delivery_method: DeliveryMethodId;
+  /** Which prices the shopper was shown. The API refuses the order when they don't match its own. */
+  delivery_pricing: "distance";
   discount_amount: number;
   total_amount: number;
   voucher_code?: string | null;
@@ -325,6 +384,12 @@ export type OrderCreate = {
   address_street: string;
   address_city: string;
   address_region: string;
+  address_landmark?: string | null;
+  address_house_number?: string | null;
+  address_area?: string | null;
+  address_gps_code?: string | null;
+  address_latitude?: number | null;
+  address_longitude?: number | null;
   delivery_instructions?: string | null;
   payment_type: string;
   payment_label: string;
@@ -352,6 +417,10 @@ export type OrderRefundRead = {
 };
 
 export type OrderRead = {
+  has_map_pin?: boolean;
+  /** The day promised at checkout, as YYYY-MM-DD. */
+  deliver_on?: string | null;
+  receiver_name?: string | null;
   cancellation_status?: string;
   cancellation_requested_at?: string | null;
   cancellation_requested_role?: string | null;
@@ -389,6 +458,8 @@ export type OrderRead = {
   reschedule_note: string | null;
   dispatch_photo_url: string | null;
   departure_notified_at: string | null;
+  /** Landmark, street, area and GhanaPost code in one line. An older server sends only the street. */
+  address_line?: string | null;
   address_full_name: string;
   address_phone: string;
   address_street: string;
@@ -418,6 +489,8 @@ export type OrderRead = {
 
 // Delivery
 
+export type DeliveryMethodId = "economy" | "express" | "same_day" | "collect";
+
 export type DeliveryQuoteCartItem = {
   product_id: string;
   quantity: number;
@@ -428,12 +501,15 @@ export type DeliveryQuoteRequest = {
   subtotal: number;
   region?: string | null;
   city?: string | null;
-  selected_method: "economy" | "express" | "same_day";
+  selected_method: DeliveryMethodId;
   items?: DeliveryQuoteCartItem[] | null;
+  pricing: "distance";
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type DeliveryOptionRead = {
-  id: "economy" | "express" | "same_day";
+  id: DeliveryMethodId;
   title: string;
   subtitle: string;
   eta: string;
@@ -451,15 +527,21 @@ export type DeliveryPackageQuoteRead = {
   fee_waived: boolean;
   free_threshold: number;
   amount_to_free_delivery?: number | null;
+  trip?: number | null;
+  distance_km?: number | null;
 };
 
 export type DeliveryQuoteRead = {
   options: DeliveryOptionRead[];
-  selected_method: "economy" | "express" | "same_day";
+  selected_method: DeliveryMethodId;
   shipping_amount: number;
   free_shipping_threshold: number;
   same_day_cutoff_passed: boolean;
   packages: DeliveryPackageQuoteRead[];
+  /** Missing on an API without distance prices. */
+  pricing?: "flat" | "distance";
+  needs_pin?: boolean;
+  deliver_on?: string | null;
 };
 
 
@@ -470,7 +552,9 @@ export type CheckoutSessionCreate = {
   items: OrderItemCreate[];
   subtotal_amount: number;
   shipping_amount: number;
-  delivery_method: "economy" | "express" | "same_day";
+  delivery_method: DeliveryMethodId;
+  /** Which prices the shopper was shown. The API refuses the order when they don't match its own. */
+  delivery_pricing: "distance";
   discount_amount: number;
   total_amount: number;
   voucher_code?: string | null;
@@ -479,6 +563,12 @@ export type CheckoutSessionCreate = {
   address_street: string;
   address_city: string;
   address_region: string;
+  address_landmark?: string | null;
+  address_house_number?: string | null;
+  address_area?: string | null;
+  address_gps_code?: string | null;
+  address_latitude?: number | null;
+  address_longitude?: number | null;
   delivery_instructions?: string | null;
   payment_type: string;
   payment_label: string;
