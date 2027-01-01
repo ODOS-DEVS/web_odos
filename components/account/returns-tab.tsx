@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, inputClass } from "@/components/ui/field";
 import { Media } from "@/components/ui/media";
+import { QueryError } from "@/components/ui/query-error";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { TogglePill } from "@/components/ui/toggle-pill";
 import { useQueryParam } from "@/hooks/use-query-param";
@@ -262,6 +263,18 @@ export function ReturnsTab() {
         onCancel={() => setActiveItemId(null)}
         onSubmitted={() => setActiveItemId(null)}
       />
+    );
+  }
+
+  if (!orders.data) {
+    return orders.isError ? (
+      <QueryError error={orders.error} onRetry={() => orders.refetch()} title="We couldn’t load your returns" />
+    ) : (
+      <div className="space-y-5" aria-busy="true" aria-label="Loading your returns">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-16 animate-pulse rounded-xl bg-surface-muted" />
+        ))}
+      </div>
     );
   }
 

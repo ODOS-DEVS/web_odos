@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, CalendarClock, PackageCheck, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { inputClass } from "@/components/ui/field";
 import {
   useConfirmDelivery,
@@ -205,6 +206,7 @@ function DeliveryRating({ order }: { order: Order }) {
  */
 export function DeliveryActions({ order }: { order: Order }) {
   const confirm = useConfirmDelivery(order.id);
+  const [asking, setAsking] = useState(false);
   const [panel, setPanel] = useState<"problem" | "reschedule" | null>(null);
 
   const anyDispatched = order.packages.some((p) => p.dispatchedAt && !p.deliveredAt);
@@ -253,12 +255,7 @@ export function DeliveryActions({ order }: { order: Order }) {
               variant="accent"
               className="h-11 w-full sm:h-9 sm:w-auto"
               disabled={confirm.isPending}
-              onClick={() =>
-                confirm.mutate(undefined, {
-                  onSuccess: () => toast.success("Thanks — marked as delivered"),
-                  onError: (error) => toast.error(errorText(error, "We couldn't confirm that.")),
-                })
-              }
+              onClick={() => setAsking(true)}
             >
               <PackageCheck className="size-4" aria-hidden />
               {confirm.isPending ? "Confirming…" : "I’ve received everything"}
@@ -292,6 +289,23 @@ export function DeliveryActions({ order }: { order: Order }) {
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={asking}
+        title="Have you received everything?"
+        description="Only say yes when all of it is in your hands. It lets the shop be paid, and you can't undo it."
+        confirmLabel="Yes, I have everything"
+        cancelLabel="Not yet"
+        pending={confirm.isPending}
+        onCancel={() => setAsking(false)}
+        onConfirm={() =>
+          confirm.mutate(undefined, {
+            onSuccess: () => toast.success("Thanks — marked as delivered"),
+            onError: (error) => toast.error(errorText(error, "We couldn't confirm that.")),
+            onSettled: () => setAsking(false),
+          })
+        }
+      />
 
       {panel === "problem" && <ProblemForm order={order} onClose={() => setPanel(null)} />}
       {panel === "reschedule" && <RescheduleForm order={order} onClose={() => setPanel(null)} />}

@@ -97,12 +97,12 @@ function PayoutDetailsForm({ wallet, onClose }: { wallet: VendorWallet; onClose:
           id="payout-provider"
           value={provider}
           onChange={(e) => setProvider(e.target.value)}
-          disabled={institutions.isPending}
+          disabled={!institutions.data}
           className="h-12 w-full rounded-lg border border-line bg-surface px-4 text-base sm:text-sm focus:border-foreground focus:outline-none disabled:opacity-50"
           required
         >
           <option value="" disabled>
-            {institutions.isPending ? "Loading…" : "Choose one"}
+            {institutions.isPending ? "Loading…" : institutions.data ? "Choose one" : "Not loaded"}
           </option>
           {(institutions.data ?? []).map((inst) => (
             <option key={inst.code} value={inst.name}>
@@ -110,6 +110,14 @@ function PayoutDetailsForm({ wallet, onClose }: { wallet: VendorWallet; onClose:
             </option>
           ))}
         </select>
+        {institutions.isError && !institutions.data && (
+          <p role="alert" className="mt-1.5 text-sm text-danger">
+            We couldn’t load the list.{" "}
+            <button type="button" onClick={() => institutions.refetch()} className="font-medium underline underline-offset-2">
+              Try again
+            </button>
+          </p>
+        )}
       </div>
 
       <Field

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/field";
+import { QueryError } from "@/components/ui/query-error";
 import { LogoPill, TogglePill } from "@/components/ui/toggle-pill";
 import { usePaymentOptions } from "@/hooks/use-payment-options";
 import { useTopUpWallet, useWallet } from "@/hooks/use-wallet";
@@ -120,7 +121,7 @@ function TopUpForm() {
 }
 
 export function WalletTab() {
-  const { balance, transactions, isPending } = useWallet();
+  const { wallet, balance, transactions, isError, error, refetch } = useWallet();
   // Set when the shopper returns from a hosted top-up, by the redirect in
   // TopUpForm or by PendingPaymentResumer picking up an unfinished one.
   const searchParams = useSearchParams();
@@ -148,7 +149,9 @@ export function WalletTab() {
       )}
 
       <AccountSection title="Available balance">
-        {isPending ? (
+        {isError && !wallet ? (
+          <QueryError error={error} onRetry={() => refetch()} title="We couldn’t load your wallet" />
+        ) : !wallet ? (
           <div className="h-10 w-40 animate-pulse rounded-lg bg-surface-muted" aria-busy="true" />
         ) : (
           <p className="flex min-w-0 items-center gap-3 text-3xl font-bold tracking-[-0.03em] break-all tabular-nums sm:text-4xl">

@@ -9,6 +9,7 @@ import { SearchInput } from "@/components/vendor/vendor-ui";
 import { VendorSheet } from "@/components/vendor/vendor-sheet";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Media } from "@/components/ui/media";
+import { QueryError } from "@/components/ui/query-error";
 import { InfiniteSentinel } from "@/components/ui/infinite-sentinel";
 import { useVendorCustomers, useVendorOrders } from "@/hooks/use-vendor";
 import { useVendorReveal } from "@/hooks/use-vendor-reveal";
@@ -67,7 +68,7 @@ function CustomerRow({ customer, onSelect }: { customer: VendorCustomer; onSelec
   );
 }
 
-function CustomerDetails({ customer }: { customer: VendorCustomer }) {
+function CustomerDetails({ customer, ordersLoaded }: { customer: VendorCustomer; ordersLoaded: boolean }) {
   const averageOrder = customer.orderCount > 0 ? customer.totalSpent / customer.orderCount : 0;
   const orders = customer.orders;
 
@@ -152,7 +153,11 @@ function CustomerDetails({ customer }: { customer: VendorCustomer }) {
             </li>
           ))}
         </ul>
-        {orders.length === 0 && <p className="text-sm text-muted">No orders from this customer in your recent list.</p>}
+        {orders.length === 0 && (
+          <p className="text-sm text-muted">
+            {ordersLoaded ? "No orders from this customer in your recent list." : "Their orders haven’t loaded yet."}
+          </p>
+        )}
       </section>
     </div>
   );
@@ -178,6 +183,18 @@ export function VendorCustomersTab() {
   const reveal = useVendorReveal(rows.length, STEP, query);
   const pageRows = rows.slice(0, reveal.count);
   const selectedCustomer = customers.find((customer) => customer.key === selectedKey) ?? null;
+
+  if (!roster.data) {
+    return roster.isError ? (
+      <QueryError error={roster.error} onRetry={() => roster.refetch()} title="We couldn’t load your customers" />
+    ) : (
+      <div className="space-y-3" aria-busy="true" aria-label="Loading your customers">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-20 animate-pulse rounded-xl bg-surface-muted" />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -214,7 +231,7 @@ export function VendorCustomersTab() {
       )}
 
       <VendorSheet open={selectedCustomer !== null} onClose={() => setSelectedKey(null)} title={selectedCustomer?.name ?? "Customer"}>
-        {selectedCustomer && <CustomerDetails customer={selectedCustomer} />}
+        {selectedCustomer && <CustomerDetails customer={selectedCustomer} ordersLoaded={orders.data !== undefined} />}
       </VendorSheet>
     </div>
   );

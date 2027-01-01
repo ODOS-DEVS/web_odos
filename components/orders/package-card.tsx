@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { AlertTriangle, PackageCheck, Truck } from "lucide-react";
@@ -18,6 +18,7 @@ import { isCollect, packageCode } from "@/libs/order-arrival";
 import { packageIsGoingBack, packageTotal, shopperMayConfirm, stepEvidence } from "@/libs/orders";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Media } from "@/components/ui/media";
 import { LivePackageDelivery, PackageDelivery } from "./package-delivery";
 import { CollectPanel } from "./collect-panel";
@@ -82,6 +83,7 @@ export function PackageCard({
   const collecting = isCollect(order.deliveryMethod);
   const code = collecting ? null : packageCode(pkg);
   const confirm = useConfirmDelivery(orderId);
+  const [asking, setAsking] = useState(false);
   // A bag that has been dispatched can be confirmed on its own
   // without touching the others.
   const confirmable = shopperMayConfirm(pkg);
@@ -132,23 +134,36 @@ export function PackageCard({
         {!live && !together && pkg.delivery && !riderIsDone && pkg.status !== "cancelled" && <PackageDelivery delivery={pkg.delivery} />}
 
         {confirmable && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-11 w-full sm:h-9 sm:w-auto"
-            disabled={confirm.isPending}
-            onClick={() =>
-              confirm.mutate(pkg.id, {
-                onSuccess: () => toast.success(`Marked ${pkg.storeName}'s package as received`),
-                onError: (error) =>
-                  toast.error(error instanceof Error ? error.message : "We couldn't confirm that package."),
-              })
-            }
-          >
-            <PackageCheck className="size-4" aria-hidden />
-            {confirm.isPending ? "Confirming…" : "I've received this package"}
-          </Button>
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-11 w-full sm:h-9 sm:w-auto"
+              disabled={confirm.isPending}
+              onClick={() => setAsking(true)}
+            >
+              <PackageCheck className="size-4" aria-hidden />
+              {confirm.isPending ? "Confirming…" : "I've received this package"}
+            </Button>
+            <ConfirmDialog
+              open={asking}
+              title="Have you received this package?"
+              description={`Only say yes when everything from ${pkg.storeName} is in your hands. It lets the shop be paid, and you can't undo it.`}
+              confirmLabel="Yes, I have it"
+              cancelLabel="Not yet"
+              pending={confirm.isPending}
+              onCancel={() => setAsking(false)}
+              onConfirm={() =>
+                confirm.mutate(pkg.id, {
+                  onSuccess: () => toast.success(`Marked ${pkg.storeName}'s package as received`),
+                  onError: (error) =>
+                    toast.error(error instanceof Error ? error.message : "We couldn't confirm that package."),
+                  onSettled: () => setAsking(false),
+                })
+              }
+            />
+          </>
         )}
 
         {pkg.status === "delayed" && (
