@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { getQueryClient } from "@/libs/query-client";
+import { SessionSync } from "@/components/providers/session-sync";
 import CONFIG from "@/utils/config";
 
 // Devtools are dev-only and never shipped to production bundles.
@@ -17,6 +18,9 @@ export function QueryProvider({ children }: { children: ReactNode }) {
   const client = getQueryClient();
   return (
     <QueryClientProvider client={client}>
+      {/* Keeps the signed-in account in step with the server, so a decision made
+          in admin reaches a browser that is already open. */}
+      <SessionSync />
       {children}
       {/* Bottom-right (bottom-left is taken by Next's own dev indicator). */}
       <Devtools initialIsOpen={false} buttonPosition="bottom-right" />
