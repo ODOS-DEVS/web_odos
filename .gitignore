@@ -48,3 +48,6 @@ next-env.d.ts
 /e2e/.results/
 /e2e/.results-sweep/
 /e2e/.sweep/
+
+# vitest
+.vitest/
