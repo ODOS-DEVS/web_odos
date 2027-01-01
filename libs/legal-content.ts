@@ -213,7 +213,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       blocks: [
         {
           kind: "text",
-          body: "Eligible items may be returned within the stated period in the condition described. Refunds are issued to the original payment method or to your ODOS wallet once a return is verified.",
+          body: "Eligible items may be returned within the stated period in the condition described. Once a return is verified, the refund goes to your ODOS wallet.",
         },
       ],
     },
@@ -384,9 +384,8 @@ export const RETURNS_POLICY: LegalDocument = {
           kind: "text",
           body:
             "Eligible items can be returned within the stated return period in the condition " +
-            "described. Start a return from the order screen. Refund timing depends on how you " +
-            "paid — Mobile Money and card refunds are processed by the payment provider after " +
-            "the return is verified.",
+            "described. Start a return from the order screen. Once the shop has the item back, " +
+            "or says it can stay with you, the refund goes to your ODOS wallet.",
         },
       ],
     },
