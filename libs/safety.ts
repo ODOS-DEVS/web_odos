@@ -22,6 +22,7 @@ const REASONS: Record<ReportTarget, ReportReason[]> = {
   service_review: REVIEW,
   store: LISTING,
   product: LISTING,
+  service: LISTING,
 };
 
 /** Only the reasons that make sense for the thing being reported. */
@@ -43,6 +44,8 @@ export function reportCopy(target: ReportTarget): { title: string; description: 
       return { title: "Report this shop", description: "ODOS will look at the shop. The shop isn’t told who reported it." };
     case "product":
       return { title: "Report this product", description: "ODOS will look at the product. The shop isn’t told who reported it." };
+    case "service":
+      return { title: "Report this service", description: "ODOS will look at the service. The provider isn’t told who reported it." };
   }
 }
 

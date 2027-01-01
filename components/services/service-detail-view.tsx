@@ -21,6 +21,7 @@ import {
   SectionTabs,
   type PageSection,
 } from "./service-sections";
+import { ReportButton } from "@/components/safety/report-button";
 import { RequestQuoteDialog } from "./request-quote-dialog";
 import { ServiceReviews } from "./service-reviews";
 import { useService } from "@/hooks/use-services";
@@ -350,6 +351,8 @@ export function ServiceDetailView({ id }: { id: string }) {
           reviewCount={service.reviewCount}
         />
       </div>
+
+      <ReportButton target="service" targetId={service.id} className="mt-8" />
 
       <div className="mt-20 empty:hidden sm:mt-28">
         <MoreFromProvider service={service} />

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { blockedLine, reportCopy, reportReasons } from "./safety";
 import type { ReportTarget } from "@/types/safety";
 
-const TARGETS: ReportTarget[] = ["chat_message", "chat_thread", "review", "service_review", "store", "product"];
+const TARGETS: ReportTarget[] = ["chat_message", "chat_thread", "review", "service_review", "store", "product", "service"];
 
 describe("reporting", () => {
   it("always offers a way out for something not on the list", () => {
